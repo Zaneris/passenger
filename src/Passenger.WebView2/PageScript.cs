@@ -7,7 +7,7 @@ namespace Microsoft.Web.WebView2.Core;
 /// that takes a page's word to the program is given it by who shows the page, as "tell".</summary>
 internal sealed class PageScript
 {
-    public const string Begun = "begun", Read = "read", Titled = "titled", Placed = "placed", Sent = "sent", Cookies = "cookies";
+    public const string Begun = "begun", Read = "read", Titled = "titled", Placed = "placed", Sent = "sent", Cookies = "cookies", Cookie = "cookie";
 
     private readonly SortedDictionary<int, string> own = [];
     private int last;
@@ -135,7 +135,7 @@ internal sealed class PageScript
         Object.defineProperty(asks,name,{get:function(){var it=known(get.call(this)),more=this.asksOwn&&it?this.getResponseHeader(header):null;return more===null?it:more;},configurable:true,enumerable:true});}
         told('responseURL','{{{At}}}');told('statusText','{{{Words}}}');
         var lists=asks.getAllResponseHeaders;asks.getAllResponseHeaders=function(){var all=lists.call(this);return this.asksOwn&&all?all.replace(/^x-passenger-[^\r\n]*\r?\n?/gim,''):all;};
-        if(mine)Object.defineProperty(document,'cookie',{get:function(){return tell('{{{Cookies}}}',location.href)||'';},set:function(what){tell('{{{Cookies}}}',location.href+'\n'+what);},configurable:true});
+        if(mine)Object.defineProperty(document,'cookie',{get:function(){return tell('{{{Cookies}}}','')||'';},set:function(what){tell('{{{Cookie}}}',what);},configurable:true});
         var ask=window.fetch,Asks=window.Request;
         window.fetch=function(what,how){
         var its=what instanceof Asks?what.url:what,at=to(its);if(!at||(!mine&&known(its)!==its))return ask.apply(window,arguments);
@@ -163,17 +163,18 @@ internal sealed class PageScript
     /// <param name="hosts">Whose pages the program answers for itself.</param>
     public string Text(CoreWebView2Settings settings, IReadOnlyList<string> hosts) => Asking(hosts) + $$$"""
 
-        tell('{{{Begun}}}',location.href);
+        tell('{{{Begun}}}','');
         (function(){
-        var title='',at=location.href,push=history.pushState,put=history.replaceState;
+        var title='',at=location.href,push=history.pushState,put=history.replaceState,does=Reflect.apply;
         function titled(){if(document.title!==title){title=document.title;tell('{{{Titled}}}',title);}}
-        function placed(){if(location.href!==at){at=location.href;tell('{{{Placed}}}',at);}}
-        history.pushState=function(){push.apply(history,arguments);placed();};
-        history.replaceState=function(){put.apply(history,arguments);placed();};
+        function placed(){if(location.href!==at){at=location.href;tell('{{{Placed}}}','');}}
+        history.pushState=function(){does(push,history,arguments);placed();};
+        history.replaceState=function(){does(put,history,arguments);placed();};
         addEventListener('popstate',placed);addEventListener('hashchange',placed);
+        var sees=new MutationObserver(titled),what={childList:true,subtree:true,characterData:true};sees.observe(document,what);
         document.addEventListener('DOMContentLoaded',function(){
         title=document.title;tell('{{{Read}}}',title);
-        new MutationObserver(titled).observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true});
+        sees.disconnect();sees.observe(document.head||document.documentElement,what);
         });
         if({{{(settings.AreDefaultContextMenusEnabled ? "false" : "true")}}})document.addEventListener('contextmenu',function(e){e.preventDefault();});
         var view=new EventTarget(),write=JSON.stringify;

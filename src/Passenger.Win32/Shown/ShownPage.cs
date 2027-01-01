@@ -50,10 +50,11 @@ internal interface IPageHeard
     bool MayGo(Uri address, bool isNew, bool isFrame = false);
 
     /// <summary>What a page's dialog for a text (prompt) is answered with, where it is a call of the program and no dialog: the page waits for it. Null for a dialog.</summary>
-    Task<string>? Asked(string text);
+    /// <param name="by">Who asks, by the web view's word.</param>
+    Task<string>? Asked(string text, PageSpeaker by);
 
     /// <summary>What a page has to say to the person (alert), or asks them (confirm): whether they agree, once they have answered. The page waits for it.</summary>
-    Task<bool> Says(string text, bool asks);
+    Task<bool> Says(string text, bool asks, PageSpeaker by);
 
     /// <summary>A page is there, whole or as the system says it can't be reached.</summary>
     void Landed(PageLanded page);
@@ -61,8 +62,40 @@ internal interface IPageHeard
     /// <summary>What answers for pages of the program's own; null for a page that has none.</summary>
     Func<PartAsked, Task<PartAnswer?>>? Answers => null;
 
+    /// <summary>A page can't be reached, and what comes under its address says so: no page of it.</summary>
+    void Lost(Uri address)
+    {
+    }
+
     /// <summary>There is no web view here, by the name of what the system lacks.</summary>
     void Lacks(string what);
+}
+
+/// <summary>Who speaks to the program out of a web view, as that itself tells it: a page says of itself what it likes, and is never asked.</summary>
+/// <param name="Address">Where the page is; null where the web view doesn't say, and then nothing is believed of it.</param>
+/// <param name="IsFrame">Whether it is a frame in the page; null where the web view doesn't tell, as WebKitGTK's.</param>
+internal sealed record PageSpeaker(Uri? Address, bool? IsFrame)
+{
+    /// <summary>One of the page itself.</summary>
+    public static PageSpeaker Of(Uri address) => new(address, IsFrame: false);
+
+    /// <summary>Where one is that is of an origin: at the first of these addresses that is of the same, null where none is.</summary>
+    /// <param name="origin">Scheme and host and port; null for a page of none, as one of a text is.</param>
+    public static Uri? At(Uri? origin, params ReadOnlySpan<Uri?> addresses)
+    {
+        foreach (Uri? address in addresses)
+        {
+            if (address is not null && (origin is null ? OriginOf(address) is null : OriginOf(address) is { } own && own.Scheme == origin.Scheme && own.Host == origin.Host && own.Port == origin.Port))
+            {
+                return address;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>An address's origin; null where it has none of its own. One a page made (blob) is its maker's.</summary>
+    public static Uri? OriginOf(Uri address) => address.Scheme == "blob" ? Uri.TryCreate(address.AbsolutePath, UriKind.Absolute, out Uri? maker) ? OriginOf(maker) : null
+        : address.Scheme is "about" or "data" ? null : address;
 }
 
 /// <summary>A part of a page of the program's own that is asked for, or the page itself.</summary>

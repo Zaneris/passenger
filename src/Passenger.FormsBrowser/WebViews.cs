@@ -78,7 +78,7 @@ internal sealed class WebView : IWebPage, IPageHeard
     }
 
     private void Begin() => shows.Page?.Begin(begins is null ? null : string.Join('\n', offered.Select(each => OfferedAs(each.Key, each.Value)).Prepend($$"""
-        (function(){var prompt=window.prompt.bind(window),write=JSON.stringify;function {{TellsBy}}(kind,value){return prompt('{{word}}'+write([kind,String(value)]));}
+        (function(){'use strict';var prompt=window.prompt.bind(window);function {{TellsBy}}(kind,value){return prompt('{{word}}'+kind+'\n'+value);}
         {{begins}}})();
         """)), own);
 
@@ -186,24 +186,27 @@ internal sealed class WebView : IWebPage, IPageHeard
         }
     });
 
-    Task<string>? IPageHeard.Asked(string text)
+    Task<string>? IPageHeard.Asked(string text, PageSpeaker by)
     {
         if (!text.StartsWith(word, StringComparison.Ordinal))
         {
-            return offered.Values.Select(each => each.Asked(text)).FirstOrDefault(answer => answer is not null);
+            return offered.Values.Select(each => each.Asked(text, by)).FirstOrDefault(answer => answer is not null);
         }
-        if (JsonSerializer.Deserialize<string[]>(text.AsSpan(word.Length)) is [var kind, var value])
+        int ends = text.IndexOf('\n');
+        // Of a frame, or of a page nobody knows the address of, nothing is believed.
+        if (by is { IsFrame: not true, Address: { } from } && ends > word.Length)
         {
-            if (heard.Asked(kind, value) is { } answer)
+            (string kind, string value) = (text[word.Length..ends], text[(ends + 1)..]);
+            if (heard.Asked(kind, value, from) is { } answer)
             {
                 return Task.FromResult(answer);
             }
-            Later(() => heard.Told(kind, value));
+            Later(() => heard.Told(kind, value, from));
         }
         return Task.FromResult(string.Empty);
     }
 
-    Task<bool> IPageHeard.Says(string text, bool asks) => gate.SaysAsync(() => heard.Says(text, asks) ?? PageHolder.Say(shows.Handle, text, asks));
+    Task<bool> IPageHeard.Says(string text, bool asks, PageSpeaker by) => gate.SaysAsync(() => heard.Says(text, asks, by.Address, by.IsFrame) ?? PageHolder.Say(shows.Handle, text, asks));
 
     Func<PartAsked, Task<PartAnswer?>>? IPageHeard.Answers => AnswerAsync;
 
@@ -211,9 +214,22 @@ internal sealed class WebView : IWebPage, IPageHeard
     private async Task<PartAnswer?> AnswerAsync(PartAsked asked)
     {
         TaskCompletionSource<Task<WebAnswer?>> told = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Later(() => told.SetResult(heard.AnswerAsync(new WebAsked(asked.Method, asked.Address, asked.Headers, asked.Sent))));
+        Later(() =>
+        {
+            try
+            {
+                told.SetResult(heard.AnswerAsync(new WebAsked(asked.Method, asked.Address, asked.Headers, asked.Sent)));
+            }
+            catch (Exception failed)
+            {
+                // The page's failure, as on Windows: what throws here, the program's own handler too, would end the program.
+                told.SetException(failed);
+            }
+        });
         return await (await told.Task.ConfigureAwait(false)).ConfigureAwait(false) is { } answer ? new PartAnswer(answer.Status, answer.Reason, answer.Headers, answer.Content) : null;
     }
+
+    void IPageHeard.Lost(Uri address) => Later(() => heard.Lost(address));
 
     void IPageHeard.Landed(PageLanded page) => Later(() =>
     {

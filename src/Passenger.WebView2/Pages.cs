@@ -80,16 +80,22 @@ public interface IWebPageHeard
     bool MayGo(Uri address, bool isNew, bool isFrame);
 
     /// <summary>What a page's own word is, given by the script it begins with.</summary>
-    void Told(string kind, string value);
+    /// <param name="from">Where the page is, by the web view's word.</param>
+    void Told(string kind, string value, Uri from);
 
     /// <summary>What a page's own word is answered with while its script waits, on any thread; null for one that is told in its turn (<see cref="Told"/>).</summary>
-    string? Asked(string kind, string value);
+    string? Asked(string kind, string value, Uri from);
 
     /// <summary>What a page says to the person (alert), or asks them (confirm): whether they agree, null where the system's box is to ask them.</summary>
-    bool? Says(string text, bool asks);
+    /// <param name="from">Where it is that says so, a frame in the page too; null where the web view doesn't tell.</param>
+    /// <param name="isFrame">Whether it is a frame; null where the web view doesn't tell, and the address is the page's.</param>
+    bool? Says(string text, bool asks, Uri? from, bool? isFrame);
 
     /// <summary>What a page of the program's own asks for; null for what isn't there.</summary>
     Task<WebAnswer?> AnswerAsync(WebAsked asked);
+
+    /// <summary>A page can't be reached: what comes under its address next only says so.</summary>
+    void Lost(Uri address);
 
     void Landed(Uri address, string title, bool isThere, bool hasBack, bool hasForward);
 

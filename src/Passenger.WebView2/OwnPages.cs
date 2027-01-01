@@ -75,8 +75,14 @@ public partial class CoreWebView2
         }
         CoreWebView2WebResourceRequest request = with ?? new(uri, "GET", null, new HeaderList());
         Carry(request);
+        Trip asks = waits = trip;
         Ask(request, CoreWebView2WebResourceContext.Document, given =>
         {
+            if (!ReferenceEquals(asks, waits))
+            {
+                return;
+            }
+            waits = null;
             WebAnswer? answer = given is null ? null : Taken(given, to, isTaken: true);
             if (answer is null)
             {
@@ -84,7 +90,11 @@ public partial class CoreWebView2
             }
             else if (OwnAddress.LedOn(answer, to) is { } on)
             {
-                if (Starts(Shown(on), CoreWebView2NavigationKind.NewDocument, byPerson: true))
+                if (IsLedTooFar())
+                {
+                    FailLed(to, answer.Status);
+                }
+                else if (Starts(Shown(on), CoreWebView2NavigationKind.NewDocument, byPerson: true))
                 {
                     Open(on);
                 }
@@ -105,6 +115,34 @@ public partial class CoreWebView2
             }
             page?.Go(to);
         }
+    }
+
+    /// <summary>The page on its way that the program hasn't answered yet; null for none.</summary>
+    private Trip? waits;
+
+    /// <summary>Leaves such a page, whose answer goes nowhere when it comes: there is nothing else on its way the web view doesn't know of.</summary>
+    private void LeaveWaiting()
+    {
+        if (waits is { } left)
+        {
+            (waits, left.Stands) = (null, Stage.Whole);
+            NavigationCompleted?.Invoke(this, new CoreWebView2NavigationCompletedEventArgs(left.Id, isThere: false, CoreWebView2WebErrorStatus.ConnectionAborted, http: 0));
+        }
+    }
+
+    /// <summary>How often the page on its way was sent on to another address since the last one came.</summary>
+    private int led;
+
+    /// <summary>Counts one more: pages that send on to each other would go on without end, and Edge starts twenty and no more.</summary>
+    private bool IsLedTooFar() => ++led >= MostLed;
+
+    private const int MostLed = 20;
+
+    /// <summary>Gives the page on its way up: the web view goes to where it was led last, and is answered nothing there.</summary>
+    private void FailLed(Uri to, int status)
+    {
+        (led, trip.Fails, trip.Status) = (0, CoreWebView2WebErrorStatus.RedirectFailed, status);
+        page?.Go(OwnAddress.Of(to));
     }
 
     /// <summary>Whether a page's link leads from the web to what the program may answer for itself: it is asked, and the web view goes there by its answer.</summary>
@@ -180,20 +218,24 @@ public partial class CoreWebView2
         static bool IsSet(KeyValuePair<string, string> header) => string.Equals(header.Key, "Set-Cookie", StringComparison.OrdinalIgnoreCase);
     }
 
-    string? IWebPageHeard.Asked(string kind, string value)
+    string? IWebPageHeard.Asked(string kind, string value, Uri from)
     {
-        if (kind != PageScript.Cookies)
+        if (kind is not (PageScript.Cookies or PageScript.Cookie))
         {
             return null;
         }
-        string[] parts = value.Split('\n', 2);
-        Uri page = OwnAddress.Known(new Uri(parts[0]));
-        if (parts is [_, var set])
+        Uri page = OwnAddress.Known(from);
+        // A page of the web's has its cookies from the web view.
+        if (page == from)
         {
-            cookies.Set(page, set, byScript: true);
             return string.Empty;
         }
-        return cookies.Of(page, forScript: true);
+        if (kind == PageScript.Cookies)
+        {
+            return cookies.Of(page, forScript: true);
+        }
+        cookies.Set(page, value, byScript: true);
+        return string.Empty;
     }
 
     Task<WebAnswer?> IWebPageHeard.AnswerAsync(WebAsked asked)
@@ -207,10 +249,15 @@ public partial class CoreWebView2
     /// <param name="steps">How often it was sent on so far.</param>
     private void Answer(WebAsked asked, TaskCompletionSource<Task<WebAnswer?>> told, int steps = 0)
     {
-        const int NoContent = 204, Most = 20;
+        const int NoContent = 204;
         Uri address = OwnAddress.Known(asked.Address);
         CoreWebView2WebResourceContext context = PageScript.ContextOf(asked);
         bool isPage = context == CoreWebView2WebResourceContext.Document;
+        if (isPage && trip is { Stands: Stage.Asked, Fails: not CoreWebView2WebErrorStatus.Unknown })
+        {
+            End(null);
+            return;
+        }
         if (WebItself.IsQuestion(asked))
         {
             // The web view's own before what a page asks of another host: that one is asked below, once the request itself comes.
@@ -324,9 +371,17 @@ public partial class CoreWebView2
             else if (isPage)
             {
                 // The page goes there itself: shown for this address, it would be another host's in this one's name.
-                PassOn(on, into);
+                if (IsLedTooFar())
+                {
+                    (led, trip.Fails, trip.Status) = (0, CoreWebView2WebErrorStatus.RedirectFailed, answer.Status);
+                    End(null, into);
+                }
+                else
+                {
+                    PassOn(on, into);
+                }
             }
-            else if (steps < Most && OwnAddress.IsWeb(on))
+            else if (steps < MostLed && OwnAddress.IsWeb(on))
             {
                 bool isAnew = answer.Status == 303 || (answer.Status is 301 or 302 && asked.Method == "POST");
                 IReadOnlyList<KeyValuePair<string, string>> with = PageScript.LedOn(asked.Headers, OwnAddress.SiteOf(on) == OwnAddress.SiteOf(address) ? null : asker);

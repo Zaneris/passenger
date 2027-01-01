@@ -199,7 +199,11 @@ internal sealed class SystemPage : PageView
         view.AdapterCreated += (_, _) => Zoom(zoom);
         view.AdapterCreated += (_, _) => Cut();
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed.Request, completed.IsSuccess));
-        view.AdapterCreated += (_, _) => endsFailures = PageFailures.Hear(view.TryGetPlatformHandle(), to => failed = to, () => Unawaited.Observe(CompletedAsync(null, isThere: false)));
+        view.AdapterCreated += (_, _) => endsFailures = PageFailures.Hear(view.TryGetPlatformHandle(), to =>
+        {
+            failed = to;
+            heard.Lost(to);
+        }, () => Unawaited.Observe(CompletedAsync(null, isThere: false)));
         view.AdapterDestroyed += (_, _) => endsFailures?.Invoke();
         if (OperatingSystem.IsLinux())
         {

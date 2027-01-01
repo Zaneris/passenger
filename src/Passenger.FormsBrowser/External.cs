@@ -9,7 +9,7 @@ namespace Passenger.FormsBrowser;
 
 /// <summary>What a page calls the program by: window.external, the object the program gave as ObjectForScripting, and nothing where it gave none. A page waits for what it
 /// calls, so it asks by the one thing that holds its scripts and that no rule of a page's forbids, the dialog for a text (prompt), which is never shown: it begins with a
-/// word nobody can guess. A script the program runs in the page meanwhile is the answer: the page runs it and asks again with what it gave, so neither waits for the
+/// word nobody can guess, and what it is written by is kept before any script of the page's own runs. A script the program runs in the page meanwhile is the answer: the page runs it and asks again with what it gave, so neither waits for the
 /// other.</summary>
 /// <param name="thread">The program's thread, which the object is called on.</param>
 /// <param name="given">The program's object as it is now; null for none.</param>
@@ -54,19 +54,20 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
         MemberInfo[] members = Members(held);
         string methods = Names(members.OfType<MethodInfo>()), values = Names(members.Where(each => each is PropertyInfo or FieldInfo));
         return $$$"""
-            (function(word,methods,values){
-            var prompt=window.prompt.bind(window),run=window.eval,write=JSON.stringify,read=JSON.parse,Refused=EvalError;
-            function ask(what){for(;;){var told=read(prompt(word+write(what)))||{};
+            (function(word,methods,values){'use strict';
+            var prompt=window.prompt.bind(window),run=window.eval,write=JSON.stringify,read=JSON.parse,Refused=EvalError,it=Object.create(null),has=Object.create(null);
+            function ask(what){for(;;){var told=read(prompt(word+what))||{};
             if(!told.run){if(told.failed)throw new Error(told.failed);return told.value===null?undefined:told.value;}
-            what={gave:null};try{var gave=run(told.run);what.gave=gave===undefined?null:gave;}catch(e){if(e instanceof Refused)what.refused=true;}
+            what='{"gave":null}';try{var gave=run(told.run),text=write(gave);what='{"gave":'+(text===undefined?'null':text)+'}';}catch(e){if(e instanceof Refused)what='{"gave":null,"refused":true}';}
             }}
-            function plain(a){return Array.prototype.map.call(a,function(v){return v===undefined||typeof v==='function'||(typeof v==='object'&&v!==null)?null:v;});}
-            var it={};
-            methods.forEach(function(n){it[n]=function(){return ask({call:n,with:plain(arguments)});};});
+            function plain(a){var all='';for(var i=0;i<a.length;i++){var v=a[i],kind=typeof v;all+=(i?',':'')+(kind==='string'||kind==='number'||kind==='boolean'?write(v):'null');}return '['+all+']';}
+            function named(n){return typeof n==='string'?n.toLowerCase():'';}
+            methods.forEach(function(n){it[n]=function(){return ask('{"call":'+write(n)+',"with":'+plain(arguments)+'}');};});
+            values.forEach(function(n){has[n]=true;});
             return new Proxy({},{
-            get:function(t,n){n=String(n).toLowerCase();return it[n]||(values.indexOf(n)>=0?ask({get:n}):undefined);},
-            set:function(t,n,v){n=String(n).toLowerCase();if(values.indexOf(n)>=0)ask({set:n,with:plain([v])});return true;},
-            has:function(t,n){n=String(n).toLowerCase();return n in it||values.indexOf(n)>=0;}});
+            get:function(t,n){n=named(n);return it[n]||(has[n]?ask('{"get":'+write(n)+'}'):undefined);},
+            set:function(t,n,v){n=named(n);if(has[n])ask('{"set":'+write(n)+',"with":'+plain([v])+'}');return true;},
+            has:function(t,n){n=named(n);return !!(it[n]||has[n]);}});
             })('{{{word}}}',{{{methods}}},{{{values}}})
             """;
     }
@@ -79,9 +80,10 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
 
     /// <summary>What a page asked by its dialog for a text, if it is a call of the program: the answer once there is one, and none that waits for ever. Null for a dialog of the
     /// page's own, which doesn't know the word.</summary>
-    public Task<string>? Asked(string text)
+    /// <param name="by">Who asks: a frame in the page never has the program's object, whatever it found out.</param>
+    public Task<string>? Asked(string text, PageSpeaker by)
     {
-        if (text.Length < word.Length || !CryptographicOperations.FixedTimeEquals(MemoryMarshal.AsBytes(text.AsSpan(0, word.Length)), MemoryMarshal.AsBytes(word.AsSpan())))
+        if (by.IsFrame == true || text.Length < word.Length || !CryptographicOperations.FixedTimeEquals(MemoryMarshal.AsBytes(text.AsSpan(0, word.Length)), MemoryMarshal.AsBytes(word.AsSpan())))
         {
             return null;
         }

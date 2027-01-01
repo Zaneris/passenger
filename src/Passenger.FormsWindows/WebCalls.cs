@@ -18,8 +18,12 @@ internal static unsafe partial class WebCalls
         switch (handle)
         {
             case IGtkWebViewPlatformHandle gtk:
-                nint view = gtk.WebKitWebView, held = GCHandle.ToIntPtr(GCHandle.Alloc(heard));
-                WebBridge.OnGtk(() => g_signal_connect_data(view, "script-dialog", (nint)(delegate* unmanaged<nint, nint, nint, int>)&OnDialog, held, (nint)(delegate* unmanaged<nint, nint, void>)&LetGo, 0));
+                nint view = gtk.WebKitWebView, held = GCHandle.ToIntPtr(GCHandle.Alloc(new GtkPage(heard)));
+                WebBridge.OnGtk(() =>
+                {
+                    g_signal_connect_data(view, "load-changed", (nint)(delegate* unmanaged<nint, int, nint, void>)&OnLoad, held, 0, 0);
+                    g_signal_connect_data(view, "script-dialog", (nint)(delegate* unmanaged<nint, nint, nint, int>)&OnDialog, held, (nint)(delegate* unmanaged<nint, nint, void>)&LetGo, 0);
+                });
                 return null;
             case IAppleWKWebViewPlatformHandle apple:
                 nint page = apple.WKWebView;
@@ -34,17 +38,46 @@ internal static unsafe partial class WebCalls
     [UnmanagedCallersOnly]
     private static void LetGo(nint held, nint closure) => GCHandle.FromIntPtr(held).Free();
 
+    /// <summary>Who hears a page of GTK's, and where that page is: on its way to another, the view has the other's address already, while the page that is there still speaks.</summary>
+    private sealed class GtkPage(IPageHeard heard)
+    {
+        private const int Starts = 0, IsThere = 2, Ends = 3;
+
+        /// <summary>The address the page that is there came by.</summary>
+        private Uri? came;
+        private bool isLeaving;
+
+        public IPageHeard Heard { get; } = heard;
+
+        /// <summary>A load goes on (WebKitLoadEvent).</summary>
+        public void Went(nint view, int to)
+        {
+            isLeaving = to == Starts || (isLeaving && to is not (IsThere or Ends));
+            came = to == IsThere ? AddressOf(view) : came;
+        }
+
+        /// <summary>The page that is there, at the place of its own it is at by now: of another origin none ever is without a load. Whether a frame in it asks is told by nothing.</summary>
+        public PageSpeaker AskerOf(nint view) => new(came is null ? null : PageSpeaker.At(PageSpeaker.OriginOf(came), isLeaving ? null : AddressOf(view)) ?? came, IsFrame: null);
+
+        private static Uri? AddressOf(nint view) => Uri.TryCreate(Marshal.PtrToStringUTF8(webkit_web_view_get_uri(view)), UriKind.Absolute, out Uri? address) ? address : null;
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnLoad(nint view, int stands, nint held) => ((GtkPage)GCHandle.FromIntPtr(held).Target!).Went(view, stands);
+
     /// <summary>On GTK's thread: whether the dialog is answered here. The page's scripts wait until it is closed.</summary>
     [UnmanagedCallersOnly]
     private static int OnDialog(nint view, nint dialog, nint held)
     {
         const int Says = 0, Asks = 1, ForText = 2;
-        IPageHeard heard = (IPageHeard)GCHandle.FromIntPtr(held).Target!;
+        GtkPage page = (GtkPage)GCHandle.FromIntPtr(held).Target!;
+        IPageHeard heard = page.Heard;
+        PageSpeaker by = page.AskerOf(view);
         string text = Marshal.PtrToStringUTF8(webkit_script_dialog_get_message(dialog)) ?? string.Empty;
         switch (webkit_script_dialog_get_dialog_type(dialog))
         {
             case var kind and (Says or Asks):
-                Task<bool> agrees = heard.Says(text, asks: kind == Asks);
+                Task<bool> agrees = heard.Says(text, asks: kind == Asks, by);
                 Close(agrees, () =>
                 {
                     if (kind == Asks)
@@ -53,7 +86,7 @@ internal static unsafe partial class WebCalls
                     }
                 });
                 return 1;
-            case ForText when heard.Asked(text) is { } answer:
+            case ForText when heard.Asked(text, by) is { } answer:
                 Close(answer, () => webkit_script_dialog_prompt_set_text(dialog, answer.IsCompletedSuccessfully ? answer.Result : string.Empty));
                 return 1;
             default:
@@ -92,7 +125,7 @@ internal static unsafe partial class WebCalls
     [UnmanagedCallersOnly]
     private static void OnText(nint self, nint what, nint view, nint text, nint given, nint frame, nint answers)
     {
-        if (!Heard.TryGetValue(view, out IPageHeard? heard) || heard.Asked(TextOf(text)) is not { } answer)
+        if (!Heard.TryGetValue(view, out IPageHeard? heard) || heard.Asked(TextOf(text), AskerOf(view, frame)) is not { } answer)
         {
             Give(answers, null);
             return;
@@ -108,7 +141,7 @@ internal static unsafe partial class WebCalls
             Done(done);
             return;
         }
-        Later(heard.Says(TextOf(text), asks: false), done, Done);
+        Later(heard.Says(TextOf(text), asks: false, AskerOf(view, frame)), done, Done);
 
         static void Done(nint block) => ((delegate* unmanaged<nint, void>)((nint*)block)[2])(block);
     }
@@ -121,10 +154,26 @@ internal static unsafe partial class WebCalls
             Agree(done, false);
             return;
         }
-        Task<bool> agrees = heard.Says(TextOf(text), asks: true);
+        Task<bool> agrees = heard.Says(TextOf(text), asks: true, AskerOf(view, frame));
         Later(agrees, done, block => Agree(block, agrees.IsCompletedSuccessfully && agrees.Result));
 
         static void Agree(nint block, bool does) => ((delegate* unmanaged<nint, byte, void>)((nint*)block)[2])(block, does ? (byte)1 : (byte)0);
+    }
+
+    /// <summary>Who asks on a Mac (WKFrameInfo): the view's address is the page's only where it is of the origin that asks, as it is the next page's already while that is on its way.</summary>
+    private static PageSpeaker AskerOf(nint view, nint frame)
+    {
+        bool isFrame = (byte)Of(frame, "isMainFrame") == 0;
+        nint origin = Of(frame, "securityOrigin");
+        string scheme = TextOf(Of(origin, "protocol")), host = TextOf(Of(origin, "host"));
+        long port = Of(origin, "port");
+        Uri? of = scheme.Length == 0 ? null : Uri.TryCreate($"{scheme}://{host}{(port == 0 ? string.Empty : $":{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}")}/", UriKind.Absolute, out Uri? read) ? read : null;
+        return scheme.Length > 0 && of is null ? new PageSpeaker(null, isFrame)
+            : new PageSpeaker(PageSpeaker.At(of, isFrame ? null : AddressOf(Of(view, "URL")), AddressOf(Of(Of(frame, "request"), "URL"))), isFrame);
+
+        static nint Of(nint held, string what) => held == 0 ? 0 : objc_msgSend(held, sel_registerName(what));
+
+        static Uri? AddressOf(nint url) => url != 0 && Uri.TryCreate(TextOf(Of(url, "absoluteString")), UriKind.Absolute, out Uri? address) ? address : null;
     }
 
     private static string TextOf(nint text) => Marshal.PtrToStringUTF8(objc_msgSend(text, sel_registerName("UTF8String"))) ?? string.Empty;
@@ -153,6 +202,9 @@ internal static unsafe partial class WebCalls
 
     [LibraryImport(Objects, StringMarshalling = StringMarshalling.Utf8)]
     private static partial nuint g_signal_connect_data(nint of, string name, nint does, nint held, nint letsGo, int how);
+
+    [LibraryImport(Gtk)]
+    private static partial nint webkit_web_view_get_uri(nint view);
 
     [LibraryImport(Gtk)]
     private static partial int webkit_script_dialog_get_dialog_type(nint dialog);

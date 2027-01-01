@@ -509,9 +509,9 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     public bool MayGo(Uri to, bool isNew, bool isFrame) => gate.MayGo(to, isNew, () => Window != 0 && (isNew ? AsksNew() : Asks(to)), () => Page?.Go(to));
 
-    Task<string>? IPageHeard.Asked(string text) => external.Asked(text);
+    Task<string>? IPageHeard.Asked(string text, PageSpeaker by) => external.Asked(text, by);
 
-    Task<bool> IPageHeard.Says(string text, bool asks) => gate.SaysAsync(() => PageHolder.Say(Window, text, asks));
+    Task<bool> IPageHeard.Says(string text, bool asks, PageSpeaker by) => gate.SaysAsync(() => PageHolder.Say(Window, text, asks));
 
     void IPageHeard.Landed(PageLanded landed) => shows?.Later(() => Landed(landed));
 

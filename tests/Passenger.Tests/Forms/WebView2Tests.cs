@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using Passenger.Core;
 
 namespace Passenger.Tests.Forms;
@@ -6,7 +7,7 @@ namespace Passenger.Tests.Forms;
 /// <summary>An app with Microsoft's own WebView2 control, by its package (tests/WebView2App), over what stands in for its browser off Windows (src/Passenger.WebView2).</summary>
 [AboutMacOS]
 [Collection(Beside.Name)]
-public sealed class WebView2Tests
+public sealed partial class WebView2Tests
 {
     private static string Folder => Path.Combine(Debugging.Helpers.Debuggees.Root, "tests", "WebView2App");
 
@@ -36,7 +37,20 @@ public sealed class WebView2Tests
         ["ruled: new Date(0)"] = Day,
         ["ruled: ({f(){},a:1,u:undefined,d:new Date(0),n:NaN})"] = OperatingSystem.IsMacOS() && !OperatingSystem.IsMacOSVersionAtLeast(27) ? "{}" : $$"""{"a":1,"d":{{Day}},"n":null}""",
         ["ruled: [function(){},1]"] = OperatingSystem.IsMacOS() ? "{}" : "[1]",
+        // Our choice: a page is named by where it is as it speaks, and not by where it was when the program last heard.
+        ["claims: it is at another place of its own"] = "source same | message \"moved\" 'moved' from stranger/second.html ; stranger/second.html 'Stranger' back - ; ",
+        ["claims: it is at another place of its own, all changed"] = "source same | message \"moved\" 'moved' from stranger/third.html ; stranger/third.html 'Stranger' back - ; ",
+        // Edge names it by its address until the new title is there.
+        ["claims: it writes itself anew"] = "title 'Anew' | message \"anew\" 'anew' from stranger/next.html ; stranger/next.html 'Anew' back - ; ",
+        // Edge's own way to the object breaks where a page changed the language; ours was kept before it could, and the page may call it all the same.
+        ["claims: it calls the program's object, all changed"] = "message \"gave 5\" 'gave 5' from stranger/third.html ; stranger/third.html 'Stranger' back - ; ",
+        // Our choice: a frame has no chrome.webview at all, whose messages nobody would hear. WebKitGTK doesn't tell which frame opens a dialog, so with another site's in the page nobody is named.
+        ["claims: the program's page holds a stranger's in a frame"] = "starting app:/holds.html NewDocument by the user | source new | loading | title 'Holds' | read | dialog Alert 'no view no parent []' | completed True Unknown 200 ; app:/holds.html 'Holds' back - ; "
+            + (OperatingSystem.IsMacOS() ? "dialog by stranger/framed.html" : "dialog by "),
+        // Edge goes there twice more.
+        ["failing: a page led on without end"] = $"{string.Join(" | ", Enumerable.Range(0, 20).Select(at => $"starting https://failing.example/{(at % 2 == 0 ? "circle" : "round")} NewDocument by the user"))} | source new | loading an error | title 'failing.example' | read | completed False RedirectFailed 302 ; https://failing.example/round 'failing.example' back - ; ",
     };
+
 
     private const string Day = "\"1970-01-01T00:00:00.000Z\"";
 
@@ -47,7 +61,7 @@ public sealed class WebView2Tests
         await using FormsAppRun run = await StartAsync(TestFolders.Create("forms-home-"));
         List<string> said = [];
         // Each is waited for by itself: all of them take longer than a program is given to say one thing.
-        foreach (string begins in new[] { "own: a page", "own: kept", "cookies: set", "cookies: led", "own: a second", "origins: a page of the program", "origins: the program's page asks B+'/program'", "origins: a page of the web", "origins: the web's page, by", "origins: a frame of the program", "messages off", "ends" })
+        foreach (string begins in new[] { "own: a page", "own: kept", "cookies: set", "cookies: led", "own: a second", "origins: a page of the program", "origins: the program's page asks B+'/program'", "origins: a page of the web", "origins: the web's page, by", "origins: a frame of the program", "claims: a stranger", "claims: another page", "claims: after the storm", "failing: a page led on ten", "failing: asks for a name", "failing: a page that is there", "messages off", "ends" })
         {
             said.Add(await run.SaysAsync(begins, said));
         }
@@ -98,11 +112,13 @@ public sealed class WebView2Tests
     {
         static bool IsOfAddress(string question) => question.Contains("location", StringComparison.Ordinal) || question.Contains("baseURI", StringComparison.Ordinal) || question.EndsWith(".src", StringComparison.Ordinal);
 
-        const string Site = "https://own.example", TabPicture = " | no filter https://own.example/favicon.ico | Other Document GET https://own.example/favicon.ico had False", Lost = "completed False HostNameNotResolved 0",
-            Again = " | starting https://own.example/page.html Reload | completed False ConnectionAborted 0";
+        const string Site = "https://own.example", TabPicture = " | no filter https://own.example/favicon.ico | Other Document GET https://own.example/favicon.ico had False";
         return question.StartsWith("script ", StringComparison.Ordinal) ? !IsOfAddress(question) ? told : told.Replace(Site, "passenger-" + Site, StringComparison.Ordinal)
-            : told.Replace(TabPicture, string.Empty, StringComparison.Ordinal).Replace("loading an error", "loading", StringComparison.Ordinal).Replace(Lost + Again, "completed False Unknown 0", StringComparison.Ordinal);
+            : Lost().Replace(told, "completed False Unknown 0").Replace(TabPicture, string.Empty, StringComparison.Ordinal);
     }
+
+    [GeneratedRegex(@"completed False \w+ 0 \| starting \S+ Reload \| completed False ConnectionAborted 0", RegexOptions.CultureInvariant)]
+    private static partial Regex Lost();
 
     /// <summary>What was said to each question, one that is asked again by how often it was.</summary>
     private static Dictionary<string, string> Read(IEnumerable<string> lines) =>

@@ -23,6 +23,19 @@ internal sealed class VirtualHosts
     /// <param name="isOwn">Whether it is asked for by a page of the same name, or is a page gone to.</param>
     public WebAnswer? Answer(Uri address, string? part, bool isOwn)
     {
+        try
+        {
+            return Given(address, part, isOwn);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // One nobody may read, that went meanwhile, or whose name no file has: it isn't there for the page.
+            return null;
+        }
+    }
+
+    private WebAnswer? Given(Uri address, string? part, bool isOwn)
+    {
         const int Found = 200, InPart = 206;
         (string folder, CoreWebView2HostResourceAccessKind kind) = folders[address.Host];
         string path = Path.GetFullPath(Path.Combine(folder, Uri.UnescapeDataString(address.AbsolutePath).TrimStart('/')));

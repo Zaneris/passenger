@@ -211,6 +211,9 @@ web views let no app answer for https itself, though, so there such a page has t
 - On Linux, a link pressed inside a frame opens in the whole page and not in the frame, where it leads to an address your app answers for.
 - What a page from the web itself asks for isn't told to your app: only the pages it answers for are, and what they ask for.
 
+Where a page is (`Source`, and that of a message) your app is told by the system's web view and never by the page, as on Windows. On Linux the web view doesn't say
+which frame opens a dialog: while the page has a frame of another site, `ScriptDialogOpening` gives an empty `Uri`.
+
 Cookies and `localStorage` work, and are still there when the app next starts: your app has the cookies in `Cookie` with each request, and sets them with `Set-Cookie`.
 It counts as a secure page on both systems, so `crypto.subtle` is there. The build says where your code shows such a page (`PWF1102`); once you have seen to it, a
 `NoWarn` for that id ends it.

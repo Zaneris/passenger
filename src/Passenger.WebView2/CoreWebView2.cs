@@ -37,6 +37,12 @@ public partial class CoreWebView2 : IWebPageHeard
 
         /// <summary>What the program answered for it, by HTTP's number.</summary>
         public int? Status { get; set; }
+
+        /// <summary>Whether it can't be reached, and what comes in its place only says so.</summary>
+        public bool IsLost { get; set; }
+
+        /// <summary>Why it is given up before the web view goes there.</summary>
+        public CoreWebView2WebErrorStatus Fails { get; set; }
     }
 
     internal CoreWebView2(CoreWebView2Environment environment, CoreWebView2Profile profile, Action<bool> focused)
@@ -118,6 +124,7 @@ public partial class CoreWebView2 : IWebPageHeard
             There.Go(isOwn ? OwnAddress.Of(to) : to);
             return;
         }
+        led = 0;
         Leave(Shown(to), CoreWebView2NavigationKind.NewDocument, byPerson: true, _ => Open(to));
     }
 
@@ -130,7 +137,11 @@ public partial class CoreWebView2 : IWebPageHeard
 
     public void Reload() => Leave(Source, CoreWebView2NavigationKind.Reload, byPerson: true, there => there.Again());
 
-    public void Stop() => There.Stop();
+    public void Stop()
+    {
+        There.Stop();
+        There.Later(LeaveWaiting);
+    }
 
     public void GoBack() => Step(CanGoBack, there => there.Back());
 
@@ -157,6 +168,7 @@ public partial class CoreWebView2 : IWebPageHeard
 
     private bool Starts(string uri, CoreWebView2NavigationKind kind, bool byPerson)
     {
+        LeaveWaiting();
         CoreWebView2NavigationStartingEventArgs told = new(++trips, uri, kind, byPerson);
         NavigationStarting?.Invoke(this, told);
         if (told.Cancel)
@@ -206,9 +218,9 @@ public partial class CoreWebView2 : IWebPageHeard
 
     // What a page tells as it comes.
 
-    void IWebPageHeard.Told(string kind, string value)
+    void IWebPageHeard.Told(string kind, string value, Uri from)
     {
-        isPassing = kind == PageScript.Begun ? passes is not null && WithoutPlace(value) == passes : isPassing;
+        isPassing = kind == PageScript.Begun ? passes is not null && OwnAddress.WithoutPlace(from) == passes : isPassing;
         if (isPassing)
         {
             return;
@@ -216,7 +228,7 @@ public partial class CoreWebView2 : IWebPageHeard
         switch (kind)
         {
             case PageScript.Begun:
-                Begun(value);
+                Begun(from.OriginalString);
                 break;
             case PageScript.Read:
                 Read(value);
@@ -225,17 +237,24 @@ public partial class CoreWebView2 : IWebPageHeard
                 Titled(value);
                 break;
             case PageScript.Placed:
-                Placed(value);
+                Placed(from.OriginalString);
                 break;
             case PageScript.Sent when Settings.IsWebMessageEnabled:
-                WebMessageReceived?.Invoke(this, new CoreWebView2WebMessageReceivedEventArgs(Source, value));
+                WebMessageReceived?.Invoke(this, new CoreWebView2WebMessageReceivedEventArgs(Seen(from.OriginalString), value));
                 break;
         }
     }
 
     private void Begun(string address)
     {
-        hasOthers = false;
+        if (trip.Stands is Stage.Read or Stage.Whole && Seen(address) == Source)
+        {
+            // The page that is there wrote itself anew (document.open): what it begins with runs again, and no other page came.
+            isAnew = true;
+            return;
+        }
+        isAnew = false;
+        (hasOthers, led) = (false, 0);
         isOwn = address.StartsWith(IWebPages.Own, StringComparison.Ordinal);
         if (trip.Stands != Stage.Asked)
         {
@@ -249,11 +268,20 @@ public partial class CoreWebView2 : IWebPageHeard
             Source = now;
             SourceChanged?.Invoke(this, new CoreWebView2SourceChangedEventArgs(isNew: true));
         }
-        ContentLoading?.Invoke(this, new CoreWebView2ContentLoadingEventArgs(trip.Id, isError: false));
+        ContentLoading?.Invoke(this, new CoreWebView2ContentLoadingEventArgs(trip.Id, trip.IsLost));
     }
+
+    /// <summary>Whether the page that is there wrote itself anew.</summary>
+    private bool isAnew;
 
     private void Read(string title)
     {
+        if (isAnew)
+        {
+            isAnew = false;
+            Titled(title);
+            return;
+        }
         trip.Stands = Stage.Read;
         if (title.Length > 0)
         {
@@ -291,6 +319,8 @@ public partial class CoreWebView2 : IWebPageHeard
     /// <summary>An address as the program knows it.</summary>
     private string Shown(Uri address) => page?.Written(OwnAddress.Known(address)) ?? address.AbsoluteUri;
 
+    void IWebPageHeard.Lost(Uri address) => trip.IsLost = true;
+
     void IWebPageHeard.Landed(Uri address, string title, bool isThere, bool hasBack, bool hasForward)
     {
         const int Found = 200, Wrong = 400;
@@ -298,6 +328,7 @@ public partial class CoreWebView2 : IWebPageHeard
         {
             return;
         }
+        trip.IsLost |= !isThere;
         if (trip.Stands is Stage.Asked or Stage.Whole)
         {
             // What runs no script, a picture or a page that can't be reached, told nothing itself.
@@ -316,18 +347,20 @@ public partial class CoreWebView2 : IWebPageHeard
         }
         Titled(title);
         int http = !isThere || !Source.StartsWith("http", StringComparison.Ordinal) ? 0 : trip.Status ?? Found;
-        NavigationCompleted?.Invoke(this, new CoreWebView2NavigationCompletedEventArgs(trip.Id, isThere && http < Wrong, CoreWebView2WebErrorStatus.Unknown, http));
+        NavigationCompleted?.Invoke(this, new CoreWebView2NavigationCompletedEventArgs(trip.Id, isThere && http < Wrong, trip.Fails, trip.Fails == CoreWebView2WebErrorStatus.Unknown ? http : trip.Status ?? 0));
     }
 
     void IWebPageHeard.Focused(bool isIn) => focused(isIn);
 
-    bool? IWebPageHeard.Says(string text, bool asks)
+    bool? IWebPageHeard.Says(string text, bool asks, Uri? from, bool? isFrame)
     {
         if (Settings.AreDefaultScriptDialogsEnabled)
         {
             return null;
         }
-        CoreWebView2ScriptDialogOpeningEventArgs told = new(Source, text, asks);
+        // Where it can't be told whether the page speaks or another site's frame in it, neither is named.
+        bool isTold = from is not null && (isFrame is not null || !hasOthers);
+        CoreWebView2ScriptDialogOpeningEventArgs told = new(isTold ? Seen(from!.OriginalString) : string.Empty, text, asks);
         ScriptDialogOpening?.Invoke(this, told);
         return told.IsAccepted;
     }
@@ -393,9 +426,16 @@ public partial class CoreWebView2 : IWebPageHeard
 
     public void SetVirtualHostNameToFolderMapping(string hostName, string folderPath, CoreWebView2HostResourceAccessKind accessKind)
     {
-        hosts.Set(hostName, There.Read(folderPath) is { IsFile: true } folder && Directory.Exists(folder.LocalPath) ? folder.LocalPath : throw new DirectoryNotFoundException(), accessKind);
+        hosts.Set(hostName, FolderAt(folderPath) ?? throw new DirectoryNotFoundException(), accessKind);
         Begins();
         TellOfOwn();
+    }
+
+    /// <summary>A folder by its whole path, or by its way from where the program is, written with either separator; none is that one itself, as on Windows.</summary>
+    private string? FolderAt(string path)
+    {
+        string? folder = (There.Read(path) is { IsFile: true } whole ? whole : There.Read(Path.Combine(AppContext.BaseDirectory, path.Replace('\\', '/'))))?.LocalPath;
+        return Directory.Exists(folder) ? folder : null;
     }
 
     public void ClearVirtualHostNameToFolderMapping(string hostName)

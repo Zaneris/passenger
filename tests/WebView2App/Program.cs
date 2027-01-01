@@ -48,7 +48,7 @@ internal static class Program
 
     private static bool isAgain;
 
-    private static void Tell(string asked, string said) => Says.WriteLine($"{asked} = {Origins.Lettered(said)}");
+    private static void Tell(string asked, string said) => Says.WriteLine($"{asked} = {Claims.Shown(Origins.Lettered(said))}");
 
     /// <summary>What the pages are, made anew for each run.</summary>
     private static string PagesMade()
@@ -141,6 +141,9 @@ internal static class Program
         await Requests.AskAsync(core, AnswersAsync, GivesAsync);
         await Ruled.AskAsync(core, AnswersAsync, Tell);
         await Origins.AskAsync(core, pages, AnswersAsync, GivesAsync);
+        Claims.Found = whose => Tell("claims: a storm's messages are from", whose);
+        await Claims.AskAsync(core, pages, AnswersAsync, GivesAsync);
+        await Failing.AskAsync(core, pages, AnswersAsync, GivesAsync);
         core.Settings.IsWebMessageEnabled = false;
         await StepAsync("messages off, the next page", () => core.Navigate($"{Site}one.html"));
         await StepAsync("a message of the page's nobody takes", () => View.ExecuteScriptAsync("chrome.webview.postMessage&&chrome.webview.postMessage('hello')"));

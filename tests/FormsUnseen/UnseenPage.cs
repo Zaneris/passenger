@@ -140,7 +140,7 @@ internal sealed partial class UnseenPage : PageView
         string word = Called().Match(begins).Groups[1].Value;
         for (string body = asked; ;)
         {
-            if (shown.heard.Asked(word + body) is not { } answer)
+            if (shown.heard.Asked(word + body, PageSpeaker.Of(shown.been[shown.at].Address)) is not { } answer)
             {
                 return "a dialog";
             }
