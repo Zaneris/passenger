@@ -286,7 +286,6 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
                 return 0;
             case Wm.Command when l == list && list != 0 && IsSimple && (w >> 16) == ListStyle.SelectionChanged:
                 current = (int)SendTo(list, Lb.GetCurSel, 0, 0);
-                InputCalls.SetFocus(edit);
                 Tell(ComboStyle.Agreed);
                 Changed();
                 return 0;

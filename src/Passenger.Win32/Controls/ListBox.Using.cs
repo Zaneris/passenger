@@ -97,6 +97,11 @@ internal sealed unsafe partial class ListBox
                 Type((char)w);
                 return 0;
             case Wm.LeftButtonDown:
+                if (IsOfCombo && Builtin.Of<ComboBox>(Window.Parent) is { } combo)
+                {
+                    // That of one whose list always shows: another's is in a window of its own.
+                    InputCalls.SetFocus(combo.Window.Handle);
+                }
                 Press(new Point((short)l, (short)(l >> 16)));
                 return 0;
             case Wm.LeftButtonDoubleClick:

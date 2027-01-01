@@ -496,13 +496,20 @@ internal sealed unsafe partial class ListView : SystemControl
             case Lvm.InsertItem:
                 Item made = new();
                 Take(made, given);
-                made.State |= HasChecks && (made.State & StateMask) == 0 ? Unchecked : 0;
+                // Put in with its box ticked it begins with none, which is told: the tick is set after.
+                uint ticked = HasChecks ? made.State & StateMask : 0;
+                made.State = HasChecks ? (made.State & ~StateMask) | Unchecked : made.State;
                 int at = SortedPlace(made) ?? Math.Clamp(given->Index, 0, Items.Count);
                 Items.Insert(at, made);
                 (focused, anchor) = ((made.State & Focused) != 0 ? at : focused >= at ? focused + 1 : focused, anchor > at ? anchor + 1 : anchor);
                 made.State &= ~Focused;
                 chosenCount += (made.State & Selected) != 0 ? 1 : 0;
                 Filled();
+                if (ticked is not 0 and not Unchecked)
+                {
+                    Told begins = new() { Index = at, Now = Unchecked, Before = ticked, Changed = HasState, Data = made.Data };
+                    Send(HasChanged, ref begins.Header);
+                }
                 if ((made.State & Selected) != 0)
                 {
                     Told chosen = new() { Index = at, Now = Selected, Changed = HasState, Data = made.Data };

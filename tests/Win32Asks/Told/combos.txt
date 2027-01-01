@@ -85,6 +85,7 @@ only: let go there = 'Lemon' chosen row 12 closed: committed:12 closes index:12
 only: the wheel while it is closed = 'Cherry' chosen row 5 closed: down:Down committed:5 index:5
 only: the wheel twice = 'Date' chosen row 7 closed: down:Down committed:6 index:6 down:Down committed:7 index:7
 only: the right button = 'Date' chosen row 7 closed: mousedown mouseup
+only: a press on a row of one without the keys = 'Date' chosen row 7 closed no keys: leave:only enter:simple mousedown click committed:1 text:Apricot index:1 mouseup
 simple: typed = 'ma' chosen 2+0 row -1 open at -1 from 12: down:M press:6D update text:m up:M down:A press:61 update text:ma up:A
 simple: Down = 'Mango' chosen 0+5 row 14 open at 14 from 12: down:Down committed:14 text:Mango index:14 up:Down
 simple: Down again = 'Melon' chosen 0+5 row 15 open at 15 from 12: down:Down committed:15 text:Melon index:15 up:Down

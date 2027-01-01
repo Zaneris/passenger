@@ -315,6 +315,8 @@ internal static unsafe class Combos
 
     private static void Simple(ComboBox simple)
     {
+        Step("a press on a row of one without the keys", () => { Typing.MoveOver(Of(simple).List, 30, 22); Press(); });
+        simple.SelectedIndex = -1;
         Now(simple);
         Step("typed", () => Typing.Type("ma"));
         Step("Down", Down);

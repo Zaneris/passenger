@@ -294,6 +294,8 @@ internal static class Views
         Alone("a press on the third's words", () => Click(checks, On(checks, 2)));
         Step("several chosen, and Space", () => { Typing.Key(Down, Shift); Typing.Key(Down, Shift); Typing.Key(Space); });
         Step("checked by the program", () => checks.Items[0].Checked = true);
+        Step("sorted with some checked and some chosen", () => checks.Sorting = SortOrder.Ascending);
+        Step("sorted the other way", () => checks.Sorting = SortOrder.Descending);
     }
 
     private static void Cells(ListView view)
