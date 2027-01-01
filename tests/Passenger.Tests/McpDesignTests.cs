@@ -87,6 +87,11 @@ public sealed class McpDesignTests : McpRig
         Assert.True(await Waiting.UntilAsync(() => Task.FromResult(File.ReadAllText(designer) == Form && File.ReadAllText(code) == before), TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(100)),
             $"One Undo did not take the three changes back: {File.ReadAllText(designer)}");
 
+        // A panel hides what it lies over, so that is pointed out.
+        string covered = Text(await Changed("""[{"add": "Panel", "name": "Over", "at": [240, 50], "size": [60, 60]}]"""));
+        Assert.True(covered.Split('\n').Any(line => line.StartsWith("- ", StringComparison.Ordinal) && line.Contains("Over", StringComparison.Ordinal) && line.Contains("PayButton", StringComparison.Ordinal)),
+            $"A panel over a button is told as: {covered}");
+
         Task<CallToolResult> Changed(string changes) => Result(client, McpTools.UiDesign, new() { ["path"] = "PayForm.cs", ["changes"] = JsonNode.Parse(changes) });
     }
 }

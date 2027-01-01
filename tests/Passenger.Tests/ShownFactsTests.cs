@@ -17,7 +17,8 @@ public sealed class ShownFactsTests
         ("a control holding another is not under it", A_control_holding_another_is_not_under_it),
         ("what is scrolled away lies over nothing", What_is_scrolled_away_lies_over_nothing),
         ("words short of room are told", Words_short_of_room_are_told),
-        ("faint words are told but a disabled controls and large ones as WCAG has it", Faint_words_are_told_but_a_disabled_controls_and_large_ones_as_wcag_has_it));
+        ("faint words are told but a disabled controls and large ones as WCAG has it", Faint_words_are_told_but_a_disabled_controls_and_large_ones_as_wcag_has_it),
+        ("words another control lies over are not judged by its colors", Words_another_control_lies_over_are_not_judged_by_its_colors));
 
     private static void A_button_past_its_windows_edge_is_cut_off_by_the_window_and_not_by_the_panel_between()
     {
@@ -62,6 +63,13 @@ public sealed class ShownFactsTests
     {
         ShownFact fact = Assert.Single(Facts(Part("Button", 0, 0, 62, 30, look: new ElementLook { Used = true, Words = [new LookWords("Place the order", new LookBox(3, 3, 56, 20), 14) { AsksWidth = 100 }] })));
         Assert.Equal((ShownFault.WordsCut, 0), (fact.Fault, fact.Part));
+    }
+
+    private static void Words_another_control_lies_over_are_not_judged_by_its_colors()
+    {
+        ShownPart label = Part("Label", 0, 0, 80, 20, look: new ElementLook { Used = true, Words = [new LookWords("Postcode", new LookBox(0, 0, 60, 20), 14)] });
+        Assert.Equal(ShownFault.Faint, Assert.Single(ShownFacts.Of([label, Used("Panel", 0, 60, 300, 50)], (_, _) => (0xFF0000, 0xF0F0F0))).Fault);
+        Assert.Equal(ShownFault.Overlaps, Assert.Single(ShownFacts.Of([label, Used("Panel", 0, 10, 300, 50)], (_, _) => (0xFF0000, 0xF0F0F0))).Fault);
     }
 
     private static void Faint_words_are_told_but_a_disabled_controls_and_large_ones_as_wcag_has_it()

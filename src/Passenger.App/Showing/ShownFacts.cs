@@ -32,7 +32,7 @@ public static class ShownFacts
                     string asks = Numbered(words.AsksWidth, words.AsksHeight);
                     facts.Add(new ShownFact(ShownFault.WordsCut, i, $"{part.Called}: its words {Quoted(words)} are cut, asking for {asks} where they have {Number(words.Box.Width)}x{Number(words.Box.Height)}"));
                 }
-                if (Faint(part, i, words, inks) is { } faint)
+                if (Faint(parts, i, words, inks) is { } faint)
                 {
                     facts.Add(faint);
                 }
@@ -43,16 +43,18 @@ public static class ShownFacts
     }
 
     /// <summary>Whether a part's words stand out too little from what is behind them, or not at all; null where they stand out
-    /// enough, can't be judged, or are disabled, which may be faint on purpose.</summary>
-    private static ShownFact? Faint(ShownPart part, int at, LookWords words, Func<LookBox, double, (uint Words, uint Ground)?> inks)
+    /// enough, can't be judged, as where another lies over them, or are disabled, which may be faint on purpose.</summary>
+    private static ShownFact? Faint(IReadOnlyList<ShownPart> parts, int at, LookWords words, Func<LookBox, double, (uint Words, uint Ground)?> inks)
     {
+        ShownPart part = parts[at];
         LookBox place = part.Look.InView is { } view ? words.Box.Shared(view) : words.Box;
         if (part.Look.Disabled == true || inks(place, words.Size) is not var (ink, ground))
         {
             return null;
         }
         double ratio = ThemeColours.Ratio(ink, ground);
-        if (ratio >= Asked(words))
+        // The colours found may be those of what lies there too, which is told by itself.
+        if (ratio >= Asked(words) || Enumerable.Range(0, parts.Count).Any(other => other != at && parts[other].Look.Used == true && Meet(parts, at, other, place, Drawn(parts[other])) is not null))
         {
             return null;
         }
@@ -109,14 +111,17 @@ public static class ShownFacts
             for (int b = a + 1; b < used.Length; b++)
             {
                 (int first, int second) = (used[a], used[b]);
-                LookBox shared = Drawn(parts[first]).Shared(Drawn(parts[second]));
-                if (shared.Width >= Touching && shared.Height >= Touching && !Holds(parts, first, second) && !Holds(parts, second, first))
+                if (Meet(parts, first, second, Drawn(parts[first]), Drawn(parts[second])) is { } shared)
                 {
                     yield return new ShownFact(ShownFault.Overlaps, first, $"{parts[first].Called} and {parts[second].Called} lie over each other, {Number(shared.Width)}x{Number(shared.Height)}") { Other = second };
                 }
             }
         }
     }
+
+    /// <summary>Where two parts, neither holding the other, lie over each other by more than their borders; null where they don't.</summary>
+    private static LookBox? Meet(IReadOnlyList<ShownPart> parts, int one, int other, LookBox of, LookBox with) =>
+        of.Shared(with) is { Width: >= Touching, Height: >= Touching } shared && !Holds(parts, one, other) && !Holds(parts, other, one) ? shared : null;
 
     /// <summary>Where a part is drawn: a text where its words are, as its box may take a whole row; anything else its box; of
     /// either what is in view.</summary>

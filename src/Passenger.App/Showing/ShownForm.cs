@@ -253,7 +253,8 @@ internal sealed class ShownForm : IShownView
                 Line = LineOf(design.Source, design.Drawn, box.Field),
                 Text = box.Look?.Words is { Count: > 0 } words ? string.Join(' ', words.Select(w => w.Text)) : box.Stopped?.Said.English,
                 Holder = box.Field.Length == 0 ? null : placed.TryGetValue(box.Parent ?? string.Empty, out int holder) ? holder : placed.GetValueOrDefault(root.Field),
-                Look = box.Look ?? new ElementLook(),
+                // Any control of a form hides what it lies over, a panel too.
+                Look = (box.Look ?? new ElementLook()) is var look && box is { Control: true, Field.Length: > 0 } ? look with { Used = true } : look,
             });
         }
         return parts;
