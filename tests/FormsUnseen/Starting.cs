@@ -437,6 +437,9 @@ internal static class Hands
             case "beeps":
                 // How often the program has had the system make its sound.
                 return beeps.ToString(CultureInfo.InvariantCulture);
+            case "settling":
+                // The windows a timer runs for until they stand still.
+                return string.Join('|', ((AvaloniaWindows)WindowSystem.It!).Forms.Where(form => form.IsSettling).Select(form => form.Window.Title));
             case "late":
                 // late TITLE: the system's word that this window is in front, on its way while the program shows another one over it.
                 nint first = ((AvaloniaWindows)WindowSystem.It!).Handles.Single(handle => Desk.Of(handle)!.Text.Replace(' ', '_') == asked[1]);

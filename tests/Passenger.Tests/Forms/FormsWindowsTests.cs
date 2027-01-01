@@ -1292,9 +1292,10 @@ public sealed class FormsWindowsTests
         await Flow.StepAsync("the icon is shown with what it says", async () => Assert.StartsWith("Watching 32x32;", await hands.OfIconsAsync("icons"), StringComparison.Ordinal));
         await Flow.StepAsync("a hidden window comes back by a double click", async () =>
         {
-            await app.AskAsync("hide");
+            await app.AskAsync("hide-changing");
             await app.SaysAsync("hidden");
             await UntilAsync(async () => (await hands.WindowsAsync()).Count == 0, "the window is still there");
+            Assert.True(await hands.OfIconsAsync("settling") == string.Empty, "A timer runs for a window nobody sees, so the app never rests (#4003)");
             await hands.OfIconsAsync("icon Left once 700 20");
             await app.SaysAsync("tray Left click");
             await hands.OfIconsAsync("icon Left twice 700 20");

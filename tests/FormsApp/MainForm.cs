@@ -387,6 +387,13 @@ internal sealed class MainForm : Form
                 Hide();
                 Program.Say("hidden");
                 break;
+            case "hide-changing":
+                // As a program in the background goes on with its window.
+                Hide();
+                (Width, Text) = (Width + 10, Text + "!");
+                (Width, Text) = (Width - 10, Text[..^1]);
+                Program.Say("hidden");
+                break;
             case "icon":
                 using (MemoryStream saved = new())
                 {

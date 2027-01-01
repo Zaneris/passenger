@@ -312,6 +312,7 @@ internal sealed class WindowForm : ShownForm
         else if (!asked.IsShown && shell.IsVisible)
         {
             shell.Hide();
+            settling.Stop();
             Quitting.Gone(now.Handle);
         }
         puts = false;
@@ -350,12 +351,19 @@ internal sealed class WindowForm : ShownForm
         }
     }
 
+    /// <summary>Whether it is still looked at until it stands still, by a timer.</summary>
+    public bool IsSettling => settling.IsEnabled;
+
     /// <summary>The program changed the window: until it stands still, where it is on the way there is nobody's doing.</summary>
     private void Begin()
     {
         (looks, seen) = (0, default);
         settling.Stop();
-        settling.Start();
+        // One nobody sees stands nowhere: it is looked at once it shows.
+        if (now.IsShown)
+        {
+            settling.Start();
+        }
     }
 
     /// <summary>Looks whether the window stands where it was put. One that stands still elsewhere shows how large its frame is, which the
@@ -364,6 +372,7 @@ internal sealed class WindowForm : ShownForm
     {
         if (!shell.IsVisible)
         {
+            settling.Stop();
             return;
         }
         if (IsAwaited)
