@@ -461,8 +461,8 @@ change there needs a window of yours on that worktree to ask you in. A build or 
 is open, and says so.
 
 Passenger finds the AI agents installed on your computer and offers once to connect them in one click, for this project
-or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. To set
-one up by hand, the same page shows each agent's setup with this copy's path filled in, each with a Copy button, and the
+or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. If you
+wrote rules for Passenger's tools in an agent, see [the names they have now](docs/agents.md). To set one up by hand, the same page shows each agent's setup with this copy's path filled in, each with a Copy button, and the
 website's [agents page](https://passenger-ide.net/agents#setup) has the same setups: Claude Code, Claude Desktop, Codex,
 GitHub Copilot, Antigravity, Grok Build, OpenCode, Pi and T3 Code. Passenger is
 `/Applications/Passenger.app/Contents/MacOS/Passenger` on a Mac, `%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe` on

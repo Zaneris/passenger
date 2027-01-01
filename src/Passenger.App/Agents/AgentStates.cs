@@ -19,6 +19,9 @@ public sealed record AgentState(AgentSurface Surface, string? Program, bool Inst
     /// <summary>Whether an entry names a Passenger that is there, for every folder or this one.</summary>
     public bool Connected => Everywhere is { Stands: true } || Project is { Stands: true };
 
+    /// <summary>Its own rules by names of Passenger's tools that are no tool's any more (<see cref="AgentRules"/>), a file each.</summary>
+    public IReadOnlyList<AgentRulesFound> Rules { get; init; } = [];
+
     /// <summary>The entries naming a Passenger that is no longer there.</summary>
     public IReadOnlyList<AgentLink> Stale => [.. new[] { Everywhere, Project }.OfType<AgentLink>().Where(link => !link.Stands)];
 }
@@ -30,11 +33,12 @@ public static class AgentStates
     private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
     /// <summary>Every agent of <see cref="AgentSurface.All"/> as found on the machine, with what its files for every
-    /// folder and in <paramref name="folder"/> say of Passenger.</summary>
-    public static IReadOnlyList<AgentState> Read(AgentMachine machine, string? folder) => [.. AgentSurface.All.Select(surface => Of(surface, machine, folder))];
+    /// folder and in <paramref name="folder"/> say of Passenger, its rules read where <paramref name="renames"/> are given.</summary>
+    public static IReadOnlyList<AgentState> Read(AgentMachine machine, string? folder, AgentRenames? renames = null) =>
+        [.. AgentSurface.All.Select(surface => Of(surface, machine, folder, renames))];
 
     /// <summary>One agent as found on the machine.</summary>
-    public static AgentState Of(AgentSurface surface, AgentMachine machine, string? folder)
+    public static AgentState Of(AgentSurface surface, AgentMachine machine, string? folder, AgentRenames? renames = null)
     {
         string? program = surface.Command is { } command ? machine.Command(command) ?? Programs.CommandIn(surface.InstalledIn(machine), command) : null;
         bool installed = program is not null || surface.Folders(machine).Any(Directory.Exists);
@@ -73,11 +77,30 @@ public static class AgentStates
             }
             project ??= found;
         }
-        return new(surface, program, installed, everywhere, project, unread);
+        return new(surface, program, installed, everywhere, project, unread) { Rules = renames is null ? [] : RulesOf(surface, machine, folder, renames) };
+    }
+
+    /// <summary>The agent's rules by names of before, in each of its files that has some; one that does not read says nothing of them.</summary>
+    private static IReadOnlyList<AgentRulesFound> RulesOf(AgentSurface surface, AgentMachine machine, string? folder, AgentRenames renames)
+    {
+        List<AgentRulesFound> found = [];
+        foreach (AgentRuleFile file in surface.Rules)
+        {
+            string? path = file.Everywhere?.Invoke(machine) ?? (folder is not null && file.Project is { } below ? InFolder(folder, below) : null);
+            // A home opened as the project is one file of the two, the person's own.
+            if (path is not null && !found.Any(had => PathNames.Same(had.Path, path)) && Text(path, []) is { } text
+                && AgentRules.Anew(text, file.Shape, renames).Found is { Count: > 0 } rules)
+            {
+                found.Add(new AgentRulesFound(file, path, file.Project is not null, rules));
+            }
+        }
+        return found;
     }
 
     /// <summary>Where a project's file lies in a folder.</summary>
-    public static string InFolder(string folder, AgentProjectFile file) => Path.Combine([folder, .. file.Path.Split('/')]);
+    public static string InFolder(string folder, AgentProjectFile file) => InFolder(folder, file.Path);
+
+    private static string InFolder(string folder, string path) => Path.Combine([folder, .. path.Split('/')]);
 
     /// <summary>A file's text; null where there is no such file, or it cannot be read, which <paramref name="unread"/> takes.</summary>
     private static string? Text(string path, List<string> unread)

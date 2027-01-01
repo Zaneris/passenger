@@ -51,6 +51,9 @@ public static class HiddenBanner
     /// <summary>The .NET banner, by the installation its word that no shell's PATH names it was of.</summary>
     public const string Dotnet = "dotnet";
 
+    /// <summary>The agents' own rules that block a tool of Passenger's by a name of before (MainWindow.AgentRules.cs).</summary>
+    public const string AgentRules = "agentRules";
+
     /// <summary>The mobile banner, by what the folder's mobile projects need, in English.</summary>
     public const string Mobile = "mobile";
 

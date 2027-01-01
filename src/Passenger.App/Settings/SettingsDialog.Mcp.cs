@@ -46,7 +46,11 @@ public sealed partial class SettingsDialog
     private readonly List<CopyButton> setupCopies = [];
 
     /// <summary>An agent's row among those on this computer: its state as said, and the buttons it offers now.</summary>
-    public sealed record AgentRow(AgentOffer Offer, TextBlock State, Button? Connect, Button? ConnectForProject, Button? Disconnect);
+    public sealed record AgentRow(AgentOffer Offer, TextBlock State, Button? Connect, Button? ConnectForProject, Button? Disconnect)
+    {
+        /// <summary>What writes the agent's own rules by names of Passenger's tools of before anew; null where it has none.</summary>
+        public Button? WriteRules { get; init; }
+    }
 
     /// <summary>The agents on this computer as the page lists them, by their ids, once read; those not installed have no row.</summary>
     public IReadOnlyDictionary<string, AgentRow> AgentRows => agentRows;
@@ -223,29 +227,27 @@ public sealed partial class SettingsDialog
         TextBlock name = new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = state.Surface.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         ToolFlow.SetFills(name, new ToolLayout.Fills(NameLeast));
         ToolFlow head = new() { Spacing = Gaps.Small, Children = { name } };
-        Button? Does(Words words, (AgentPlan? Plan, Words? Refused) way, bool connects)
+        Button? Does(Words words, (AgentPlan? Plan, Words? Refused) way, bool connects) => way is (null, null) ? null
+            : Acts(words, way.Refused, connecting => way.Plan is not { } plan ? null : connects ? connecting.ConnectAsync(offer, plan, this) : connecting.DisconnectAsync(offer, plan, this));
+        Button Acts(Words words, Words? refused, Func<AgentConnector, Task<Words?>?> act)
         {
-            if (way is (null, null))
-            {
-                return null;
-            }
             Button button = new() { [ShownWords.ContentProperty] = words };
             ToolTip.SetShowOnDisabled(button, true);
-            ToolButtons.Grey(button, way.Refused);
+            ToolButtons.Grey(button, refused);
             button.Click += (_, _) => IdeErrors.Observe(ActAsync());
             head.Children.Add(button);
             return button;
 
             async Task ActAsync()
             {
-                if (way.Plan is not { } plan || connector is null || agentActing)
+                if (connector is null || agentActing || act(connector) is not { } acting)
                 {
                     return;
                 }
                 agentActing = true;
                 try
                 {
-                    Words? failed = await (connects ? connector.ConnectAsync(offer, plan, this) : connector.DisconnectAsync(offer, plan, this));
+                    Words? failed = await acting;
                     agentsSaid.Child = failed is null ? null : MutedText.Wrapped(AgentWords.AgentNotChanged(state.Surface.Name, failed));
                 }
                 finally
@@ -259,8 +261,14 @@ public sealed partial class SettingsDialog
         Button? connect = state.Everywhere is { Stands: true } ? null : Does(stale && state.Everywhere is not null ? AgentWords.FixConnection : AgentWords.Connect, offer.Everywhere, connects: true);
         Button? project = state.Project is { Stands: true } ? null : Does(state.Project is null ? AgentWords.ConnectForProject : AgentWords.FixConnection, offer.Project, connects: true);
         Button? disconnect = Does(AgentWords.Disconnect, state.Everywhere is not null ? offer.LeaveEverywhere : offer.LeaveProject, connects: false);
-        agentRows[state.Surface.Id] = new(offer, said, connect, project, disconnect);
-        return new StackPanel { Spacing = Gaps.Tight, Children = { head, said } };
+        Button? anew = offer.Rules.Count == 0 ? null : Acts(AgentWords.WriteRulesAnew, null, connecting => connecting.WriteRulesAsync([offer], this));
+        agentRows[state.Surface.Id] = new(offer, said, connect, project, disconnect) { WriteRules = anew };
+        StackPanel block = new() { Spacing = Gaps.Tight, Children = { head, said } };
+        if (anew is not null)
+        {
+            block.Children.Add(MutedText.Wrapped(AgentWords.AgentRulesOld(FewNames.Of([.. state.Rules.SelectMany(found => found.Rules).Select(rule => rule.Written).Distinct(StringComparer.Ordinal)]))));
+        }
+        return block;
     }
 
     /// <summary>What an agent's settings say of Passenger: gone, unread, connected for every folder, one folder or this

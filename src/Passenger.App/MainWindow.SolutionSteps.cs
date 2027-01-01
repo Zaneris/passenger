@@ -55,6 +55,7 @@ public partial class MainWindow
         Closed += (_, _) => FileText.Wrote -= OnNotedWritten;
         HideLink(ClassicBanner, () => [.. ToMoveOn().Select(ClassicKey)], ShowClassicBanner);
         AddFormsQuestion();
+        AddAgentRules();
     }
 
     private void BindSolutionSteps(ProjectSession next)

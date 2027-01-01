@@ -74,6 +74,7 @@ public static class McpTools
         ["app_scroll"] = (UiUse, "action scroll; the rest as before"),
         ["app_tree"] = (UiTree, "all as before"),
         ["app_type"] = (UiUse, "action type; the rest as before"),
+        ["app_windows"] = (UiTree, "no control, as its answer begins with the windows; app as before"),
         ["apply_code_action"] = (CodeApplyFix, "all as before"),
         ["breakpoint_set"] = (DebugBreakpoint, "all as before"),
         ["build"] = (ProjectBuild, "all as before"),
@@ -97,6 +98,7 @@ public static class McpTools
         ["find_in_files"] = (CodeFindText, "all as before"),
         ["find_symbol"] = (CodeFindSymbol, "all as before"),
         ["format"] = (CodeRefactor, "kind reformat; path as before"),
+        ["godot_editor"] = (EngineEdit, "all as before"),
         ["hierarchy"] = (CodeUsages, "direction callers, which was what it did unasked, callees, supertypes, subtypes or implementations; the rest as before"),
         ["hot_reload"] = (RunHotReload, "all as before"),
         ["ide_actions"] = (IdeFind, "all as before"),
@@ -129,6 +131,10 @@ public static class McpTools
         ["vcs_status"] = (GitStatus, "all as before"),
         ["workspace"] = (IdeWorkspace, "all as before"),
     };
+
+    /// <summary>What an agent's own rules by the names before are read against (<see cref="Agents.AgentRules"/>).</summary>
+    public static Agents.AgentRenames Renames { get; } = new(Former.ToDictionary(was => was.Key, was => was.Value.Tool, StringComparer.Ordinal),
+        new HashSet<string>(StringComparer.Ordinal) { DebugStart, DebugStep }, new HashSet<string>(StringComparer.Ordinal) { "app_windows", "godot_editor" });
 
     /// <summary>What a person's yes to a tool of a name before is kept under now: the tool that does its work and, of one that does
     /// several kinds, that kind alone (<see cref="ToolsInWords.AllowedAs"/>), so a yes covers what it did when it was given.</summary>

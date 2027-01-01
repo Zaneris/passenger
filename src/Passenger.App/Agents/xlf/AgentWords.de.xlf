@@ -217,6 +217,36 @@
         <target state="translated">Nicht mehr fragen</target>
         <note>The question Let Your AI Agents Use Passenger?: the answer after which Passenger never offers to connect agents again.</note>
       </trans-unit>
+      <trans-unit id="RulesBlockNothing">
+        <source>Rules in {agents} that blocked tools of Passenger's block nothing now, as those tools have new names: {rules}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Regeln in {agents}, die Werkzeuge von Passenger gesperrt haben, sperren nichts mehr, da diese Werkzeuge neue Namen haben: {rules}</target>
+        <note>A bar over the editors after an update; {agents} are the coding agents whose own settings hold the rules (Claude Code), {rules} the rules as written there (mcp__passenger__vcs_commit).</note>
+      </trans-unit>
+      <trans-unit id="WriteRulesAnew">
+        <source>Write Rules Anew…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Regeln neu schreiben…</target>
+        <note>The bar's link, and a button of Settings | Agents, that asks whether to write an agent's own rules by the tools' new names.</note>
+      </trans-unit>
+      <trans-unit id="RulesAnewAsked">
+        <source>Write the Rules in {agents} Anew?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Regeln in {agents} neu schreiben?</target>
+        <note>The title of the question asked before Passenger writes an agent's own rules by its tools' new names; {agents} are the agents (Claude Code).</note>
+      </trans-unit>
+      <trans-unit id="RulesAnewSays">
+        <source>Each rule is written by the name its tool has now. A tool that took over the work of several is blocked whole, so more may be blocked than before, and is allowed only where each of them was.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jede Regel wird mit dem Namen geschrieben, den ihr Werkzeug jetzt hat. Ein Werkzeug, das die Arbeit mehrerer übernommen hat, wird ganz gesperrt, also vielleicht mehr als vorher, und nur erlaubt, wo jedes davon erlaubt war.</target>
+        <note>What writing an agent's rules anew does, over the lines of each file it changes.</note>
+      </trans-unit>
+      <trans-unit id="WriteAnew">
+        <source>Write Anew</source>
+        <target state="translated" state-qualifier="leveraged-mt">Neu schreiben</target>
+        <note>The button of the question whether to write an agent's own rules by the tools' new names.</note>
+      </trans-unit>
+      <trans-unit id="AgentRulesOld">
+        <source>Its rules name tools of Passenger's by names they no longer have, so they do nothing now: {rules}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ihre Regeln nennen Werkzeuge von Passenger bei Namen, die sie nicht mehr haben, und bewirken daher nichts mehr: {rules}</target>
+        <note>Settings | Agents, under an agent; {rules} are the rules as its settings have them.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

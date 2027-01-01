@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace Passenger.App.Agents;
@@ -71,22 +72,79 @@ public static class TomlTables
     public static IReadOnlyList<string>? Texts(string table, string key) =>
         ValueOf(table, key) is { } value && value.TrimStart().StartsWith('[') ? Strings(value) : null;
 
+    /// <summary>A table's lines with the strings of a key's list as <paramref name="changed"/> says, each where it stands (none: taken
+    /// out with its comma), and <paramref name="added"/> after its last; everything else as it was.</summary>
+    public static string WithTexts(string table, string key, IReadOnlyDictionary<string, string?> changed, IReadOnlyList<string> added)
+    {
+        if (Held(table, key) is not (int from, string value))
+        {
+            return table;
+        }
+        StringBuilder made = new();
+        int kept = 0;
+        int last = -1;
+        foreach ((int start, int end, string text) in Spans(value))
+        {
+            if (!changed.TryGetValue(text, out string? now))
+            {
+                last = made.Length + end - kept;
+                continue;
+            }
+            made.Append(value, kept, start - kept);
+            kept = end;
+            if (now is not null)
+            {
+                made.Append(Quoted(now));
+                last = made.Length;
+                continue;
+            }
+            // The comma after it goes with it, and the space up to the next; of the last, the one before stays, as TOML lets it.
+            int comma = end;
+            while (comma < value.Length && value[comma] is ' ' or '\t')
+            {
+                comma++;
+            }
+            if (comma < value.Length && value[comma] == ',')
+            {
+                kept = comma + 1;
+                while (kept < value.Length && value[kept] is ' ' or '\t')
+                {
+                    kept++;
+                }
+            }
+        }
+        made.Append(value, kept, value.Length - kept);
+        if (added.Count > 0 && last >= 0)
+        {
+            made.Insert(last, string.Concat(added.Select(text => $", {Quoted(text)}")));
+        }
+        return table[..from] + made + table[(from + value.Length)..];
+
+        static string Quoted(string text) => JsonSerializer.Serialize(text, JsonSerializerOptions.Web);
+    }
+
     /// <summary>What follows a key's <c>=</c> in the table's own lines, before any table under it: to its line's end, or
     /// to the closing bracket of a list.</summary>
-    private static string? ValueOf(string table, string key)
+    private static string? ValueOf(string table, string key) => Held(table, key)?.Value;
+
+    /// <summary>As <see cref="ValueOf"/>, with where it begins.</summary>
+    private static (int At, string Value)? Held(string table, string key)
     {
         string[] lines = [.. Lines(table)];
+        int start = lines[0].Length + 1;
         for (int i = 1; i < lines.Length && !lines[i].TrimStart().StartsWith('['); i++)
         {
             if (KeysBefore(lines[i], '=') is [{ } only] && only == key)
             {
-                string value = lines[i][(lines[i].IndexOf('=') + 1)..];
+                int after = lines[i].IndexOf('=') + 1;
+                string value = lines[i][after..];
                 for (int more = i + 1; value.TrimStart().StartsWith('[') && !Closed(value) && more < lines.Length; more++)
                 {
                     value += "\n" + lines[more];
                 }
-                return value;
+                return (start + after, value);
             }
+            start += lines[i].Length + 1;
         }
         return null;
     }
@@ -119,9 +177,12 @@ public static class TomlTables
     }
 
     /// <summary>Every string of a value's text, in turn: basic ones with their escapes read, literal ones as written.</summary>
-    private static List<string> Strings(string value)
+    private static List<string> Strings(string value) => [.. Spans(value).Select(text => text.Text)];
+
+    /// <summary>As <see cref="Strings"/>, each with where it stands, its quotes too.</summary>
+    private static List<(int Start, int End, string Text)> Spans(string value)
     {
-        List<string> found = [];
+        List<(int, int, string)> found = [];
         for (int i = 0; i < value.Length; i++)
         {
             char c = value[i];
@@ -133,7 +194,7 @@ public static class TomlTables
             {
                 int end = StringEnd(value, i);
                 string written = value[i..Math.Min(end + 1, value.Length)];
-                found.Add(c == '\'' ? written.Trim('\'') : Unescaped(written));
+                found.Add((i, i + written.Length, c == '\'' ? written.Trim('\'') : Unescaped(written)));
                 i = end;
             }
         }

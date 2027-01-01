@@ -23,6 +23,7 @@ public sealed class RegistrationRulesTests
     public void Each_family_grows_by_one_entry() => Cases.All(
         ("a served web language is its Language entry, its kind and its WebServers entry", A_served_web_language_is_one_entry),
         ("an agent is its AgentSurface entry, the site's agents page held to it", An_agent_is_one_entry),
+        ("a tool given another name is its McpTools.Former entry, docs/agents.md's table held to it", A_tools_former_name_is_one_entry),
         ("a device's platform is its TargetPlatform and its DevicePlatforms entry", A_devices_platform_is_one_entry),
         ("a carried theme is its tools/themes.py entry, the built-in source and ThemeSource.Carried held to it", A_carried_theme_is_one_entry));
 
@@ -46,6 +47,15 @@ public sealed class RegistrationRulesTests
             homes: ["src/Passenger.App/Web/WebServers.cs"]);
         Assert.True(found.Count == 0, "A web server's fact chosen by its kind outside its entry is one more place a new server must be written into, "
             + $"by hand and in step: give it to WebServer and set it in the server's entry in WebServers.All:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>The names tools had before are looked up in docs/agents.md, by someone whose rule in an agent names one, so its table is
+    /// the code's own list: a name added there alone, or the other way round, fails.</summary>
+    private static void A_tools_former_name_is_one_entry()
+    {
+        string[] table = [.. McpTools.Former.OrderBy(was => was.Key, StringComparer.Ordinal).Select(was => $"| `{was.Key}` | `{was.Value.Tool}` | {was.Value.Given} |")];
+        string[] shown = [.. File.ReadAllLines(Path.Combine(Debuggees.Root, "docs", "agents.md")).Where(line => line.StartsWith("| `", StringComparison.Ordinal))];
+        Assert.True(table.SequenceEqual(shown), $"docs/agents.md's table of old and new names is not McpTools.Former's, which is:\n{string.Join('\n', table)}");
     }
 
     /// <summary>Every command or configuration AgentSetup writes is shown by an agent's entry, which Settings › Agents

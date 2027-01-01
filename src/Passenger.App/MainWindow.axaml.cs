@@ -1446,6 +1446,7 @@ public partial class MainWindow : IdeWindow
         }
         OfferGodotEditor();
         OfferAgents();
+        ReadAgentRules();
         ListenForGodotEditors();
         ListenForUnityEditors();
         // Once the folder's window is laid out.

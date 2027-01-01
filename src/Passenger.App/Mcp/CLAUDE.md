@@ -30,7 +30,9 @@
   tool that only reads is never one with a tool that changes, nor one that asks with one that doesn't.
 - **A tool given another name** is in `McpTools.Former`, its old name answered with the new one and what moved
   (`McpHost.AnswerFormer`), never run, and where it asked the person in `McpTools.FormerlyAsked`, by a step of
-  `AgentToolsAllowedState.Upgrades`. What code reaches (`code_usages`' callers, tests and changes) is climbed by the
+  `AgentToolsAllowedState.Upgrades`. A person's rules in
+  the agents themselves go by the names too: they are found and written anew by `AgentRules` alone, over the files each
+  `AgentSurface.Rules` names from its maker's documentation, never unasked (`MainWindow.AgentRules.cs`). What code reaches (`code_usages`' callers, tests and changes) is climbed by the
   extension's `DependencyMap.ReachAsync` alone, over what the dependency map keeps.
 - **What an app shows** (Passenger's own windows too) reaches an agent only through `AppSecrets`: a tree by `Told`, a
   value by `Value`, a picture painted over by `Cover`, never as the inspector gave it. A control that draws its own text

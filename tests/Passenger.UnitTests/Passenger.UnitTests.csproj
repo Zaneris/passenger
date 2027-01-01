@@ -889,6 +889,7 @@
     <Compile Include="../../src/Passenger.App/Agents/AgentMachine.cs" Link="App/AgentMachine.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentSurface.cs" Link="App/AgentSurface.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentStates.cs" Link="App/AgentStates.cs" />
+    <Compile Include="../../src/Passenger.App/Agents/AgentRules.cs" Link="App/AgentRules.cs" />
     <Compile Include="../../src/Passenger.App/Agents/TomlTables.cs" Link="App/TomlTables.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentConfigs.cs" Link="App/AgentConfigs.cs" />
     <Compile Include="../../src/Passenger.App/Agents/AgentPlans.cs" Link="App/AgentPlans.cs" />

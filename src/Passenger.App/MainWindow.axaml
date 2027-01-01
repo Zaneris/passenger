@@ -159,6 +159,8 @@
                  where one may be hidden (MainWindow.Banners.cs). The open folder is not trusted, so none of its code runs,
                  with Trust Folder (MainWindow.Trust.cs). -->
             <app:Banner Name="TrustBanner" Wraps="True" />
+            <!-- The agents' own rules that blocked tools of Passenger's by names they no longer have (MainWindow.AgentRules.cs). -->
+            <app:Banner Name="AgentRulesBanner" Wraps="True" />
             <!-- What .NET the machine or the folder lacks, with its fix (MainWindow.Dotnet.cs). -->
             <app:Banner Name="DotnetBanner" Wraps="True" />
             <!-- What the folder's mobile projects need that the machine lacks, with how to get it (MainWindow.Mobile.cs). -->
