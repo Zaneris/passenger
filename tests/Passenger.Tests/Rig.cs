@@ -1375,8 +1375,9 @@ public static class TestFolders
         return read;
     }
 
-    /// <summary>A folder removed, waiting up to 30 s for what holds it to let go; one still held is named on Windows with
-    /// the programs that may hold it.</summary>
+    /// <summary>A folder removed, waiting up to 30 s for what holds it to let go, the window's thread going on with its work meanwhile
+    /// where it is the one that waits: a program working in the folder may wait for it (a git for its input). One still held is
+    /// named on Windows with the programs that may hold it.</summary>
     public static void Delete(string path) => Delete(path, waiting: true);
 
     /// <summary><see cref="Delete(string)"/>, or where <paramref name="waiting"/> is false tried at once, naming nothing
@@ -1414,6 +1415,10 @@ public static class TestFolders
                     catch (Exception held) when (held is IOException or UnauthorizedAccessException)
                     {
                     }
+                }
+                if (waiting && Avalonia.Application.Current is not null && Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 }
                 return false;
             }

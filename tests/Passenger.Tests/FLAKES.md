@@ -3979,3 +3979,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   Cancel clicked. **The dialog's fault**: it showed before the person's keys were looked for, and what came of that, a row of
   keys or that there are none, changed its height. Found between the press and its release, Cancel moved from under the
   pointer and heard no click. A person's press could go the same way. It shows once the keys were looked for, 2 s at most.
+- `AwayShareTests`' `A_folder_on_a_share_whose_host_goes_away_stays_as_it_is_until_the_host_says_what_became_of_it`, once on Windows
+  on 2027-01-01 (run 53181444022): its folder could not be deleted, a `git blame` running in it for 78 s. **The test's clean-up**:
+  `TestFolders.Delete` waited on the window's thread for the folder to be free, and the blame waited for that thread to be given
+  its input. The thread goes on with its work now while the clean-up waits. In the product nothing holds that thread.
