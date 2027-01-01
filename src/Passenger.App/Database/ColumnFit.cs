@@ -42,6 +42,9 @@ public sealed partial class ColumnFit
     /// <summary>Whether any text can be told not to fit it.</summary>
     public bool Judges => takes is not null;
 
+    /// <summary>Whether it holds days.</summary>
+    public bool IsDated => takes is ColumnTakes.Date or ColumnTakes.DateAndTime;
+
     /// <summary>Whether a text fits, as NULL (no text) always does.</summary>
     public bool Fits(string? text) => text is null || takes is not { } wanted || Reads(wanted, text);
 

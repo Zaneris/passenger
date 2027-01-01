@@ -72,9 +72,8 @@ public class CsvTableTests
         Assert.Equal("[]\n", RowWriter.Written(into => new JsonRows(into, "\n"), columns, []));
         foreach (string file in (string[])[text, "{\"id\": 1, \"name\": null}\n{\"id\": 2.5, \"ok\": false}\n"])
         {
-            using MemoryStream stream = new(Encoding.UTF8.GetBytes(file));
             List<(string Name, string? Value)[]> read = [];
-            await foreach (IReadOnlyList<(string Name, string? Value)> values in JsonRecords.ReadAsync(stream, TestContext.Current.CancellationToken))
+            await foreach (IReadOnlyList<(string Name, string? Value)> values in JsonRecords.ReadAsync(() => new MemoryStream(Encoding.UTF8.GetBytes(file)), TestContext.Current.CancellationToken))
             {
                 read.Add([.. values]);
             }

@@ -1222,6 +1222,58 @@ public sealed partial class DatabaseTests
                 Assert.DoesNotContain(DatabaseWords.ImportDropsOffset("Until", "datetime2(7)").Shown, said, StringComparison.Ordinal);
                 zoned.Close();
 
+                // Days that read two ways are asked about once, for all of the file's columns; one past 12 anywhere answers for its column.
+                DatabaseTable sales = new("dbo", "Sales");
+                foreach ((string rows, bool asks, bool?[] order, string[] mixed) in ((string, bool, bool?[], string[])[])[("03.04.2025,2025-04-03\n05.04.2025,2025-04-05\n", true, [true, null], []),
+                    ("03.04.2025,04/05/2025\n25.04.2025,04/25/2025\n", false, [true, false], []), ("25.04.2025,1.2.2025\n04.25.2025,13.2.2025\n", false, [null, true], ["Sold"])])
+                {
+                    File.WriteAllText(Path.Combine(imports, "sold.csv"), "Sold,Paid\n" + rows);
+                    DatabaseImportDialog dated = new(DatabaseKind.SqlServer, imports, "dbo", [sales], sales, (table, _) => Task.FromResult(new DatabaseSchema(table,
+                        [new DatabaseColumn("Sold", "date", true, false, false), new DatabaseColumn("Paid", "date", true, false, false)], [], [])));
+                    Task<ImportChoice?> chosen = dated.ShowDialog<ImportChoice?>(window);
+                    dated.File = Path.Combine(imports, "sold.csv");
+                    Ui.WaitFor(() => !dated.IsReading && dated.Columns.Count(c => c.Into is not null) == 2, () => dated.Problem);
+                    Ui.ClickButton(dated, DatabaseWords.ImportButton.Shown);
+                    if (asks)
+                    {
+                        Ui.WaitFor(() => dated.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), "the question which of a date's figures is its day");
+                        ChoiceDialog which = DialogButtonsTests.Check(dated.OwnedWindows.OfType<ChoiceDialog>().Single());
+                        Ui.ClickButton(which, DatabaseWords.DayFirst(Moments.Read(new DateOnly(2025, 4, 3))).Shown);
+                    }
+                    ImportChoice made = Ui.Await(chosen, "the import's choice, with its order of days")!;
+                    Assert.Equal(order, made.Columns.Select(c => c.DayFirst));
+                    Assert.Equal(mixed, made.MixedDates);
+                }
+
+                // Dates a file writes in both orders are the database's to read each, which the import's outcome says.
+                File.WriteAllText(Path.Combine(imports, "both.csv"), "Id,Name\n7000000,25.04.2025\n7000001,04.25.2025\n");
+                Assert.Null(Ui.Await(window.Database.ImportAsync(window.Database.Sources.Single(s => s.Name == "Shop"), new ImportChoice(new ImportFile(Path.Combine(imports, "both.csv"), false, ',', true),
+                    new DatabaseTable(string.Empty, "Products"), false, [new ImportColumn("Id", "Id", "INTEGER"), new ImportColumn("Name", "Name", "TEXT")]) { MixedDates = ["Name"] }), "the import of both orders"));
+                Assert.Equal(DatabaseWords.ImportedMixedDates(said: DatabaseWords.Imported(2, "both.csv", "Products"), columns: FewNames.Of(["Name"]), database: DatabaseKind.Sqlite.Engine.Title).English, told[^1]);
+                Sql(folder, "DELETE FROM Products WHERE Id >= 7000000");
+
+                // A file of Windows' ANSI code page is read as the editor reads it, its first such letter past the rows shown or not.
+                string[] names = [.. Enumerable.Range(0, 200).Select(i => i == 0 ? "Müller" : i == 199 ? "Zoë" : $"Plain {i}")];
+                File.WriteAllBytes(Path.Combine(imports, "ansi.csv"), System.Text.Encoding.Latin1.GetBytes("Id,Name\n" + string.Concat(names.Select((name, i) => $"{7000000 + i},{name}\n"))));
+                Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run on a file of the ANSI code page");
+                dialog = Dialog<DatabaseImportDialog>(window);
+                dialog.File = Path.Combine(imports, "ansi.csv");
+                Ui.WaitFor(() => !dialog.IsReading && dialog.Columns.Count == 2, () => dialog.Problem);
+                Assert.Equal("Müller", dialog.Preview!.Rows[0][1]);
+                Ui.ClickButton(dialog, "Import");
+                Ui.WaitFor(() => Value(folder, "SELECT COUNT(*) FROM Products WHERE Id >= 7000000") is 200L, () => string.Join("; ", told));
+                Assert.Equal(("Müller", "Zoë"), (Scalar(folder, "SELECT Name FROM Products WHERE Id = 7000000"), Scalar(folder, "SELECT Name FROM Products WHERE Id = 7000199")));
+                Sql(folder, "DELETE FROM Products WHERE Id >= 7000000");
+
+                // A byte its encoding doesn't read stops it, its line named, before anything is asked or written.
+                File.WriteAllBytes(Path.Combine(imports, "broken.csv"), [0xEF, 0xBB, 0xBF, .. "Id,Name\n2000,Fine\n2001,"u8, 0xFF, (byte)'\n']);
+                DatabaseImportDialog broken = new(DatabaseKind.Sqlite, imports, string.Empty, [], null, (table, _) => Task.FromResult(new DatabaseSchema(table, [], [], [])));
+                broken.Show(window);
+                broken.File = Path.Combine(imports, "broken.csv");
+                string unread = Passenger.Text.TextWords.UnreadBytes(file: "broken.csv", line: Numbers.Words(3)).Shown;
+                Ui.WaitFor(() => !broken.IsReading && broken.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == unread), () => $"{unread}, where it says: {broken.Problem}");
+                broken.Close();
+
                 File.WriteAllText(Path.Combine(imports, "again.csv"), "Id,Name\n902,Fine\n900,Taken\n");
                 Assert.True(window.Perform(AppActions.DatabaseImport), "Import Data did not run again");
                 dialog = Dialog<DatabaseImportDialog>(window);

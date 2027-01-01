@@ -1144,6 +1144,10 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             {
                 said = DatabaseWords.ImportedLeavingOut(said, rows.LeftOut);
             }
+            if (choice.MixedDates.Count > 0 && rows.Written > 0)
+            {
+                said = DatabaseWords.ImportedMixedDates(said: said, columns: FewNames.Of([.. choice.MixedDates.Select(name => ContainerSecrets.InSaid(name))]), database: source.Engine.Title);
+            }
             done = true;
         }
         catch (ImportRefused refused)

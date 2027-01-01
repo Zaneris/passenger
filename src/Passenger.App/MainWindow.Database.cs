@@ -1408,7 +1408,8 @@ public partial class MainWindow
             return;
         }
         DatabaseImportDialog dialog = new(within.Kind, folder, to.Schema, tables, to.Table,
-            (table, cancel) => BackgroundWork.Run(() => DatabaseClient.SchemaAsync(within, table, cancel), cancel));
+            (table, cancel) => BackgroundWork.Run(() => DatabaseClient.SchemaAsync(within, table, cancel), cancel),
+            path => Editors.Find(PathNames.Canonical(path)) is { OfNoFile: false } open ? open.Encoding : null);
         if (await dialog.ShowDialog<ImportChoice?>(this) is not { } choice)
         {
             return;

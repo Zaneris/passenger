@@ -587,6 +587,23 @@ public sealed class SqlTextTests
             ("2024-05-01 13:45:00 +02:00", typeof(DateTime), null),
             ("2024-05-01T13:45:00Z", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
             ("2024-05-01 13:45:00", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
+            // Read one way: the year first, or the month a word. Any other is the database's to read.
+            ("2024-5-1", typeof(DateOnly), new DateOnly(2024, 5, 1)),
+            ("2024/05/01", typeof(DateTime), new DateTime(2024, 5, 1, 0, 0, 0, DateTimeKind.Utc)),
+            ("1 May 2024", typeof(DateOnly), new DateOnly(2024, 5, 1)),
+            ("May 1, 2024 13:45", typeof(DateTime), new DateTime(2024, 5, 1, 13, 45, 0, DateTimeKind.Utc)),
+            ("2024-13-05", typeof(DateOnly), null),
+            ("03.04.2025", typeof(DateTime), null),
+            ("03/04/2025", typeof(DateOnly), null),
+            ("03-04-2025 10:00", typeof(DateTimeOffset), null),
+            ("25.04.2025", typeof(DateOnly), null),
+            ("3 Apr 25", typeof(DateOnly), null),
+            ("May 2024", typeof(DateTime), null),
+            ("10:30", typeof(DateTime), null),
+            ("12:30", typeof(TimeSpan), new TimeSpan(12, 30, 0)),
+            ("9", typeof(TimeSpan), null),
+            ("1130", typeof(TimeSpan), null),
+            ("49:00:00", typeof(TimeSpan), null),
             ("AQL/", typeof(byte[]), new byte[] { 1, 2, 255 }),
             ("0x0aff", typeof(byte[]), new byte[] { 10, 255 }),
             ("forty", typeof(int), null),
@@ -594,6 +611,23 @@ public sealed class SqlTextTests
             ("1234567890123456789012345678.0123456789", typeof(decimal), null),
             ("0.0000000001234567890123456789", typeof(decimal), 0.0000000001234567890123456789m),
         }, row => Assert.Equal(row.Value, ImportTypes.TryConvert(row.Text, row.Type, out object value) ? value : null), row => $"{row.Text} as {row.Type.Name}");
+        // A file's column is read in one order, told by any day past 12, asked where none is, and in none where its rows tell both.
+        Cases.Each(new (string Holds, string?[] Column, bool? DayFirst, bool Asked, string?[] Read)[]
+        {
+            ("a day past 12 first", ["03.04.2025", null, "25.04.2025 10:30"], true, false, ["2025-04-03", null, "2025-04-25 10:30"]),
+            ("a day past 12 second", ["03/04/2025", "04/25/2025"], false, false, ["2025-03-04", "2025-04-25"]),
+            ("none", ["03.04.2025", "2025-04-25"], null, true, [null, null]),
+            ("the same either way", ["03.03.2025"], null, false, [null]),
+            ("both", ["25.04.2025", "04.25.2025", "03.04.2025"], null, false, [null, null, null]),
+            ("no day at all", ["tomorrow", "", null], null, false, [null, null, null]),
+            ("two kinds of separator", ["03.04/2025"], null, false, [null]),
+        }, row =>
+        {
+            DateOrder order = new();
+            Array.ForEach(row.Column, order.See);
+            Assert.Equal((row.DayFirst, row.Asked), (order.DayFirst, order.IsAsked));
+            Assert.Equal(row.Read, row.Column.Select(text => order.DayFirst is { } first ? DatedText.YearBefore(text, first) : null));
+        }, row => row.Holds);
         Cases.Each(new (DatabaseKind Kind, string Sql, bool May)[]
         {
             (DatabaseKind.MySql, "CREATE TABLE seen (id int)", true),

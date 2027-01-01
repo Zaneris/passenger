@@ -655,6 +655,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{imported}, {rows, plural, one {# ਕਤਾਰ ਛੱਡੀ ਗਈ} other {# ਕਤਾਰਾਂ ਛੱਡੀਆਂ ਗਈਆਂ}}</target>
         <note>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</note>
       </trans-unit>
+      <trans-unit id="ImportedMixedDates">
+        <source>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}। {columns} ਦੀਆਂ ਤਾਰੀਖਾਂ ਦੇਖ ਲਓ: ਫ਼ਾਈਲ ਵਿੱਚ ਉਹ ਕਿਤੇ ਪਹਿਲਾਂ ਦਿਨ ਅਤੇ ਕਿਤੇ ਪਹਿਲਾਂ ਮਹੀਨਾ ਲਿਖ ਕੇ ਦਿੱਤੀਆਂ ਗਈਆਂ ਹਨ, ਇਸ ਲਈ {database} ਨੇ ਹਰ ਇੱਕ ਨੂੰ ਜਿਵੇਂ ਹੋ ਸਕਿਆ ਪੜ੍ਹਿਆ</target>
+        <note>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</note>
+      </trans-unit>
       <trans-unit id="ImportStopped">
         <source>Import stopped: nothing of {file} was written</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੰਪੋਰਟ ਰੋਕਿਆ ਗਿਆ: {file} ਦਾ ਕੁਝ ਵੀ ਨਹੀਂ ਲਿਖਿਆ ਗਿਆ</target>
@@ -2182,6 +2187,26 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
         <target state="translated" state-qualifier="leveraged-mt">{column} ਹਰ ਸਮੇਂ ਨੂੰ ਉਵੇਂ ਹੀ ਰੱਖਦਾ ਹੈ ਜਿਵੇਂ ਲਿਖਿਆ ਹੈ ਅਤੇ UTC ਤੋਂ ਉਸਦਾ ਫ਼ਰਕ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਕਿਉਂਕਿ {type} ਵਿੱਚ ਉਸਦੀ ਥਾਂ ਨਹੀਂ ਹੈ।</target>
         <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="DateOrderTitle">
+        <source>Day or Month First</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਦਿਨ ਜਾਂ ਮਹੀਨਾ</target>
+        <note>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</note>
+      </trans-unit>
+      <trans-unit id="DateOrderAsked">
+        <source>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{columns} ਦੀਆਂ ਤਾਰੀਖਾਂ ਦੋ ਤਰ੍ਹਾਂ ਪੜ੍ਹੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ, ਅਤੇ ਫ਼ਾਈਲ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਦੱਸਦਾ ਕਿ ਕਿਹੜੀ ਸਹੀ ਹੈ। {date} ਕੀ ਹੈ?</target>
+        <note>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</note>
+      </trans-unit>
+      <trans-unit id="DayFirst">
+        <source>Day First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਦਿਨ: {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="MonthFirst">
+        <source>Month First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਮਹੀਨਾ: {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</note>
       </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>

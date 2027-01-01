@@ -171,6 +171,29 @@ public sealed partial class DatabaseServersTests
                     Assert.Equal("1", Said(kind, connection, "SELECT n FROM rounded"));
                     Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 }
+                // Days first as the import was told, each where its server would read the first month first, if at all.
+                string days = Path.Combine(folder, "days.csv");
+                File.WriteAllText(days, "id,d\n1,03.04.2025\n2,25.04.2025\n");
+                Execute(kind, connection, "CREATE TABLE days (id int PRIMARY KEY, d date NULL)");
+                Assert.Null(Import(days, "days", false, [new ImportColumn("id", "id", "int"), new ImportColumn("d", "d", "date") { DayFirst = true }])?.English);
+                Assert.Equal("2", Said(kind, connection, "SELECT COUNT(*) FROM days WHERE id = 1 AND d = '2025-04-03' OR id = 2 AND d = '2025-04-25'"));
+                if (kind == DatabaseKind.MySql)
+                {
+                    // A time is whatever the server reads in the same text: 9 is nine seconds, 1130 eleven minutes and thirty.
+                    string[] clocks = ["9", "1130", "12:30", "49:00:00", "-01:30:00"];
+                    Execute(kind, connection, "CREATE TABLE clocks (id int PRIMARY KEY, t time NULL)");
+                    Execute(kind, connection, $"INSERT INTO clocks VALUES (0, '01:00:00'), {string.Join(", ", clocks.Select((t, i) => $"({i + 1}, '{t}')"))}, {string.Join(", ", clocks.Select((_, i) => $"({i + 11}, NULL)"))}");
+                    string timed = Path.Combine(folder, "clocks.csv");
+                    File.WriteAllText(timed, "id,t\n" + string.Concat(clocks.Select((t, i) => $"{i + 21},{t}\n")));
+                    Assert.Null(Import(timed, "clocks", false, [new ImportColumn("id", "id", "int"), new ImportColumn("t", "t", "time")])?.English);
+                    DatabaseTableTab clock = Opened("clocks", 16);
+                    for (int i = 0; i < clocks.Length; i++)
+                    {
+                        Write(window, Grid(), (i + 6, 1), clocks[i]);
+                    }
+                    Submit(clock);
+                    Assert.Equal("10", Said(kind, connection, "SELECT COUNT(*) FROM clocks a JOIN clocks b ON b.id IN (a.id + 10, a.id + 20) AND b.t = a.t WHERE a.id BETWEEN 1 AND 5"));
+                }
                 MadeAgain(window, kind, connection, image == MariaDbImage, table => _ = Opened(table, 0));
                 if (kind == DatabaseKind.SqlServer)
                 {

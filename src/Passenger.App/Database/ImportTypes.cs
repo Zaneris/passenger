@@ -82,7 +82,8 @@ public static class ImportTypes
         _ => null,
     };
 
-    /// <summary>A cell's text as a value of a column's .NET type; false where it is none.</summary>
+    /// <summary>A cell's text as a value of a column's .NET type; false where it is none, or reads more than one way (<see cref="DatedText"/>), which is
+    /// its database's to read.</summary>
     public static bool TryConvert(string text, Type type, out object value)
     {
         string trimmed = text.Trim();
@@ -94,11 +95,11 @@ public static class ImportTypes
                 _ when type == typeof(bool) => Truth(trimmed) ?? throw new FormatException(),
                 _ when type == typeof(byte[]) => Bytes(trimmed),
                 // What becomes of an offset where a column holds none is its server's to say, of the text itself.
-                _ when type == typeof(DateTime) => HasOffset(trimmed) ? throw new FormatException() : DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
-                _ when type == typeof(DateTimeOffset) => DateTimeOffset.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
-                _ when type == typeof(DateOnly) => DateOnly.Parse(trimmed, CultureInfo.InvariantCulture),
+                _ when type == typeof(DateTime) => !DatedText.IsOneWay(trimmed) || HasOffset(trimmed) ? throw new FormatException() : DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
+                _ when type == typeof(DateTimeOffset) => !DatedText.IsOneWay(trimmed) ? throw new FormatException() : DateTimeOffset.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
+                _ when type == typeof(DateOnly) => !DatedText.IsOneWay(trimmed) ? throw new FormatException() : DateOnly.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(TimeOnly) => TimeOnly.Parse(trimmed, CultureInfo.InvariantCulture),
-                _ when type == typeof(TimeSpan) => TimeSpan.Parse(trimmed, CultureInfo.InvariantCulture),
+                _ when type == typeof(TimeSpan) => !DatedText.IsClock(trimmed) ? throw new FormatException() : TimeSpan.Parse(trimmed, CultureInfo.InvariantCulture),
                 _ when type == typeof(Guid) => Guid.Parse(trimmed),
                 _ when type == typeof(decimal) => Digits(trimmed) <= MostDigits ? decimal.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture) : throw new OverflowException(),
                 _ when type == typeof(double) => double.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture),

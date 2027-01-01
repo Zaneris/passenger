@@ -655,6 +655,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">{imported}, {rows, plural, one {# ligne laissée de côté} many {# de lignes laissées de côté} other {# lignes laissées de côté}}</target>
         <note>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</note>
       </trans-unit>
+      <trans-unit id="ImportedMixedDates">
+        <source>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. Vérifiez les dates de {columns} : le fichier les écrit tantôt jour en premier, tantôt mois en premier, {database} a donc lu chacune comme il a pu</target>
+        <note>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</note>
+      </trans-unit>
       <trans-unit id="ImportStopped">
         <source>Import stopped: nothing of {file} was written</source>
         <target state="translated" state-qualifier="leveraged-mt">Importation arrêtée : rien de {file} n’a été écrit</target>
@@ -2182,6 +2187,26 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</source>
         <target state="translated" state-qualifier="leveraged-mt">{column} garde chaque heure telle qu’elle est écrite et laisse de côté son décalage par rapport à UTC, car {type} n’en contient pas.</target>
         <note>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</note>
+      </trans-unit>
+      <trans-unit id="DateOrderTitle">
+        <source>Day or Month First</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jour ou mois en premier</target>
+        <note>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</note>
+      </trans-unit>
+      <trans-unit id="DateOrderAsked">
+        <source>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les dates de {columns} peuvent se lire de deux façons, et rien dans le fichier ne dit laquelle. Que signifie {date} ?</target>
+        <note>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</note>
+      </trans-unit>
+      <trans-unit id="DayFirst">
+        <source>Day First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jour en premier : {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</note>
+      </trans-unit>
+      <trans-unit id="MonthFirst">
+        <source>Month First: {day}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mois en premier : {day}</target>
+        <note>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</note>
       </trans-unit>
       <trans-unit id="CheckingRows">
         <source>Checking the file's rows…</source>

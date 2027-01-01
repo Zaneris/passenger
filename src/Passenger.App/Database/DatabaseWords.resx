@@ -532,6 +532,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>{imported}, {rows, plural, one {# row} other {# rows}} left out</value>
     <comment>What Import Data came to where it left out the rows holding a value that doesn't fit its column; {imported} is Imported's or ImportedNew's sentence.</comment>
   </data>
+  <data name="ImportedMixedDates" xml:space="preserve">
+    <value>{said}. Look over the dates in {columns}: the file writes them both day first and month first, so {database} read each as it could</value>
+    <comment>What an import came to, added to its words ({said}: Imported 12 rows of sales.csv into sales) where a column's dates are written in both orders in one file (25.04.2025 and 04.25.2025), so they went to the database as they stand. {columns} names the columns, {database} is the database's product.</comment>
+  </data>
   <data name="ImportStopped" xml:space="preserve">
     <value>Import stopped: nothing of {file} was written</value>
     <comment>Import Data stopped: its transaction wrote nothing.</comment>
@@ -1751,6 +1755,22 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="ImportDropsOffset" xml:space="preserve">
     <value>{column} keeps each time as it is written and leaves out its offset from UTC, as {type} holds none.</value>
     <comment>Added to the import dialog's note where a file's times are written with an offset (10:00 +02:00) and the column's type has no place for one: 10:00 is stored. {type} is the type as the database names it.</comment>
+  </data>
+  <data name="DateOrderTitle" xml:space="preserve">
+    <value>Day or Month First</value>
+    <comment>The title of the question which of a date's figures is its day, asked before an import (DateOrderAsked).</comment>
+  </data>
+  <data name="DateOrderAsked" xml:space="preserve">
+    <value>The dates in {columns} can be read two ways, and nothing in the file says which. What is {date}?</value>
+    <comment>Asked once before an import where every date of a column is written in figures with its day and month both 12 or less. {columns} names the columns, {date} is the first such date as the file writes it (03.04.2025). The answers are DayFirst and MonthFirst.</comment>
+  </data>
+  <data name="DayFirst" xml:space="preserve">
+    <value>Day First: {day}</value>
+    <comment>An answer to DateOrderAsked, a button: the figures before the year are the day, then the month. {day} is the date so read, in the person's own form.</comment>
+  </data>
+  <data name="MonthFirst" xml:space="preserve">
+    <value>Month First: {day}</value>
+    <comment>An answer to DateOrderAsked, a button: the figures before the year are the month, then the day. {day} is the date so read, in the person's own form.</comment>
   </data>
   <data name="CheckingRows" xml:space="preserve">
     <value>Checking the file's rows…</value>

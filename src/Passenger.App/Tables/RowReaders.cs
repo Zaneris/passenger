@@ -98,10 +98,12 @@ public sealed class CsvRecords(TextReader from, char separator)
 /// values as text by their names, a number as written, true or false, an object's or array's JSON, and null for null.</summary>
 public static class JsonRecords
 {
-    /// <summary>The rows of a stream, read as they come; a value that is no object refused, naming its row.</summary>
-    public static async IAsyncEnumerable<IReadOnlyList<(string Name, string? Value)>> ReadAsync(Stream stream, [EnumeratorCancellation] CancellationToken cancel)
+    /// <summary>The rows of a stream of UTF-8, opened once to see what it begins with and once more to be read, as they come; a value that is
+    /// no object refused, naming its row.</summary>
+    public static async IAsyncEnumerable<IReadOnlyList<(string Name, string? Value)>> ReadAsync(Func<Stream> open, [EnumeratorCancellation] CancellationToken cancel)
     {
-        bool array = await ArrayAsync(stream, cancel);
+        bool array = await ArrayAsync(open, cancel);
+        await using Stream stream = open();
         long row = 0;
         await foreach (JsonElement element in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(stream, topLevelValues: !array, cancellationToken: cancel))
         {
@@ -124,14 +126,12 @@ public static class JsonRecords
         _ => value.GetRawText(),
     };
 
-    /// <summary>Whether the stream holds an array, its first character past any BOM and white space a '['; the stream put
-    /// back where it began.</summary>
-    private static async Task<bool> ArrayAsync(Stream stream, CancellationToken cancel)
+    /// <summary>Whether the stream holds an array, its first character past any BOM and white space a '['.</summary>
+    private static async Task<bool> ArrayAsync(Func<Stream> open, CancellationToken cancel)
     {
-        long start = stream.Position;
+        await using Stream stream = open();
         byte[] first = new byte[256];
-        int read = await stream.ReadAsync(first, cancel);
-        stream.Position = start;
+        int read = await stream.ReadAtLeastAsync(first, first.Length, throwOnEndOfStream: false, cancel);
         ReadOnlySpan<byte> text = first.AsSpan(0, read);
         if (text.StartsWith(Encoding.UTF8.Preamble))
         {
