@@ -434,6 +434,57 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>A WPF page that uses a control of a project not built yet is marked with nothing, as its code knows the control by
+    /// its name; once a build made the control, the page's code is the markup compiler's own, with nothing asked of the person.</summary>
+    [AvaloniaFact]
+    public void A_wpf_page_using_a_control_of_a_project_not_built_yet_is_marked_with_nothing()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-unbuilt-"));
+        const string names = "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
+        string[] wpf = ["System", "System.Xaml", "WindowsBase", "PresentationCore", "PresentationFramework"];
+        static string Code(string type, string from, string body) => $"namespace {type.Split('.')[0]}\n{{\n    public partial class {type.Split('.')[1]} : {from}\n    {{\n        public {type.Split('.')[1]}()\n        {{\n"
+            + $"            InitializeComponent();\n{body}        }}\n    }}\n}}\n";
+        TestFolders.Write(folder, "Parts/Parts.csproj", Project("Parts", "Library", wpf, "<Page Include=\"Box.xaml\" />", "<Compile Include=\"Box.xaml.cs\" />"));
+        TestFolders.Write(folder, "Parts/Box.xaml", $"<UserControl x:Class=\"Parts.Box\" {names}>\n    <TextBlock x:Name=\"Words\" />\n</UserControl>\n");
+        TestFolders.Write(folder, "Parts/Box.xaml.cs", Code("Parts.Box", "System.Windows.Controls.UserControl", "            Words.Text = \"box\";\n"));
+        // Several, so that some are read by another of MSBuild's processes than the host's own.
+        string[] desks = [.. Enumerable.Range(1, 6).Select(i => $"Desk{i}")];
+        foreach (string desk in desks)
+        {
+            TestFolders.Write(folder, $"{desk}/{desk}.csproj", Project(desk, "Library", wpf, "<Page Include=\"Main.xaml\" />", "<Compile Include=\"Main.xaml.cs\" />", "<ProjectReference Include=\"..\\Parts\\Parts.csproj\"><Name>Parts</Name></ProjectReference>"));
+            TestFolders.Write(folder, $"{desk}/Main.xaml", $"<Window x:Class=\"{desk}.Main\" {names} xmlns:p=\"clr-namespace:Parts;assembly=Parts\">\n    <p:Box x:Name=\"Own\" />\n</Window>\n");
+            TestFolders.Write(folder, $"{desk}/Main.xaml.cs", Code($"{desk}.Main", "System.Windows.Window", "            Own.Width = 20;\n"));
+        }
+        // An error of its own shows that the solution was looked through.
+        TestFolders.Write(folder, "Wrong/Wrong.csproj", Project("Wrong", "Library", ["System"], "<Compile Include=\"Wrong.cs\" />"));
+        TestFolders.Write(folder, "Wrong/Wrong.cs", "public class Wrong\n{\n    public int Count = \"none\";\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        string[] Pages() => [.. desks.Select(d => string.Join(", ", window.Session.DesignTimeBuilds.MadeBy(Path.Combine(folder, d, $"{d}.csproj"))
+            .Where(m => Path.GetFileName(m.Path) == "Main.g.cs").Select(m => PathNames.Relative(m.Path, Path.Combine(folder, d)))))];
+        try
+        {
+            window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true, IsAnalysing: false } && window.BottomPanel.Problems.SolutionProblems is { Count: > 0 }, () => $"the solution to be looked through: {Ui.Said(window)}", Within(3));
+            OnlyItsOwn("before a build");
+            Assert.All(Pages(), page => Assert.Equal("obj/Debug/passenger/Main.g.cs", page));
+            Ui.Await(window.BuildAsync(), "the build", Within(4));
+            Assert.All(desks, d => Assert.True(File.Exists(Path.Combine(folder, d, "bin", "Debug", $"{d}.dll")), window.BottomPanel.Build.Document.Snapshot.ToString()));
+            Ui.WaitFor(() => Pages().All(p => p == "obj/Debug/Main.g.cs"), () => $"the pages' own code once their control was built, not {string.Join("; ", Pages())}", Within(1));
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true, IsChecking: false }, "the solution to be looked through again", Within(2));
+            OnlyItsOwn("after the build");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void OnlyItsOwn(string when)
+        {
+            Assert.Equal(["CS0029"], window.BottomPanel.Problems.SolutionProblems!.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
+            Assert.True(window.CSharpService!.ProjectProblems.Count == 0, $"Said of the projects {when}: {string.Join("; ", window.CSharpService.ProjectProblems.Select(p => $"{p.Code} {p.Message}"))}");
+        }
+    }
+
     /// <summary>What only .NET Framework itself makes of a project is made on Windows, by Passenger's own program, and the project's
     /// runs with it; anywhere else its build says that it needs Windows.</summary>
     [AvaloniaFact]

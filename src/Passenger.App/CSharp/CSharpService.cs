@@ -305,27 +305,39 @@ public sealed partial class CSharpService : IAsyncDisposable
     }
 
     /// <summary>Done once the server holds what the last build wrote of the assemblies its projects reference: one a
-    /// project it does not load makes, say, which what it answers from then on knows.</summary>
+    /// project it does not load makes, say, which what it answers from then on knows; and the projects that build left read
+    /// otherwise are asked to load again.</summary>
     public Task ReferencesHeld { get; private set; } = Task.CompletedTask;
 
     /// <summary>A build ended, its assemblies on disk: the server reads now those of them its projects reference. It restored
     /// first, so the projects whose packages were gone load again, and where it <paramref name="succeeded"/>, those the
-    /// server's own restore failed for: their assets may be as they were, which the server hears nothing of.</summary>
-    public void Built(bool succeeded)
+    /// server's own restore failed for: their assets may be as they were, which the server hears nothing of. So do those whose
+    /// design-time builds no longer stand (<paramref name="fallen"/>), now and not once the folder's watcher says it.</summary>
+    public void Built(bool succeeded, Func<Task<IReadOnlyList<string>>> fallen)
     {
         UiThread.Check();
-        if (loadProblems.Where(p => p.Value.Any(met => met.PackagesGone || (succeeded && met.RestoreSaid))).Select(p => p.Key).ToList() is { Count: > 0 } without)
+        List<string> without = [.. loadProblems.Where(p => p.Value.Any(met => met.PackagesGone || (succeeded && met.RestoreSaid))).Select(p => p.Key)];
+        if (without.Count > 0)
         {
             Reload(without);
         }
         if (session is { } running)
         {
-            IdeErrors.Observe(ReferencesHeld = ReadReferencesAsync(running));
+            IdeErrors.Observe(ReferencesHeld = HoldBuiltAsync(running, without, fallen));
         }
     }
 
-    private static async Task ReadReferencesAsync(RoslynSession running)
+    private async Task HoldBuiltAsync(RoslynSession running, List<string> loading, Func<Task<IReadOnlyList<string>>> fallen)
     {
+        List<string> again = [.. (await fallen()).Where(p => Holds(running, p) && !loading.Contains(p, PathNames.Comparer))];
+        if (session != running)
+        {
+            return;
+        }
+        if (again.Count > 0)
+        {
+            Reload(again);
+        }
         try
         {
             await running.ReadReferencesAsync();

@@ -1000,7 +1000,7 @@ public sealed partial class BuildRunController
         }
         ShowProblems();
         session.Xaml.Built(session.Problems);
-        session.CSharp?.Built(outcome.Succeeded);
+        session.CSharp?.Built(outcome.Succeeded, session.DesignTimeBuilds.FallenAsync);
         parts.Say(outcome.Message, Place(outcome));
         bool behind = keptBehind;
         keptBehind = false;

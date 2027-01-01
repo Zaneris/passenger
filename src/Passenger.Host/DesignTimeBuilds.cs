@@ -421,6 +421,12 @@ internal static class DesignTimeBuilds
             foreach (Project project in each)
             {
                 (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged, string? ended) = await BuildAsync(path, project, diagnostics, nodes).ConfigureAwait(false);
+                // Asked of the project: one built on another node comes back with no targets.
+                IReadOnlyList<(string Code, string Page)> standIns = [];
+                if (language == "C#" && project.Targets.ContainsKey(MSBuildNames.DesignTimeMarkupCompilation))
+                {
+                    (logged, standIns) = StandIn(instance, directory, logged, looked);
+                }
                 said.AddRange(logged.Where(d => !said.Contains(d)));
                 // A .resx whose class the build wrote has it written again as it changes.
                 looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(PathOf(r, directory))));
@@ -428,6 +434,15 @@ internal static class DesignTimeBuilds
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
                     return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: {Unexplained(ended)}");
+                }
+                if (standIns.Count > 0)
+                {
+                    info = info with
+                    {
+                        Documents = [.. info.Documents, .. standIns.Select(s => Document(s.Code, string.Empty, directory))],
+                        CommandLineArgs = [.. info.CommandLineArgs, .. standIns.Select(s => s.Code)],
+                    };
+                    made.AddRange(standIns.Select(s => new EvaluatedItem(MSBuildNames.Compile, s.Code, DependentUpon: Path.GetRelativePath(Path.GetDirectoryName(s.Code)!, s.Page), Made: true)));
                 }
                 infos.Add(info);
                 made.AddRange(Made(project, instance, directory).Where(m => !made.Any(known => PathNames.Same(known.Path, m.Path))));
@@ -548,6 +563,65 @@ internal static class DesignTimeBuilds
         }
     }
 
+    /// <summary>The folder under the intermediate output that holds the stand-ins for XAML's code.</summary>
+    private const string StandIns = "passenger";
+
+    /// <summary>Gives each page whose code WPF's markup compiler made none of a stand-in (<see cref="MarkupStandIns"/>),
+    /// named with its page to be compiled as that code would be: what the compiler lacked is then the output of a project referenced, built
+    /// later or anew, so those outputs are read again as they change (<paramref name="looked"/>). Its errors are passed on
+    /// but where such an output isn't there yet, which says nothing of the page.</summary>
+    private static (IReadOnlyList<BuildDiagnostic> Logged, IReadOnlyList<(string Code, string Page)> Made) StandIn(ProjectInstance built, string directory,
+        IReadOnlyList<BuildDiagnostic> logged, List<Stamp> looked)
+    {
+        List<(string Code, string Page)> made = [];
+        string intermediate = Path.GetFullPath(BuildReads.Separated(built.GetPropertyValue(MSBuildNames.IntermediateOutputPath)), directory);
+        HashSet<string> code = new(built.GetItems(MSBuildNames.Compile).Select(c => PathOf(c, directory)), PathNames.Comparer);
+        Func<string, string, string?> typeOf = MarkupStandIns.TypesOf([.. built.GetItems("ReferencePath").Select(r => PathOf(r, directory))]);
+        foreach (string type in (string[])[MSBuildNames.ApplicationDefinition, MSBuildNames.Page])
+        {
+            foreach (ProjectItemInstance page in built.GetItems(type))
+            {
+                string full = PathOf(page, directory), place = Path.ChangeExtension(PlaceOf(page, full, directory), ".g.cs");
+                if (code.Contains(Path.Combine(intermediate, place)) || code.Contains(Path.Combine(intermediate, Path.ChangeExtension(place, ".i.cs"))))
+                {
+                    continue;
+                }
+                string standIn = Path.Combine(intermediate, StandIns, place);
+                try
+                {
+                    if (MarkupStandIns.Of(File.ReadAllText(full), Path.GetRelativePath(Path.GetDirectoryName(standIn)!, full), type == MSBuildNames.ApplicationDefinition, typeOf) is not { } written)
+                    {
+                        continue;
+                    }
+                    if (!File.Exists(standIn) || File.ReadAllText(standIn) != written)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(standIn)!);
+                        // Nobody is told of it before it is written.
+                        using StreamWriter file = new(new FileStream(standIn, FileMode.Create, FileAccess.Write, FileShare.Read));
+                        file.Write(written);
+                    }
+                }
+                catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
+                {
+                    continue;
+                }
+                made.Add((standIn, full));
+            }
+        }
+        string[] outputs = made.Count == 0 && !logged.Any(IsMarkups) ? []
+            : [.. built.GetItems("ReferencePath").Where(r => r.GetMetadataValue("ReferenceSourceTarget") == MSBuildNames.ProjectReference).Select(r => PathOf(r, directory))];
+        looked.AddRange(outputs.Select(Stamps.File));
+        return (outputs.All(File.Exists) ? logged : [.. logged.Where(d => !IsMarkups(d))], made);
+
+        static bool IsMarkups(BuildDiagnostic said) => said.Code is { Length: 6 } code && code.StartsWith("MC", StringComparison.Ordinal);
+    }
+
+    /// <summary>Where a page's code goes under the intermediate output, by the page's own path.</summary>
+    private static string PlaceOf(ProjectItemInstance page, string full, string directory) =>
+        page.GetMetadataValue(MSBuildNames.Link) is { Length: > 0 } link ? BuildReads.Separated(link)
+            : PathNames.IsUnder(full, directory) ? Path.GetRelativePath(directory, full)
+            : Path.GetFileName(full);
+
     /// <summary>The file each piece of made code comes from, by the code's path without its extension: a .resx's class, named
     /// as its item names it, else after the resources file MSBuild makes of the .resx; and XAML's code, at its page's place
     /// under the intermediate output (.g, and .g.i at design time).</summary>
@@ -564,10 +638,7 @@ internal static class DesignTimeBuilds
         foreach (ProjectItemInstance page in built.GetItems(MSBuildNames.Page).Concat(built.GetItems(MSBuildNames.ApplicationDefinition)))
         {
             string full = PathOf(page, directory);
-            string place = page.GetMetadataValue(MSBuildNames.Link) is { Length: > 0 } link ? BuildReads.Separated(link)
-                : PathNames.IsUnder(full, directory) ? Path.GetRelativePath(directory, full)
-                : Path.GetFileName(full);
-            string code = Path.Combine(intermediate, Path.ChangeExtension(place, null));
+            string code = Path.Combine(intermediate, Path.ChangeExtension(PlaceOf(page, full, directory), null));
             from.TryAdd(code + ".g", full);
             from.TryAdd(code + ".g.i", full);
         }
@@ -671,11 +742,11 @@ internal static class DesignTimeBuilds
 
     /// <summary>A document's place: where it is, where it shows (its Link, else its path in the project, else its name),
     /// and the project's folders it is under.</summary>
-    private static DocumentFileInfo Document(ProjectItemInstance item, string directory)
+    private static DocumentFileInfo Document(ProjectItemInstance item, string directory) => Document(item.EvaluatedInclude, item.GetMetadataValue(MSBuildNames.Link), directory);
+
+    private static DocumentFileInfo Document(string spec, string link, string directory)
     {
-        string spec = item.EvaluatedInclude;
-        string full = PathOf(item, directory);
-        string link = item.GetMetadataValue(MSBuildNames.Link);
+        string full = Path.GetFullPath(Path.Combine(directory, BuildReads.Separated(spec)));
         string logical = link.Length > 0 ? link
             : !Path.IsPathRooted(spec) ? spec
             : PathNames.IsUnder(full, directory) ? PathNames.Below(full, directory).ToString()
