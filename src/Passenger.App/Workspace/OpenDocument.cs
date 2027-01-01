@@ -1847,48 +1847,80 @@ public sealed class OpenDocument : Observable
         ReadAt(read.Stamp);
     }
 
-    /// <summary>Takes the file's text from disk when another program wrote it since the editor last read it (an agent's own
-    /// file tools, which write and then ask of it at once), never over unsaved changes, as <see cref="Reload"/> would: its
-    /// length and time looked at, and only once they changed the file read and compared, off the UI thread, so an agent's
-    /// many questions of one file between its writes cost the window nothing of the disk. A preview has no text to take.</summary>
-    public async Task TakeDiskTextAsync(CancellationToken cancel)
+    /// <summary>Takes the file's text from disk when another program wrote it since the editor last read it, never over unsaved
+    /// changes, as <see cref="Reload"/> would: its length and time looked at, and only once they changed the file read and compared,
+    /// off the UI thread, so an agent's many questions of one file cost the window nothing of the disk. A preview has no text to
+    /// take. A share's file has one look under way and one to come, however long its host takes: a caller waits as it may.</summary>
+    public Task<DiskLook> TakeDiskTextAsync(CancellationToken cancel) =>
+        !ShareFiles.Is(Path) ? TakeDiskAsync(shared: false, cancel)
+        : lookingOnShare is not { IsCompleted: false } under ? lookingOnShare = TakeDiskAsync(shared: true, CancellationToken.None)
+        : nextOnShare ??= LookAfterAsync(under);
+
+    /// <summary>The look at the file on its share under way, or the last; and the one for all who asked while it was, which may have
+    /// read the file before it was written.</summary>
+    private Task<DiskLook>? lookingOnShare;
+    private Task<DiskLook>? nextOnShare;
+
+    /// <summary>A look at the file on its share begun once the one <paramref name="under"/> way has ended.</summary>
+    private async Task<DiskLook> LookAfterAsync(Task under)
     {
-        if (IsModified || !HoldsText)
+        await under.Ended();
+        nextOnShare = null;
+        // One begun since it ended is as new as this.
+        return await (lookingOnShare is { IsCompleted: false } begun ? begun : lookingOnShare = TakeDiskAsync(shared: true, CancellationToken.None));
+    }
+
+    private async Task<DiskLook> TakeDiskAsync(bool shared, CancellationToken cancel)
+    {
+        // A save still landing: the disk holds the text from before it.
+        if (!HoldsText || Landing is { IsCompleted: false })
         {
-            return;
+            return default;
         }
-        (DiskStamp Stamp, int Version)? known = readAt is { } at && at.Version == Text.Version ? at : null;
+        bool unsaved = IsModified;
+        (DiskStamp Stamp, int Version)? known = readAt is { } at && (unsaved || at.Version == Text.Version) ? at : null;
         int version = Text.Version;
-        TextSnapshot held = Text.Snapshot;
+        TextSnapshot held = unsaved ? Text.Saved : Text.Snapshot;
         string path = Path;
         bool binary = IsBinary;
         Encoding? chosen = Chosen;
         Encoding encoding = Encoding;
         TextSnapshot saved = Text.Saved;
-        (DiskStamp? stamp, FileText? file, bool same) = await BackgroundWork.Run(() =>
+        (DiskStamp? stamp, FileText? file, bool same, bool unanswered) = await (shared ? BackgroundWork.UnheldThread(Look) : BackgroundWork.Run(Look, cancel));
+        if (unsaved || unanswered)
         {
+            return new DiskLook(IsModified && !same ? stamp : null, unanswered);
+        }
+        // Typed into, or taken from disk by the watcher, while the disk was read: what the editor holds now stands.
+        if (file is null || IsModified || Text.Version != version || Landing is { IsCompleted: false })
+        {
+            return default;
+        }
+        Take(file, same);
+        ReadAt(stamp);
+        return default;
+
+        (DiskStamp? Stamp, FileText? File, bool Same, bool Unanswered) Look()
+        {
+            if (shared && ShareFiles.Look(path) is not ShareAnswer.There and var gone)
+            {
+                return (null, null, true, gone == ShareAnswer.Unreached);
+            }
             try
             {
                 DiskStamp? now = DiskStamp.Of(path);
                 if (now is not { } found || known is { } kept && kept.Stamp.Holds(found))
                 {
-                    return ((DiskStamp?)null, (FileText?)null, true);
+                    return (null, null, true, false);
                 }
                 FileText read = FromDisk(path, chosen, binary, encoding, saved);
-                return (now, read, held.ToString() == read.Text);
+                return (now, read, held.ToString() == read.Text, false);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                return (null, null, true);
+                return (null, null, true, false);
             }
-        }, cancel);
-        // Typed into, or taken from disk by the watcher, while the disk was read: what the editor holds now stands.
-        if (file is null || IsModified || Text.Version != version)
-        {
-            return;
         }
-        Take(file, same);
-        ReadAt(stamp);
     }
 
     /// <summary>The disk's text taken, as one undoable step over only the lines that differ, unless it is the
@@ -2116,6 +2148,14 @@ public sealed class ChangedOnDiskException() : IOException("The file changed on 
 
 /// <summary>A link the editor's banner offers after its notice: its words and what it does.</summary>
 public sealed record NoticeAction(Words Text, Action Run);
+
+/// <summary>What came of an open file's look at the disk (<see cref="OpenDocument.TakeDiskTextAsync"/>): the stamp of what another program
+/// wrote under unsaved changes, which stand, null for none; and whether its share did not answer.</summary>
+public readonly record struct DiskLook(DiskStamp? UnderUnsaved, bool Unanswered);
+
+/// <summary>What open files that were to take the disk's text did not: those whose unsaved changes stand over what another program
+/// wrote, each with the stamp of that, and those whose share did not answer in time, as they were last read.</summary>
+public sealed record DiskLooks(IReadOnlyList<(OpenDocument Document, DiskStamp Written)> Unsaved, IReadOnlyList<OpenDocument> Unanswered);
 
 /// <summary>A file's length and last write time on disk, and when they were found.</summary>
 public readonly record struct DiskStamp(long Length, DateTime Written, DateTime Found)

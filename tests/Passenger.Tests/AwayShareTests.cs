@@ -24,6 +24,9 @@ public sealed class AwayShareTests : IDisposable
     private volatile bool askedOnWindow;
     private volatile ManualResetEventSlim? unanswered;
 
+    /// <summary>How many times the host was asked for a file and answered.</summary>
+    private int looked;
+
     /// <summary>Whether the host answers, but later than the window waits for it.</summary>
     private volatile bool slow;
 
@@ -54,6 +57,7 @@ public sealed class AwayShareTests : IDisposable
         ShareFiles.StandIn = path =>
         {
             unanswered?.Wait();
+            Interlocked.Increment(ref looked);
             return away ? ShareAnswer.Unreached : File.Exists(path) ? ShareAnswer.There : ShareAnswer.Gone;
         };
     }
@@ -89,6 +93,8 @@ public sealed class AwayShareTests : IDisposable
             t => t.The_window_goes_on_typing_in_tabs_opening_and_saving_with_its_thread_asking_the_share_nothing());
         Flow.StepApart<AwayShareTests>("a file of a share open beside a folder of this machine's has the window's thread wait for no host, and lets go of the share as it closes",
             t => t.A_file_of_a_share_open_beside_a_folder_of_this_machines_has_the_windows_thread_wait_for_no_host());
+        Flow.StepApart<AwayShareTests>("a look at the open files is held by no share that does not answer and takes what was written there once it does",
+            t => t.A_look_at_the_open_files_is_held_by_no_share_that_does_not_answer_and_takes_what_was_written_there_once_it_does());
         Flow.StepApart<AwayShareTests>("a path taken as written while the host was away is no second file once it is back",
             t => t.A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back());
         Flow.StepApart<AwayShareTests>("a folder on a share that does not answer is not opened and opens once it does",
@@ -175,6 +181,43 @@ public sealed class AwayShareTests : IDisposable
         Assert.False(RemoteVolume.Of(One)!.IsWorkedOn, "The share is worked on still with no file of it open");
         window.Close();
         TestFolders.Delete(here);
+    }
+
+    /// <summary>The look at every open file before an agent's call, a person's Rename or refactoring: with the host answering nothing it
+    /// ends all the same, naming the files it read nothing of, each time; and once the host answers, they hold what was written. One begun
+    /// before, as the window came in front, which has read the files already, answers for none of them.</summary>
+    private void A_look_at_the_open_files_is_held_by_no_share_that_does_not_answer_and_takes_what_was_written_there_once_it_does()
+    {
+        MainWindow window = Opened();
+        window.OpenFile(One);
+        window.OpenFile(Two);
+        Ui.Settle();
+        using IDisposable heldBack = window.FolderWatcher!.HoldBack();
+        int before = Volatile.Read(ref looked);
+        window.Session.Vcs.TakeOpenFilesFromDisk();
+        Assert.True(Waiting.Until(() => Volatile.Read(ref looked) >= before + 2, TimeSpan.FromSeconds(30)), "The look as the window came in front asked the host of no file");
+        TestFolders.Write(Code, "App/Two.cs", "class TwoWritten;\n");
+        using ManualResetEventSlim answers = new();
+        unanswered = answers;
+        try
+        {
+            for (int look = 0; look < 2; look++)
+            {
+                DiskLooks taken = Ui.AwaitPumped(window.EditorArea.TakeDiskTextsAsync(CancellationToken.None), "the look at the open files, their share's host answering nothing", TimeSpan.FromMinutes(1));
+                Assert.True(taken.Unanswered.Select(d => d.Path).Order(StringComparer.Ordinal).SequenceEqual([One, Two]),
+                    $"Look {look + 1}, the host answering nothing, names [{string.Join(", ", taken.Unanswered.Select(d => d.Path))}] as not read, the share known to be away: {RemoteVolume.Of(Code)!.IsAway}");
+            }
+        }
+        finally
+        {
+            // Whatever failed, nothing is left waiting on the host as the step ends.
+            unanswered = null;
+            answers.Set();
+        }
+        Back();
+        Assert.Empty(Ui.AwaitPumped(window.EditorArea.TakeDiskTextsAsync(CancellationToken.None), "the look at the open files, their share's host there again", TimeSpan.FromMinutes(1)).Unanswered);
+        Ui.WaitFor(() => Text(window, Two) == "class TwoWritten;\n", () => $"what was written on the share taken: {Text(window, Two)}");
+        window.Close();
     }
 
     private void A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back()

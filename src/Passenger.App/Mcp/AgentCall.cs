@@ -98,7 +98,10 @@ public sealed class AgentCall : IAsyncDisposable
 
     /// <summary>What the person was told of what it is about that its agent is to know too, said after its answer (a database
     /// connection no longer marked read-only); null for nothing.</summary>
-    public string? ToldToo { get; set; }
+    public string? ToldToo { get; private set; }
+
+    /// <summary>Has the answer say this after it too (<see cref="ToldToo"/>), on a line of its own.</summary>
+    public void TellToo(string said) => ToldToo = ToldToo is { } before ? $"{before}\n{said}" : said;
 
     /// <summary>What the call does now, as the agent is told it: what it waits on, else what the window serving it said,
     /// else the stage of the work it follows, else what the tool said, else the tool's title.</summary>

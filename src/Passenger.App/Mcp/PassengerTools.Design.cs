@@ -23,10 +23,7 @@ public sealed partial class PassengerTools
     {
         string full = Resolve(path, changes: true);
         IReadOnlyList<FormChange> asked = [.. ChangesOf(changes)];
-        foreach (OpenDocument open in Editors.Documents.Where(d => WinForms.FormFiles.ReadFor(full, d.Path)).ToList())
-        {
-            await open.TakeDiskTextAsync(cancel);
-        }
+        await Editors.TakeDiskTextsAsync(Editors.Documents.Where(d => WinForms.FormFiles.ReadFor(full, d.Path)), cancel);
         List<string> said = [];
         ShownPicture shown = await window.ChangeFormAsync(full, asked, new ShownAs(null, null, 2, null), said, cancel);
         await SaveLandedAsync(cancel);

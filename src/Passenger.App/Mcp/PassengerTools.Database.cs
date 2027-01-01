@@ -85,7 +85,7 @@ public sealed partial class PassengerTools
         string[] gone = [.. sources.Where(s => controller.MarkGone(s) != DatabaseMark.None).Select(s => $"{Masked(s.Named.English)} was marked {controller.MarkGone(s)}")];
         if (gone.Length > 0 && AgentCall.Current is { } told)
         {
-            told.ToldToo = $"{string.Join("; ", gone)} until the folder's shared connections took it off: ask the person before anything is written there.";
+            told.TellToo($"{string.Join("; ", gone)} until the folder's shared connections took it off: ask the person before anything is written there.");
         }
     }
 

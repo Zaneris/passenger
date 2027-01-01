@@ -260,11 +260,92 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             asked.Clear();
             Flow.Step("an agent optimizes imports and cleans up a file a project and the solution and hears what other files have",
                 () => An_agent_optimizes_imports_and_cleans_up_a_file_a_project_and_the_solution_and_hears_what_other_files_have(window, client, asked, program, helper));
+            CloseAllEditors(window);
+            Flow.Step("a refactoring takes in what was written in open files the folders watcher has yet to hear of",
+                () => A_refactoring_takes_in_what_was_written_in_open_files_the_folders_watcher_has_yet_to_hear_of(window, client, program, helper));
         }
         finally
         {
             Leave(client, window);
         }
+    }
+
+    /// <summary>Files another program wrote in place while Passenger holds them open, one kept from an agent's call before and one
+    /// in the person's tab, the folder's watcher yet to hear of either (held back, as on a loaded machine): an agent's Push Members
+    /// Down changes both as they now stand, and so does the person's Rename, neither leaving one out for what it held before.</summary>
+    private void A_refactoring_takes_in_what_was_written_in_open_files_the_folders_watcher_has_yet_to_hear_of(MainWindow window, McpClient client, string program, string helper)
+    {
+        const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public virtual string Describe() => \"shape\";\n\n    public int Sides() => 0;\n}\n";
+        static string Derived(string name, string body) => $"namespace Shop;\n\npublic class {name} : Shape\n{{\n{body}}}\n";
+        const string Own = "    public override string Describe() => \"its own\";\n";
+        const string Uses = "    public int Twice() => Sides() * 2;\n";
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Derived("Square", Own)), ("Circle.cs", Derived("Circle", Own)));
+        Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = "Square.cs" })), "the agent reading Square.cs");
+        window.OpenFile(PathOf("Circle.cs"));
+        Ui.Settle();
+        Assert.All(["Square.cs", "Circle.cs"], name => Assert.Contains(Own, window.EditorArea.Documents.Single(d => d.Name == name).Text.Snapshot.ToString(), StringComparison.Ordinal));
+
+        using (window.FolderWatcher!.HoldBack())
+        {
+            Write("Square.cs", Derived("Square", string.Empty));
+            Write("Circle.cs", Derived("Circle", string.Empty));
+            JsonElement pushed = Refactor(client, Place("push_members_down", "Shape.cs", Shape, "class Sha",
+                new { targets = new[] { "Square", "Circle" }, members = new[] { "Describe" }, @abstract = new[] { "Describe" } }));
+            Assert.True(Files(pushed).SequenceEqual(["Circle.cs changed", "Shape.cs changed", "Square.cs changed"]),
+                $"A member pushed down into two classes just written without it, their files open, left one out: {pushed.GetRawText()}");
+        }
+        window.EditorArea.SaveAll();
+        Builds("a member was pushed down into classes just written");
+
+        using (window.FolderWatcher!.HoldBack())
+        {
+            // A second write of the same length in the file's clock tick keeps its time: one still to come, so never past it.
+            DateTime tick = DateTime.UtcNow + TimeSpan.FromMinutes(1);
+            foreach (string written in new[] { "    // one\n", "    // two\n" })
+            {
+                Write("Square.cs", Derived("Square", written));
+                File.SetLastWriteTimeUtc(PathOf("Square.cs"), tick);
+                string read = Text(Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = "Square.cs" })), "the agent reading Square.cs again"));
+                Assert.True(read.Contains(written.Trim(), StringComparison.Ordinal), $"Square.cs, written with \"{written.Trim()}\" at the time it had, is read as:\n{read}");
+            }
+
+            // Unsaved changes stand over what another program wrote, and the agent hears once that the disk has another text.
+            window.Autosaves = false;
+            window.OpenFile(PathOf("Circle.cs"));
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("// typed ");
+            Ui.Settle();
+            Write("Circle.cs", Derived("Circle", Uses));
+            CallToolResult[] reads = [.. Enumerable.Range(0, 2).Select(_ => Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = "Circle.cs" })), "the agent reading Circle.cs, unsaved"))];
+            Assert.All(reads, read => Assert.True(Said(read, 0).Contains("// typed ", StringComparison.Ordinal) && !Said(read, 0).Contains("Twice", StringComparison.Ordinal),
+                $"Circle.cs, its changes unsaved as another program wrote it, is read as:\n{Text(read)}"));
+            Assert.True(reads[0].Content.Count == 2 && Said(reads[0], 1).Contains("Circle.cs", StringComparison.Ordinal) && reads[1].Content.Count == 1,
+                $"The agent is to hear once that the disk has another Circle.cs than the one it is answered of: {string.Join("\n--\n", reads.Select(Text))}");
+            window.EditorArea.Documents.Single(d => d.Name == "Circle.cs").Reload(overUnsaved: true);
+            window.Autosaves = true;
+        }
+
+        CloseAllEditors(window);
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Derived("Square", string.Empty)), ("Circle.cs", Derived("Circle", string.Empty)));
+        window.OpenFile(PathOf("Circle.cs"));
+        window.OpenFile(PathOf("Shape.cs"));
+        Ui.Settle();
+        using (window.FolderWatcher!.HoldBack())
+        {
+            Write("Circle.cs", Derived("Circle", Uses));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Sid");
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming is not null, "Rename's box");
+            window.KeyTextInput("Corners");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active!.Text.Snapshot.ToString().Contains("int Corners()", StringComparison.Ordinal), "the person's Rename to be made");
+            string circle = window.EditorArea.Documents.Single(d => d.Name == "Circle.cs").Text.Snapshot.ToString();
+            Assert.True(circle == Derived("Circle", Uses.Replace("Sides", "Corners", StringComparison.Ordinal)),
+                $"The person's Rename left out a use just written in a file their other tab holds:\n{circle}");
+        }
+
+        static string Said(CallToolResult read, int part) => ((TextContentBlock)read.Content[part]).Text;
     }
 
     private void An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person(

@@ -392,6 +392,62 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Every file open, in any group, once each.</summary>
     public IReadOnlyList<OpenDocument> Documents => documents;
 
+    /// <summary>Each open file with nothing unsaved takes the disk's text where another program wrote it since the editor read it
+    /// (<see cref="OpenDocument.TakeDiskTextAsync"/>), awaited before a question of the code or a change of several files: its
+    /// server is asked of every open file as the editor holds it, and the folder's watcher may hear of a write only later.</summary>
+    public Task<DiskLooks> TakeDiskTextsAsync(CancellationToken cancel) => TakeDiskTextsAsync(documents, cancel);
+
+    /// <summary>As <see cref="TakeDiskTextsAsync(CancellationToken)"/>, of these files alone. Those on a share are waited for a moment
+    /// at most (<see cref="ShareFiles.Moment"/>), none on a volume known to be away: one that answers later takes its text then.</summary>
+    public async Task<DiskLooks> TakeDiskTextsAsync(IEnumerable<OpenDocument> open, CancellationToken cancel)
+    {
+        UiThread.Check();
+        List<OpenDocument> unanswered = [];
+        List<(OpenDocument Document, Task<DiskLook> Look)> near = [];
+        List<(OpenDocument Document, Task<DiskLook> Look)> shared = [];
+        foreach (OpenDocument document in open.Where(d => d.HoldsText).ToList())
+        {
+            if (!ShareFiles.Is(document.Path))
+            {
+                near.Add((document, document.TakeDiskTextAsync(cancel)));
+            }
+            else if (RemoteVolume.Of(document.Path) is { IsAway: true })
+            {
+                unanswered.Add(document);
+            }
+            else
+            {
+                shared.Add((document, document.TakeDiskTextAsync(cancel)));
+            }
+        }
+        await Task.WhenAll(near.Select(n => n.Look));
+        if (shared.Count > 0)
+        {
+            await Task.WhenAny(Task.WhenAll(shared.Select(s => s.Look)), Task.Delay(Waits.Of(ShareFiles.Moment), cancel));
+            cancel.ThrowIfCancellationRequested();
+        }
+        List<(OpenDocument, DiskStamp)> unsaved = [];
+        foreach ((OpenDocument document, Task<DiskLook> look) in near.Concat(shared))
+        {
+            if (!look.IsCompleted)
+            {
+                IdeErrors.Observe(look);
+                unanswered.Add(document);
+                continue;
+            }
+            DiskLook found = await look;
+            if (found.Unanswered)
+            {
+                unanswered.Add(document);
+            }
+            else if (found.UnderUnsaved is { } written)
+            {
+                unsaved.Add((document, written));
+            }
+        }
+        return new DiskLooks(unsaved, unanswered);
+    }
+
     /// <summary>Every diff's tab open (<see cref="OpenDocument.Diff"/>), in any group, once each: none of them a file's.</summary>
     public IReadOnlyList<OpenDocument> Diffs => [.. AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.Diff is not null).Distinct()];
 

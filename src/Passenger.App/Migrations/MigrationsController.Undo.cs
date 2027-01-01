@@ -96,7 +96,7 @@ public sealed partial class MigrationsController
         bool? applied = asked ? Migrations.FirstOrDefault(m => m.Id == id) is { } row ? row.Applied : fromElsewhere ? null : false : null;
         if (applied is null && Mcp.AgentCall.Current is { } agent)
         {
-            agent.ToldToo = UnreadTold(name);
+            agent.TellToo(UnreadTold(name));
         }
         else if (applied is null && !parts.AsksNoOne())
         {

@@ -265,8 +265,9 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
         PatientlyAsync(action, attempt, made => made.Problem is not null);
 
     /// <summary>As <see cref="PatientlyAsync(string, Func{Patience, Task{RefactorOutcome}})"/>, for an answer
-    /// <paramref name="refused"/> tells a refusal of.</summary>
-    public Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
+    /// <paramref name="refused"/> tells a refusal of. Every open file first takes what another program wrote in it, as the
+    /// server is asked of each as the editor holds it (<see cref="EditorArea.TakeDiskTextsAsync(CancellationToken)"/>).</summary>
+    public async Task<T> PatientlyAsync<T>(string action, Func<Patience, Task<T>> attempt, Func<T, bool> refused)
     {
         Action<Words?> waits = Work?.Waits(action, Say) ?? (stage =>
         {
@@ -275,7 +276,8 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
                 Say(stage);
             }
         });
-        return Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
+        await Editors.TakeDiskTextsAsync(CancellationToken.None);
+        return await Patience.RunAsync(Editors.Commands, () => CSharp?.Session, attempt, refused, stage => waits(stage is null ? null : AssistWords.Waiting(stage)), CancellationToken.None,
             stages: waits);
     }
 

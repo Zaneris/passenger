@@ -4279,13 +4279,51 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>An agent's call coming to the window: the window looks again for what the system dropped, as it does coming
     /// in front, when the agent's calls had stopped a while (<see cref="MainWindow.AgentCalling"/>), and the call waits until
-    /// what it found reached the window's thread, so the call's own work, queued after, reads it.</summary>
+    /// what it found reached the window's thread, so the call's own work, queued after, reads it. At every call each open file,
+    /// those kept from the agent's calls before among them, takes what another program wrote in it meanwhile
+    /// (<see cref="TakeDiskAsync"/>), as an agent writes files on disk and asks at once.</summary>
     internal async Task LookedAgainAsync(CancellationToken cancel)
     {
         Task look = await UiThread.InvokeAsync(() => window.AgentCalling());
         // A wait with no fault to leave behind: a look ends however it went.
         await Task.WhenAny(look, Task.Delay(LookLimit, cancel));
         cancel.ThrowIfCancellationRequested();
+        Task taken = await UiThread.InvokeAsync(() => TakeDiskAsync(cancel));
+        await taken;
+    }
+
+    /// <summary>What this agent was told of each open file that is not as the disk has it (<see cref="TakeDiskAsync"/>): the length and
+    /// time of what the disk has, none for one whose share did not answer.</summary>
+    private readonly Dictionary<string, (long Length, DateTime Written)?> toldOfDisk = new(PathNames.Comparer);
+
+    /// <summary>Every open file takes what another program wrote in it (<see cref="Passenger.App.Editors.EditorArea.TakeDiskTextsAsync(CancellationToken)"/>);
+    /// one that did not, for its unsaved changes or a share that does not answer, is named after the call's answer, once until
+    /// the disk has yet another text.</summary>
+    private async Task TakeDiskAsync(CancellationToken cancel)
+    {
+        DiskLooks taken = await Editors.TakeDiskTextsAsync(cancel);
+        string[] unsaved = [.. taken.Unsaved.Where(u => IsNews(u.Document, (u.Written.Length, u.Written.Written))).Select(u => Relative(u.Document.Path))];
+        string[] unanswered = [.. taken.Unanswered.Where(d => IsNews(d, null)).Select(d => Relative(d.Path))];
+        HashSet<string> behind = new([.. taken.Unsaved.Select(u => u.Document.Path), .. taken.Unanswered.Select(d => d.Path)], PathNames.Comparer);
+        foreach (string path in toldOfDisk.Keys.Where(p => !behind.Contains(p)).ToList())
+        {
+            toldOfDisk.Remove(path);
+        }
+        if (unsaved.Length > 0)
+        {
+            AgentCall.Current?.TellToo($"{Plural.Listed(unsaved)}: unsaved changes in Passenger, and another program's text on disk since. Answers are of the text with the unsaved changes, never of the disk's.");
+        }
+        if (unanswered.Length > 0)
+        {
+            AgentCall.Current?.TellToo($"{Plural.Listed(unanswered)}: on a share that does not answer now. Answers are of the text Passenger last read there.");
+        }
+
+        bool IsNews(OpenDocument document, (long, DateTime)? disk)
+        {
+            bool known = toldOfDisk.TryGetValue(document.Path, out (long, DateTime)? told) && told == disk;
+            toldOfDisk[document.Path] = disk;
+            return !known;
+        }
     }
 
     /// <summary>A tool's work on the UI thread, its waits ended by <paramref name="cancel"/> (the agent gave up on the call,
@@ -5210,7 +5248,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A file opened as the editor would, with no tab, held for the call (<see cref="CallFiles"/>). An agent's own
     /// file tools write to disk and ask at once, before the watcher has told the editor: an open file it has not changed
     /// takes the disk's text first, read off the UI thread and only once its length or time changed since the editor read
-    /// it (<see cref="OpenDocument.TakeDiskTextAsync"/>). A preview has no text to take, and is decoded again only when
+    /// it (<see cref="Passenger.App.Editors.EditorArea.TakeDiskTextsAsync(IEnumerable{OpenDocument}, CancellationToken)"/>). A preview has no text to take, and is decoded again only when
     /// the watcher hears its file change.</summary>
     private async Task<OpenDocument> DocumentAsync(string path, CancellationToken cancel)
     {
@@ -5218,7 +5256,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (Editors.Find(full) is { } open)
         {
             Files.Value?.Hold(open);
-            await open.TakeDiskTextAsync(cancel);
+            await Editors.TakeDiskTextsAsync([open], cancel);
             return open;
         }
         if (Files.Value is not { Ended: false } call)

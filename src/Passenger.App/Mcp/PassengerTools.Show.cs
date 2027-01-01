@@ -126,10 +126,7 @@ public sealed partial class PassengerTools
             throw new FileNotFoundException($"No file is at {Relative(full)}: code_find_text finds where a text is", full);
         }
         // An agent's own file tools write to disk and ask at once: what is open takes it first.
-        foreach (OpenDocument open in Editors.Documents.Where(d => PathNames.Same(d.Path, full) || FormFiles.ReadFor(full, d.Path)).ToList())
-        {
-            await open.TakeDiskTextAsync(cancel);
-        }
+        await Editors.TakeDiskTextsAsync(Editors.Documents.Where(d => PathNames.Same(d.Path, full) || FormFiles.ReadFor(full, d.Path)), cancel);
         if (window.DrawnFromCode(full))
         {
             await SettledServer(cancel);

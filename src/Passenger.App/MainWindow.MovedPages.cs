@@ -30,8 +30,7 @@ public partial class MainWindow
         if (warned.Count > 0 && Mcp.AgentCall.Current is { } call)
         {
             // An agent moves files without looking at the window, so its answer carries the warning.
-            string told = MovedSaid(warned).English;
-            call.ToldToo = call.ToldToo is { } before ? $"{before}\n{told}" : told;
+            call.TellToo(MovedSaid(warned).English);
         }
     }
 
