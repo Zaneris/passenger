@@ -41,6 +41,7 @@ internal static class Program
         ["stills"] = Stills.Ask,
         ["tracks"] = Tracks.Ask,
         ["regions"] = Regions.Ask,
+        ["contained"] = Contained.Ask,
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["rich-changes"] = Rich.AskChanges,

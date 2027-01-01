@@ -419,7 +419,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.CancelEditLabel => Unwrite(),
         Lvm.GetEditControl => writing?.Handle ?? 0,
         Lvm.GetHeader => heads?.Window.Handle ?? 0,
-        Lvm.GetSelectionMark => anchor,
+        Lvm.GetSelectionMark => anchor < 0 ? focused : anchor,
         Lvm.GetFocusedGroup => headed,
         Lvm.SetSelectionMark => anchor = Math.Max(0, (int)l),
         Lvm.GetView => Kind,
@@ -559,7 +559,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 made.State = HasChecks ? (made.State & ~StateMask) | Unchecked : made.State;
                 int at = SortedPlace(made) ?? Math.Clamp(given->Index, 0, Items.Count);
                 Items.Insert(at, made);
-                (focused, anchor) = ((made.State & Focused) != 0 ? at : focused >= at ? focused + 1 : focused, anchor > at ? anchor + 1 : anchor);
+                (focused, anchor) = ((made.State & Focused) != 0 ? at : focused >= at ? focused + 1 : focused, anchor >= at ? anchor + 1 : anchor);
                 made.State &= ~Focused;
                 chosenCount += (made.State & Selected) != 0 ? 1 : 0;
                 Filled();
@@ -617,7 +617,7 @@ internal sealed unsafe partial class ListView : SystemControl
             case Lvm.DeleteAllItems:
                 writing?.End(taken: false);
                 Items.Clear();
-                (focused, anchor, askedCount, chosenCount) = (-1, 0, 0, 0);
+                (focused, anchor, askedCount, chosenCount) = (-1, -1, 0, 0);
                 askedChosen.Clear();
                 return Done(1);
             case Lvm.SetItem or Lvm.GetItem or Lvm.GetItemText or Lvm.SetItemText or Lvm.DeleteItem or Lvm.GetItemRect or Lvm.GetSubItemRect or Lvm.GetItemPosition:

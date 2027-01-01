@@ -512,6 +512,11 @@ internal static unsafe class WindowCalls
         {
             ChildStand.Take(window, *from);
         }
+        else if (WindowSystem.It is not null && (window.Has(Style.Maximize) || window.Has(Style.Minimize)))
+        {
+            // Where it stands now it stays; this is the place it is restored to.
+            window.Normal = from->Normal;
+        }
         else
         {
             WindowKeeper.Put(window, 0, from->Normal, Place.NoZOrder | Place.NoActivate);
@@ -581,7 +586,7 @@ internal static unsafe class WindowCalls
         IReadOnlyList<Window> among = Desk.Of(holder) is { } parent ? parent.Children : holder == 0 ? Desk.Tops : [];
         (string? of, string? titled) = (type == null ? null : NameOf(type), title == null ? null : new string(title));
         return among.SkipWhile(each => after != 0 && each.Handle != after).Skip(after == 0 ? 0 : 1)
-            .FirstOrDefault(each => (of is null || each.Class.Name.Equals(of, StringComparison.OrdinalIgnoreCase)) && (titled is null || each.Text == titled))?.Handle ?? 0;
+            .FirstOrDefault(each => (of is null || each.Class.Name.Equals(of, StringComparison.OrdinalIgnoreCase)) && (titled is null || each.Text.Equals(titled, StringComparison.OrdinalIgnoreCase)))?.Handle ?? 0;
     }
 
     public static nint GetDlgItem(nint handle, int id) => Desk.Of(handle)?.Children.FirstOrDefault(child => child.Id == id)?.Handle ?? 0;

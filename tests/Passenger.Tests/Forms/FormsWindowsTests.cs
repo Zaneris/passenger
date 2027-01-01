@@ -1739,15 +1739,20 @@ public sealed class FormsWindowsTests
         await HoldAsync("Normal Normal", isLarge: false);
         await app.AskAsync("large Maximized");
         await HoldAsync("Maximized Maximized", isLarge: true);
+        // Placed as large by hand while it is that already, as a program does that goes back from the whole screen, it stays so, and where it was told is where it comes to stand after.
+        await app.AskAsync("large placed");
+        Assert.EndsWith(" at {X=80,Y=70,Width=500,Height=400}", await HoldAsync("placed Maximized", isLarge: true), StringComparison.Ordinal);
         await app.AskAsync("close");
 
-        async Task HoldAsync(string when, bool isLarge)
+        async Task<string> HoldAsync(string when, bool isLarge)
         {
-            string[] told = (await app.SaysAsync($"large {when} ")).Split(' ');
+            string said = await app.SaysAsync($"large {when} ");
+            string[] told = said.Split(' ');
             SKSizeI client = Size(told[3]);
             Assert.Equal(client, Size(told[5]));
             Assert.Equal(isLarge ? int.Parse(told[7], CultureInfo.InvariantCulture) : 400, client.Width);
             await UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(window => window.Title == "Large" && window.Place.Size == client), $"the window isn't as large as its form, {client}");
+            return said;
         }
 
         static SKSizeI Size(string told) => told.Split(',') is [var width, var height] ? new SKSizeI(int.Parse(width, CultureInfo.InvariantCulture), int.Parse(height, CultureInfo.InvariantCulture)) : default;

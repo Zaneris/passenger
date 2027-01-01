@@ -34,9 +34,12 @@ internal static unsafe class DrawingCalls
         return Fill(g, b, (canvas, paint) => canvas.DrawPath(outline, paint));
     }
 
+    /// <summary>A rectangle of no width or height, or of less than none, is neither filled nor drawn.</summary>
+    private static bool HasRoom(SKRect area) => area.Width > 0 && area.Height > 0;
+
     private static int Fill(nint g, nint b, IEnumerable<SKRect> areas) => Fill(g, b, (canvas, paint) =>
     {
-        foreach (SKRect area in areas)
+        foreach (SKRect area in areas.Where(HasRoom))
         {
             canvas.DrawRect(area, paint);
         }
@@ -124,7 +127,7 @@ internal static unsafe class DrawingCalls
 
     private static int Boxes(nint g, nint pen, SKRect[] areas)
     {
-        foreach (SKRect area in areas)
+        foreach (SKRect area in areas.Where(HasRoom))
         {
             // Up its left side first, the way its dashes run.
             Outline(g, pen, [new(area.Left, area.Bottom), new(area.Left, area.Top), new(area.Right, area.Top), new(area.Right, area.Bottom)]);

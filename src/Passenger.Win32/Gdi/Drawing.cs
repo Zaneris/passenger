@@ -105,6 +105,11 @@ internal static unsafe class Drawing
         {
             return 0;
         }
+        if (bounds.Left == bounds.Right || bounds.Top == bounds.Bottom)
+        {
+            return 1;
+        }
+        bounds = new Rect(Math.Min(bounds.Left, bounds.Right), Math.Min(bounds.Top, bounds.Bottom), Math.Max(bounds.Left, bounds.Right), Math.Max(bounds.Top, bounds.Bottom));
         if (Handles.Of<GdiBrush>(state.Brush) is { IsHollow: false } brush)
         {
             using SKPaint fill = held.PaintOf(brush);
@@ -114,6 +119,12 @@ internal static unsafe class Drawing
         {
             using SKPaint stroke = pen.Paint();
             Mix(stroke, state);
+            if (stroke is { StrokeWidth: <= 1, PathEffect: null } && (bounds.Width == 1 || bounds.Height == 1))
+            {
+                stroke.Style = SKPaintStyle.Fill;
+                held.Draw(canvas => canvas.DrawRect(bounds, stroke));
+                return 1;
+            }
             (SKPoint first, SKPoint last) = (new(bounds.Left, bounds.Top), new(bounds.Right - 1, bounds.Bottom - 1));
             if (isSquare && IsThin(held, stroke) && ThinLines.Of([(first, new(last.X, first.Y)), (new(last.X, first.Y), last), (last, new(first.X, last.Y)), (new(first.X, last.Y), first)], hasLast: true) is { } edges)
             {

@@ -89,9 +89,9 @@ internal sealed unsafe partial class ListView
     private readonly Runs askedChosen = new();
     private readonly Dictionary<int, Item> asked = [];
 
-    /// <summary>The item the keys are at, and the one that choosing several goes from.</summary>
+    /// <summary>The item the keys are at, and the one that choosing several goes from; -1 for none yet.</summary>
     private int focused = -1;
-    private int anchor;
+    private int anchor = -1;
 
     private int turned;
     private string typed = string.Empty;
@@ -890,7 +890,7 @@ internal sealed unsafe partial class ListView
             Items.RemoveAt(kept);
             Items.Insert(low, next);
         }
-        (focused, anchor) = (keys is null ? -1 : Items.IndexOf(keys), began is null ? 0 : Items.IndexOf(began));
+        (focused, anchor) = (keys is null ? -1 : Items.IndexOf(keys), began is null ? -1 : Items.IndexOf(began));
         Filled();
         return 1;
     }

@@ -62,6 +62,7 @@ public sealed class Win32AnswersTests
     [InlineData("drawing")]
     [InlineData("breaks")]
     [InlineData("fitted")]
+    [InlineData("contained")]
     [InlineData("tabs")]
     [InlineData("regions")]
     public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => HoldAsync(area);

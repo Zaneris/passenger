@@ -167,7 +167,8 @@ internal sealed class GpRegion
         SKRect mapped = matrix.MapRect(area);
         return new SKRegion(new SKRectI(Edge(mapped.Left), Edge(mapped.Top), Edge(mapped.Right), Edge(mapped.Bottom)));
 
-        static int Edge(float at) => (int)MathF.Ceiling(at);
+        // GDI+ counts in sixteenths of a pixel.
+        static int Edge(float at) => (int)MathF.Ceiling(MathF.Round(at * 16) / 16);
     }
 
     private static SKRegion OfPath(GpPath path, SKMatrix matrix)

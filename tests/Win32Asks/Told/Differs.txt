@@ -401,3 +401,12 @@ rich-raised | written back: | written in other words; it reads the same
 rich-raised | chosen, as rich text: | the same
 tracks | -2147483648 to 2147483647 | a range longer than 32 bits count has its thumb and ticks where they belong, where Windows' stand off the bar
 tracks | -2000000000 to 2000000000 | the same
+contained | an ellipse two wide | the same but for a pixel or two at its bends
+contained | a rounded one two wide | the same
+contained | an ellipse the other way round | the same
+contained | a rounded one the other way round | the same
+contained | an ellipse filled, 10 by -5 | the same
+contained | an ellipse drawn, -5 by -5 | the same
+contained | an ellipse drawn, 0 by 10 | the same
+rich-drags | moved to the other, and a word before it goes | what is typed there next would look as the letters beside it, where Windows keeps the look of those that went
+rich-drags | moved to the other, and it goes | the same

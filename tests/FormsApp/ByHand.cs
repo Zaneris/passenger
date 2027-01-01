@@ -10,6 +10,36 @@ internal static class ByHand
     public static extern bool RegisterHotKey(IntPtr window, int id, uint with, uint key);
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct Placed
+    {
+        public uint Size, Flags, Show;
+        public Point Least, Most;
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPlacement(IntPtr window, ref Placed placed);
+
+    /// <summary>Has a window be large, and come to stand there once it is itself again.</summary>
+    public static bool PlaceLarge(IntPtr window, Rectangle normally)
+    {
+        const uint Large = 3;
+        Placed placed = new() { Size = (uint)Marshal.SizeOf<Placed>(), Show = Large, Left = normally.Left, Top = normally.Top, Right = normally.Right, Bottom = normally.Bottom };
+        return SetWindowPlacement(window, ref placed);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetWindowPlacement(IntPtr window, ref Placed placed);
+
+    /// <summary>Where a window comes to stand once it is neither large nor small.</summary>
+    public static Rectangle NormallyAt(IntPtr window)
+    {
+        Placed placed = new() { Size = (uint)Marshal.SizeOf<Placed>() };
+        GetWindowPlacement(window, ref placed);
+        return Rectangle.FromLTRB(placed.Left, placed.Top, placed.Right, placed.Bottom);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct Flashing
     {
         public uint Size;

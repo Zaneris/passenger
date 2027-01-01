@@ -166,12 +166,15 @@ internal sealed class GpPath
         }
     }
 
+    /// <param name="connect">Whether a line leads to it from the last figure, where that isn't closed.</param>
     public void Add(GpPath other, bool connect)
     {
+        const byte Closed = 0x80;
+        bool isJoined = connect && Types.Count > 0 && (Types[^1] & Closed) == 0;
         for (int i = 0; i < other.Points.Count; i++)
         {
             Points.Add(other.Points[i]);
-            Types.Add(i == 0 && connect && Types.Count > 0 ? LineKind : other.Types[i]);
+            Types.Add(i == 0 && isJoined ? LineKind : other.Types[i]);
         }
         starts = other.starts;
     }

@@ -93,13 +93,26 @@ internal sealed class GpGraphics : IGivenBack
     }
 
     /// <summary>From its world's units to its pixels.</summary>
-    public SKMatrix Matrix => PageUnit == 1 ? State.World : State.World.PostConcat(SKMatrix.CreateScale(PageUnit, PageUnit));
+    public SKMatrix Matrix => State.World.PostConcat(SKMatrix.CreateScale(PageUnit, PageUnit)).PostConcat(State.Outer);
+
+    /// <summary>The same as GDI+ tells it, for which a pixel's middle is where its offset mode says.</summary>
+    public SKMatrix Told => State.PixelOffset is GpState.HighOffset or GpState.Half ? Matrix.PostConcat(SKMatrix.CreateTranslation(-0.5f, -0.5f)) : Matrix;
+
+    /// <summary>A container begun: it draws as a new Graphics does, in the units and the clip there are, neither of which the program reaches from inside.</summary>
+    /// <param name="units">How its units lie in those there are; null for the same but for the page's, of which it has its own.</param>
+    public uint Contain(SKMatrix? units = null)
+    {
+        GpState inside = new() { Origin = State.Origin, Outer = (units ?? SKMatrix.CreateScale(1 / PageUnit, 1 / PageUnit)).PostConcat(Told), Within = GpRegion.Combined(State.Within, Clip, GpRegion.Intersect) };
+        uint state = Save();
+        State = inside;
+        return state;
+    }
 
     /// <summary>Its clip in its pixels; null for none.</summary>
     public SKRegion? Clip => State.Clip?.Pixels(SKMatrix.Identity);
 
     /// <summary>What it may draw in, in its pixels: its clip within what its device context lets it.</summary>
-    public SKRegion? Drawn => GpRegion.Combined(Visible, Clip, GpRegion.Intersect);
+    public SKRegion? Drawn => GpRegion.Combined(GpRegion.Combined(Visible, State.Within, GpRegion.Intersect), Clip, GpRegion.Intersect);
 
     public bool IsSmooth => State.Smoothing is GpState.HighQuality or GpState.Antialiased;
 
@@ -199,6 +212,12 @@ internal sealed record GpState
     public int PageUnit { get; set; } = 1;
 
     public GpRegion? Clip { get; set; }
+
+    /// <summary>How a container's units lie in the pixels.</summary>
+    public SKMatrix Outer { get; init; } = SKMatrix.Identity;
+
+    /// <summary>What a container may draw in, in pixels: the clip there was round it; null for none.</summary>
+    public SKRegion? Within { get; init; }
     public int Smoothing { get; set; } = None;
 
     /// <summary>PixelOffsetMode: where a pixel is taken to lie, by its middle in two of them.</summary>

@@ -73,17 +73,15 @@ internal static unsafe class GraphicsCalls
         return Ok;
     }
 
-    public static int GdipBeginContainer2(nint g, uint* s) => Give(s, G(g).Save());
+    public static int GdipBeginContainer2(nint g, uint* s) => Give(s, G(g).Contain());
 
     /// <summary>A container whose units are so stretched that one rectangle of them fills another of the Graphics' own.</summary>
     public static int GdipBeginContainer(nint g, RectF* to, RectF* from, int unit, uint* s)
     {
         GpGraphics graphics = G(g);
-        uint state = graphics.Save();
         float pixels = GpGraphics.UnitPixels(unit, graphics.Dots);
         (float across, float down) = (to->Width / (from->Width * pixels), to->Height / (from->Height * pixels));
-        graphics.State.World = graphics.State.World.PreConcat(new SKMatrix(across, 0, to->X - (from->X * pixels * across), 0, down, to->Y - (from->Y * pixels * down), 0, 0, 1));
-        return Give(s, state);
+        return Give(s, graphics.Contain(new SKMatrix(across, 0, to->X - (from->X * pixels * across), 0, down, to->Y - (from->Y * pixels * down), 0, 0, 1)));
     }
 
     public static int GdipEndContainer(nint g, uint s)
@@ -160,8 +158,8 @@ internal static unsafe class GraphicsCalls
     {
         const int World = 0, Page = 1;
         SKMatrix page = SKMatrix.CreateScale(graphics.PageUnit, graphics.PageUnit);
-        SKMatrix pixels = from switch { World => graphics.Matrix, Page => page, _ => SKMatrix.Identity };
-        SKMatrix back = to switch { World => graphics.Matrix.Invert(), Page => page.Invert(), _ => SKMatrix.Identity };
+        SKMatrix pixels = from switch { World => graphics.Told, Page => page, _ => SKMatrix.Identity };
+        SKMatrix back = to switch { World => graphics.Told.Invert(), Page => page.Invert(), _ => SKMatrix.Identity };
         return pixels.PostConcat(back);
     }
 
@@ -206,13 +204,13 @@ internal static unsafe class GraphicsCalls
         return Ok;
     }
 
-    public static int GdipGetClipBounds(nint g, RectF* bounds) => Give(bounds, G(g) is { Clip: { } clip } graphics ? graphics.Matrix.Invert().MapRect(clip.Bounds) : GpRegion.Endless);
+    public static int GdipGetClipBounds(nint g, RectF* bounds) => Give(bounds, G(g).Matrix.Invert().MapRect(G(g).Clip is { } clip ? clip.Bounds : GpRegion.Endless));
 
     public static int GdipGetVisibleClipBounds(nint g, RectF* bounds)
     {
         GpGraphics graphics = G(g);
-        SKRectI drawn = graphics.Drawn?.Bounds ?? new SKRectI(-graphics.X, -graphics.Y, graphics.Surface.Width - graphics.X, graphics.Surface.Height - graphics.Y);
-        return Give(bounds, graphics.Matrix.Invert().MapRect(drawn));
+        SKRectI whole = new(-graphics.X, -graphics.Y, graphics.Surface.Width - graphics.X, graphics.Surface.Height - graphics.Y);
+        return Give(bounds, graphics.Matrix.Invert().MapRect(graphics.Drawn is { } drawn ? SKRectI.Intersect(whole, drawn.Bounds) : whole));
     }
 
     public static int GdipIsClipEmpty(nint g, int* empty) => Give(empty, G(g).Clip is { IsEmpty: true } ? 1 : 0);
