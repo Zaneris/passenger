@@ -1,5 +1,5 @@
 CREATE TABLE Plain (a int, b varchar(5) DEFAULT 'dflt', c int UNIQUE, d AS a*2)
-EXEC sp_who
+EXEC sp_helpsort
 SELECT 'a' COLLATE Latin1_General_BIN
 SELECT QUOTENAME('a]b'), FORMAT(5,'00')
 SELECT STRING_AGG(x,',') FROM (VALUES ('a'),('b')) v(x)

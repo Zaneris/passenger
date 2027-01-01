@@ -117,6 +117,15 @@ internal sealed partial class Binder
         // How long an answer may be: as a number written out says, else as long as what it is made from.
         int Long(int i, int most) => given[i] is IntegerLiteral number && int.TryParse(number.Value, CultureInfo.InvariantCulture, out int length) && (most == SqlType.Max || length < most) ? Math.Max(1, length) : given[i] is UnaryExpression ? 1 : most;
 
+        // How long a text is at most with a part of it taken out and another put in.
+        int Left(SqlType all, SqlType with)
+        {
+            int most = all.IsWide ? SqlType.LongestWide : SqlType.Longest;
+            return all.IsMax || with.IsMax ? SqlType.Max : Written(given[1]) is { } start && Written(given[2]) is { } count && start <= all.Length ? (int)Math.Clamp(all.Length - Math.Min(count, all.Length - start + 1) + with.Length, 1, most) : most;
+        }
+
+        static long? Written(ScalarExpression number) => number switch { IntegerLiteral one when long.TryParse(one.Value, CultureInfo.InvariantCulture, out long value) => value, UnaryExpression { UnaryExpressionType: UnaryExpressionType.Negative } less => -Written(less.Expression), _ => null };
+
         void Counts(int i)
         {
             if (given[i] is UnaryExpression { UnaryExpressionType: UnaryExpressionType.Negative, Expression: IntegerLiteral })
@@ -222,7 +231,7 @@ internal sealed partial class Binder
             case "STUFF":
                 Takes(4);
                 List<Bound> stuffed = Alike([At(0), At(3)]);
-                return new Bound(Function(name, stuffed[0], Whole(1), Whole(2), stuffed[1]), stuffed[0].Type with { Length = stuffed[0].Type.IsMax ? SqlType.Max : stuffed[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest });
+                return new Bound(Function(name, stuffed[0], Whole(1), Whole(2), stuffed[1] with { Sql = $"coalesce({stuffed[1].Sql},'')" }), stuffed[0].Type with { Kind = Varying(stuffed[0].Type), Length = Left(stuffed[0].Type, stuffed[1].Type) });
             case "CHAR" or "NCHAR":
                 Takes(1);
                 return new Bound(Function(name, Whole(0)), new SqlType(name == "CHAR" ? SqlKind.Char : SqlKind.NChar, 1));

@@ -326,98 +326,9 @@ WITH c AS (SELECT kind FROM goods) SELECT COUNT(*) FROM c
   ? int
   | 4
   count 1
-EXEC sp_who
-  spid smallint not null, ecid smallint not null, status nchar(30) not null, loginame nvarchar(128), hostname nchar(128) not null, blk char(5), dbname nvarchar(128), cmd nchar(26) not null, request_id int not null
-  | 1 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 2 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 3 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 4 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 5 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 6 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 7 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 8 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 9 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 10 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_LEASE_RENEWAL_WORKER  ' | 0
-  | 11 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 12 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 13 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 14 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 15 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 16 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 17 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 18 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 19 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 20 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 21 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 22 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 23 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_AADTOKEN_RENEWAL_TASK ' | 0
-  | 24 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 25 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_RETRY_WORKER          ' | 0
-  | 26 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 27 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 28 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XTP_CKPT_AGENT            ' | 0
-  | 29 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RECOVERY WRITER           ' | 0
-  | 30 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | '                          ' | 0
-  | 31 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PVS_PREALLOCATOR          ' | 0
-  | 32 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LAZY WRITER               ' | 0
-  | 33 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOG WRITER                ' | 0
-  | 34 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOG WRITER                ' | 0
-  | 35 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOG WRITER                ' | 0
-  | 36 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOCK MONITOR              ' | 0
-  | 37 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'SIGNAL HANDLER            ' | 0
-  | 38 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 39 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 41 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RESOURCE MONITOR          ' | 0
-  | 42 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RESOURCE MONITOR          ' | 0
-  | 43 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XE DISPATCHER             ' | 0
-  | 44 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XE TIMER                  ' | 0
-  | 45 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 47 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 48 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RECEIVE                   ' | 0
-  | 49 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 50 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 51 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 52 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 53 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 54 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 55 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 56 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 57 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 58 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 59 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'TASK MANAGER              ' | 0
-  | 60 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 61 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 62 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 63 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 64 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 65 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 66 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 67 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 68 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 69 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 70 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TRACE QUEUE TASK          ' | 0
-  | 71 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'SYSTEM_HEALTH_MONITOR     ' | 0
-  | 72 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR EVENT HNDLR          ' | 0
-  | 73 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 74 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'CHECKPOINT                ' | 0
-  | 75 | 0 | 'runnable                      ' | 'sa' | 'Teddys-MacBook-Pro-4                                                                                                            ' | '0    ' | 'Cases' | 'SELECT                    ' | 0
-  | 76 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 77 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 78 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | '                          ' | 0
-  | 79 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 80 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 81 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 82 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 83 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 84 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 85 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 86 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 87 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 88 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 89 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 90 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 91 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  count 89
+EXEC sp_helpsort
+  Server default collation nvarchar(1000) not null
+  | 'Latin1-General, case-insensitive, accent-sensitive, kanatype-insensitive, width-insensitive for Unicode Data, SQL Server Sort Order 52 on Code Page 1252 for non-Unicode Data'
 MERGE goods USING sales ON goods.id = sales.id WHEN MATCHED THEN DELETE;
   count 3
 CREATE TABLE sure (i int NOT NULL, v varchar(5) NOT NULL, n nvarchar(5) NULL, d datetime NOT NULL, f float NOT NULL, m decimal(5,2) NOT NULL); INSERT INTO sure VALUES (1,'a',NULL,'2024-05-06',1.5,2.5)
@@ -452,4 +363,72 @@ SELECT ROUND(m, 1), SUM(i) FROM sure GROUP BY ROUND(m, 1); SELECT CASE WHEN i > 
   count 1
   ? varchar(4) not null, ? int
   | 'some' | 1
+  count 1
+CREATE TABLE heaps (v float, u uniqueidentifier, b varbinary(4), m money); INSERT INTO heaps VALUES (1, '00000000-0000-0000-0000-000000000001', 0x01, 1), (1.5, '00000000-0000-0000-0000-000000000001', 0x01, 1), (2.5, '00000000-0000-0000-0000-000000000002', 0x02, 2)
+  count 3
+DECLARE @u uniqueidentifier = '00000000-0000-0000-0000-000000000001'; SELECT CASE WHEN u = @u THEN 1 ELSE 0 END f, COUNT(*) n FROM heaps GROUP BY CASE WHEN u = @u THEN 1 ELSE 0 END ORDER BY f
+  f int not null, n int
+  | 0 | 1
+  | 1 | 2
+  count 2
+DECLARE @b varbinary(4) = 0x01; SELECT CASE WHEN b = @b THEN 1 ELSE 0 END f, COUNT(*) n FROM heaps GROUP BY CASE WHEN b = @b THEN 1 ELSE 0 END ORDER BY f
+  f int not null, n int
+  | 0 | 1
+  | 1 | 2
+  count 2
+SELECT FLOOR(v / 1e0) f, COUNT(*) n FROM heaps GROUP BY FLOOR(v / 1e0) ORDER BY FLOOR(v / 1e0)
+  f float, n int
+  | 1 | 2
+  | 2 | 1
+  count 2
+SELECT ROUND(m / 2.50, 1) f, COUNT(*) n FROM heaps GROUP BY ROUND(m / 2.50, 1) ORDER BY 1
+  f decimal(25,8), n int
+  | 0.40000000 | 2
+  | 0.80000000 | 1
+  count 2
+DECLARE @d decimal(38,4) = 2; SELECT m / @d f, COUNT(*) n FROM heaps GROUP BY m / @d HAVING m / @d > 0 ORDER BY m / @d
+  f decimal(38,19), n int
+  | 0.5000000000000000000 | 2
+  | 1.0000000000000000000 | 1
+  count 2
+DECLARE @x int; SELECT ISNULL(v, @x) f, COUNT(*) n FROM heaps GROUP BY ISNULL(v, @x) ORDER BY 1
+  f float, n int
+  | 1 | 1
+  | 1.5 | 1
+  | 2.5 | 1
+  count 3
+CREATE TABLE stuffs (a varchar(10), n nvarchar(10), b varchar(20), m varchar(max)); INSERT INTO stuffs VALUES ('abc', N'def', NULL, 'xyz')
+  count 1
+DECLARE @x varchar(10) = '', @y varchar(10); SELECT ISNULL(b, @y) c, COUNT(*) n FROM stuffs GROUP BY ISNULL(b, @y) HAVING ISNULL(b, @y) IS NULL
+  c varchar(20), n int
+  | NULL | 1
+  count 1
+SELECT a + NULL c, NULL + n d, COUNT(*) e FROM stuffs GROUP BY a + NULL, NULL + n
+  c varchar(11), d nvarchar(11), e int
+  | NULL | NULL | 1
+  count 1
+DECLARE @w float = 1; SELECT FLOOR(v / @w) f, COUNT(*) n FROM heaps GROUP BY FLOOR(v / @w) ORDER BY f
+  f float, n int
+  | 1 | 2
+  | 2 | 1
+  count 2
+SELECT STUFF('abc', 2, 2147483647, 'x') a, STUFF('abc', 1, 2147483647, 'x') b, STUFF('abc', 3, 1, NULL) c, STUFF('abc', 4, 1, 'x') d, STUFF('abc', 0, 1, 'x') e, STUFF('abc', 1, -1, 'x') f, STUFF('abc', 1, 0, 'x') g, STUFF(N'abc', 2, 1, NULL) h
+  a varchar(2), b varchar(1), c varchar(3), d varchar(8000), e varchar(3), f varchar(5), g varchar(4), h nvarchar(3)
+  | 'ax' | 'x' | 'ab' | NULL | NULL | NULL | 'xabc' | 'ac'
+  count 1
+SELECT SUBSTRING('abc', 2147483647, 2147483647) a, SUBSTRING('abc', -2147483647, 2147483647) b, LEFT('abc', 2147483647) c, REPLICATE('ab', 2147483647) d
+  a varchar(3), b varchar(3), c varchar(3), d varchar(8000)
+  | '' | '' | 'abc' | 'abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab'
+  count 1
+SELECT STUFF(a, 2, 1, 'x') a, STUFF(n, 2, 1, 'xy') b, STUFF(a, 2, 1, b) c, STUFF(b, 1, 1, 'x') d, STUFF(m, 1, 1, 'x') e, STUFF(a, 1, 1, m) f FROM stuffs
+  a varchar(10), b nvarchar(11), c varchar(29), d varchar(20), e varchar(max), f varchar(max)
+  | 'axc' | 'dxyf' | 'ac' | NULL | 'xyz' | 'xyzbc'
+  count 1
+DECLARE @s int = 2; SELECT STUFF(a, @s, @s, 'x') a, STUFF('abc', @s, 2147483647, 'x') b, LEN(STUFF(a, 1, 1, REPLICATE(m, 5000))) c FROM stuffs
+  a varchar(8000), b varchar(8000), c bigint
+  | 'ax' | 'ax' | 15002
+  count 1
+SELECT LEN(REPLICATE(CAST('x' AS varchar(max)), 20000)) a, LEN(REPLICATE(CAST(N'x' AS nvarchar(max)), 20000)) b, LEN(REPLICATE('x', 20000)) c, LEN(REPLICATE(N'xy', 20000)) d, REPLICATE(CAST('' AS varchar(max)), 5) e
+  a bigint, b bigint, c int, d int, e varchar(max)
+  | 20000 | 20000 | 8000 | 4000 | ''
   count 1

@@ -14,7 +14,7 @@ internal sealed partial class Binder(Session session)
     /// <summary>The values the statement's text leaves out, in the order of their marks.</summary>
     public List<object?> Given { get; } = [];
 
-    private readonly Dictionary<object, int> marks = [];
+    private readonly Dictionary<(Type? Of, object Value), int> marks = [];
 
     /// <summary>The refusal of a part of a statement, told by its own words.</summary>
     public static SqlFault No(TSqlFragment part)
@@ -41,18 +41,17 @@ internal sealed partial class Binder(Session session)
             return new Bound(value switch { null => "NULL", string text => Text(text), byte[] bytes => $"X'{Convert.ToHexString(bytes)}'", double number => number.ToString("E17", CultureInfo.InvariantCulture), _ => Convert.ToString(value, CultureInfo.InvariantCulture)! }, type, isNull);
         }
         // The same value is the same mark: what a query is grouped by is known again by its text.
-        int at = value is not (long or string) || !marks.TryGetValue(value, out int known) || known >= Given.Count || !value.Equals(Given[known]) ? -1 : known;
-        if (at < 0)
+        (Type?, object) mark = Mark(value);
+        if (!marks.TryGetValue(mark, out int at) || at >= Given.Count || !Mark(Given[at]).Equals(mark))
         {
             at = Given.Count;
             Given.Add(value);
-            if (value is long or string)
-            {
-                marks[value] = at;
-            }
+            marks[mark] = at;
         }
         return new Bound($"?{(at + 1).ToString(CultureInfo.InvariantCulture)}", type, isNull);
     }
+
+    private static (Type? Of, object Value) Mark(object? value) => (value?.GetType(), value switch { null => 0, double number => BitConverter.DoubleToInt64Bits(number), byte[] { Length: <= SqlType.Longest } bytes => Convert.ToHexString(bytes), _ => value });
 
     /// <summary>A text within a statement's own, which SQLite reads as far as its first NUL: one with such a letter stands there as its bytes.</summary>
     private static string Text(string text) => text.Contains('\0', StringComparison.Ordinal) ? $"CAST(X'{Convert.ToHexString(Units.Stored(text))}' AS TEXT)" : $"'{text.Replace("'", "''", StringComparison.Ordinal)}'";
@@ -255,7 +254,7 @@ internal sealed partial class Binder(Session session)
 
     private Bound Meet(char sign, Bound one, Bound other, TSqlFragment two)
     {
-        (SqlType a, SqlType b) = (one.Beside(other.Type), other.Beside(one.Type));
+        (SqlType a, SqlType b) = (Beside(one, other.Type), Beside(other, one.Type));
         string named = sign switch { '+' => "add", '-' => "subtract", '*' => "multiply", '/' => "divide", '%' => "modulo", '&' => "'&'", '|' => "'|'", _ => "'^'" };
         if (a.IsOld || b.IsOld)
         {
@@ -320,6 +319,9 @@ internal sealed partial class Binder(Session session)
         SqlFault Apart() => new(402, $"The data types {one.Called} and {other.Called} are incompatible in the {named} operator.");
 
         SqlFault Wrong() => new(8117, $"Operand data type {one.Called} is invalid for {named} operator.");
+
+        // NULL beside a text is one of a single letter.
+        static SqlType Beside(Bound one, SqlType other) => one.IsNothing && other.IsText && !other.IsOld ? new SqlType(other.IsWide ? SqlKind.NVarChar : SqlKind.VarChar, 1) : one.Beside(other);
 
         static SqlKind Wider(SqlType type, bool isWide) => !isWide ? type.Kind : type.IsFilled ? SqlKind.NChar : SqlKind.NVarChar;
     }

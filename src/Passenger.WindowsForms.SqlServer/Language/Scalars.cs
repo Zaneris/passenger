@@ -120,12 +120,12 @@ internal static class Scalars
                 return (long)Collation.Place((string)given[1]!, text, isWide);
             case "REPLICATE":
                 int times = Number(given, 1), most = Number(given, 2);
-                return times < 0 ? null : text.Length == 0 ? text : new StringBuilder().Insert(0, text, Math.Min(times, most / text.Length + 1)) is var all && all.Length > most ? all.ToString(0, most) : all.ToString();
+                return times < 0 ? null : text.Length == 0 ? text : new StringBuilder().Insert(0, text, (int)Math.Min(times, (long)most / text.Length + 1)) is var all && all.Length > most ? all.ToString(0, most) : all.ToString();
             case "SPACE":
                 return Number(given, 0) < 0 ? null : new string(' ', Math.Min(Number(given, 0), SqlType.Longest));
             case "STUFF":
                 (int start, int left) = (Number(given, 1), Number(given, 2));
-                return start < 1 || start > text.Length || left < 0 ? null : string.Concat(text.AsSpan(0, start - 1), (string)given[3]!, text.AsSpan(Math.Min(text.Length, start - 1 + left)));
+                return start < 1 || start > text.Length || left < 0 ? null : string.Concat(text.AsSpan(0, start - 1), (string)given[3]!, text.AsSpan((int)Math.Min(text.Length, start - 1L + left)));
             case "CHAR":
                 return Number(given, 0) is >= 0 and <= 255 and var code ? Collation.Western.GetString([(byte)code]) : null;
             case "NCHAR":

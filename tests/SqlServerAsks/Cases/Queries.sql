@@ -67,7 +67,7 @@ UPDATE goods SET kind = (SELECT MAX(code) FROM sales) WHERE id = 4; SELECT kind 
 SELECT ROW_NUMBER() OVER (ORDER BY price DESC) FROM goods
 SELECT * FROM goods WITH (NOLOCK) WHERE id = 1
 WITH c AS (SELECT kind FROM goods) SELECT COUNT(*) FROM c
-EXEC sp_who
+EXEC sp_helpsort
 MERGE goods USING sales ON goods.id = sales.id WHEN MATCHED THEN DELETE;
 -- Whether a value that is worked out may be NULL, as an app's columns have it by their names.
 CREATE TABLE sure (i int NOT NULL, v varchar(5) NOT NULL, n nvarchar(5) NULL, d datetime NOT NULL, f float NOT NULL, m decimal(5,2) NOT NULL); INSERT INTO sure VALUES (1,'a',NULL,'2024-05-06',1.5,2.5)
@@ -78,3 +78,20 @@ SELECT CASE WHEN i = 1 THEN 'x' ELSE 'y' END AS a, CASE WHEN i = 1 THEN 'x' END 
 SELECT v + ' ' + 'x' AS a, COUNT(*) AS n FROM sure GROUP BY v + ' ' + 'x'; SELECT i * 2 + 1 AS a FROM sure GROUP BY i * 2 + 1 HAVING i * 2 + 1 > 2 ORDER BY i * 2 + 1; SELECT DATEPART(month, d), ISNULL(n, 'none') FROM sure GROUP BY DATEPART(month, d), ISNULL(n, 'none')
 SELECT v + ' ' + 'x' FROM sure GROUP BY v + ' ' + 'y'
 SELECT ROUND(m, 1), SUM(i) FROM sure GROUP BY ROUND(m, 1); SELECT CASE WHEN i > 0 THEN 'some' ELSE 'none' END, COUNT(*) FROM sure GROUP BY CASE WHEN i > 0 THEN 'some' ELSE 'none' END
+-- Grouped by what a variable of any type is part of, and a text whose end is left out.
+CREATE TABLE heaps (v float, u uniqueidentifier, b varbinary(4), m money); INSERT INTO heaps VALUES (1, '00000000-0000-0000-0000-000000000001', 0x01, 1), (1.5, '00000000-0000-0000-0000-000000000001', 0x01, 1), (2.5, '00000000-0000-0000-0000-000000000002', 0x02, 2)
+DECLARE @u uniqueidentifier = '00000000-0000-0000-0000-000000000001'; SELECT CASE WHEN u = @u THEN 1 ELSE 0 END f, COUNT(*) n FROM heaps GROUP BY CASE WHEN u = @u THEN 1 ELSE 0 END ORDER BY f
+DECLARE @b varbinary(4) = 0x01; SELECT CASE WHEN b = @b THEN 1 ELSE 0 END f, COUNT(*) n FROM heaps GROUP BY CASE WHEN b = @b THEN 1 ELSE 0 END ORDER BY f
+SELECT FLOOR(v / 1e0) f, COUNT(*) n FROM heaps GROUP BY FLOOR(v / 1e0) ORDER BY FLOOR(v / 1e0)
+SELECT ROUND(m / 2.50, 1) f, COUNT(*) n FROM heaps GROUP BY ROUND(m / 2.50, 1) ORDER BY 1
+DECLARE @d decimal(38,4) = 2; SELECT m / @d f, COUNT(*) n FROM heaps GROUP BY m / @d HAVING m / @d > 0 ORDER BY m / @d
+DECLARE @x int; SELECT ISNULL(v, @x) f, COUNT(*) n FROM heaps GROUP BY ISNULL(v, @x) ORDER BY 1
+CREATE TABLE stuffs (a varchar(10), n nvarchar(10), b varchar(20), m varchar(max)); INSERT INTO stuffs VALUES ('abc', N'def', NULL, 'xyz')
+DECLARE @x varchar(10) = '', @y varchar(10); SELECT ISNULL(b, @y) c, COUNT(*) n FROM stuffs GROUP BY ISNULL(b, @y) HAVING ISNULL(b, @y) IS NULL
+SELECT a + NULL c, NULL + n d, COUNT(*) e FROM stuffs GROUP BY a + NULL, NULL + n
+DECLARE @w float = 1; SELECT FLOOR(v / @w) f, COUNT(*) n FROM heaps GROUP BY FLOOR(v / @w) ORDER BY f
+SELECT STUFF('abc', 2, 2147483647, 'x') a, STUFF('abc', 1, 2147483647, 'x') b, STUFF('abc', 3, 1, NULL) c, STUFF('abc', 4, 1, 'x') d, STUFF('abc', 0, 1, 'x') e, STUFF('abc', 1, -1, 'x') f, STUFF('abc', 1, 0, 'x') g, STUFF(N'abc', 2, 1, NULL) h
+SELECT SUBSTRING('abc', 2147483647, 2147483647) a, SUBSTRING('abc', -2147483647, 2147483647) b, LEFT('abc', 2147483647) c, REPLICATE('ab', 2147483647) d
+SELECT STUFF(a, 2, 1, 'x') a, STUFF(n, 2, 1, 'xy') b, STUFF(a, 2, 1, b) c, STUFF(b, 1, 1, 'x') d, STUFF(m, 1, 1, 'x') e, STUFF(a, 1, 1, m) f FROM stuffs
+DECLARE @s int = 2; SELECT STUFF(a, @s, @s, 'x') a, STUFF('abc', @s, 2147483647, 'x') b, LEN(STUFF(a, 1, 1, REPLICATE(m, 5000))) c FROM stuffs
+SELECT LEN(REPLICATE(CAST('x' AS varchar(max)), 20000)) a, LEN(REPLICATE(CAST(N'x' AS nvarchar(max)), 20000)) b, LEN(REPLICATE('x', 20000)) c, LEN(REPLICATE(N'xy', 20000)) d, REPLICATE(CAST('' AS varchar(max)), 5) e
