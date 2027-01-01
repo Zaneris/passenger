@@ -777,6 +777,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nach rechts scrollen</target>
         <note>An item of the menu a right press on a scroll bar brings: scrolls a little to the right.</note>
       </trans-unit>
+      <trans-unit id="TodayIs">
+        <source>Today: {date}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Heute: {date}</target>
+        <note>The line under the days of a calendar, pressed to go to that day; {date} is the date of today in figures, as the app's own language writes it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

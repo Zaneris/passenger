@@ -39,6 +39,9 @@ internal static class BoxWords
     public const string ScrollHere = nameof(ScrollHere), ScrollTop = nameof(ScrollTop), ScrollBottom = nameof(ScrollBottom), ScrollLeftEdge = nameof(ScrollLeftEdge), ScrollRightEdge = nameof(ScrollRightEdge), ScrollPageUp = nameof(ScrollPageUp), ScrollPageDown = nameof(ScrollPageDown),
         ScrollPageLeft = nameof(ScrollPageLeft), ScrollPageRight = nameof(ScrollPageRight), ScrollUp = nameof(ScrollUp), ScrollDown = nameof(ScrollDown), ScrollLeft = nameof(ScrollLeft), ScrollRight = nameof(ScrollRight);
 
+    /// <summary>What a calendar says of today under its days.</summary>
+    public const string TodayIs = nameof(TodayIs);
+
     /// <summary>What the menu of a text box says.</summary>
     public const string TextUndo = nameof(TextUndo), TextCut = nameof(TextCut), TextCopy = nameof(TextCopy), TextPaste = nameof(TextPaste), TextDelete = nameof(TextDelete), TextSelectAll = nameof(TextSelectAll);
 

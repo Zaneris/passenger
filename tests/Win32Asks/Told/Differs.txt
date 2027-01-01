@@ -330,6 +330,31 @@ shifted | opened by a press: nothing before | one that opens by one press does a
 shifted | opened by a press: one put in first | the same
 shifted | opened by a press: the first removed | the same
 shifted | opened by a press: it removed | the same
+calendar-steps | 2 shown, steps of 0: out to its year | with several months side by side its year is shown once, and not several years
+calendar-steps | 2 shown, steps of 0: and on there | the same
+calendar-steps | 2 shown, steps of 1: out to its year | the same
+calendar-steps | 2 shown, steps of 1: and on there | the same
+calendar-steps | 2 shown, steps of 2: out to its year | the same
+calendar-steps | 2 shown, steps of 2: and on there | the same
+calendar-steps | 2 shown, steps of 3: out to its year | the same
+calendar-steps | 2 shown, steps of 3: and on there | the same
+calendar-steps | 2 shown, steps of 12: out to its year | the same
+calendar-steps | 2 shown, steps of 12: and on there | the same
+calendar-steps | 2 shown, steps of 50: out to its year | the same
+calendar-steps | 2 shown, steps of 50: and on there | the same
+calendar-steps | 3 shown, steps of 0: out to its year | the same
+calendar-steps | 3 shown, steps of 0: and on there | the same
+calendar-steps | 3 shown, steps of 1: out to its year | the same
+calendar-steps | 3 shown, steps of 1: and on there | the same
+calendar-steps | 3 shown, steps of 2: out to its year | the same
+calendar-steps | 3 shown, steps of 2: and on there | the same
+calendar-steps | 3 shown, steps of 3: out to its year | the same
+calendar-steps | 3 shown, steps of 3: and on there | the same
+calendar-steps | 3 shown, steps of 12: out to its year | the same
+calendar-steps | 3 shown, steps of 12: and on there | the same
+calendar-steps | 3 shown, steps of 50: out to its year | the same
+calendar-steps | 3 shown, steps of 50: and on there | the same
+calendar-steps | 2 shown, steps of 50: on again | the weeks after the last month go one further
 tabs | Segoe UI 9, tabs in words | where another letter than the sign stands last, its ink ends a pixel beside, as the faces differ
 tabs | Tahoma 8.25, tabs in words | the same
 tabs | Courier New 10, tabs in words | the same

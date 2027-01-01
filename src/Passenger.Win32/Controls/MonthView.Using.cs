@@ -62,6 +62,12 @@ internal sealed unsafe partial class MonthView
 
     private bool isHeld;
 
+    /// <summary>How many months, or years of its year, the program has an arrow, the wheel and a page's key go; 0 for its own way.</summary>
+    private int step;
+
+    /// <summary>One where the program said nothing, however many stand side by side.</summary>
+    private int StepBy => Math.Max(1, step);
+
     /// <summary>Its views beyond the month (MCMV_), and how many cells those have.</summary>
     private const int Year = 1, Century = 3, CellsAcross = 4, CellsDown = 3, Cells = CellsAcross * CellsDown;
 
@@ -93,7 +99,7 @@ internal sealed unsafe partial class MonthView
                 Look(view + ((int)w == VirtualKey.Up ? 1 : -1), chooses: true);
                 return 0;
             case Wm.MouseWheel:
-                Turn((short)(w >> 16) > 0 ? -1 : 1);
+                Turn((short)(w >> 16) > 0 ? -StepBy : StepBy);
                 return 0;
             case Wm.Size:
                 Show(shown);
@@ -155,7 +161,12 @@ internal sealed unsafe partial class MonthView
     /// <summary>A month on or back; out of a month only some of whose days can be chosen, the first day.</summary>
     private DateTime Paged(int by)
     {
-        DateTime there = at.AddMonths(by);
+        int to = NumberOf(at) + (by * StepBy);
+        if (to < NumberOf(Earliest) || to > NumberOf(Latest))
+        {
+            return by < 0 ? Earliest : Latest;
+        }
+        DateTime there = at.AddMonths(by * StepBy);
         bool isOutOfPart = by < 0 ? NumberOf(at) == NumberOf(most) && most.AddDays(1).Day != 1 : NumberOf(at) == NumberOf(least) && least.Day != 1;
         return isOutOfPart && IsWithin(there) ? Within(MonthOf(NumberOf(there))) : there;
     }
@@ -235,7 +246,7 @@ internal sealed unsafe partial class MonthView
     {
         if (ArrowAt(point) is int by and not 0)
         {
-            Turn(by);
+            Turn(by * StepBy);
         }
         else if (IsOnTitle(point.Y) && IsOnMonth(point.X))
         {
@@ -314,7 +325,7 @@ internal sealed unsafe partial class MonthView
         DateTime before = shown;
         if (view == 0)
         {
-            Show(MonthOf(NumberOf(shown) + by));
+            Show(MonthOf(Math.Clamp(NumberOf(shown) + by, NumberOf(Earliest), NumberOf(Latest))));
             if (shown != before && (NumberOf(from) < NumberOf(shown) || NumberOf(to) > NumberOf(LastMonth)))
             {
                 // As many days as were chosen: the month's first, or its last.

@@ -632,4 +632,8 @@
     <value>Scroll Right</value>
     <comment>An item of the menu a right press on a scroll bar brings: scrolls a little to the right.</comment>
   </data>
+  <data name="TodayIs" xml:space="preserve">
+    <value>Today: {date}</value>
+    <comment>The line under the days of a calendar, pressed to go to that day; {date} is the date of today in figures, as the app's own language writes it.</comment>
+  </data>
 </root>

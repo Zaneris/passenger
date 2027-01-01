@@ -7,6 +7,7 @@ public sealed class Win32RowAnswersTests
     [Theory]
     [InlineData("dates")]
     [InlineData("paging")]
+    [InlineData("calendar-steps")]
     [InlineData("sentences")]
     [InlineData("from-right")]
     [InlineData("datewords")]

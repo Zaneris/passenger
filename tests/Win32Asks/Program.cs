@@ -27,6 +27,7 @@ internal static class Program
         ["breaks"] = Breaks.Ask,
         ["fitted"] = Fitted.Ask,
         ["tabs"] = Tabs.Ask,
+        ["calendar-steps"] = Dates.AskStepping,
         ["metrics"] = Metrics.Ask,
         ["dark"] = Boxes.AskDark,
         ["bars"] = Bars.Ask,

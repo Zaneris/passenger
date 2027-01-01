@@ -161,7 +161,10 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
             case Common.MonthSetDays:
                 return SetBold((int)w, (uint*)l);
             case Common.MonthSetStep:
-                return 1;
+                (int before, step) = (step, (int)w);
+                return before;
+            case Common.MonthGetStep:
+                return StepBy;
             case Common.MonthGetGridInfo:
                 return 0;
             default:
@@ -177,7 +180,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         Repaint();
     }
 
-    private string TodayText => $"Today: {today.ToString(Names.ShortDatePattern, CultureInfo.CurrentCulture)}";
+    private string TodayText => BoxWords.Of(BoxWords.TodayIs).Replace("{date}", today.ToString(Names.ShortDatePattern, CultureInfo.CurrentCulture), StringComparison.Ordinal);
 
     protected override void Draw(DeviceContext context)
     {
