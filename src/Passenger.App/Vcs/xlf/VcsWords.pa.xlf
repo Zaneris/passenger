@@ -3134,6 +3134,11 @@ Git ਵਿੰਡੋ ਵਿੱਚ {branch} ਦੀ {upstream} ਨਾਲ ਤੁਲ�
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਵਰਟ ਰੱਦ ਕਰਨਾ ਹੈ?</target>
         <note>The question before a revert is aborted.</note>
       </trans-unit>
+      <trans-unit id="AbortIsIn">
+        <source>The repository is {repository}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਪੋਜ਼ਟਰੀ {repository} ਹੈ।</target>
+        <note>Added to the question before a merge, a cherry-pick or a revert is aborted (AbortMergeAsked and its like) where the folder open holds several Git repositories; {repository} is the folder's name of the one it is asked of.</note>
+      </trans-unit>
       <trans-unit id="AbortLosesSolved">
         <source>{question}
 

@@ -2511,6 +2511,10 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>Abort revert?</value>
     <comment>The question before a revert is aborted.</comment>
   </data>
+  <data name="AbortIsIn" xml:space="preserve">
+    <value>The repository is {repository}.</value>
+    <comment>Added to the question before a merge, a cherry-pick or a revert is aborted (AbortMergeAsked and its like) where the folder open holds several Git repositories; {repository} is the folder's name of the one it is asked of.</comment>
+  </data>
   <data name="AbortLosesSolved" xml:space="preserve">
     <value>{question}
 

@@ -135,14 +135,14 @@ public partial class MainWindow
     {
         ToolWindows.CommitView view = commitView = new ToolWindows.CommitView(session.Vcs) { Held = () => session.HeldBack };
         view.OpenRequested += (_, path) => OpenFile(path);
-        view.ActionRequested += (_, action) => Request(action);
+        view.ActionRequested += (_, action) => Request(action, ToolContext(ToolWindowIds.Commit, view));
         view.DiffRequested += (_, path) => ObserveGit(ShowChosenDiffAsync(path));
         view.ChoiceMoved += (_, path) => FollowCommitChoice(path);
         view.RollbackRequested += (_, changes) => IdeErrors.Observe(RollbackAsync(changes));
         view.Refused += (_, why) => Refuse(why);
         view.DeleteRequested += (_, paths) => IdeErrors.Observe(DeleteAsync(paths));
         view.IgnoreRequested += (_, paths) => IdeErrors.Observe(IgnoreAsync(paths));
-        view.ResolveRequested += (_, _) => ShowConflicts();
+        view.ResolveRequested += (_, _) => ShowConflicts(view.Vcs);
         view.MergeRequested += (_, path) => IdeErrors.Observe(MergeAsync(path));
         view.ReopenRequested += (_, path) => IdeErrors.Observe(ReopenConflictAsync(path));
         view.StageRequested += (_, asked) => IdeErrors.Observe(StageFilesAsync(asked.Changes, asked.Stage));
@@ -151,8 +151,8 @@ public partial class MainWindow
         view.PushRequested += (_, repository) => ObserveGit(ShowPushAsync(null, elsewhere: false, repository));
         view.Committed += (_, made) => session.CommitMessages.Committed(made.Top, made.Message);
         view.ShowRepositories(session.Repositories);
-        view.StashDiffRequested += (_, asked) => ObserveGit(ShowStashDiffAsync(asked.Stash, asked.File));
-        view.DropStash = AskDropStashAsync;
+        view.StashDiffRequested += (_, asked) => ObserveGit(ShowStashDiffAsync(asked.Stash, asked.File, view.Vcs));
+        view.DropStash = stash => AskDropStashAsync(stash, view.Vcs);
         view.Confirm = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
         return view;
     }
@@ -258,6 +258,7 @@ public partial class MainWindow
             other.AskGit = AskGitAsync;
             other.Message += (_, message) => WhileBound(next, () => status.Text = message);
             other.Changed += (_, _) => WhileBound(next, () => OnVcsChanged());
+            other.ConflictsFound += (_, _) => WhileBound(next, () => ShowConflicts(other));
         }
         next.Vcs.LeftOut = [.. next.Others.Select(o => o.Repository?.Root).OfType<string>()];
         IdeErrors.Observe(next.Vcs.RefreshAsync());
@@ -423,16 +424,17 @@ public partial class MainWindow
     }
 
     /// <summary>Stash Changes: what is open saved first, then every change put away under the message given, the new
-    /// files with them unless the person unticks them.</summary>
-    public NamePopup? ShowStash()
+    /// files with them unless the person unticks them; in the folder's own repository, or <paramref name="of"/> another it holds.</summary>
+    public NamePopup? ShowStash(VcsController? of = null)
     {
-        if ((session.Vcs.Repository is null ? session.Vcs.NoRepository : session.Vcs.WhyNotStash) is { } refused)
+        VcsController vcs = of ?? session.Vcs;
+        if ((vcs.Repository is null ? vcs.NoRepository : vcs.WhyNotStash) is { } refused)
         {
             status.Text = refused;
             return null;
         }
         NamePopup? popup = null;
-        popup = new(VcsWords.StashChangesTitle, string.Empty, async message => (await session.Vcs.StashAsync(message, popup!.Option?.IsChecked != false)).Problem,
+        popup = new(VcsWords.StashChangesTitle, string.Empty, async message => (await vcs.StashAsync(message, popup!.Option?.IsChecked != false)).Problem,
             option: (IncludeNewFiles, true));
         popups.Show(popup, _ => { });
         return popup;
@@ -543,7 +545,7 @@ public partial class MainWindow
             return null;
         }
         UnstashPopup popup = new(await session.Vcs.StashesAsync(), async (stash, pop) => (await session.Vcs.UnstashAsync(stash, pop)).Succeeded,
-            AskDropStashAsync, stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
+            stash => AskDropStashAsync(stash, session.Vcs), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
         popup.Done += (_, _) =>
         {
             // Escape may have closed it while a pop ran, and another popup taken its place since.
@@ -815,8 +817,8 @@ public partial class MainWindow
     /// <summary>A file on disk as Copy Path with Line names its lines.</summary>
     private string FilePlace(string path) => LinePlaces.OfFile(path, session.Folder);
 
-    /// <summary>A version of a file as Copy Path with Line names its lines, as git writes it; none outside a repository.</summary>
-    private string? VersionPlace(string revision, string path) => session.Vcs.Repository is { } repository ? LinePlaces.OfVersion(revision, repository.Relative(path)) : null;
+    /// <summary>A version of a file as Copy Path with Line names its lines, as git writes it in the repository the file lies in; none outside one.</summary>
+    private string? VersionPlace(string revision, string path) => session.VcsFor(path).Repository is { } repository ? LinePlaces.OfVersion(revision, repository.Relative(path)) : null;
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only; in a window over the dialog that
     /// asks, where one does (<paramref name="over"/>), which holds the window's tabs back.</summary>
@@ -1192,7 +1194,7 @@ public partial class MainWindow
             Menus = [new MenuPlace("Git", 0, 13)],
         });
         AddRemoteActions();
-        Add(AppActions.Stash, ActionTitles.Stash, _ => ShowStash(), new("Git", 1, 0), whyNot: () => session.Vcs.WhyNotStash);
+        Add(AppActions.Stash, ActionTitles.Stash, context => ShowStash(GitOf(context)), new("Git", 1, 0), whyNotIn: vcs => vcs.WhyNotStash);
         Add(AppActions.Unstash, ActionTitles.Unstash, context => ObserveGit(ShowUnstashAsync()), new("Git", 1, 1));
         actions!.Add(new IdeAction(AppActions.Annotate, ActionTitles.Annotate, ActionGroups.Git, context => ObserveGit(ToggleAnnotationsAsync(context.File!)))
         {
@@ -1279,23 +1281,23 @@ public partial class MainWindow
             WhyNot = context => NeedsFolder(context) ?? session.Vcs.WhyNotCreate,
             Menus = [new MenuPlace("Git", 4, 1)],
         });
-        actions.Add(new IdeAction(AppActions.CommitSigning, ActionTitles.CommitSigning, ActionGroups.Git, _ => IdeErrors.Observe(ShowCommitSigningAsync()))
+        actions.Add(new IdeAction(AppActions.CommitSigning, ActionTitles.CommitSigning, ActionGroups.Git, context => IdeErrors.Observe(ShowCommitSigningAsync(GitOf(context))))
         {
             WhyNot = NeedsRepository,
             Menus = [new MenuPlace("Git", 4, 2)],
         });
         // The Commit and Git windows' Refresh: the working tree's changes, and the log shown, read again.
-        actions.Add(new IdeAction(AppActions.CommitRefresh, ActionTitles.CommitRefresh, ActionGroups.Git, _ => IdeErrors.Observe(session.Vcs.RefreshAsync())) { WhyNot = NeedsRepository });
+        actions.Add(new IdeAction(AppActions.CommitRefresh, ActionTitles.CommitRefresh, ActionGroups.Git, context => IdeErrors.Observe(GitOf(context).RefreshAsync())) { WhyNot = NeedsRepository });
         // The Commit window's message history: a message committed from it put back in its box, to change and commit again.
         actions.Add(new IdeAction(AppActions.CommitMessageHistory, ActionTitles.CommitMessageHistory, ActionGroups.Git, _ => ShowCommitMessageHistory())
         {
             WhyNot = context => NeedsFolder(context) ?? WhyNoCommitMessages(),
         });
         // Group By | Directory, the Commit window's and the Git window's lists of changed files: under their folders, else flat.
-        actions.Add(new IdeAction(AppActions.GroupByDirectory, ActionTitles.GroupByDirectory, ActionGroups.Git, _ => session.Vcs.GroupsByDirectory = !session.Vcs.GroupsByDirectory)
+        actions.Add(new IdeAction(AppActions.GroupByDirectory, ActionTitles.GroupByDirectory, ActionGroups.Git, context => GitOf(context).GroupsByDirectory = !GitOf(context).GroupsByDirectory)
         {
             WhyNot = NeedsRepository,
-            IsChecked = _ => session.Vcs.GroupsByDirectory,
+            IsChecked = context => GitOf(context).GroupsByDirectory,
         });
         // The commit chosen in the Git log and those after it, as its menu's Interactively Rebase from Here plans them.
         actions.Add(new IdeAction(AppActions.InteractiveRebase, ActionTitles.InteractiveRebase, ActionGroups.Git, _ => ObserveGit(InteractiveRebaseAsync(gitView!.Log.Selected!)))
@@ -1319,16 +1321,24 @@ public partial class MainWindow
             WhyNot = NeedsRepository,
         });
 
-        Words? NeedsRepository(ActionContext context) => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : null);
+        Words? NeedsRepository(ActionContext context) => NeedsFolder(context) ?? (GitOf(context) is { Repository: null } none ? none.NoRepository : null);
 
-        void Add(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool onFile = false, bool remote = false, Func<Words?>? whyNot = null) =>
+        void Add(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool onFile = false, bool remote = false, Func<Words?>? whyNot = null,
+            Func<VcsController, Words?>? whyNotIn = null) =>
             actions!.Add(new IdeAction(id, title, ActionGroups.Git, run)
             {
                 WhyNot = context => onFile ? WhyNoRepository(context, context.File?.Path) ?? Refusals.NeedsFile(context)
+                    : whyNotIn is not null ? NeedsRepository(context) ?? whyNotIn(GitOf(context))
                     : NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : remote ? session.Vcs.WhyNotRemote : whyNot?.Invoke()),
                 Menus = [menu],
             });
     }
+
+    /// <summary>The Git an action is asked of: the repository the Commit window shows, where it is asked there, else the folder's own.</summary>
+    private VcsController GitOf(ActionContext context) => context.ToolWindow?.Id == ToolWindowIds.Commit ? CommitGit : session.Vcs;
+
+    /// <summary>Whether a repository's Git is one of the folder open now, as another may be open since something was asked of it.</summary>
+    private bool IsOfFolder(VcsController vcs) => vcs == session.Vcs || session.Others.Contains(vcs);
 
     /// <summary>Why an action on a file has no Git to ask: no folder is open, or the repository the file is in is none, the folder's own
     /// or another it holds (<see cref="ProjectSession.VcsFor"/>); for no file, where the folder holds none at all.</summary>
@@ -1371,9 +1381,8 @@ public partial class MainWindow
 
     /// <summary>Commit Signing…: how commits are signed, set up in the dialog as git's config has it now, then written to git's
     /// config as chosen.</summary>
-    private async Task ShowCommitSigningAsync()
+    private async Task ShowCommitSigningAsync(VcsController vcs)
     {
-        VcsController vcs = session.Vcs;
         using Working? reading = BeginWork(AppActions.CommitSigning, VcsWords.ReadingSigning);
         if (reading is null)
         {
@@ -1393,7 +1402,7 @@ public partial class MainWindow
         {
             CommitSigning = null;
         }
-        if (dialog.Choice is { } choice && vcs == session.Vcs)
+        if (dialog.Choice is { } choice && IsOfFolder(vcs))
         {
             await vcs.SetUpSigningAsync(choice);
         }
@@ -1924,7 +1933,7 @@ public partial class MainWindow
             return outcome;
         }
         status.Text = outcome.Message;
-        if (outcome.Succeeded && !before.SequenceEqual(after) && vcs == session.Vcs)
+        if (outcome.Succeeded && !before.SequenceEqual(after) && IsOfFolder(vcs))
         {
             using CommandHistory.Recording made = Editors.Commands.Record(command);
             made.Also(new CommandHistory.Part(VcsWords.GitIndexOf(Plural.Listed(Words.Names(paths.Select(Path.GetFileName).OfType<string>().Distinct()))), _ => null,
