@@ -96,6 +96,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Flow.StepApart("an installed preview is updated to the next preview and then to the stable release", () => new UpdatesTests(images), t => t.An_installed_preview_is_updated_to_the_next_preview_and_then_to_the_stable_release());
         Flow.StepApart("a preview is told once of a security release out since whose fixes it lacks", () => new UpdatesTests(images), t => t.A_preview_is_told_once_of_a_security_release_out_since_whose_fixes_it_lacks());
         Flow.StepApart("an installed Passenger offers to restart into a security release at once when it is ready", () => new UpdatesTests(images), t => t.An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready());
+        Flow.StepApart("an update ready as the system ends Passenger is offered again and never said to have failed", () => new UpdatesTests(images), t => t.An_update_ready_as_the_system_ends_Passenger_is_offered_again_and_never_said_to_have_failed());
         Flow.StepApart("an agents click on Restart to Update in the persons window restarts nothing and is told why", () => new UpdatesTests(images), t => t.An_agents_click_on_Restart_to_Update_in_the_persons_window_restarts_nothing_and_is_told_why());
         Flow.StepApart("restart to Update answers its click at once each stage said and a window kept open puts it back saying why", () => new UpdatesTests(images), t => t.Restart_to_Update_answers_its_click_at_once_each_stage_said_and_a_window_kept_open_puts_it_back_saying_why());
         Flow.StepApart("the watch moves to a window left open with its download and its Restart to Update in a quit too", () => new UpdatesTests(images), t => t.The_watch_moves_to_a_window_left_open_with_its_download_and_its_Restart_to_Update_in_a_quit_too());
@@ -1097,6 +1098,28 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.Equal("restart into it now", window.StatusPlace?.Name.English);
         Assert.StartsWith($"Passenger {newer} is a security update: {SecurityFixes}\nRestart into it now rather than later.\n",
             ToolTip.GetTip(window.FindControl<Button>("UpdateButton")!) as string ?? string.Empty, StringComparison.Ordinal);
+        window.Close();
+    }
+
+    /// <summary>The system ends Passenger (a logout) with an update ready, which nothing then installs: the next start offers it
+    /// as before and says nowhere that it did not install.</summary>
+    private void An_update_ready_as_the_system_ends_Passenger_is_offered_again_and_never_said_to_have_failed()
+    {
+        using IDisposable theme = TestsTheme();
+        string newer = Bumped(1, 6);
+        github.Answer = Release($"v{newer}");
+        string folder = TestFolders.Create("left-update-");
+        string offered = UpdatesWords.RestartToUpdateTo(newer).Shown;
+        MainWindow window = Started(new HeldUpdater(folder));
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == offered, () => $"v{newer} to be made ready: {UpdatesSaid(window)}");
+        Ui.EndedBySystem();
+        Assert.False(window.IsVisible, "The window stayed open as the system ended Passenger");
+
+        window = Started(new HeldUpdater(folder));
+        window.WatchForUpdates();
+        Ui.WaitFor(() => Notice(window) == offered, () => $"v{newer} to be offered again: {UpdatesSaid(window)}");
+        Assert.DoesNotContain(Ui.IdeLog().Split('\n'), line => line.Contains($"Passenger {newer} was to install as the last session ended", StringComparison.Ordinal));
         window.Close();
     }
 

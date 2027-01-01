@@ -169,9 +169,9 @@ public partial class MainWindow
             }
             if (readyRelease is { } ready && !HandsOnUpdates())
             {
-                IdeErrors.Write($"Updates: closing with Passenger {ready.Version} ready to install{(restartToUpdate ? ", to start it again" : string.Empty)}");
-                // An install that asks for a password is left for Restart to Update: closing alone installs nothing.
-                if (keepsSettings && (restartToUpdate || selfUpdate?.Asks is null))
+                IdeErrors.Write($"Updates: closing with Passenger {ready.Version} ready to install{(SystemEnd.Asked ? ", left for later as the system ends Passenger" : restartToUpdate ? ", to start it again" : string.Empty)}");
+                // One that asks for a password, or any as the system ends Passenger, is not tried, so the next start must not say it failed.
+                if (keepsSettings && !SystemEnd.Asked && (restartToUpdate || selfUpdate?.Asks is null))
                 {
                     state!.Updates.Set(state.Updates.Value with { Installing = ready.Version });
                     state.Updates.Flush();
