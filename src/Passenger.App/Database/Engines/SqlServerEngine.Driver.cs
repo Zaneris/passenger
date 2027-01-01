@@ -238,13 +238,21 @@ public sealed partial class SqlServerEngine
     public override string AtHost(string host, int port, string? was) => DatabaseKinds.With(string.Empty, "Data Source", Address(host, port, was));
 
     /// <summary>A data source of a host and port, the one the string was opened on kept as written where it names the same
-    /// server at the usual port.</summary>
+    /// server at the usual port. A named instance (<c>SHOP\SQLEXPRESS</c>) is found by its name, which a port written after it takes the place of,
+    /// so the usual one is left out there.</summary>
     private static string Address(string written, int number, string? was)
     {
         if (was is not null)
         {
             string original = new SqlConnectionStringBuilder(was).DataSource;
-            if (!original.Contains(',', StringComparison.Ordinal) && original == written && number == 1433) { return original; }
+            if (!original.Contains(',', StringComparison.Ordinal) && original == written && number == 1433 || original == string.Create(CultureInfo.InvariantCulture, $"{written},{number}"))
+            {
+                return original;
+            }
+        }
+        if (number == 1433 && InstanceOf(written).Length > 0)
+        {
+            return written;
         }
         return string.Create(CultureInfo.InvariantCulture, $"{written},{number}");
     }

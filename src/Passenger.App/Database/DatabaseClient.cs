@@ -419,6 +419,9 @@ internal static partial class DatabaseClient
         return rows.Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null;
     }
 
+    /// <summary>The most columns completion knows of a database.</summary>
+    private const int CatalogLimit = 50000;
+
     /// <summary>The tables and views of the connection's database with their columns, for completion, each partition known
     /// as one (<see cref="DatabasePartitions"/>).</summary>
     internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel)
@@ -429,13 +432,13 @@ internal static partial class DatabaseClient
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         (string, object?)[] named = source.Sql.CatalogParameters(source);
-        DatabaseRows rows = await ReadAsync(connection, source.Sql.CatalogQuery, named, cancel, limit: 50000);
+        DatabaseRows rows = await source.Sql.CatalogRowsAsync(connection, named, CatalogLimit, cancel);
         string? own = await OwnSchemaAsync(connection, source, cancel);
         string? databaseDefaultSchema = await source.Sql.DatabaseSchemaAsync(connection, named, cancel);
         DatabasePartitions partitions = await DatabasePartitions.ReadAsync(connection, source.Kind, cancel);
         HashSet<(string, string)> listed = [.. rows.Rows.Select(r => (Text(r[0]), Text(r[1])))];
         return new SqlCatalog([.. rows.Rows.GroupBy(r => (Schema: Text(r[0]), Table: Text(r[1])))
-            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))])
+            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Where(r => r[2] is not (null or DBNull)).Select(r => (Text(r[2]), Text(r[3])))])
             {
                 IsPartition = partitions.StandsUnder(g.Key.Schema, g.Key.Table, (schema, table) => listed.Contains((schema, table))),
             })], own, source.Database, databaseDefaultSchema);

@@ -77,6 +77,11 @@ public abstract partial class SqlEngine
     /// <summary>The read of every table's and view's columns, for completion: each one's schema, table, name and type.</summary>
     internal abstract string CatalogQuery { get; }
 
+    /// <summary>What <see cref="CatalogQuery"/> gives: a table's schema, its name, and a column's name and type on each row, one of a table whose columns
+    /// can't be read with neither.</summary>
+    internal virtual Task<DatabaseRows> CatalogRowsAsync(DbConnection connection, (string, object?)[] named, int limit, CancellationToken cancel) =>
+        DatabaseClient.ReadAsync(connection, CatalogQuery, named, cancel, limit);
+
     /// <summary>The read of the schema a name with no schema is read in; empty for a database with no schema of a name.</summary>
     internal abstract string OwnSchemaQuery { get; }
 

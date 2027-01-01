@@ -638,6 +638,8 @@ public sealed partial class DatabaseTests
             });
             Flow.Step("statements chosen run in turn, each set in its own grid, a failure ending the run said under them", () =>
             {
+                // A view over a table since dropped, which SQLite can't read, costs completion its own columns alone once this run has it read again.
+                Sql(folder, "CREATE TABLE Gone (x); CREATE VIEW Older AS SELECT x FROM Gone; DROP TABLE Gone");
                 CodeEditor editor = window.EditorArea.CodeEditor;
                 editor.Select(new TextRange(0, editor.Document.Snapshot.Length));
                 Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
@@ -669,12 +671,13 @@ public sealed partial class DatabaseTests
                 editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
                 window.KeyTextInput(" JOIN ");
                 window.KeyTextInput("O");
-                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders") && window.Assist.CompletionLabels.Contains("Older"), () => $"the tables, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
                 Ui.Press(window, "ESCAPE");
                 // Asked for by its action too, whatever language the file is in.
                 Ui.Run(window, AppActions.Complete);
                 Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Orders"), () => $"the tables asked for by the keys, where the status bar says {window.Status}");
                 Ui.Press(window, "ESCAPE");
+                Sql(folder, "DROP VIEW Older");
                 // Typed on before the schema came, the name has its list all the same: no later letter asks for one.
                 Func<OpenDocument, (DatabaseKind Kind, Task<SqlCatalog?> Catalog)?>? live = window.Assist.SqlLive;
                 TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1172,6 +1175,20 @@ public sealed partial class DatabaseTests
                     window.Confirm = null!;
                     Trash.Folder = null;
                 }
+            });
+            Flow.Step("a named instance of SQL Server is connected to by its name, where the port was left at the usual one", () =>
+            {
+                Cases.Each(new (string Host, int Port, string? Was, string Source)[]
+                {
+                    (@".\SQLEXPRESS", 1433, null, @".\SQLEXPRESS"),
+                    (@".\SQLEXPRESS", 1434, null, @".\SQLEXPRESS,1434"),
+                    (@"(localdb)\MSSQLLocalDB", 1433, null, @"(localdb)\MSSQLLocalDB"),
+                    (@".\OTHER", 1433, @".\SQLEXPRESS", @".\OTHER"),
+                    (@".\SQLEXPRESS", 1433, @".\SQLEXPRESS,1433", @".\SQLEXPRESS,1433"),
+                    ("shop", 1433, null, "shop,1433"),
+                    ("shop", 1433, "shop", "shop"),
+                }, row => Assert.Equal(row.Source, new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(DatabaseKind.SqlServer.Engine.AtHost(row.Host, row.Port,
+                    row.Was is null ? null : $"Data Source={row.Was}")).DataSource), row => $"{row.Host} at {row.Port}, was {row.Was ?? "new"}");
             });
             Flow.Step("a CSV imports into an existing table by its columns' names, a JSON file into a new table typed from its rows, and the first refused row writes nothing", () =>
             {
