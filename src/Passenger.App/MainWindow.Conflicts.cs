@@ -243,49 +243,57 @@ public partial class MainWindow
     private static Words Few(string[] paths) => paths.Length == 0 ? Words.Verbatim(string.Empty) : FewNames.Of([.. paths.Select(p => Path.GetFileName(p))]);
 
     /// <summary>Skip Commit, asked first as Abort Rebase is where the commit takes solved conflicts or changes of the person's with it, each named.</summary>
-    private async Task SkipAsync(VcsController vcs)
+    private Task SkipAsync(VcsController vcs) => OnceAgreedAsync(AppActions.SkipRebase, VcsWords.SkippingCommit, async () =>
     {
-        Task<bool>? asked = null;
-        // Held until the question is open, so an agent's ide_action hears it asked.
-        using (actions!.Work.Unseen(AppActions.SkipRebase))
+        (string[] solved, string[] edited) = await TakenAsync(vcs);
+        if (solved.Length + edited.Length == 0)
         {
-            (string[] solved, string[] edited) = await TakenAsync(vcs);
-            if (solved.Length + edited.Length > 0)
-            {
-                string commit = $"{vcs.Merge.Commit} {vcs.Merge.Subject}".Trim();
-                Words said = VcsWords.SkipLoses(named: commit.Length > 0 ? "true" : "false", commit: Words.Verbatim(commit), solved: solved.Length, files: Few(solved), edited: Few(edited),
-                    both: solved.Length > 0 && edited.Length > 0 ? "true" : "false");
-                asked = ConfirmAsync(ActionTitles.SkipRebase, Clauses.Apart(said, await KeptAsync([.. solved, .. edited]) ?? VcsWords.CannotBeUndone), ActionTitles.SkipRebase, null,
-                    lasting: true, loses: true);
-            }
+            return null;
         }
-        if (asked is null || await asked)
-        {
-            await vcs.SkipRebaseAsync();
-        }
-    }
+        string commit = $"{vcs.Merge.Commit} {vcs.Merge.Subject}".Trim();
+        Words said = VcsWords.SkipLoses(named: commit.Length > 0 ? "true" : "false", commit: Words.Verbatim(commit), solved: solved.Length, files: Few(solved), edited: Few(edited),
+            both: solved.Length > 0 && edited.Length > 0 ? "true" : "false");
+        said = Clauses.Apart(said, await KeptAsync([.. solved, .. edited]) ?? VcsWords.CannotBeUndone);
+        return () => ConfirmAsync(ActionTitles.SkipRebase, said, ActionTitles.SkipRebase, null, lasting: true, loses: true);
+    }, vcs.SkipRebaseAsync);
 
     /// <summary>What a question of changes about to go says of files whose changes Local History keeps, read by it now as they
     /// stand on disk; null where it does not keep each of them, so they are gone for good.</summary>
     private async Task<Words?> KeptAsync(IReadOnlyList<string> paths) =>
         session.LocalHistory is { } history && await history.LookBeforeAsync(paths) ? VcsWords.LocalHistoryKeeps : null;
 
-    private async Task AbortAsync(VcsController vcs, string id, Words title, Words question)
+    private Task AbortAsync(VcsController vcs, string id, Words title, Words question) => OnceAgreedAsync(id, VcsWords.Aborting(vcs.Merge.Operation.ToString()), async () =>
     {
-        Task<bool> asked;
-        // Held until the question is open, so an agent's ide_action hears it asked.
-        using (actions!.Work.Unseen(id))
+        Words said = await AbortLosesAsync(vcs, question);
+        bool loses = !ReferenceEquals(said, question);
+        // Which of the folder's repositories, where the question doesn't say it itself.
+        said = session.Repositories.Count > 1 && vcs.Repository is { } repository && vcs.Merge.Operation is not MergeOperation.Rebase
+            ? Words.Joined("\n\n", [said, VcsWords.AbortIsIn(VcsController.NameOf(repository))]) : said;
+        return () => ConfirmAsync(title, said, VcsWords.AbortAnswer, null, lasting: true, loses: loses);
+    }, vcs.AbortAsync);
+
+    /// <summary>Runs an operation once its question is agreed to, <paramref name="read"/> giving how to ask it, or null to go on unasked: its action's work
+    /// from the press until the question is open. An agent's ide_action that ran it answers then, or, with nothing left open, once the operation has ended.</summary>
+    private async Task OnceAgreedAsync(string id, Words stage, Func<Task<Func<Task<bool>>?>> read, Func<Task<VcsOutcome>> run)
+    {
+        using Working heard = actions!.Work.Unseen(id);
+        Task<bool>? agreed;
+        using (Working? reading = actions.Work.Begin(id, stage, stoppable: false))
         {
-            Words said = await AbortLosesAsync(vcs, question);
-            bool loses = !ReferenceEquals(said, question);
-            // Which of the folder's repositories, where the question doesn't say it itself.
-            said = session.Repositories.Count > 1 && vcs.Repository is { } repository && vcs.Merge.Operation is not MergeOperation.Rebase
-                ? Words.Joined("\n\n", [said, VcsWords.AbortIsIn(VcsController.NameOf(repository))]) : said;
-            asked = ConfirmAsync(title, said, VcsWords.AbortAnswer, null, lasting: true, loses: loses);
+            if (reading is null)
+            {
+                status.Text = actions.Work.Busy(id);
+                return;
+            }
+            agreed = (await read())?.Invoke();
         }
-        if (await asked)
+        if (agreed is { IsCompleted: false })
         {
-            await vcs.AbortAsync();
+            heard.Dispose();
+        }
+        if (agreed is null || await agreed)
+        {
+            await run();
         }
     }
 }

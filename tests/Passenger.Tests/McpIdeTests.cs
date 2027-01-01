@@ -535,6 +535,21 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal("Rebase successful", (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ContinueRebase })).GetString());
         Assert.False(Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), "Continue Rebase answered while the rebase was still in progress");
 
+        // Skip Commit as Abort: refused where a solved conflict would go and nobody can agree, else answered once the rebase has ended.
+        await ChildProcesses.RunAsync(ChildProcesses.Command("git", ["rebase", "main"], repository), limit: TimeSpan.FromMinutes(1), cancel: Cancel);
+        File.WriteAllText(notes, "one\n2\nthree\n");
+        await TestGit.RunAsync(repository, "add", "Notes.txt");
+        foreach (string action in (string[])[AppActions.SkipRebase, AppActions.AbortRebase])
+        {
+            CallToolResult refused = await Result(client, McpTools.IdeAction, new() { ["action"] = action });
+            Assert.True(refused.IsError == true && File.ReadAllText(notes) == "one\n2\nthree\n" && Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")),
+                $"{action} over a solved conflict, with nobody to agree, answered: {Text(refused)}");
+        }
+        await TestGit.RunAsync(repository, "rebase", "--abort");
+        await ChildProcesses.RunAsync(ChildProcesses.Command("git", ["rebase", "main"], repository), limit: TimeSpan.FromMinutes(1), cancel: Cancel);
+        Assert.Equal("Rebase successful", (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.SkipRebase })).GetString());
+        Assert.Equal((await TestGit.RunAsync(repository, "rev-parse", "main")).Trim(), (await TestGit.RunAsync(repository, "rev-parse", "HEAD")).Trim());
+
         CallToolResult configurations = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.EditConfigurations });
         Assert.True(configurations.IsError == true && Text(configurations).Contains("which nobody is at this IDE to answer: it was closed unanswered", StringComparison.Ordinal),
             $"Edit Configurations… in an agent's own IDE answered: {Text(configurations)}");
