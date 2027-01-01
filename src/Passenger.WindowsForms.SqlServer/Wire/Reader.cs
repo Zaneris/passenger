@@ -26,6 +26,14 @@ internal ref struct Reader(ReadOnlySpan<byte> message)
 
     public byte Byte() => Take(1)[0];
 
+    /// <summary>Whether a byte comes next, which is taken then.</summary>
+    public bool Meets(byte next)
+    {
+        bool isNext = rest.Length > 0 && rest[0] == next;
+        rest = isNext ? rest[1..] : rest;
+        return isNext;
+    }
+
     public int Short() => BinaryPrimitives.ReadUInt16LittleEndian(Take(2));
 
     public int Int() => BinaryPrimitives.ReadInt32LittleEndian(Take(4));

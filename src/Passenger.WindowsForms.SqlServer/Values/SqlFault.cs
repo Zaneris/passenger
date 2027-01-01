@@ -84,6 +84,9 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
     /// <summary>The number of what is dropped and isn't there, which stops nothing after it.</summary>
     public const int Nothing = 3701;
 
+    /// <summary>The number of what names a table that isn't there, which is known only as its statement's turn comes.</summary>
+    public const int NotThere = 208;
+
     /// <summary>A key, a rule or an index that can't be made, and what SQL Server says after why.</summary>
     public static SqlFault Unmade(int number, string message) => new(number, message) { Then = [new(1750, "Could not create constraint or index. See previous errors.")] };
 
@@ -95,5 +98,5 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
 
     public static SqlFault NoColumn(string name) => new(207, $"Invalid column name '{name}'.");
 
-    public static SqlFault NoObject(string name) => new(208, $"Invalid object name '{name}'.");
+    public static SqlFault NoObject(string name) => new(NotThere, $"Invalid object name '{name}'.");
 }

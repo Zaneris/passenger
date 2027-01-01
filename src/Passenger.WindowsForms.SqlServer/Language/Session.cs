@@ -157,8 +157,9 @@ internal sealed partial class Session : IDisposable
     public void Execute(string batch, IReadOnlyList<(string Name, SqlType Type, object? Value)>? given, IHears hears) => Answer(() =>
     {
         // One with parameters is a procedure to SQL Server, with a scope of its own that ends with it.
-        object? outside = ScopeIdentity;
-        ScopeIdentity = given is null ? outside : null;
+        Options outside = Settings;
+        int depth = Depth;
+        ScopeIdentity = given is null ? ScopeIdentity : null;
         try
         {
             foreach ((string name, SqlType type, object? value) in given ?? [])
@@ -171,13 +172,30 @@ internal sealed partial class Session : IDisposable
                 _ = Foresee(statements);
             }
             _ = Run(statements, hears);
+            if (given is not null)
+            {
+                HoldToCount(depth, hears);
+            }
         }
         finally
         {
             Drop(frame);
-            ScopeIdentity = given is null ? ScopeIdentity : outside;
+            Settings = given is null ? Settings : outside;
         }
     }, hears);
+
+    /// <summary>What a procedure may set for itself, and leaves as it was: what it counts, how it ends at an error, which table takes numbers of the
+    /// app's own, how long what it reads is held, and the last number given in it.</summary>
+    private readonly record struct Options(bool IsCounted, bool IsPadded, bool IsAborting, bool HoldsReads, string? InsertsNumbers, object? ScopeIdentity);
+
+    private Options Settings
+    {
+        get => new(isCounted, isPadded, isAborting, HoldsReads, insertsNumbers, ScopeIdentity);
+        set => (isCounted, isPadded, isAborting, HoldsReads, insertsNumbers, ScopeIdentity) = (value.IsCounted, value.IsPadded, value.IsAborting, value.HoldsReads, value.InsertsNumbers, value.ScopeIdentity);
+    }
+
+    /// <summary>Whether what ended the last question ends all that its client asked with it: a mistake in a question's own words ends that alone.</summary>
+    public bool IsEnded { get; private set; }
 
     /// <summary>Calls a procedure by its name, as a client does; what it returned and what comes back, or null where it came to no end.</summary>
     public (long Status, IReadOnlyList<(Argument Given, (SqlType Type, object? Value) Left)> Back)? Call(string procedure, IReadOnlyList<Argument> given, IHears hears)
@@ -199,6 +217,7 @@ internal sealed partial class Session : IDisposable
     {
         (frame, tries, Level) = (new Frame(null), 0, 0);
         caught.Clear();
+        IsEnded = false;
         (moment, universal) = (DateTime.Now, DateTime.UtcNow);
         try
         {
@@ -211,6 +230,7 @@ internal sealed partial class Session : IDisposable
         }
         catch (Exception fault) when (fault is SqlFault or SqliteFault)
         {
+            IsEnded = fault is not SqlFault { IsRunning: false, IsRefusal: false, IsLost: false } and not SqlFault { IsOfCall: true };
             Fail(fault, hears);
         }
     }
@@ -354,7 +374,8 @@ internal sealed partial class Session : IDisposable
     public void Fail(Exception e, IHears hears)
     {
         SqlFault fault = e switch { SqlFault known => known, SqliteFault store => Of(store), _ => new SqlFault(SqlFault.Unanswered, $"{e.GetType().Name}: {e.Message}") };
-        LastError = fault.Number;
+        // A name that was wrong before anything ran leaves the count as it was.
+        (LastError, LastCount) = (fault.Number, fault.IsRunning || fault.Number == SqlFault.NotThere ? 0 : LastCount);
         Count(fault);
         bool isLost = IsLost;
         if (Depth > 0 && (isLost || fault.Undoes || isDoomed && fault.EndsBatch))
@@ -425,7 +446,7 @@ internal sealed partial class Session : IDisposable
             {
                 // Whether it may is known as its turn comes, of a setting that may be made before.
             }
-            catch (SqlFault fault) when (fault.Number == 208 || (isChanged || IsOfTables(statement)) && !fault.IsRefusal)
+            catch (SqlFault fault) when (fault.Number == SqlFault.NotThere || (isChanged || IsOfTables(statement)) && !fault.IsRefusal)
             {
                 // Not there yet, or no longer: SQL Server too says so only as the statement's turn comes.
                 isChanged = true;

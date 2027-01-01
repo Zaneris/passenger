@@ -1,0 +1,355 @@
+CREATE TABLE sent (id int IDENTITY PRIMARY KEY, n int UNIQUE, t nvarchar(20))
+TOGETHER INSERT INTO sent (n, t) VALUES (@n, @t) | @n Int 1 | @t NVarChar(20) a || INSERT INTO sent (n, t) VALUES (@n, @t) | @n Int 2 | @t NVarChar(20) b || UPDATE sent SET t = @t WHERE n < @n | @n Int 9 | @t NVarChar(20) c
+  count 1
+  count 1
+  count 2
+SELECT * FROM sent
+  id int not null identity, n int, t nvarchar(20)
+  | 1 | 1 | 'c'
+  | 2 | 2 | 'c'
+  count 2
+TOGETHER INSERT INTO sent (n) VALUES (3); SELECT SCOPE_IDENTITY() || SELECT * FROM sent WHERE n = @n | @n Int 3 || DELETE FROM sent WHERE n = @n | @n Int 3
+  ? decimal(38,0)
+  | 3
+  id int not null identity, n int, t nvarchar(20)
+  | 3 | 3 | NULL
+  count 1
+  count 0
+  count 1
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 4 || INSERT INTO sent (n) VALUES (@n) | @n Int 1 || INSERT INTO sent (n) VALUES (@n) | @n Int 5
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+  count 1
+  count 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  count 4
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 6 || SELECT CAST('x' AS int) || INSERT INTO sent (n) VALUES (@n) | @n Int 7
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  count 1
+  count 0
+  count 0
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  count 5
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 8 || SELECT nope FROM sent || INSERT INTO sent (n) VALUES (@n) | @n Int 9
+  error 207, 16: Invalid column name 'nope'.
+  count 1
+  count 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  count 7
+TOGETHER INSERT INTO sent (n) VALUES (@n) | @n Int 10 || SELEC || INSERT INTO sent (n) VALUES (@n) | @n Int 11
+  error 2812, 16: Could not find stored procedure 'SELEC'.
+  count 1
+  count 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  count 9
+BEGIN TRAN; INSERT INTO sent (n) VALUES (20)
+  count 1
+TOGETHER INSERT INTO sent (n) VALUES (21) || SELECT CAST('x' AS int) || SELECT @@TRANCOUNT || INSERT INTO sent (n) VALUES (22)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  count 1
+  count 0
+  count 0
+  count 0
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  count 9
+SET XACT_ABORT ON
+TOGETHER INSERT INTO sent (n) VALUES (31) || INSERT INTO sent (n) VALUES (1) || INSERT INTO sent (n) VALUES (32)
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  count 1
+  count 0
+  count 0
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  | 31
+  count 10
+TOGETHER BEGIN TRAN || INSERT INTO sent (n) VALUES (41) || INSERT INTO sent (n) VALUES (1) || INSERT INTO sent (n) VALUES (42) || SELECT @@TRANCOUNT
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  count -1
+  count 1
+  count 0
+  count 0
+  count 0
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+SET XACT_ABORT OFF
+SELECT n FROM sent ORDER BY n
+  n int
+  | 1
+  | 2
+  | 4
+  | 5
+  | 6
+  | 8
+  | 9
+  | 10
+  | 11
+  | 31
+  count 10
+CREATE PROCEDURE adds @n int, @id int OUTPUT AS INSERT INTO sent (n) VALUES (@n); SET @id = SCOPE_IDENTITY(); SELECT @id AS made; RETURN 7
+TOGETHER CALL adds | @n Int 51 | @id Int out | @r return || CALL adds | @n Int 52 | @id Int out | @r return
+  made int
+  | 18
+  made int
+  | 19
+  count 1
+  count 1
+  @id = 18
+  @r = 7
+  @id = 19
+  @r = 7
+TOGETHER CALL adds | @n Int 51 | @id Int out | @r return || CALL adds | @n Int 53 | @id Int out | @r return
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (51).
+  error 3621, 0: The statement has been terminated.
+  count -1
+  count 1
+  @id = NULL
+  @r = 7
+  @id = 21
+  @r = 7
+TOGETHER SET NOCOUNT ON; INSERT INTO sent (n) VALUES (61) || INSERT INTO sent (n) VALUES (62) || SELECT @@ROWCOUNT, @@ERROR
+  ? int not null, ? int not null
+  | 1 | 0
+  count -1
+  count 1
+  count 0
+TOGETHER DECLARE @a int = 5; SELECT @a || SELECT @a
+  ? int
+  | 5
+  error 137, 15: Must declare the scalar variable "@a".
+  count -1
+  count -1
+TOGETHER PRINT 'one' || RAISERROR('two', 16, 1) || PRINT 'three'
+  said 0, 0: one
+  error 50000, 16: two
+  error 0, 0: three
+  count -1
+  count -1
+  count -1
+TOGETHER SELECT 1
+  ? int not null
+  | 1
+  count -1
+TOGETHER SELECT 1 || SELECT 2
+  ? int not null
+  | 1
+  ? int not null
+  | 2
+  count -1
+  count -1
+DELETE FROM sent
+  count 15
+TOGETHER SET NOCOUNT ON; INSERT INTO sent (n) VALUES (@n) | @n Int 1
+  count -1
+INSERT INTO sent (n) VALUES (2)
+  count 1
+TOGETHER SET XACT_ABORT ON; SELECT @n | @n Int 1
+  ? int
+  | 1
+  count -1
+BEGIN TRAN; INSERT INTO sent (n) VALUES (1); SELECT @@TRANCOUNT; ROLLBACK
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+TOGETHER SET IDENTITY_INSERT sent ON; INSERT INTO sent (id, n) VALUES (@n, @n) | @n Int 100
+  count 1
+INSERT INTO sent (id, n) VALUES (200, 200)
+  error 544, 16: Cannot insert explicit value for identity column in table 'sent' when IDENTITY_INSERT is set to OFF.
+INSERT INTO sent (n) VALUES (201)
+  count 1
+SET IDENTITY_INSERT sent OFF
+TOGETHER EXEC sp_executesql N'SET IDENTITY_INSERT sent ON' || INSERT INTO sent (id, n) VALUES (@n, @n) | @n Int 300
+  error 544, 16: Cannot insert explicit value for identity column in table 'sent' when IDENTITY_INSERT is set to OFF.
+  count -1
+  count -1
+SET IDENTITY_INSERT sent OFF
+CREATE PROCEDURE onn AS SET IDENTITY_INSERT sent ON
+EXEC onn; INSERT INTO sent (id, n) VALUES (400, 400)
+  error 544, 16: Cannot insert explicit value for identity column in table 'sent' when IDENTITY_INSERT is set to OFF.
+SET IDENTITY_INSERT sent OFF
+TOGETHER BEGIN TRAN; SELECT @n | @n Int 1
+  ? int
+  | 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+TOGETHER BEGIN TRAN; SELECT CAST('x' AS int), @n | @n Int 1
+  ? int, ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN
+TOGETHER COMMIT; SELECT @n | @n Int 1
+  ? int
+  | 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 1, current count = 0.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+TOGETHER BEGIN TRAN; SELECT @n; COMMIT | @n Int 1
+  ? int
+  | 1
+  count -1
+TOGETHER RETURN; SELECT @n | @n Int 1
+  count -1
+TOGETHER DECLARE @t TABLE (id int IDENTITY, v int); INSERT INTO @t (v) VALUES (@n); SELECT * FROM @t | @n Int 1
+  id int not null identity, v int
+  | 1 | 1
+  count 1
+TOGETHER SELECT @@ROWCOUNT, @n | @n Int 1
+  ? int not null, ? int
+  | 1 | 1
+  count -1
+TOGETHER SELECT @@ROWCOUNT r, @@ERROR e, @n n | @n Int 1
+  r int not null, e int not null, n int
+  | 1 | 0 | 1
+  count -1
+TOGETHER SELECT SCOPE_IDENTITY() s, @@IDENTITY i, @n n | @n Int 1
+  s decimal(38,0), i decimal(38,0), n int
+  | NULL | 1 | 1
+  count -1
+TOGETHER INSERT INTO sent (n) VALUES (@n); SELECT SCOPE_IDENTITY() s, @@IDENTITY i | @n Int 500
+  s decimal(38,0), i decimal(38,0)
+  | 102 | 102
+  count 1
+SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  s decimal(38,0), i decimal(38,0)
+  | 101 | 102
+  count 1
+TOGETHER SELECT @n = @n + 1, @t = N'longer than that' | @n Int 5 out | @t NVarChar(6) x out
+  count -1
+  @n = 6
+  @t = 'longer'
+TOGETHER SET @d = 1.23456 | @d Decimal 0 out
+  count -1
+  @d = 1
+TOGETHER SELECT @n + 1 | @n Int NULL
+  ? int
+  | NULL
+  count -1
+TOGETHER UPDATE sent SET t = @t WHERE n = 1 | @t NVarChar(50) aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.sent', column 't'. Truncated value: 'aaaaaaaaaaaaaaaaaaaa'.
+  error 3621, 0: The statement has been terminated.
+  count -1
+TOGETHER THROW 50001, 'mine', 1 || SELECT 1
+  error 50001, 16: mine
+  count -1
+  count 0
+TOGETHER BEGIN TRAN; SELECT @n; EXEC('SELECT * FROM nothere') | @n Int 1
+  ? int
+  | 1
+  error 208, 16: Invalid object name 'nothere'.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+TOGETHER BEGIN TRAN; SELECT @n; SELECT * FROM nothere | @n Int 1
+  ? int
+  | 1
+  error 208, 16: Invalid object name 'nothere'.
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+TOGETHER BEGIN TRAN; SELECT @n; INSERT INTO sent (n) VALUES (1) | @n Int 1
+  ? int
+  | 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__sent__#'. Cannot insert duplicate key in object 'dbo.sent'. The duplicate key value is (1).
+  count -1
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+SELECT * FROM nothere
+  error 208, 16: Invalid object name 'nothere'.
+SELECT @@ROWCOUNT
+  ? int not null
+  | 0
+  count 1
+SELECT 5 UNION SELECT 6
+  ? int not null
+  | 5
+  | 6
+  count 2
+SELECT nope
+  error 207, 16: Invalid column name 'nope'.
+SELECT @@ROWCOUNT r, @@ERROR e
+  r int not null, e int not null
+  | 2 | 207
+  count 1
+SELECT 1/0
+  ? int
+  error 8134, 16: Divide by zero error encountered.
+SELECT @@ROWCOUNT r, @@ERROR e
+  r int not null, e int not null
+  | 0 | 8134
+  count 1

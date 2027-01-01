@@ -257,16 +257,36 @@ internal sealed class Talk(Door door, Socket client) : IHears
         }
     }
 
-    /// <summary>A procedure called by the client: one of the app's by its name, or sp_executesql, which is how a command with parameters is sent.</summary>
+    /// <summary>The calls of a message, one or several: each is answered by itself and the next is run whatever came of it, unless an error ended
+    /// all there is to run.</summary>
     private void Called(byte[] body)
+    {
+        Reader reader = new(body);
+        try
+        {
+            Meet(reader.Heads());
+        }
+        catch (Exception e) when (e is not (IOException or SocketException or ObjectDisposedException))
+        {
+            session!.Fail(e, this);
+            answer!.Done(Token.DoneProcedure, 0, 0, 0);
+            return;
+        }
+        while (Called(ref reader))
+        {
+        }
+    }
+
+    /// <summary>A procedure called by the client: one of the app's by its name, or sp_executesql, which is how a command with parameters is sent.
+    /// Whether another is to be run after it.</summary>
+    private bool Called(ref Reader reader)
     {
         List<Argument> given = [];
         List<Argument> back = [];
         long? status = null;
+        bool isMore = false;
         try
         {
-            Reader reader = new(body);
-            Meet(reader.Heads());
             int length = reader.Short(), number = 0;
             string procedure = string.Empty;
             if (length == 0xFFFF)
@@ -282,7 +302,8 @@ internal sealed class Talk(Door door, Socket client) : IHears
                 throw Refusals.Unanswered($"procedure {number}");
             }
             _ = reader.Short();
-            while (reader.HasMore)
+            bool isOther = false;
+            while (reader.HasMore && !(isOther = reader.Meets(Token.Another)))
             {
                 string name = reader.Text(reader.Byte());
                 byte how = reader.Byte();
@@ -302,6 +323,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
                 status = ended.Status;
                 back = [.. ended.Back.Select(each => each.Given with { Value = Conversions.To(each.Left.Value, each.Left.Type, each.Given.Type) })];
             }
+            isMore = isOther && !session.IsEnded;
         }
         catch (Exception e) when (e is not (IOException or SocketException or ObjectDisposedException))
         {
@@ -316,7 +338,8 @@ internal sealed class Talk(Door door, Socket client) : IHears
                 answer.Bytes(Token.ReturnValue).Short(i).Text(back[i].Name ?? string.Empty).Bytes(1).Int(0).Short(1).Type(back[i].Type, isNull: true).Value(back[i].Value, back[i].Type, isNull: true);
             }
         }
-        answer!.Done(Token.DoneProcedure, 0, 0, 0);
+        answer!.Done(Token.DoneProcedure, isMore ? Token.More : 0, 0, 0);
+        return isMore;
     }
 
     public void Fields(IReadOnlyList<Field> fields, bool withKeys)

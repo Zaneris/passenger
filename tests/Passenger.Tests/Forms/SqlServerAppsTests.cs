@@ -320,6 +320,61 @@ public sealed class SqlServerAppsTests
         Assert.Equal(("changed", 1, 2), ((string)SqlServerRig.Ask(connection, "SELECT name FROM Stock.goods")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Stock.goods")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM goods")!));
     }
 
+    /// <summary>Several rows in one message (UpdateBatchSize): each is written and counted by itself, in the app's transaction too, and one that another has changed is told of.</summary>
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_data_adapter_writes_its_rows_several_at_a_time(string client)
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection connection = rig.Made(Client(client), "Shop");
+        SqlServerRig.Do(connection, "CREATE TABLE goods (Id int NOT NULL PRIMARY KEY, name nvarchar(100) NULL)");
+        using DbDataAdapter adapter = Client(client).CreateDataAdapter()!;
+        adapter.SelectCommand = SqlServerRig.Command(connection, "SELECT Id, name FROM goods ORDER BY Id");
+        using DbCommandBuilder builder = Client(client).CreateCommandBuilder()!;
+        builder.DataAdapter = adapter;
+        foreach (DbCommand each in (DbCommand[])[builder.GetInsertCommand(), builder.GetUpdateCommand(), builder.GetDeleteCommand()])
+        {
+            each.UpdatedRowSource = UpdateRowSource.None;
+        }
+        using DataTable goods = new();
+        adapter.Fill(goods);
+        adapter.UpdateBatchSize = 10;
+        for (int i = 1; i <= 25; i++)
+        {
+            goods.Rows.Add(i, $"p{i}");
+        }
+        Assert.Equal(25, adapter.Update(goods));
+
+        // All that is left in one message, and undone with its transaction.
+        adapter.UpdateBatchSize = 0;
+        foreach (DataRow row in goods.Rows)
+        {
+            row["name"] = "changed";
+        }
+        using (DbTransaction transaction = connection.BeginTransaction())
+        {
+            Within(transaction);
+            using DataTable copy = goods.Copy();
+            Assert.Equal(25, adapter.Update(copy));
+            Assert.Equal(25, Named("changed", transaction));
+            transaction.Rollback();
+        }
+        Within(null);
+        Assert.Equal(0, Named("changed", null));
+        SqlServerRig.Do(connection, "UPDATE goods SET name = N'theirs' WHERE Id = 7");
+        Assert.Throws<DBConcurrencyException>(() => adapter.Update(goods));
+        Assert.Equal((24, 1), (Named("changed", null), Named("theirs", null)));
+
+        void Within(DbTransaction? transaction) => adapter.SelectCommand.Transaction = transaction;
+
+        int Named(string name, DbTransaction? transaction)
+        {
+            using DbCommand asks = SqlServerRig.Command(connection, "SELECT COUNT(*) FROM goods WHERE name = @name", ("@name", name));
+            asks.Transaction = transaction;
+            return (int)asks.ExecuteScalar()!;
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Clients))]
     public void A_typed_data_sets_table_adapter_keeps_its_rows_and_sees_what_another_changed(string client)

@@ -473,7 +473,7 @@ internal sealed partial class Session
         {
             throw new SqlFault(217, $"Maximum stored procedure, function, trigger, or view nesting level exceeded (limit {Deepest}).") { IsRunning = true, IsLast = true };
         }
-        (Frame outer, bool counted, bool padded, bool aborting, object? identity, int depth) = (frame, isCounted, isPadded, isAborting, ScopeIdentity, Depth);
+        (Frame outer, Options outside, int depth) = (frame, Settings, Depth);
         inner.Outer = frame;
         (frame, ScopeIdentity) = (inner, null);
         Level++;
@@ -509,9 +509,19 @@ internal sealed partial class Session
         {
             Level--;
             Drop(inner);
-            (frame, isCounted, isPadded, isAborting, ScopeIdentity) = (outer, counted, padded, aborting, identity);
+            (frame, Settings) = (outer, outside);
         }
-        if (Depth != depth && inner.Cause is null)
+        if (inner.Cause is null)
+        {
+            HoldToCount(depth, hears);
+        }
+        return isWhole;
+    }
+
+    /// <summary>Tells a procedure that leaves another count of transactions open than it met.</summary>
+    private void HoldToCount(int depth, IHears hears)
+    {
+        if (Depth != depth)
         {
             SqlFault left = new(Unmatched, $"Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = {depth.ToString(CultureInfo.InvariantCulture)}, current count = {Depth.ToString(CultureInfo.InvariantCulture)}.") { IsRunning = true, IsOfCall = true };
             if (tries > 0)
@@ -520,7 +530,6 @@ internal sealed partial class Session
             }
             Fail(left, hears);
         }
-        return isWhole;
     }
 
     /// <summary>Notes how grave an error of a procedure's own statements was: one of calling another isn't counted.</summary>
