@@ -50,11 +50,11 @@ internal static unsafe class PixelRows
         }
     }
 
-    /// <summary>A part of a picture from rows of a program's own, of 32 bits a pixel, or of 24.</summary>
+    /// <summary>A part of a picture from rows of a program's own, of 32 bits a pixel, or of 24. Where they don't say how solid a pixel is it is, whatever a program left in the byte for that.</summary>
     public static void Take(SKBitmap into, SKRectI part, int bytes, SKAlphaType alpha, byte* scan, int stride)
     {
         const int Whole = 4;
-        if (bytes == Whole)
+        if (bytes == Whole && alpha != SKAlphaType.Opaque)
         {
             Write(into, part.Left, part.Top, Plain(part.Width, part.Height, alpha), (nint)scan, stride);
             return;

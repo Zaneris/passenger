@@ -18,7 +18,8 @@ public sealed unsafe class PhotoRowsTests
         ("Mirroring one goes by rows", () => GoesByRows("mirroring it", image => ImageCalls.GdipImageRotateFlip(image, 4))),
         ("Its pixels are handed over and taken by rows", Its_pixels_are_handed_over_and_taken_by_rows),
         ("Every turn puts each pixel where it belongs", Every_turn_puts_each_pixel_where_it_belongs),
-        ("What is written is what is read", What_is_written_is_what_is_read));
+        ("What is written is what is read", What_is_written_is_what_is_read),
+        ("Pixels written without how solid they are are solid", Pixels_written_without_how_solid_they_are_are_solid));
 
     private static void Its_pixels_are_handed_over_and_taken_by_rows()
     {
@@ -82,6 +83,24 @@ public sealed unsafe class PhotoRowsTests
         nint image = Made(3, 2, (x, y) => colors[(y * 3) + x]);
         Assert.Equal(colors, Read(image, 3, 2));
         ImageCalls.GdipDisposeImage(image);
+    }
+
+    /// <summary>The fourth byte of such a pixel is nobody's, and programs leave it 0: taken for how solid it is, a picture would show nothing.</summary>
+    private static void Pixels_written_without_how_solid_they_are_are_solid()
+    {
+        const int Plain = 0x22009, Written = 2;
+        foreach (int format in new[] { Argb, Plain, Rgb })
+        {
+            nint image = 0;
+            Assert.Equal(0, ImageCalls.GdipCreateBitmapFromScan0(4, 2, 0, format, null, &image));
+            ImageCalls.Bits held = default;
+            Assert.Equal(0, ImageCalls.GdipBitmapLockBits(image, null, Written, Plain, &held));
+            new Span<uint>((void*)held.Scan, 8).Fill(0x00102030);
+            Assert.Equal(0, ImageCalls.GdipBitmapUnlockBits(image, &held));
+            uint[] back = Read(image, 4, 2);
+            Assert.True(back.All(each => each == 0xFF102030), $"Written without how solid it is into format {format:X}, a pixel is {back[0]:X8}, so the picture is seen through");
+            ImageCalls.GdipDisposeImage(image);
+        }
     }
 
     private static nint Made(int width, int height, Func<int, int, uint> color)
