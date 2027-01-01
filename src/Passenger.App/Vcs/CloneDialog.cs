@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Enumeration;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -298,8 +299,8 @@ public sealed partial class CloneDialog : IdeWindow
     }
 
     /// <summary>What a clone stopped part way made: the folder, or what it put in one that was there and empty. Git
-    /// writes its objects read-only, which Windows will not delete as they are.</summary>
-    private static Task RemoveAsync(string destination, bool existed) => BackgroundWork.Run(() =>
+    /// writes its objects read-only, which Windows will not delete as they are. No link the clone holds is followed.</summary>
+    public static Task RemoveAsync(string destination, bool existed) => BackgroundWork.Run(() =>
     {
         try
         {
@@ -307,7 +308,12 @@ public sealed partial class CloneDialog : IdeWindow
             {
                 return true;
             }
-            foreach (string file in Directory.EnumerateFiles(destination, "*", SearchOption.AllDirectories))
+            FileSystemEnumerable<string> own = new(destination, (ref FileSystemEntry entry) => entry.ToFullPath(), new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
+            {
+                ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory && !FileLinks.Is(ref entry),
+                ShouldRecursePredicate = (ref FileSystemEntry entry) => !FileLinks.Is(ref entry),
+            };
+            foreach (string file in own)
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }

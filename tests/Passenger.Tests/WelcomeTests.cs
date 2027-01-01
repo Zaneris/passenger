@@ -882,6 +882,21 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
             Assert.Null(window.Folder);
             Assert.All(running, id => Assert.True(Processes.Gone(id), $"Cancel left git running: {Processes.Describe(id)}"));
             Assert.False(Directory.Exists(Path.Combine(clones, "stuck")), "Cancel left the folder the clone had begun");
+
+            // What a link of the clone leads to is no part of it, which a read-only file there tells.
+            string begun = Path.Combine(clones, "begun"), beside = Path.Combine(clones, "beside"), own = Path.Combine(beside, "own.txt");
+            Directory.CreateDirectory(begun);
+            Directory.CreateDirectory(beside);
+            File.WriteAllText(own, "own");
+            File.SetAttributes(own, FileAttributes.ReadOnly);
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.CreateSymbolicLink(Path.Combine(begun, "linked"), beside);
+                Ui.Await(CloneDialog.RemoveAsync(begun, existed: false), "what the clone made to go");
+                Assert.False(Directory.Exists(begun), "Cancel left the folder the clone had begun where it holds a link");
+                Assert.True(File.GetAttributes(own).HasFlag(FileAttributes.ReadOnly), "Cancel changed a file beside the clone, through a link the clone holds");
+            }
+            File.SetAttributes(own, FileAttributes.Normal);
         }
         finally
         {
