@@ -52,6 +52,26 @@ public sealed class WindowsMembersTests
         Assert.Contains("CoreWebView2.OpenDevToolsWindow", Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers())).GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    /// <summary>Most of its members are awaited, where nothing throws: the value taken elsewhere is of what is awaited, and of all that is written after a question mark (#4039).</summary>
+    [Fact]
+    public Task A_member_of_WebView2s_that_is_awaited_has_its_value_elsewhere() => Cases.EachAsync(((string Code, string? Becomes)[])
+    [
+        ("await core.PrintToPdfAsync(text);", null),
+        ("bool made = await core.PrintToPdfAsync(text);", "bool made = OperatingSystem.IsWindows() && await core.PrintToPdfAsync(text);"),
+        ("Task<bool> later = core.PrintToPdfAsync(text);", "Task<bool> later = OperatingSystem.IsWindows() ? core.PrintToPdfAsync(text) : Task.FromResult(false);"),
+        ("bool? made = core?.PrintToPdfAsync(text).Result;", "bool? made = OperatingSystem.IsWindows() ? (core?.PrintToPdfAsync(text).Result) : null;"),
+    ], async row =>
+    {
+        using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
+        Document document = WindowsFixesTests.Added(workspace, InPage(row.Code), isCSharp: true);
+        document = document.Project.AddMetadataReference(MetadataReference.CreateFromFile(WebView2FaceTests.Built)).GetDocument(document.Id)!;
+        Diagnostic told = Assert.Single(await WindowsFixesTests.ToldAsync(document, new WindowsMembers()));
+        Assert.Equal(row.Becomes is null ? null : InPage(row.Becomes), (await WindowsFixesTests.MadeAsync(document, told, new OnlyOnWindows(), new WindowsMembers())).GetValueOrDefault("Value"));
+
+        static string InPage(string code) => "using System;\nusing System.Threading.Tasks;\nusing Microsoft.Web.WebView2.Core;\nclass C\n{\n    static async Task M(CoreWebView2 core, string text)\n    {\n        await Task.Yield();\n        "
+            + $"{code}\n    }}\n}}\n";
+    }, row => row.Code);
+
     private static readonly (string Code, string? Told)[] OfPages =
     [
         ("shown.Navigate(shown.Document);", null), ("shown.Print();", "WebBrowser.Print"), ("shown.ProgressChanged += (_, _) => { };", "WebBrowser.ProgressChanged"),

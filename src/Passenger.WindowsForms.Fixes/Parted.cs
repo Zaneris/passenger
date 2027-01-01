@@ -14,16 +14,23 @@ internal sealed class Parted
     private readonly (string Name, SyntaxNode Value)? start;
     private readonly Dictionary<SyntaxNode, string> written = [];
     private readonly List<ISymbol> set = [];
+    private readonly Compilation compilation;
     private readonly ITypeSymbol? given;
+    private readonly bool gives;
     private readonly bool takesNull;
 
     /// <summary>The variables declared in the statement that are used after it.</summary>
     public List<ILocalSymbol> Outer { get; } = [];
 
+    /// <summary>Whether nothing is gone on with behind it: a <c>using</c> or a loop that returns.</summary>
+    public bool Ends { get; }
+
     private Parted(SemanticModel model, IOperation operation, (string, SyntaxNode)? start)
     {
         (statement, this.start) = (operation.Syntax, start);
-        given = (operation as IReturnOperation)?.ReturnedValue?.Type;
+        compilation = model.Compilation;
+        (given, gives) = (Returned(operation), operation is IReturnOperation);
+        Ends = operation is IUsingOperation or ILoopOperation && model.AnalyzeControlFlow(statement) is { Succeeded: true, EndPointIsReachable: false };
         takesNull = model.GetNullableContext(statement.SpanStart).AnnotationsEnabled();
     }
 
@@ -54,6 +61,14 @@ internal sealed class Parted
         return parted;
     }
 
+    /// <summary>The type of what a statement gives its method back; none where it gives nothing.</summary>
+    private static ITypeSymbol? Returned(IOperation operation) => operation switch
+    {
+        IAnonymousFunctionOperation or ILocalFunctionOperation => null,
+        IReturnOperation { Kind: OperationKind.Return, ReturnedValue.Type: { } type } => type,
+        _ => operation.ChildOperations.Select(Returned).FirstOrDefault(type => type is not null),
+    };
+
     private static IVariableDeclaratorOperation? Single(IVariableDeclarationGroupOperation group) => group.Declarations is { Length: 1 } declarations && declarations[0].Declarators is { Length: 1 } declarators ? declarators[0] : null;
 
     /// <summary>Whether a variable is declared where it is handed over (<c>out int place</c>), which its name alone can stand for.</summary>
@@ -69,7 +84,7 @@ internal sealed class Parted
 
     /// <summary>What goes before the question: each variable used later, with the value it keeps elsewhere where that isn't set there.</summary>
     public IEnumerable<SyntaxNode> Before(SyntaxGenerator made, bool isSet) =>
-        Outer.Select(each => made.LocalDeclarationStatement(Type(each.Type), each.Name, isSet ? made.DefaultExpression(each.Type) : null)).Concat(isSet ? Values(made, set) : []);
+        Outer.Select(each => made.LocalDeclarationStatement(Type(each.Type), each.Name, isSet ? Nothing.Of(made, compilation, each.Type) : null)).Concat(isSet ? Values(made, set) : []);
 
     /// <summary>The statement itself, as it runs on Windows.</summary>
     public SyntaxNode Inside(SyntaxGenerator made)
@@ -78,11 +93,12 @@ internal sealed class Parted
         return start is ({ } name, { } value) ? made.ExpressionStatement(made.AssignmentStatement(made.IdentifierName(name), Named(value).WithoutTrivia())) : Named(statement).WithoutTrivia();
     }
 
-    /// <summary>What there is to do elsewhere at least: what is used later has a value there, and the method gives one back.</summary>
-    public IEnumerable<SyntaxNode> Elsewhere(SyntaxGenerator made) => Values(made, Outer.Concat(set)).Concat(given is null ? [] : [made.ReturnStatement(made.DefaultExpression(given))]);
+    /// <summary>What there is to do elsewhere at least: what is used later has a value there, and the method gives one back where it ends here, or where it <paramref name="leaves"/>.</summary>
+    public IEnumerable<SyntaxNode> Elsewhere(SyntaxGenerator made, bool leaves) =>
+        Values(made, Outer.Concat(set)).Concat(given is null || !(gives || leaves) ? [] : [made.ReturnStatement(Nothing.Of(made, compilation, given))]);
 
-    private static IEnumerable<SyntaxNode> Values(SyntaxGenerator made, IEnumerable<ISymbol> variables) => variables.Select(each =>
-        made.ExpressionStatement(made.AssignmentStatement(made.IdentifierName(each.Name), made.DefaultExpression(each is ILocalSymbol local ? local.Type : ((IParameterSymbol)each).Type))));
+    private IEnumerable<SyntaxNode> Values(SyntaxGenerator made, IEnumerable<ISymbol> variables) => variables.Select(each =>
+        made.ExpressionStatement(made.AssignmentStatement(made.IdentifierName(each.Name), Nothing.Of(made, compilation, each is ILocalSymbol local ? local.Type : ((IParameterSymbol)each).Type))));
 
     private ITypeSymbol Type(ITypeSymbol type) => takesNull && type.IsReferenceType ? type.WithNullableAnnotation(NullableAnnotation.Annotated) : type;
 }

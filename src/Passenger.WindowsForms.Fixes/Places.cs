@@ -88,7 +88,8 @@ internal static class Places
         && body.Operations.Where(each => !each.IsImplicit).Take(2).ToArray() is { Length: 2 } two && two[0] == statement;
 
     /// <summary>Whether something is asked for its value, and is neither a statement by itself nor what a value is given to.</summary>
-    public static bool IsRead(IOperation asked) => asked is not IAssignmentOperation && asked.Parent is not IExpressionStatementOperation && (asked.Parent as IAssignmentOperation)?.Target != asked;
+    public static bool IsRead(IOperation asked) => asked is not IAssignmentOperation && asked is not (IEventReferenceOperation or IMethodReferenceOperation)
+        && asked.Parent is not (IExpressionStatementOperation or IIncrementOrDecrementOperation or IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out }) && (asked.Parent as IAssignmentOperation)?.Target != asked;
 
     /// <summary>The types of what a value's own code gives besides, which is read after it and has no value without it (<c>Get(out int place)</c>); null where that can't be told.</summary>
     public static ITypeSymbol[]? GivenBesides(SemanticModel model, SyntaxNode value) => model.AnalyzeDataFlow(value) is { Succeeded: true } flow

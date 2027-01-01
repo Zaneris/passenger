@@ -69,6 +69,11 @@ internal sealed class ControlOff
                 if (await NodeAsync(place.Document, place.Location, cancel).ConfigureAwait(false) is { } named && named.Model.GetEnclosingSymbol(named.Node.SpanStart, cancel) is IMethodSymbol { MethodKind: MethodKind.Constructor } maker
                     && SymbolEqualityComparer.Default.Equals(maker.ContainingType, form) && Places.Up<IExpressionStatementOperation>(named.Model, named.Node, cancel) is { } statement)
                 {
+                    // In a constructor of one expression, or an if without a block, nothing can come after it.
+                    if (statement is not { IsImplicit: false, Parent: IBlockOperation })
+                    {
+                        return null;
+                    }
                     after.Add(statement.Syntax);
                 }
             }

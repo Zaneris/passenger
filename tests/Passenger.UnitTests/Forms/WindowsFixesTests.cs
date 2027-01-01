@@ -53,6 +53,17 @@ public sealed class WindowsFixesTests
         ("Action later = () => Call();", []),
         ("Func<int> later = () => 1 + Call() * 2;", [(Value, "Func<int> later = () => 1 + (OperatingSystem.IsWindows() ? Call() : 0) * 2;")]),
         ("Func<int, int> later = Call;", []),
+        // What is awaited, gone through or asked for a member is no default by itself, which would throw there (#4039); a task given on is one that is done.
+        ("Func<Task> later = async () =>\n{\n    int on = await Later();\n    Use(on);\n};", [(Value, "Func<Task> later = async () =>\n{\n    int on = OperatingSystem.IsWindows() ? await Later() : 0;\n    Use(on);\n};"), (Otherwise, "Func<Task> later = async () =>\n{\n    int on;\n    if (OperatingSystem.IsWindows())\n    {\n        on = await Later();\n    }\n    else\n    {\n        on = 0;\n    }\n    Use(on);\n};")]),
+        ("Func<Task> later = async () => Use(await Later().ConfigureAwait(false));", [(Value, "Func<Task> later = async () => Use(OperatingSystem.IsWindows() ? await Later().ConfigureAwait(false) : 0);")]),
+        ("Func<Task> later = async () =>\n{\n    await Wait();\n};", [(Statement, "Func<Task> later = async () =>\n{\n    if (OperatingSystem.IsWindows())\n    {\n        await Wait();\n    }\n};")]),
+        ("Func<Task> later = () => Wait();", [(Value, "Func<Task> later = () => OperatingSystem.IsWindows() ? Wait() : Task.CompletedTask;")]),
+        ("Func<Task<int>> later = () =>\n{\n    return Later();\n};", [(Value, "Func<Task<int>> later = () =>\n{\n    return OperatingSystem.IsWindows() ? Later() : Task.FromResult(0);\n};"), (Otherwise, "Func<Task<int>> later = () =>\n{\n    if (OperatingSystem.IsWindows())\n    {\n        return Later();\n    }\n    else\n    {\n        return Task.FromResult(0);\n    }\n};")]),
+        ("foreach (char each in Named())\n{\n    Use(each);\n}", [(Statement, "if (OperatingSystem.IsWindows())\n{\n    foreach (char each in Named())\n    {\n        Use(each);\n    }\n}")]),
+        ("Use(Named().Length);", [(Value, "Use(OperatingSystem.IsWindows() ? Named().Length : 0);"), (Statement, "if (OperatingSystem.IsWindows())\n{\n    Use(Named().Length);\n}")]),
+        ("int? size = Named()?.Length;", [(Value, "int? size = (OperatingSystem.IsWindows() ? Named() : null)?.Length;"), (Otherwise, "int? size;\nif (OperatingSystem.IsWindows())\n{\n    size = (Named()?.Length);\n}\nelse\n{\n    size = null;\n}")]),
+        ("Func<int> later = () =>\n{\n    using (Hold(Call()))\n    {\n        return 1;\n    }\n};", [(Value, "Func<int> later = () =>\n{\n    using (Hold(OperatingSystem.IsWindows() ? Call() : 0))\n    {\n        return 1;\n    }\n};"), (Otherwise, "Func<int> later = () =>\n{\n    if (OperatingSystem.IsWindows())\n    {\n        using (Hold(Call()))\n        {\n            return 1;\n        }\n    }\n    else\n    {\n        return 0;\n    }\n};")]),
+        ("Action later = () =>\n{\n    using (Hold(Call()))\n    {\n        return;\n    }\n};", [(Value, "Action later = () =>\n{\n    using (Hold(OperatingSystem.IsWindows() ? Call() : 0))\n    {\n        return;\n    }\n};"), (Statement, "Action later = () =>\n{\n    if (OperatingSystem.IsWindows())\n    {\n        using (Hold(Call()))\n        {\n            return;\n        }\n    }\n};")]),
     ];
 
     private static readonly (string Code, (string What, string Becomes)[] Offered)[] VisualBasic =
@@ -129,6 +140,7 @@ public sealed class WindowsFixesTests
 
     private static string Written(string code, bool isCSharp) => isCSharp
         ? "using System;\nusing System.Runtime.InteropServices;\nusing System.Threading.Tasks;\nclass C\n{\n    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern int Call(int on = 0);\n    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern bool Get(out int on);\n    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern int Ask(out int on);\n"
+            + string.Concat(((string[])["Task<int> Later()", "Task Wait()", "string Named()"]).Select(each => $"    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern {each};\n"))
             + $"    static void Use(int on) {{ }}\n    static IDisposable Hold(int on) => null!;\n    static void M(string text)\n    {{\n        {Indented(code)}\n    }}\n}}\n"
         : "Imports System\nClass C\n    Declare Auto Function Ask Lib \"user32\" Alias \"PassengerAnswersNoSuchFunction\" (ByVal flag As Boolean) As Boolean\n    Declare Auto Function Find Lib \"user32\" Alias \"PassengerAnswersNoSuchFunction\" (ByRef place As Integer) As Boolean\n    Declare Auto Function Tell Lib \"user32\" Alias \"PassengerAnswersNoSuchFunction\" (ByRef name As String) As Boolean\n    Shared Sub Use(flag As Integer)\n    End Sub\n    Shared Sub M(text As String)\n        "
             + $"{Indented(code)}\n    End Sub\nEnd Class\n";

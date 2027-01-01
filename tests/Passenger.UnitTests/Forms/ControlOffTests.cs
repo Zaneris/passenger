@@ -147,6 +147,7 @@ public sealed class ControlOffTests
         ("a button's, and called besides", Once, Form.Replace("Other();\n", "locks_Click(this, EventArgs.Empty);\n", StringComparison.Ordinal), false),
         ("one of a thing that can't be off", "timer.Tick += locks_Click;", Form, false),
         ("nobody's", string.Empty, Form, false),
+        ("a button's of a form made by one expression", Once, Form.Replace("public Form1()\n    {\n        InitializeComponent();\n        Other();\n    }", "public Form1() => InitializeComponent();", StringComparison.Ordinal), false),
     ];
 
     [Fact]

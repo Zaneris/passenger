@@ -34,11 +34,13 @@ public sealed class SystemsOwnPaths : CodeFixProvider
         {
             return;
         }
-        if (Name(cut, text) is { } name)
+        // One after a question mark (dialog?.FileName) can't be handed over by itself.
+        bool isWhole = !Needed.IsBound(text);
+        if (isWhole && Name(cut, text) is { } name)
         {
             Offer("Name", name.Syntax, made => made.InvocationExpression(made.MemberAccessExpression(Path(made), "GetFileName"), text.Syntax.WithoutTrivia()));
         }
-        else if (Folder(cut, text) is { } folder)
+        else if (isWhole && Folder(cut, text) is { } folder)
         {
             Offer("Folder", folder.Syntax, made => made.InvocationExpression(made.MemberAccessExpression(Path(made), "GetDirectoryName"), text.Syntax.WithoutTrivia()));
         }

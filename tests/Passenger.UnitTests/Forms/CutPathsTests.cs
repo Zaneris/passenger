@@ -22,6 +22,7 @@ public sealed class CutPathsTests
             (Separator, "string chosen = dialog.FileName;\nchosen = chosen.Remove(0, chosen.LastIndexOf(Path.DirectorySeparatorChar) + 1);")]),
         (@"string cut = Directory.GetCurrentDirectory().Split('\\').Last();",
             [(Name, "string cut = Path.GetFileName(Directory.GetCurrentDirectory());"), (Separator, "string cut = Directory.GetCurrentDirectory().Split(Path.DirectorySeparatorChar).Last();")]),
+        (@"string cut = dialog?.FileName.Split('\\').Last();", [(Separator, "string cut = dialog?.FileName.Split(Path.DirectorySeparatorChar).Last();")]),
         (@"foreach (string each in Directory.GetFiles(text)) { string[] cut = each.Split(new char[] { '\\' }); }", [(Separator, "foreach (string each in Directory.GetFiles(text)) { string[] cut = each.Split(new char[] { Path.DirectorySeparatorChar }); }")]),
         (@"string[] cut = Directory.GetFiles(text).Select(each => each.Split(new[] { ""\\"" }, StringSplitOptions.None)[0]).ToArray();",
             [(Separator, "string[] cut = Directory.GetFiles(text).Select(each => each.Split(new[] { Path.DirectorySeparatorChar.ToString() }, StringSplitOptions.None)[0]).ToArray();")]),
