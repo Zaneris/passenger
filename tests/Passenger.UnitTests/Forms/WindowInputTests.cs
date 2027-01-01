@@ -65,6 +65,9 @@ public sealed unsafe class WindowInputTests
         ("A frame drawn over a list that loses items goes on and goes away", () => Alone(A_frame_drawn_over_a_list_that_loses_items_goes_on_and_goes_away)),
         ("What was dragged over another program and back drops nothing where nothing takes it", () => Alone(What_was_dragged_over_another_program_and_back_drops_nothing_where_nothing_takes_it)),
         ("A date's year, month and day are typed in the calendar they are shown in", () => Alone(A_dates_year_month_and_day_are_typed_in_the_calendar_they_are_shown_in)),
+        ("A date past its culture's calendar is shown, and a calendar names the months it numbers", () => Alone(A_date_past_its_cultures_calendar_is_shown_and_a_calendar_names_the_months_it_numbers)),
+        ("A scroll bar by itself is shown and hidden by ShowScrollBar", () => Alone(A_scroll_bar_by_itself_is_shown_and_hidden_by_ShowScrollBar)),
+        ("What completes a word is what it has beyond the match", What_completes_a_word_is_what_it_has_beyond_the_match),
         ("A window made large fills what its screen leaves free and goes back to where it stood", () => Alone(A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood)));
 
     /// <summary>Runs a case with windows and a system of its own.</summary>
@@ -1132,6 +1135,60 @@ public sealed unsafe class WindowInputTests
         finally
         {
             CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    private void A_date_past_its_cultures_calendar_is_shown_and_a_calendar_names_the_months_it_numbers()
+    {
+        CultureInfo before = CultureInfo.CurrentCulture;
+        nint top = Shown().Top;
+        ushort* time = stackalloc ushort[8];
+        try
+        {
+            foreach ((string name, int year, string written) in new[] { ("ar-SA", 1890, "1890"), ("ar-SA", 2200, "2200"), ("fa-IR", 2026, "1404"), ("th-TH", 1890, "2433"), ("en-US", 1890, "1890") })
+            {
+                CultureInfo culture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+                DateTime day = new(year, 2, 5);
+                MonthView.Write(day, time);
+                nint box = Make("date", Child | Visible, 10, 100, 150, 30, top, "SysDateTimePick32"), months = Make("months", Child | Visible, 10, 140, 300, 250, top, "SysMonthCal32");
+                fixed (char* form = "yyyy")
+                {
+                    Desk.Send(Desk.Of(box)!, Common.DateSetFormat, 0, (nint)form);
+                }
+                Desk.Send(Desk.Of(box)!, Common.DateSetTime, 0, (nint)time);
+                char* text = stackalloc char[32];
+                Desk.Send(Desk.Of(box)!, Wm.GetText, 32, (nint)text);
+                Assert.Equal(written, new string(text));
+                Desk.Send(Desk.Of(months)!, Common.MonthSetSel, 0, (nint)time);
+                PaintCalls.UpdateWindow(top);
+                PaintCalls.UpdateWindow(months);
+                CultureInfo of = CultureDates.OfMonths(culture);
+                Assert.True(of.DateTimeFormat.Calendar.GetMonth(day) == 2 && of.DateTimeFormat.Calendar.GetDayOfMonth(day) == 5, $"a calendar under {name} names other months than its days are of");
+                WindowCalls.DestroyWindow(box);
+                WindowCalls.DestroyWindow(months);
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    private void A_scroll_bar_by_itself_is_shown_and_hidden_by_ShowScrollBar()
+    {
+        nint bar = Make("bar", Child | Visible, 10, 10, 20, 100, Shown().Top, "ScrollBar");
+        foreach (int shows in new[] { 0, 1, 0 })
+        {
+            Assert.Equal(1, SystemCalls.ShowScrollBar(bar, 2, shows));
+            Assert.Equal(shows, WindowCalls.IsWindowVisible(bar));
+        }
+    }
+
+    private static void What_completes_a_word_is_what_it_has_beyond_the_match()
+    {
+        foreach ((string word, string typed, string rest) in new[] { ("e\u0301tude", "\u00E9t", "ude"), ("\u00E9tude", "e\u0301t", "ude"), ("\uFB01le.txt", "file", ".txt"), ("file.txt", "\uFB01l", "e.txt"), ("Report", "rep", "ort"), ("same", "same", "") })
+        {
+            Assert.Equal(rest, Completing.Rest(word, typed));
         }
     }
 

@@ -221,13 +221,13 @@ internal static unsafe class GraphicsCalls
     public static int GdipIsVisibleRect(nint g, float x, float y, float w, float h, int* visible)
     {
         GpGraphics graphics = G(g);
-        return Give(visible, graphics.Drawn?.Intersects(SKRectI.Round(graphics.Matrix.MapRect(SKRect.Create(x, y, w, h)))) == false ? 0 : 1);
+        return Give(visible, graphics.Drawn?.Intersects(GpRegion.Pixels(graphics.Matrix.MapRect(SKRect.Create(x, y, w, h)))) == false ? 0 : 1);
     }
 
     public static int GdipIsVisiblePoint(nint g, float x, float y, int* visible)
     {
         GpGraphics graphics = G(g);
-        SKPoint point = graphics.Matrix.MapPoint(x, y);
-        return Give(visible, graphics.Drawn?.Contains((int)MathF.Floor(point.X), (int)MathF.Floor(point.Y)) == false ? 0 : 1);
+        SKPointI point = GpRegion.Pixel(graphics.Matrix.MapPoint(x, y));
+        return Give(visible, graphics.Drawn?.Contains(point.X, point.Y) == false ? 0 : 1);
     }
 }

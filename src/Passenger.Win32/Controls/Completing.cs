@@ -242,10 +242,14 @@ internal sealed unsafe partial class Completing : ICompleting
         }
     }
 
+    /// <summary>What a word has beyond what was typed, which may be longer or shorter in it: an accent is a letter's own or one by itself.</summary>
+    internal static string Rest(string word, string typed) =>
+        System.Globalization.CultureInfo.CurrentCulture.CompareInfo.IsPrefix(word, typed, System.Globalization.CompareOptions.IgnoreCase, out int length) ? word[length..] : string.Empty;
+
     /// <summary>The rest of a word behind what was typed, chosen.</summary>
     private void Add(string word)
     {
-        fixed (char* rest = word[typed.Length..])
+        fixed (char* rest = Rest(word, typed))
         {
             Desk.Send(box!, Em.SetSel, typed.Length, -1);
             Desk.Send(box!, Em.ReplaceSel, 1, (nint)rest);

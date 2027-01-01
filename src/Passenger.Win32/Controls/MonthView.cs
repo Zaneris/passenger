@@ -27,7 +27,9 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
     /// <summary>The theme's own font, whatever font it is given.</summary>
     protected override Face Face { get; } = Face.Of("Segoe UI", -12, 400, italic: false);
 
-    private static DateTimeFormatInfo Names => CultureInfo.CurrentCulture.DateTimeFormat;
+    private static CultureInfo Culture => CultureDates.OfMonths(CultureInfo.CurrentCulture);
+
+    private static DateTimeFormatInfo Names => Culture.DateTimeFormat;
 
     private int FirstDay => firstDay ?? (int)Names.FirstDayOfWeek;
 
@@ -180,7 +182,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         Repaint();
     }
 
-    private string TodayText => BoxWords.Of(BoxWords.TodayIs).Replace("{date}", today.ToString(Names.ShortDatePattern, CultureInfo.CurrentCulture), StringComparison.Ordinal);
+    private string TodayText => BoxWords.Of(BoxWords.TodayIs).Replace("{date}", today.ToString(Names.ShortDatePattern, Culture), StringComparison.Ordinal);
 
     protected override void Draw(DeviceContext context)
     {
@@ -213,7 +215,8 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         SKColor text = Contexts.ColorOf(ink);
         SKColor pale = faint == 0xFF000000 ? new SKColor(Faint) : Contexts.ColorOf(faint);
         int column = Column;
-        DrawTitle(context, left, top, month.ToString(Names.YearMonthPattern, CultureInfo.CurrentCulture), text, arrows);
+        CultureInfo named = CultureDates.For(month, Culture);
+        DrawTitle(context, left, top, month.ToString(named.DateTimeFormat.YearMonthPattern, named), text, arrows);
         int start = left + Side + (NumbersWeeks ? WeekRoom : 0), beside = NumbersWeeks ? 1 : 0;
         context.Draw(canvas =>
         {
@@ -232,7 +235,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         // The week before the month's first, shown where it begins with one, goes without its number.
         for (int week = first.AddDays(Days) > month ? 0 : 1; NumbersWeeks && week < Weeks; week++)
         {
-            int number = CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(first.AddDays(week * Days), Names.CalendarWeekRule, (DayOfWeek)FirstDay);
+            int number = named.DateTimeFormat.Calendar.GetWeekOfYear(first.AddDays(week * Days), Names.CalendarWeekRule, (DayOfWeek)FirstDay);
             int y = top + WeeksTop + (week * Week);
             Write(context, number.ToString(CultureInfo.CurrentCulture), new Rect(left, y, start - 5, y + Week), TextFormat.SingleLine | TextFormat.Right | TextFormat.NoPrefix, text);
         }
@@ -277,7 +280,7 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
         const uint Plain = TextFormat.SingleLine | TextFormat.NoPrefix;
         const int Last = 11, Tens = 10;
         SKColor text = Contexts.ColorOf(ink), pale = faint == 0xFF000000 ? new SKColor(Faint) : Contexts.ColorOf(faint);
-        DrawTitle(context, left, top, view == Year ? shown.Year.ToString(CultureInfo.CurrentCulture) : $"{CellOf(1).First / MonthsAYear}-{CellOf(Tens).Last / MonthsAYear}", text, (true, true));
+        DrawTitle(context, left, top, view == Year ? CultureDates.Year(shown.Year, Culture) : $"{CultureDates.Year(CellOf(1).First / MonthsAYear, Culture)}-{CultureDates.Year(CellOf(Tens).Last / MonthsAYear, Culture)}", text, (true, true));
         for (int cell = 0; cell <= Last; cell++)
         {
             if (!IsWithin(cell))
@@ -294,14 +297,14 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
             SKColor color = view != Year && cell is 0 or Last ? pale : text;
             if (view < Century)
             {
-                Write(context, view == Year ? Names.AbbreviatedMonthNames[cell] : year.ToString(CultureInfo.CurrentCulture), place, Plain | TextFormat.Center | TextFormat.VerticalCenter, color);
+                Write(context, view == Year ? Names.AbbreviatedMonthNames[cell] : CultureDates.Year(year, Culture), place, Plain | TextFormat.Center | TextFormat.VerticalCenter, color);
                 continue;
             }
             // The last of the ten stands under the first, both from where the first begins in the middle.
-            string first = $"{year}-";
+            string first = $"{CultureDates.Year(year, Culture)}-";
             int x = place.Left + ((place.Width - Face.Width(first, kerned: true)) / 2), y = place.Top + ((place.Height - (2 * Week)) / 2);
             Write(context, first, new Rect(x, y, place.Right, y + Week), Plain, color);
-            Write(context, (ends / MonthsAYear).ToString(CultureInfo.CurrentCulture), new Rect(x, y + Week, place.Right, y + (2 * Week)), Plain, color);
+            Write(context, CultureDates.Year(ends / MonthsAYear, Culture), new Rect(x, y + Week, place.Right, y + (2 * Week)), Plain, color);
         }
     }
 

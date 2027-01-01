@@ -12,6 +12,36 @@ internal sealed class GpRegion
     /// <summary>The bounds GDI+ gives a region with no end.</summary>
     public static readonly SKRect Endless = new(-4194304, -4194304, 4194304, 4194304);
 
+    /// <summary>Pixels that stand otherwise by now: a clip told in a program's own units is the one it was once those are drawn in again.</summary>
+    private sealed record Scans(SKRegion Pixels, SKMatrix By)
+    {
+        public SKRegion Under(SKMatrix matrix)
+        {
+            const float Hair = 0.0001f;
+            SKMatrix all = By.PostConcat(matrix);
+            if (MathF.Abs(all.ScaleX - 1) < Hair && MathF.Abs(all.ScaleY - 1) < Hair && MathF.Abs(all.SkewX) < Hair && MathF.Abs(all.SkewY) < Hair)
+            {
+                return Painter.Moved(Pixels, (int)MathF.Round(all.TransX), (int)MathF.Round(all.TransY));
+            }
+            if (all.SkewX != 0 || all.SkewY != 0)
+            {
+                using SKPath outline = Pixels.GetBoundaryPath();
+                GpPath path = new();
+                path.Add(outline);
+                return OfPath(path, all);
+            }
+            List<SKRectI> mapped = [];
+            using SKRegion.RectIterator each = Pixels.CreateRectIterator();
+            while (each.Next(out SKRectI area))
+            {
+                mapped.Add(OfRect(area, all).Bounds);
+            }
+            SKRegion made = new();
+            made.SetRects([.. mapped]);
+            return made;
+        }
+    }
+
     private readonly List<(int Mode, object? What)> parts = [];
 
     public static GpRegion Of(object? what)
@@ -41,7 +71,8 @@ internal sealed class GpRegion
                 SKRect area => Mapped(PathOf(area), matrix),
                 GpPath path => Mapped(path.Clone(), matrix),
                 GpRegion region => Mapped(region.Clone(), matrix),
-                SKRegion pixels => Painter.Moved(pixels, (int)matrix.TransX, (int)matrix.TransY),
+                SKRegion pixels => new Scans(pixels, matrix),
+                Scans scans => scans with { By = scans.By.PostConcat(matrix) },
                 var other => other,
             });
         }
@@ -87,13 +118,19 @@ internal sealed class GpRegion
                 SKRect area => area.IsEmpty ? new SKRegion() : OfRect(area, matrix),
                 GpPath path => OfPath(path, matrix),
                 GpRegion region => region.Pixels(matrix),
-                SKRegion pixels => Painter.Moved(pixels, (int)matrix.TransX, (int)matrix.TransY),
+                SKRegion pixels => new Scans(pixels, SKMatrix.Identity).Under(matrix),
+                Scans scans => scans.Under(matrix),
                 _ => null,
             };
             now = Combined(now, with, mode);
         }
         return now;
     }
+
+    /// <summary>The pixel a point is asked about by: the nearest, the further one of two as near.</summary>
+    public static SKPointI Pixel(SKPoint at) => new((int)MathF.Floor(at.X + 0.5f), (int)MathF.Floor(at.Y + 0.5f));
+
+    public static SKRectI Pixels(SKRect at) => new(Pixel(new SKPoint(at.Left, at.Top)).X, Pixel(new SKPoint(at.Left, at.Top)).Y, Pixel(new SKPoint(at.Right, at.Bottom)).X, Pixel(new SKPoint(at.Right, at.Bottom)).Y);
 
     /// <summary>Two regions of pixels combined, null the one with no end.</summary>
     public static SKRegion? Combined(SKRegion? now, SKRegion? with, int mode)

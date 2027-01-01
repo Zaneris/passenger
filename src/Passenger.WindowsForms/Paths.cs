@@ -84,11 +84,13 @@ public static class Paths
     [InsteadOf(typeof(Path), nameof(Path.GetFullPath))]
     public static string GetFullPath(string path, string basePath) =>
         IsOwn(path) && IsOwn(basePath) ? Here.Shown(Path.GetFullPath(path, basePath))
+        : WindowsPath.RootOf(basePath) >= 3 && path.Trim(' ').Length == 0 ? basePath
+        : WindowsPath.RootOf(basePath) == 3 && WindowsPath.RootOf(path) <= 3 ? WindowsPath.FromRoot(WindowsPath.From(path, basePath))
+        : !IsOwn(basePath) && WindowsPath.RootOf(basePath) < 3 && basePath[0] != '/' ? throw new ArgumentException("The folder a path is made whole by must be whole itself.", nameof(basePath))
         : IsFromDrive(path) ? WindowsPath.FromRoot(path)
-        : IsFromDrive(basePath) ? WindowsPath.FromRoot(WindowsPath.Joined([basePath, path], takesRoots: true))
         : Here.Shown(Path.GetFullPath(Here.Places.Written(path), Here.Places.Written(basePath)));
 
-    private static bool IsFromDrive(string path) => WindowsPath.RootOf(path) == 3 || path[0] == WindowsPath.Separator && !path.StartsWith(@"\\", StringComparison.Ordinal);
+    private static bool IsFromDrive(string path) => WindowsPath.RootOf(path) == 3 || path.StartsWith(WindowsPath.Separator) && !path.StartsWith(@"\\", StringComparison.Ordinal);
 
     /// <summary>What no file's name holds on Windows: an app takes these out of a name it makes, and a backslash left in one would part it.</summary>
     [InsteadOf(typeof(Path), nameof(Path.GetInvalidFileNameChars))]

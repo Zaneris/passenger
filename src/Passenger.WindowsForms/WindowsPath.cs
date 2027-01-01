@@ -131,6 +131,15 @@ public static class WindowsPath
         return joined;
     }
 
+    /// <summary>A path from a drive's root, by one on a drive that it is given from: from that drive's root where it has no drive, and from the folder where it names the same one.</summary>
+    public static string From(string path, string folder) => RootOf(path) switch
+    {
+        3 => path,
+        2 => char.ToUpperInvariant(path[0]) == char.ToUpperInvariant(folder[0]) ? Joined([folder, path[2..]], takesRoots: false) : path[..2] + Separator + path[2..],
+        1 => folder[..2] + path,
+        _ => Joined([folder, path], takesRoots: false),
+    };
+
     /// <summary>A path from a drive's root with each <c>.</c> and <c>..</c> taken as said, never above its root: <c>C:\Data\a</c>.
     /// One from a root with no drive is on <c>C:</c>.</summary>
     public static string FromRoot(string path)

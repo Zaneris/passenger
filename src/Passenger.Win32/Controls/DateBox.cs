@@ -21,7 +21,7 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
     private bool isSet = true;
     private string? form;
 
-    private static DateTimeFormatInfo Names => CultureInfo.CurrentCulture.DateTimeFormat;
+    private DateTimeFormatInfo Names => CultureDates.For(value, CultureInfo.CurrentCulture).DateTimeFormat;
 
     /// <summary>Its form, a narrow space a culture puts in it an ordinary one, as Windows has it.</summary>
     private string Pattern => (form ?? ((Window.Style & FormMask) switch { TimeOfDay => Names.LongTimePattern, LongDate => Names.LongDatePattern, _ => Names.ShortDatePattern })).Replace('\u202F', ' ');
@@ -29,7 +29,7 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
     /// <summary>What it says, which is its window's text to its program.</summary>
     private string Text => string.Concat(Fields().Select(part => part.Text));
 
-    private static string In(string form, DateTime time) => time.ToString(form.Length == 1 ? "%" + form : form, CultureInfo.CurrentCulture);
+    private static string In(string form, DateTime time) => time.ToString(form.Length == 1 ? "%" + form : form, CultureDates.For(time, CultureInfo.CurrentCulture));
 
     /// <summary>Its value's parts, each as wide as the widest of its kind, so one typed over another moves nothing; and whether a
     /// part is a value's or what stands between them.</summary>
@@ -73,7 +73,7 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
     }
 
     /// <summary>The values a part may have that are the widest: each day's or month's name, else the widest digits.</summary>
-    private static IEnumerable<string> Widest(string form) => form switch
+    private IEnumerable<string> Widest(string form) => form switch
     {
         "dddd" or "ddd" => Enumerable.Range(0, 7).Select(day => In(form, new DateTime(2024, 1, 1 + day))), "MMMM" or "MMM" => Enumerable.Range(1, 12).Select(month => In(form, new DateTime(2024, month, 1))),
         "t" or "tt" => [Names.AMDesignator, Names.PMDesignator], _ => [new string('0', form.Length == 1 ? 2 : form.Length)],

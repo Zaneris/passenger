@@ -10,6 +10,19 @@ public sealed partial class WindowsPathTests
     [GeneratedRegex(@"[\\/]+")]
     private static partial Regex SeparatorRun();
 
+    /// <summary>On Windows .NET itself answers, so the rows are Windows' own wherever they hold.</summary>
+    [Fact]
+    public void A_path_is_made_whole_by_a_folder_as_on_Windows() => Cases.Each<(string Path, string Folder, string Whole)>(
+        [
+            ("", @"C:\Data", @"C:\Data"), ("", @"C:\Data\", @"C:\Data\"), ("", @"C:\Data\..\other", @"C:\Data\..\other"), ("  ", @"C:\Data", @"C:\Data"), ("", @"\\server\share\in", @"\\server\share\in"),
+            ("a.txt", @"C:\Data", @"C:\Data\a.txt"), (@"..\a.txt", @"C:\Data\in\", @"C:\Data\a.txt"), ("in/a.txt", @"C:\Data", @"C:\Data\in\a.txt"), (".", @"C:\Data", @"C:\Data"),
+            (@"\a.txt", @"D:\Data", @"D:\a.txt"), (@"D:\a\.\b", @"C:\Data", @"D:\a\b"), ("C:a.txt", @"C:\Data", @"C:\Data\a.txt"), ("D:a.txt", @"C:\Data", @"D:\a.txt"), ("c:", @"C:\Data", @"C:\Data"),
+        ],
+        row => Assert.Equal(row.Whole, Paths.GetFullPath(row.Path, row.Folder)), row => $"'{row.Path}' in {row.Folder}");
+
+    [Fact]
+    public void A_folder_that_is_no_whole_path_is_refused() => Cases.Each<string>(["Data", @"Data\in", "C:Data", @"\Data"], folder => Assert.Throws<ArgumentException>(() => Paths.GetFullPath("", folder)), folder => folder);
+
     [Fact]
     public void A_paths_text_reads_as_Windows_reads_it()
     {

@@ -161,7 +161,7 @@ internal sealed unsafe partial class DateBox
     }
 
     /// <summary>The calendar its parts are told by, whose years and months needn't be the Gregorian ones.</summary>
-    private static Calendar Days => Names.Calendar;
+    private Calendar Days => Names.Calendar;
 
     private int MonthsNow => Days.GetMonthsInYear(Days.GetYear(value), Days.GetEra(value));
 

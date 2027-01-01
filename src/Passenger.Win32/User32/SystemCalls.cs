@@ -431,6 +431,12 @@ internal static unsafe class SystemCalls
         {
             return 0;
         }
+        const int Itself = 2, Hides = 0, Shows = 5;
+        if (bar == Itself)
+        {
+            WindowCalls.ShowWindow(handle, show != 0 ? Shows : Hides);
+            return 1;
+        }
         ShowBar(window, bar == Both ? Style.HorizontalScroll | Style.VerticalScroll : StyleOf(bar), show != 0);
         return 1;
     }

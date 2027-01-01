@@ -40,6 +40,7 @@ internal static class Program
         ["tasks"] = Tasks.Ask,
         ["stills"] = Stills.Ask,
         ["tracks"] = Tracks.Ask,
+        ["regions"] = Regions.Ask,
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
         ["rich-changes"] = Rich.AskChanges,

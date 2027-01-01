@@ -41,8 +41,8 @@ internal static unsafe class RegionCalls
     public static int GdipGetRegionBounds(nint r, nint g, RectF* into) => 
         Give(into, R(r).Alone is { } area ? area : R(r).Pixels(MatrixOf(g)) is { } pixels ? MatrixOf(g).Invert().MapRect(pixels.Bounds) : GpRegion.Endless);
     public static int GdipGetRegionHRgn(nint r, nint g, nint* h) => Give(h, R(r).Pixels(MatrixOf(g)) is { } p ? Handles.Add(new GdiRegion(p)) : 0);
-    public static int GdipIsVisibleRegionPoint(nint r, float x, float y, nint g, int* b) => Give(b, R(r).Pixels(MatrixOf(g))?.Contains((int)x, (int)y) != false ? 1 : 0);
-    public static int GdipIsVisibleRegionRect(nint r, float x, float y, float w, float h, nint g, int* b) => Give(b, R(r).Pixels(MatrixOf(g))?.Intersects(SKRectI.Round(SKRect.Create(x, y, w, h))) != false ? 1 : 0);
+    public static int GdipIsVisibleRegionPoint(nint r, float x, float y, nint g, int* b) => Give(b, GpRegion.Pixel(MatrixOf(g).MapPoint(x, y)) is var at && R(r).Pixels(MatrixOf(g))?.Contains(at.X, at.Y) != false ? 1 : 0);
+    public static int GdipIsVisibleRegionRect(nint r, float x, float y, float w, float h, nint g, int* b) => Give(b, R(r).Pixels(MatrixOf(g))?.Intersects(GpRegion.Pixels(MatrixOf(g).MapRect(SKRect.Create(x, y, w, h)))) != false ? 1 : 0);
 
     private static List<SKRectI> Scans(nint r, nint m)
     {
