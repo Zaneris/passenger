@@ -21,6 +21,7 @@ public sealed class OutboundHttpTests
         Flow.StepApart<SecretValuesTests>("a signed URL's signature is masked in a URL offered, a variable's value and what a program says", t => t.A_signed_urls_signature_is_masked_in_a_url_offered_a_variables_value_and_what_a_program_says());
         Flow.StepApart<SecretValuesTests>("a command's parameter meeting a secret's column anywhere in it is masked", t => t.A_commands_parameter_meeting_a_secrets_column_anywhere_in_it_is_masked());
         Flow.StepApart<SecretValuesTests>("a found connection string's password is masked in any form", t => t.A_found_connection_strings_password_is_masked_in_any_form());
+        Flow.StepApart<SecretValuesTests>("a password inside a connection's address is kept apart and put back", t => t.A_password_inside_an_address_is_kept_apart_and_put_back());
         await Flow.StepApartAsync("a Source Link request carries Passenger's User Agent and no cookie or trace header", () => new OutboundHttpTests(), t => t.A_Source_Link_request_carries_Passengers_User_Agent_and_no_cookie_or_trace_header());
         await Flow.StepApartAsync("an answer read whole is held to the most its reader takes whether or not it says its length", () => new OutboundHttpTests(), t => t.An_answer_read_whole_is_held_to_the_most_its_reader_takes_whether_or_not_it_says_its_length());
     }

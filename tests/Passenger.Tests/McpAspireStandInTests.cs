@@ -265,6 +265,8 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         string api = host + "::api-owned-instance";
         await Running(client, host);
         string key = File.ReadAllText(project.DashboardKeyFile);
+        string env = Path.Combine(project.Folder, ".env");
+        File.WriteAllText(env, $"SHOP_API_TOKEN={Token}\n");
 
         dashboard.Answer = _ => (200, "application/json", AspireDashboardHost.Wrapped(Logs));
         foreach (Dictionary<string, object?> asked in (Dictionary<string, object?>[])[new() { ["appHost"] = host, ["limit"] = 1 }, new() { ["resource"] = api, ["limit"] = 1 }])
@@ -276,7 +278,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             Assert.Equal("42", log.GetProperty("attributes").GetProperty("code.line.number").GetString());
             string text = log.GetRawText();
             Assert.Contains("true", text, StringComparison.Ordinal);
-            foreach (string secret in (string[])["private-value", "cHJpdmF0ZQ==", key])
+            foreach (string secret in (string[])["private-value", "cHJpdmF0ZQ==", key, Token, "hunter22"])
             {
                 Assert.DoesNotContain(secret, Text(answer), StringComparison.Ordinal);
             }
@@ -339,6 +341,8 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         JsonElement trace = Assert.Single(traceAnswer.GetProperty("traces").EnumerateArray());
         Assert.Equal(TraceId, trace.GetProperty("traceId").GetString());
         Assert.Equal(2, trace.GetProperty("spans").GetArrayLength());
+        Assert.DoesNotContain(Token, Text(traceAnswer), StringComparison.Ordinal);
+        File.Delete(env);
         string askedTrace = Assert.Single(dashboard.Requests.Skip(beforeTrace)).PathAndQuery;
         Assert.True(askedTrace.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && askedTrace.EndsWith("&resource=api", StringComparison.Ordinal), askedTrace);
         Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
@@ -676,20 +680,24 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
 
     private const string TraceId = "4bf92f3577b34da6a3ce929d0e0e4736";
 
+    /// <summary>A secret the folder's .env holds, which a log and a span say in their words.</summary>
+    private const string Token = "tok-of-the-env";
+
     /// <summary>A trace of two spans of the API's service, sent from its instance instance1.</summary>
     private const string Spans = """
         {"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"api"}},{"key":"service.instance.id","value":{"stringValue":"instance1"}}]},
         "scopeSpans":[{"scope":{"name":"Microsoft.AspNetCore"},"spans":[
         {"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"00f067aa0ba902b7","name":"GET /","kind":2,"startTimeUnixNano":"1760000000000000000","endTimeUnixNano":"1760000000100000000"},
-        {"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"00f067aa0ba902b8","parentSpanId":"00f067aa0ba902b7","name":"SELECT","kind":3,"startTimeUnixNano":"1760000000010000000","endTimeUnixNano":"1760000000050000000"}]}]}]}
+        {"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"00f067aa0ba902b8","parentSpanId":"00f067aa0ba902b7","name":"SELECT tok-of-the-env","kind":3,"startTimeUnixNano":"1760000000010000000","endTimeUnixNano":"1760000000050000000"}]}]}]}
         """;
 
-    /// <summary>One structured log of the API, its body a boolean and its attributes an integer, an authorization header and
-    /// an exception's credentials.</summary>
+    /// <summary>One structured log of the API, its body a boolean and its attributes an integer, an authorization header, an
+    /// exception's credentials and a command run with the .env's secret and a password.</summary>
     private const string Logs = """
         {"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"api"}},{"key":"service.instance.id","value":{"stringValue":"owned-instance"}}]},
         "scopeLogs":[{"logRecords":[{"timeUnixNano":"1760000000000000000","severityText":"Information","body":{"boolValue":true},
         "attributes":[{"key":"code.line.number","value":{"intValue":"42"}},{"key":"http.request.header.authorization","value":{"stringValue":"Bearer private-value"}},
-        {"key":"exception.message","value":{"stringValue":"failure: Basic cHJpdmF0ZQ=="}}]}]}]}]}
+        {"key":"exception.message","value":{"stringValue":"failure: Basic cHJpdmF0ZQ=="}},
+        {"key":"ran","value":{"stringValue":"push tok-of-the-env --password hunter22"}}]}]}]}]}
         """;
 }

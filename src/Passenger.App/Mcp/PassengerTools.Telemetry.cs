@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using Passenger.App.Aspire;
+using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.Godot;
 using Passenger.App.LiveTree;
@@ -53,8 +54,11 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException("The workspace or its run changed");
         }
-        return new TelemetryInfo([.. logs.Select(log => log.Data)],
-            [.. traces.Select(trace => new TraceInfo(trace.TraceId, trace.Data, [.. trace.Spans.Select(span => span.Data)]))]);
+        // A program's words as any other's: a log's text may say what the folder's .env holds.
+        Func<string, string> masking = ContainerSecrets.Masking(current.Folder);
+        return await BackgroundWork.Run(() => new TelemetryInfo([.. logs.Select(log => ContainerSecrets.InRecord(log.Data, masking))],
+            [.. traces.Select(trace => new TraceInfo(trace.TraceId, ContainerSecrets.InRecord(trace.Data, masking),
+                [.. trace.Spans.Select(span => ContainerSecrets.InRecord(span.Data, masking))]))]));
     });
 
     /// <summary>The run an agent's <c>telemetry</c> reads, with the resource it reads alone: a project run's that collects

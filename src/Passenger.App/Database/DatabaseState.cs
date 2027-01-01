@@ -314,7 +314,8 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
     }
 
     /// <summary>The password a part's value holds inside it, and the value without it: a URL's user's (mongodb://app:pw@host,
-    /// as written there), or StackExchange.Redis's configuration's password= part; null where it holds none.</summary>
+    /// as written there), a Redis URL's user alone too, which is its password (redis://pw@host), so one left without its
+    /// password keeps its colon; or StackExchange.Redis's configuration's password= part; null where it holds none.</summary>
     private static (string Without, string Password)? PasswordIn(string key, string value)
     {
         if (key.Equals("Configuration", StringComparison.OrdinalIgnoreCase) && !value.Contains("://", StringComparison.Ordinal))
@@ -329,7 +330,11 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
             return null;
         }
         int colon = value.IndexOf(':', user.Start, user.End - user.Start);
-        return colon < 0 || colon + 1 == user.End ? null : (value[..colon] + value[user.End..], value[(colon + 1)..user.End]);
+        if (colon < 0)
+        {
+            return IsRedis(value) && user.End > user.Start ? (value[..user.Start] + value[user.End..], value[user.Start..user.End]) : null;
+        }
+        return colon + 1 == user.End ? null : (value[..(IsRedis(value) ? colon + 1 : colon)] + value[user.End..], value[(colon + 1)..user.End]);
     }
 
     /// <summary>A part's value with a kept password put back inside it, where it has a user and no password of its own.</summary>
@@ -339,9 +344,17 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
         {
             return value.Split(',').Any(o => o.Trim().StartsWith("password=", StringComparison.OrdinalIgnoreCase)) ? value : $"{value},password={password}";
         }
-        return UserInfo(value) is { } user && value.IndexOf(':', user.Start, user.End - user.Start) < 0
-            ? value[..user.End] + ":" + password + value[user.End..] : value;
+        if (UserInfo(value) is not { } user)
+        {
+            return value;
+        }
+        int colon = value.IndexOf(':', user.Start, user.End - user.Start);
+        bool alone = IsRedis(value) && (user.End == user.Start || colon + 1 == user.End);
+        return alone || colon < 0 ? value[..user.End] + (alone ? string.Empty : ":") + password + value[user.End..] : value;
     }
+
+    private static bool IsRedis(string value) =>
+        value.StartsWith("redis://", StringComparison.OrdinalIgnoreCase) || value.StartsWith("rediss://", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where a URL's user (and its password) stand, from after its scheme's // to its @; null where it names none.</summary>
     private static (int Start, int End)? UserInfo(string value)
@@ -354,7 +367,7 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
         int from = scheme + 3;
         int end = value.IndexOfAny(['/', '?', '#'], from) is var stop and >= 0 ? stop : value.Length;
         int at = end > from ? value.LastIndexOf('@', end - 1, end - from) : -1;
-        return at > from ? (from, at) : null;
+        return at >= from ? (from, at) : null;
     }
 
     /// <summary>Whether a part's value is one a password is kept from inside of: StackExchange.Redis's configuration, a URL

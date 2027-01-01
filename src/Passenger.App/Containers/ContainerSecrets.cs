@@ -489,6 +489,51 @@ public static partial class ContainerSecrets
         };
     }
 
+    /// <summary>A record a program told (a log, a span), each text in it masked by <paramref name="masking"/>
+    /// (<see cref="Masking"/>); the record itself where none is.</summary>
+    public static JsonElement InRecord(JsonElement record, Func<string, string> masking)
+    {
+        if (JsonNode.Parse(record.GetRawText()) is not { } told)
+        {
+            return record;
+        }
+        bool masked = false;
+        JsonNode shown = In(told);
+        return masked ? JsonSerializer.SerializeToElement(shown) : record;
+
+        JsonNode In(JsonNode node)
+        {
+            switch (node)
+            {
+                case JsonObject holder:
+                    foreach ((string name, JsonNode? value) in holder.ToList())
+                    {
+                        if (value is not null && In(value) is var made && made != value)
+                        {
+                            holder[name] = made;
+                        }
+                    }
+                    return node;
+                case JsonArray items:
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        if (items[i] is { } item && In(item) is var made && made != item)
+                        {
+                            items[i] = made;
+                        }
+                    }
+                    return node;
+                default:
+                    if (node is not JsonValue one || !one.TryGetValue(out string? text) || masking(text) is var bare && string.Equals(bare, text, StringComparison.Ordinal))
+                    {
+                        return node;
+                    }
+                    masked = true;
+                    return JsonValue.Create(bare);
+            }
+        }
+    }
+
     /// <summary>What was said with each of its lines masked (<see cref="InLine"/>); copied only from the first line
     /// masked, the text itself when none is.</summary>
     private static string InLines(string said)
