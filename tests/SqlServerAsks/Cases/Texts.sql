@@ -124,3 +124,6 @@ DECLARE @r float = -1234567.5; SELECT CONVERT(varchar(5), @r)
 DECLARE @r float = 2.5; SELECT TRY_CONVERT(varchar(10), @r, 1) a, TRY_CONVERT(varchar(2), @r) b
 SELECT CONVERT(varchar(50), CAST(1234.5678 AS money), 126) a, CONVERT(nvarchar(50), CAST(1234.5678 AS smallmoney), 2) b
 SELECT CONVERT(varchar(2), 2.5e0); SELECT 1
+-- A text without an N has the letters of its code page alone.
+CREATE TABLE plainly (n nvarchar(20), v varchar(20)); INSERT INTO plainly VALUES ('Dvořák', 'Dvořák'), (N'Dvořák', N'Dvořák'); SELECT n, v FROM plainly ORDER BY n; SELECT COUNT(*) FROM plainly WHERE n = 'Dvořák'
+SELECT CAST('12' + CHAR(9) AS money) a, TRY_CAST('12' + CHAR(9) AS float) b, CAST(CHAR(9) + '12' AS float) c, ISNUMERIC('12' + CHAR(9)) d, ISNUMERIC(CHAR(9)) e, CAST('-' AS int) f, CAST('£5' AS money) g, TRY_CAST('5$' AS money) h

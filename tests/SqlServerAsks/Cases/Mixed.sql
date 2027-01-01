@@ -981,3 +981,721 @@ SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
 SELECT 1
 SELECT @@TRANCOUNT x, @@ERROR e, @@ROWCOUNT r
 SELECT id, code, n, at FROM p ORDER BY id; SELECT id, p, v, t FROM c ORDER BY id; SELECT * FROM g ORDER BY c, k; SELECT code, m FROM r ORDER BY code, m; SELECT what, a, b, COUNT(*) n FROM lg GROUP BY what, a, b ORDER BY what, a, b
+-- Dates, times and numbers as people write them, in each style, and texts of many letters.
+SELECT TRY_CONVERT(date, '2024-02-03', 0) a, TRY_CONVERT(datetime, '2024-02-03', 0) b, TRY_CONVERT(datetime2, '2024-02-03', 0) c, TRY_CONVERT(smalldatetime, '2024-02-03', 0) d, TRY_CONVERT(time, '2024-02-03', 0) e
+SELECT TRY_CONVERT(date, '2024/02/03', 0) a, TRY_CONVERT(datetime, '2024/02/03', 0) b, TRY_CONVERT(datetime2, '2024/02/03', 0) c, TRY_CONVERT(smalldatetime, '2024/02/03', 0) d, TRY_CONVERT(time, '2024/02/03', 0) e
+SELECT TRY_CONVERT(date, '02/03/2024', 0) a, TRY_CONVERT(datetime, '02/03/2024', 0) b, TRY_CONVERT(datetime2, '02/03/2024', 0) c, TRY_CONVERT(smalldatetime, '02/03/2024', 0) d, TRY_CONVERT(time, '02/03/2024', 0) e
+SELECT TRY_CONVERT(date, '02-03-24', 0) a, TRY_CONVERT(datetime, '02-03-24', 0) b, TRY_CONVERT(datetime2, '02-03-24', 0) c, TRY_CONVERT(smalldatetime, '02-03-24', 0) d, TRY_CONVERT(time, '02-03-24', 0) e
+SELECT TRY_CONVERT(date, '02.03.04', 0) a, TRY_CONVERT(datetime, '02.03.04', 0) b, TRY_CONVERT(datetime2, '02.03.04', 0) c, TRY_CONVERT(smalldatetime, '02.03.04', 0) d, TRY_CONVERT(time, '02.03.04', 0) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 0) a, TRY_CONVERT(datetime, '03 Feb 2024', 0) b, TRY_CONVERT(datetime2, '03 Feb 2024', 0) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 0) d, TRY_CONVERT(time, '03 Feb 2024', 0) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 0) a, TRY_CONVERT(datetime, '3-Feb-24', 0) b, TRY_CONVERT(datetime2, '3-Feb-24', 0) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 0) d, TRY_CONVERT(time, '3-Feb-24', 0) e
+SELECT TRY_CONVERT(date, '20240203', 0) a, TRY_CONVERT(datetime, '20240203', 0) b, TRY_CONVERT(datetime2, '20240203', 0) c, TRY_CONVERT(smalldatetime, '20240203', 0) d, TRY_CONVERT(time, '20240203', 0) e
+SELECT TRY_CONVERT(date, '240203', 0) a, TRY_CONVERT(datetime, '240203', 0) b, TRY_CONVERT(datetime2, '240203', 0) c, TRY_CONVERT(smalldatetime, '240203', 0) d, TRY_CONVERT(time, '240203', 0) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 0) a, TRY_CONVERT(datetime, 'Feb 3 2024', 0) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 0) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 0) d, TRY_CONVERT(time, 'Feb 3 2024', 0) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 0) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 0) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 0) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 0) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 0) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 0) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 0) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 0) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 0) d, TRY_CONVERT(time, '02/03/2024 10:11', 0) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 0) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 0) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 0) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 0) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 0) e
+SELECT TRY_CONVERT(date, '10:11:12', 0) a, TRY_CONVERT(datetime, '10:11:12', 0) b, TRY_CONVERT(datetime2, '10:11:12', 0) c, TRY_CONVERT(smalldatetime, '10:11:12', 0) d, TRY_CONVERT(time, '10:11:12', 0) e
+SELECT TRY_CONVERT(date, '2024-02-03', 1) a, TRY_CONVERT(datetime, '2024-02-03', 1) b, TRY_CONVERT(datetime2, '2024-02-03', 1) c, TRY_CONVERT(smalldatetime, '2024-02-03', 1) d, TRY_CONVERT(time, '2024-02-03', 1) e
+SELECT TRY_CONVERT(date, '2024/02/03', 1) a, TRY_CONVERT(datetime, '2024/02/03', 1) b, TRY_CONVERT(datetime2, '2024/02/03', 1) c, TRY_CONVERT(smalldatetime, '2024/02/03', 1) d, TRY_CONVERT(time, '2024/02/03', 1) e
+SELECT TRY_CONVERT(date, '02/03/2024', 1) a, TRY_CONVERT(datetime, '02/03/2024', 1) b, TRY_CONVERT(datetime2, '02/03/2024', 1) c, TRY_CONVERT(smalldatetime, '02/03/2024', 1) d, TRY_CONVERT(time, '02/03/2024', 1) e
+SELECT TRY_CONVERT(date, '02-03-24', 1) a, TRY_CONVERT(datetime, '02-03-24', 1) b, TRY_CONVERT(datetime2, '02-03-24', 1) c, TRY_CONVERT(smalldatetime, '02-03-24', 1) d, TRY_CONVERT(time, '02-03-24', 1) e
+SELECT TRY_CONVERT(date, '02.03.04', 1) a, TRY_CONVERT(datetime, '02.03.04', 1) b, TRY_CONVERT(datetime2, '02.03.04', 1) c, TRY_CONVERT(smalldatetime, '02.03.04', 1) d, TRY_CONVERT(time, '02.03.04', 1) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 1) a, TRY_CONVERT(datetime, '03 Feb 2024', 1) b, TRY_CONVERT(datetime2, '03 Feb 2024', 1) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 1) d, TRY_CONVERT(time, '03 Feb 2024', 1) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 1) a, TRY_CONVERT(datetime, '3-Feb-24', 1) b, TRY_CONVERT(datetime2, '3-Feb-24', 1) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 1) d, TRY_CONVERT(time, '3-Feb-24', 1) e
+SELECT TRY_CONVERT(date, '20240203', 1) a, TRY_CONVERT(datetime, '20240203', 1) b, TRY_CONVERT(datetime2, '20240203', 1) c, TRY_CONVERT(smalldatetime, '20240203', 1) d, TRY_CONVERT(time, '20240203', 1) e
+SELECT TRY_CONVERT(date, '240203', 1) a, TRY_CONVERT(datetime, '240203', 1) b, TRY_CONVERT(datetime2, '240203', 1) c, TRY_CONVERT(smalldatetime, '240203', 1) d, TRY_CONVERT(time, '240203', 1) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 1) a, TRY_CONVERT(datetime, 'Feb 3 2024', 1) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 1) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 1) d, TRY_CONVERT(time, 'Feb 3 2024', 1) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 1) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 1) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 1) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 1) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 1) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 1) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 1) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 1) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 1) d, TRY_CONVERT(time, '02/03/2024 10:11', 1) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 1) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 1) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 1) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 1) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 1) e
+SELECT TRY_CONVERT(date, '10:11:12', 1) a, TRY_CONVERT(datetime, '10:11:12', 1) b, TRY_CONVERT(datetime2, '10:11:12', 1) c, TRY_CONVERT(smalldatetime, '10:11:12', 1) d, TRY_CONVERT(time, '10:11:12', 1) e
+SELECT TRY_CONVERT(date, '2024-02-03', 3) a, TRY_CONVERT(datetime, '2024-02-03', 3) b, TRY_CONVERT(datetime2, '2024-02-03', 3) c, TRY_CONVERT(smalldatetime, '2024-02-03', 3) d, TRY_CONVERT(time, '2024-02-03', 3) e
+SELECT TRY_CONVERT(date, '2024/02/03', 3) a, TRY_CONVERT(datetime, '2024/02/03', 3) b, TRY_CONVERT(datetime2, '2024/02/03', 3) c, TRY_CONVERT(smalldatetime, '2024/02/03', 3) d, TRY_CONVERT(time, '2024/02/03', 3) e
+SELECT TRY_CONVERT(date, '02/03/2024', 3) a, TRY_CONVERT(datetime, '02/03/2024', 3) b, TRY_CONVERT(datetime2, '02/03/2024', 3) c, TRY_CONVERT(smalldatetime, '02/03/2024', 3) d, TRY_CONVERT(time, '02/03/2024', 3) e
+SELECT TRY_CONVERT(date, '02-03-24', 3) a, TRY_CONVERT(datetime, '02-03-24', 3) b, TRY_CONVERT(datetime2, '02-03-24', 3) c, TRY_CONVERT(smalldatetime, '02-03-24', 3) d, TRY_CONVERT(time, '02-03-24', 3) e
+SELECT TRY_CONVERT(date, '02.03.04', 3) a, TRY_CONVERT(datetime, '02.03.04', 3) b, TRY_CONVERT(datetime2, '02.03.04', 3) c, TRY_CONVERT(smalldatetime, '02.03.04', 3) d, TRY_CONVERT(time, '02.03.04', 3) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 3) a, TRY_CONVERT(datetime, '03 Feb 2024', 3) b, TRY_CONVERT(datetime2, '03 Feb 2024', 3) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 3) d, TRY_CONVERT(time, '03 Feb 2024', 3) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 3) a, TRY_CONVERT(datetime, '3-Feb-24', 3) b, TRY_CONVERT(datetime2, '3-Feb-24', 3) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 3) d, TRY_CONVERT(time, '3-Feb-24', 3) e
+SELECT TRY_CONVERT(date, '20240203', 3) a, TRY_CONVERT(datetime, '20240203', 3) b, TRY_CONVERT(datetime2, '20240203', 3) c, TRY_CONVERT(smalldatetime, '20240203', 3) d, TRY_CONVERT(time, '20240203', 3) e
+SELECT TRY_CONVERT(date, '240203', 3) a, TRY_CONVERT(datetime, '240203', 3) b, TRY_CONVERT(datetime2, '240203', 3) c, TRY_CONVERT(smalldatetime, '240203', 3) d, TRY_CONVERT(time, '240203', 3) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 3) a, TRY_CONVERT(datetime, 'Feb 3 2024', 3) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 3) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 3) d, TRY_CONVERT(time, 'Feb 3 2024', 3) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 3) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 3) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 3) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 3) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 3) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 3) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 3) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 3) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 3) d, TRY_CONVERT(time, '02/03/2024 10:11', 3) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 3) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 3) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 3) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 3) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 3) e
+SELECT TRY_CONVERT(date, '10:11:12', 3) a, TRY_CONVERT(datetime, '10:11:12', 3) b, TRY_CONVERT(datetime2, '10:11:12', 3) c, TRY_CONVERT(smalldatetime, '10:11:12', 3) d, TRY_CONVERT(time, '10:11:12', 3) e
+SELECT TRY_CONVERT(date, '2024-02-03', 4) a, TRY_CONVERT(datetime, '2024-02-03', 4) b, TRY_CONVERT(datetime2, '2024-02-03', 4) c, TRY_CONVERT(smalldatetime, '2024-02-03', 4) d, TRY_CONVERT(time, '2024-02-03', 4) e
+SELECT TRY_CONVERT(date, '2024/02/03', 4) a, TRY_CONVERT(datetime, '2024/02/03', 4) b, TRY_CONVERT(datetime2, '2024/02/03', 4) c, TRY_CONVERT(smalldatetime, '2024/02/03', 4) d, TRY_CONVERT(time, '2024/02/03', 4) e
+SELECT TRY_CONVERT(date, '02/03/2024', 4) a, TRY_CONVERT(datetime, '02/03/2024', 4) b, TRY_CONVERT(datetime2, '02/03/2024', 4) c, TRY_CONVERT(smalldatetime, '02/03/2024', 4) d, TRY_CONVERT(time, '02/03/2024', 4) e
+SELECT TRY_CONVERT(date, '02-03-24', 4) a, TRY_CONVERT(datetime, '02-03-24', 4) b, TRY_CONVERT(datetime2, '02-03-24', 4) c, TRY_CONVERT(smalldatetime, '02-03-24', 4) d, TRY_CONVERT(time, '02-03-24', 4) e
+SELECT TRY_CONVERT(date, '02.03.04', 4) a, TRY_CONVERT(datetime, '02.03.04', 4) b, TRY_CONVERT(datetime2, '02.03.04', 4) c, TRY_CONVERT(smalldatetime, '02.03.04', 4) d, TRY_CONVERT(time, '02.03.04', 4) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 4) a, TRY_CONVERT(datetime, '03 Feb 2024', 4) b, TRY_CONVERT(datetime2, '03 Feb 2024', 4) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 4) d, TRY_CONVERT(time, '03 Feb 2024', 4) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 4) a, TRY_CONVERT(datetime, '3-Feb-24', 4) b, TRY_CONVERT(datetime2, '3-Feb-24', 4) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 4) d, TRY_CONVERT(time, '3-Feb-24', 4) e
+SELECT TRY_CONVERT(date, '20240203', 4) a, TRY_CONVERT(datetime, '20240203', 4) b, TRY_CONVERT(datetime2, '20240203', 4) c, TRY_CONVERT(smalldatetime, '20240203', 4) d, TRY_CONVERT(time, '20240203', 4) e
+SELECT TRY_CONVERT(date, '240203', 4) a, TRY_CONVERT(datetime, '240203', 4) b, TRY_CONVERT(datetime2, '240203', 4) c, TRY_CONVERT(smalldatetime, '240203', 4) d, TRY_CONVERT(time, '240203', 4) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 4) a, TRY_CONVERT(datetime, 'Feb 3 2024', 4) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 4) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 4) d, TRY_CONVERT(time, 'Feb 3 2024', 4) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 4) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 4) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 4) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 4) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 4) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 4) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 4) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 4) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 4) d, TRY_CONVERT(time, '02/03/2024 10:11', 4) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 4) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 4) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 4) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 4) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 4) e
+SELECT TRY_CONVERT(date, '10:11:12', 4) a, TRY_CONVERT(datetime, '10:11:12', 4) b, TRY_CONVERT(datetime2, '10:11:12', 4) c, TRY_CONVERT(smalldatetime, '10:11:12', 4) d, TRY_CONVERT(time, '10:11:12', 4) e
+SELECT TRY_CONVERT(date, '2024-02-03', 5) a, TRY_CONVERT(datetime, '2024-02-03', 5) b, TRY_CONVERT(datetime2, '2024-02-03', 5) c, TRY_CONVERT(smalldatetime, '2024-02-03', 5) d, TRY_CONVERT(time, '2024-02-03', 5) e
+SELECT TRY_CONVERT(date, '2024/02/03', 5) a, TRY_CONVERT(datetime, '2024/02/03', 5) b, TRY_CONVERT(datetime2, '2024/02/03', 5) c, TRY_CONVERT(smalldatetime, '2024/02/03', 5) d, TRY_CONVERT(time, '2024/02/03', 5) e
+SELECT TRY_CONVERT(date, '02/03/2024', 5) a, TRY_CONVERT(datetime, '02/03/2024', 5) b, TRY_CONVERT(datetime2, '02/03/2024', 5) c, TRY_CONVERT(smalldatetime, '02/03/2024', 5) d, TRY_CONVERT(time, '02/03/2024', 5) e
+SELECT TRY_CONVERT(date, '02-03-24', 5) a, TRY_CONVERT(datetime, '02-03-24', 5) b, TRY_CONVERT(datetime2, '02-03-24', 5) c, TRY_CONVERT(smalldatetime, '02-03-24', 5) d, TRY_CONVERT(time, '02-03-24', 5) e
+SELECT TRY_CONVERT(date, '02.03.04', 5) a, TRY_CONVERT(datetime, '02.03.04', 5) b, TRY_CONVERT(datetime2, '02.03.04', 5) c, TRY_CONVERT(smalldatetime, '02.03.04', 5) d, TRY_CONVERT(time, '02.03.04', 5) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 5) a, TRY_CONVERT(datetime, '03 Feb 2024', 5) b, TRY_CONVERT(datetime2, '03 Feb 2024', 5) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 5) d, TRY_CONVERT(time, '03 Feb 2024', 5) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 5) a, TRY_CONVERT(datetime, '3-Feb-24', 5) b, TRY_CONVERT(datetime2, '3-Feb-24', 5) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 5) d, TRY_CONVERT(time, '3-Feb-24', 5) e
+SELECT TRY_CONVERT(date, '20240203', 5) a, TRY_CONVERT(datetime, '20240203', 5) b, TRY_CONVERT(datetime2, '20240203', 5) c, TRY_CONVERT(smalldatetime, '20240203', 5) d, TRY_CONVERT(time, '20240203', 5) e
+SELECT TRY_CONVERT(date, '240203', 5) a, TRY_CONVERT(datetime, '240203', 5) b, TRY_CONVERT(datetime2, '240203', 5) c, TRY_CONVERT(smalldatetime, '240203', 5) d, TRY_CONVERT(time, '240203', 5) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 5) a, TRY_CONVERT(datetime, 'Feb 3 2024', 5) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 5) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 5) d, TRY_CONVERT(time, 'Feb 3 2024', 5) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 5) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 5) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 5) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 5) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 5) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 5) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 5) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 5) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 5) d, TRY_CONVERT(time, '02/03/2024 10:11', 5) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 5) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 5) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 5) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 5) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 5) e
+SELECT TRY_CONVERT(date, '10:11:12', 5) a, TRY_CONVERT(datetime, '10:11:12', 5) b, TRY_CONVERT(datetime2, '10:11:12', 5) c, TRY_CONVERT(smalldatetime, '10:11:12', 5) d, TRY_CONVERT(time, '10:11:12', 5) e
+SELECT TRY_CONVERT(date, '2024-02-03', 10) a, TRY_CONVERT(datetime, '2024-02-03', 10) b, TRY_CONVERT(datetime2, '2024-02-03', 10) c, TRY_CONVERT(smalldatetime, '2024-02-03', 10) d, TRY_CONVERT(time, '2024-02-03', 10) e
+SELECT TRY_CONVERT(date, '2024/02/03', 10) a, TRY_CONVERT(datetime, '2024/02/03', 10) b, TRY_CONVERT(datetime2, '2024/02/03', 10) c, TRY_CONVERT(smalldatetime, '2024/02/03', 10) d, TRY_CONVERT(time, '2024/02/03', 10) e
+SELECT TRY_CONVERT(date, '02/03/2024', 10) a, TRY_CONVERT(datetime, '02/03/2024', 10) b, TRY_CONVERT(datetime2, '02/03/2024', 10) c, TRY_CONVERT(smalldatetime, '02/03/2024', 10) d, TRY_CONVERT(time, '02/03/2024', 10) e
+SELECT TRY_CONVERT(date, '02-03-24', 10) a, TRY_CONVERT(datetime, '02-03-24', 10) b, TRY_CONVERT(datetime2, '02-03-24', 10) c, TRY_CONVERT(smalldatetime, '02-03-24', 10) d, TRY_CONVERT(time, '02-03-24', 10) e
+SELECT TRY_CONVERT(date, '02.03.04', 10) a, TRY_CONVERT(datetime, '02.03.04', 10) b, TRY_CONVERT(datetime2, '02.03.04', 10) c, TRY_CONVERT(smalldatetime, '02.03.04', 10) d, TRY_CONVERT(time, '02.03.04', 10) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 10) a, TRY_CONVERT(datetime, '03 Feb 2024', 10) b, TRY_CONVERT(datetime2, '03 Feb 2024', 10) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 10) d, TRY_CONVERT(time, '03 Feb 2024', 10) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 10) a, TRY_CONVERT(datetime, '3-Feb-24', 10) b, TRY_CONVERT(datetime2, '3-Feb-24', 10) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 10) d, TRY_CONVERT(time, '3-Feb-24', 10) e
+SELECT TRY_CONVERT(date, '20240203', 10) a, TRY_CONVERT(datetime, '20240203', 10) b, TRY_CONVERT(datetime2, '20240203', 10) c, TRY_CONVERT(smalldatetime, '20240203', 10) d, TRY_CONVERT(time, '20240203', 10) e
+SELECT TRY_CONVERT(date, '240203', 10) a, TRY_CONVERT(datetime, '240203', 10) b, TRY_CONVERT(datetime2, '240203', 10) c, TRY_CONVERT(smalldatetime, '240203', 10) d, TRY_CONVERT(time, '240203', 10) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 10) a, TRY_CONVERT(datetime, 'Feb 3 2024', 10) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 10) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 10) d, TRY_CONVERT(time, 'Feb 3 2024', 10) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 10) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 10) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 10) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 10) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 10) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 10) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 10) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 10) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 10) d, TRY_CONVERT(time, '02/03/2024 10:11', 10) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 10) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 10) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 10) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 10) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 10) e
+SELECT TRY_CONVERT(date, '10:11:12', 10) a, TRY_CONVERT(datetime, '10:11:12', 10) b, TRY_CONVERT(datetime2, '10:11:12', 10) c, TRY_CONVERT(smalldatetime, '10:11:12', 10) d, TRY_CONVERT(time, '10:11:12', 10) e
+SELECT TRY_CONVERT(date, '2024-02-03', 11) a, TRY_CONVERT(datetime, '2024-02-03', 11) b, TRY_CONVERT(datetime2, '2024-02-03', 11) c, TRY_CONVERT(smalldatetime, '2024-02-03', 11) d, TRY_CONVERT(time, '2024-02-03', 11) e
+SELECT TRY_CONVERT(date, '2024/02/03', 11) a, TRY_CONVERT(datetime, '2024/02/03', 11) b, TRY_CONVERT(datetime2, '2024/02/03', 11) c, TRY_CONVERT(smalldatetime, '2024/02/03', 11) d, TRY_CONVERT(time, '2024/02/03', 11) e
+SELECT TRY_CONVERT(date, '02/03/2024', 11) a, TRY_CONVERT(datetime, '02/03/2024', 11) b, TRY_CONVERT(datetime2, '02/03/2024', 11) c, TRY_CONVERT(smalldatetime, '02/03/2024', 11) d, TRY_CONVERT(time, '02/03/2024', 11) e
+SELECT TRY_CONVERT(date, '02-03-24', 11) a, TRY_CONVERT(datetime, '02-03-24', 11) b, TRY_CONVERT(datetime2, '02-03-24', 11) c, TRY_CONVERT(smalldatetime, '02-03-24', 11) d, TRY_CONVERT(time, '02-03-24', 11) e
+SELECT TRY_CONVERT(date, '02.03.04', 11) a, TRY_CONVERT(datetime, '02.03.04', 11) b, TRY_CONVERT(datetime2, '02.03.04', 11) c, TRY_CONVERT(smalldatetime, '02.03.04', 11) d, TRY_CONVERT(time, '02.03.04', 11) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 11) a, TRY_CONVERT(datetime, '03 Feb 2024', 11) b, TRY_CONVERT(datetime2, '03 Feb 2024', 11) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 11) d, TRY_CONVERT(time, '03 Feb 2024', 11) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 11) a, TRY_CONVERT(datetime, '3-Feb-24', 11) b, TRY_CONVERT(datetime2, '3-Feb-24', 11) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 11) d, TRY_CONVERT(time, '3-Feb-24', 11) e
+SELECT TRY_CONVERT(date, '20240203', 11) a, TRY_CONVERT(datetime, '20240203', 11) b, TRY_CONVERT(datetime2, '20240203', 11) c, TRY_CONVERT(smalldatetime, '20240203', 11) d, TRY_CONVERT(time, '20240203', 11) e
+SELECT TRY_CONVERT(date, '240203', 11) a, TRY_CONVERT(datetime, '240203', 11) b, TRY_CONVERT(datetime2, '240203', 11) c, TRY_CONVERT(smalldatetime, '240203', 11) d, TRY_CONVERT(time, '240203', 11) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 11) a, TRY_CONVERT(datetime, 'Feb 3 2024', 11) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 11) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 11) d, TRY_CONVERT(time, 'Feb 3 2024', 11) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 11) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 11) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 11) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 11) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 11) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 11) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 11) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 11) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 11) d, TRY_CONVERT(time, '02/03/2024 10:11', 11) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 11) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 11) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 11) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 11) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 11) e
+SELECT TRY_CONVERT(date, '10:11:12', 11) a, TRY_CONVERT(datetime, '10:11:12', 11) b, TRY_CONVERT(datetime2, '10:11:12', 11) c, TRY_CONVERT(smalldatetime, '10:11:12', 11) d, TRY_CONVERT(time, '10:11:12', 11) e
+SELECT TRY_CONVERT(date, '2024-02-03', 20) a, TRY_CONVERT(datetime, '2024-02-03', 20) b, TRY_CONVERT(datetime2, '2024-02-03', 20) c, TRY_CONVERT(smalldatetime, '2024-02-03', 20) d, TRY_CONVERT(time, '2024-02-03', 20) e
+SELECT TRY_CONVERT(date, '2024/02/03', 20) a, TRY_CONVERT(datetime, '2024/02/03', 20) b, TRY_CONVERT(datetime2, '2024/02/03', 20) c, TRY_CONVERT(smalldatetime, '2024/02/03', 20) d, TRY_CONVERT(time, '2024/02/03', 20) e
+SELECT TRY_CONVERT(date, '02/03/2024', 20) a, TRY_CONVERT(datetime, '02/03/2024', 20) b, TRY_CONVERT(datetime2, '02/03/2024', 20) c, TRY_CONVERT(smalldatetime, '02/03/2024', 20) d, TRY_CONVERT(time, '02/03/2024', 20) e
+SELECT TRY_CONVERT(date, '02-03-24', 20) a, TRY_CONVERT(datetime, '02-03-24', 20) b, TRY_CONVERT(datetime2, '02-03-24', 20) c, TRY_CONVERT(smalldatetime, '02-03-24', 20) d, TRY_CONVERT(time, '02-03-24', 20) e
+SELECT TRY_CONVERT(date, '02.03.04', 20) a, TRY_CONVERT(datetime, '02.03.04', 20) b, TRY_CONVERT(datetime2, '02.03.04', 20) c, TRY_CONVERT(smalldatetime, '02.03.04', 20) d, TRY_CONVERT(time, '02.03.04', 20) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 20) a, TRY_CONVERT(datetime, '03 Feb 2024', 20) b, TRY_CONVERT(datetime2, '03 Feb 2024', 20) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 20) d, TRY_CONVERT(time, '03 Feb 2024', 20) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 20) a, TRY_CONVERT(datetime, '3-Feb-24', 20) b, TRY_CONVERT(datetime2, '3-Feb-24', 20) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 20) d, TRY_CONVERT(time, '3-Feb-24', 20) e
+SELECT TRY_CONVERT(date, '20240203', 20) a, TRY_CONVERT(datetime, '20240203', 20) b, TRY_CONVERT(datetime2, '20240203', 20) c, TRY_CONVERT(smalldatetime, '20240203', 20) d, TRY_CONVERT(time, '20240203', 20) e
+SELECT TRY_CONVERT(date, '240203', 20) a, TRY_CONVERT(datetime, '240203', 20) b, TRY_CONVERT(datetime2, '240203', 20) c, TRY_CONVERT(smalldatetime, '240203', 20) d, TRY_CONVERT(time, '240203', 20) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 20) a, TRY_CONVERT(datetime, 'Feb 3 2024', 20) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 20) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 20) d, TRY_CONVERT(time, 'Feb 3 2024', 20) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 20) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 20) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 20) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 20) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 20) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 20) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 20) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 20) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 20) d, TRY_CONVERT(time, '02/03/2024 10:11', 20) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 20) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 20) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 20) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 20) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 20) e
+SELECT TRY_CONVERT(date, '10:11:12', 20) a, TRY_CONVERT(datetime, '10:11:12', 20) b, TRY_CONVERT(datetime2, '10:11:12', 20) c, TRY_CONVERT(smalldatetime, '10:11:12', 20) d, TRY_CONVERT(time, '10:11:12', 20) e
+SELECT TRY_CONVERT(date, '2024-02-03', 100) a, TRY_CONVERT(datetime, '2024-02-03', 100) b, TRY_CONVERT(datetime2, '2024-02-03', 100) c, TRY_CONVERT(smalldatetime, '2024-02-03', 100) d, TRY_CONVERT(time, '2024-02-03', 100) e
+SELECT TRY_CONVERT(date, '2024/02/03', 100) a, TRY_CONVERT(datetime, '2024/02/03', 100) b, TRY_CONVERT(datetime2, '2024/02/03', 100) c, TRY_CONVERT(smalldatetime, '2024/02/03', 100) d, TRY_CONVERT(time, '2024/02/03', 100) e
+SELECT TRY_CONVERT(date, '02/03/2024', 100) a, TRY_CONVERT(datetime, '02/03/2024', 100) b, TRY_CONVERT(datetime2, '02/03/2024', 100) c, TRY_CONVERT(smalldatetime, '02/03/2024', 100) d, TRY_CONVERT(time, '02/03/2024', 100) e
+SELECT TRY_CONVERT(date, '02-03-24', 100) a, TRY_CONVERT(datetime, '02-03-24', 100) b, TRY_CONVERT(datetime2, '02-03-24', 100) c, TRY_CONVERT(smalldatetime, '02-03-24', 100) d, TRY_CONVERT(time, '02-03-24', 100) e
+SELECT TRY_CONVERT(date, '02.03.04', 100) a, TRY_CONVERT(datetime, '02.03.04', 100) b, TRY_CONVERT(datetime2, '02.03.04', 100) c, TRY_CONVERT(smalldatetime, '02.03.04', 100) d, TRY_CONVERT(time, '02.03.04', 100) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 100) a, TRY_CONVERT(datetime, '03 Feb 2024', 100) b, TRY_CONVERT(datetime2, '03 Feb 2024', 100) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 100) d, TRY_CONVERT(time, '03 Feb 2024', 100) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 100) a, TRY_CONVERT(datetime, '3-Feb-24', 100) b, TRY_CONVERT(datetime2, '3-Feb-24', 100) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 100) d, TRY_CONVERT(time, '3-Feb-24', 100) e
+SELECT TRY_CONVERT(date, '20240203', 100) a, TRY_CONVERT(datetime, '20240203', 100) b, TRY_CONVERT(datetime2, '20240203', 100) c, TRY_CONVERT(smalldatetime, '20240203', 100) d, TRY_CONVERT(time, '20240203', 100) e
+SELECT TRY_CONVERT(date, '240203', 100) a, TRY_CONVERT(datetime, '240203', 100) b, TRY_CONVERT(datetime2, '240203', 100) c, TRY_CONVERT(smalldatetime, '240203', 100) d, TRY_CONVERT(time, '240203', 100) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 100) a, TRY_CONVERT(datetime, 'Feb 3 2024', 100) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 100) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 100) d, TRY_CONVERT(time, 'Feb 3 2024', 100) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 100) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 100) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 100) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 100) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 100) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 100) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 100) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 100) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 100) d, TRY_CONVERT(time, '02/03/2024 10:11', 100) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 100) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 100) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 100) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 100) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 100) e
+SELECT TRY_CONVERT(date, '10:11:12', 100) a, TRY_CONVERT(datetime, '10:11:12', 100) b, TRY_CONVERT(datetime2, '10:11:12', 100) c, TRY_CONVERT(smalldatetime, '10:11:12', 100) d, TRY_CONVERT(time, '10:11:12', 100) e
+SELECT TRY_CONVERT(date, '2024-02-03', 101) a, TRY_CONVERT(datetime, '2024-02-03', 101) b, TRY_CONVERT(datetime2, '2024-02-03', 101) c, TRY_CONVERT(smalldatetime, '2024-02-03', 101) d, TRY_CONVERT(time, '2024-02-03', 101) e
+SELECT TRY_CONVERT(date, '2024/02/03', 101) a, TRY_CONVERT(datetime, '2024/02/03', 101) b, TRY_CONVERT(datetime2, '2024/02/03', 101) c, TRY_CONVERT(smalldatetime, '2024/02/03', 101) d, TRY_CONVERT(time, '2024/02/03', 101) e
+SELECT TRY_CONVERT(date, '02/03/2024', 101) a, TRY_CONVERT(datetime, '02/03/2024', 101) b, TRY_CONVERT(datetime2, '02/03/2024', 101) c, TRY_CONVERT(smalldatetime, '02/03/2024', 101) d, TRY_CONVERT(time, '02/03/2024', 101) e
+SELECT TRY_CONVERT(date, '02-03-24', 101) a, TRY_CONVERT(datetime, '02-03-24', 101) b, TRY_CONVERT(datetime2, '02-03-24', 101) c, TRY_CONVERT(smalldatetime, '02-03-24', 101) d, TRY_CONVERT(time, '02-03-24', 101) e
+SELECT TRY_CONVERT(date, '02.03.04', 101) a, TRY_CONVERT(datetime, '02.03.04', 101) b, TRY_CONVERT(datetime2, '02.03.04', 101) c, TRY_CONVERT(smalldatetime, '02.03.04', 101) d, TRY_CONVERT(time, '02.03.04', 101) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 101) a, TRY_CONVERT(datetime, '03 Feb 2024', 101) b, TRY_CONVERT(datetime2, '03 Feb 2024', 101) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 101) d, TRY_CONVERT(time, '03 Feb 2024', 101) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 101) a, TRY_CONVERT(datetime, '3-Feb-24', 101) b, TRY_CONVERT(datetime2, '3-Feb-24', 101) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 101) d, TRY_CONVERT(time, '3-Feb-24', 101) e
+SELECT TRY_CONVERT(date, '20240203', 101) a, TRY_CONVERT(datetime, '20240203', 101) b, TRY_CONVERT(datetime2, '20240203', 101) c, TRY_CONVERT(smalldatetime, '20240203', 101) d, TRY_CONVERT(time, '20240203', 101) e
+SELECT TRY_CONVERT(date, '240203', 101) a, TRY_CONVERT(datetime, '240203', 101) b, TRY_CONVERT(datetime2, '240203', 101) c, TRY_CONVERT(smalldatetime, '240203', 101) d, TRY_CONVERT(time, '240203', 101) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 101) a, TRY_CONVERT(datetime, 'Feb 3 2024', 101) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 101) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 101) d, TRY_CONVERT(time, 'Feb 3 2024', 101) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 101) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 101) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 101) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 101) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 101) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 101) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 101) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 101) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 101) d, TRY_CONVERT(time, '02/03/2024 10:11', 101) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 101) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 101) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 101) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 101) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 101) e
+SELECT TRY_CONVERT(date, '10:11:12', 101) a, TRY_CONVERT(datetime, '10:11:12', 101) b, TRY_CONVERT(datetime2, '10:11:12', 101) c, TRY_CONVERT(smalldatetime, '10:11:12', 101) d, TRY_CONVERT(time, '10:11:12', 101) e
+SELECT TRY_CONVERT(date, '2024-02-03', 102) a, TRY_CONVERT(datetime, '2024-02-03', 102) b, TRY_CONVERT(datetime2, '2024-02-03', 102) c, TRY_CONVERT(smalldatetime, '2024-02-03', 102) d, TRY_CONVERT(time, '2024-02-03', 102) e
+SELECT TRY_CONVERT(date, '2024/02/03', 102) a, TRY_CONVERT(datetime, '2024/02/03', 102) b, TRY_CONVERT(datetime2, '2024/02/03', 102) c, TRY_CONVERT(smalldatetime, '2024/02/03', 102) d, TRY_CONVERT(time, '2024/02/03', 102) e
+SELECT TRY_CONVERT(date, '02/03/2024', 102) a, TRY_CONVERT(datetime, '02/03/2024', 102) b, TRY_CONVERT(datetime2, '02/03/2024', 102) c, TRY_CONVERT(smalldatetime, '02/03/2024', 102) d, TRY_CONVERT(time, '02/03/2024', 102) e
+SELECT TRY_CONVERT(date, '02-03-24', 102) a, TRY_CONVERT(datetime, '02-03-24', 102) b, TRY_CONVERT(datetime2, '02-03-24', 102) c, TRY_CONVERT(smalldatetime, '02-03-24', 102) d, TRY_CONVERT(time, '02-03-24', 102) e
+SELECT TRY_CONVERT(date, '02.03.04', 102) a, TRY_CONVERT(datetime, '02.03.04', 102) b, TRY_CONVERT(datetime2, '02.03.04', 102) c, TRY_CONVERT(smalldatetime, '02.03.04', 102) d, TRY_CONVERT(time, '02.03.04', 102) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 102) a, TRY_CONVERT(datetime, '03 Feb 2024', 102) b, TRY_CONVERT(datetime2, '03 Feb 2024', 102) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 102) d, TRY_CONVERT(time, '03 Feb 2024', 102) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 102) a, TRY_CONVERT(datetime, '3-Feb-24', 102) b, TRY_CONVERT(datetime2, '3-Feb-24', 102) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 102) d, TRY_CONVERT(time, '3-Feb-24', 102) e
+SELECT TRY_CONVERT(date, '20240203', 102) a, TRY_CONVERT(datetime, '20240203', 102) b, TRY_CONVERT(datetime2, '20240203', 102) c, TRY_CONVERT(smalldatetime, '20240203', 102) d, TRY_CONVERT(time, '20240203', 102) e
+SELECT TRY_CONVERT(date, '240203', 102) a, TRY_CONVERT(datetime, '240203', 102) b, TRY_CONVERT(datetime2, '240203', 102) c, TRY_CONVERT(smalldatetime, '240203', 102) d, TRY_CONVERT(time, '240203', 102) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 102) a, TRY_CONVERT(datetime, 'Feb 3 2024', 102) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 102) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 102) d, TRY_CONVERT(time, 'Feb 3 2024', 102) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 102) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 102) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 102) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 102) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 102) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 102) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 102) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 102) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 102) d, TRY_CONVERT(time, '02/03/2024 10:11', 102) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 102) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 102) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 102) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 102) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 102) e
+SELECT TRY_CONVERT(date, '10:11:12', 102) a, TRY_CONVERT(datetime, '10:11:12', 102) b, TRY_CONVERT(datetime2, '10:11:12', 102) c, TRY_CONVERT(smalldatetime, '10:11:12', 102) d, TRY_CONVERT(time, '10:11:12', 102) e
+SELECT TRY_CONVERT(date, '2024-02-03', 103) a, TRY_CONVERT(datetime, '2024-02-03', 103) b, TRY_CONVERT(datetime2, '2024-02-03', 103) c, TRY_CONVERT(smalldatetime, '2024-02-03', 103) d, TRY_CONVERT(time, '2024-02-03', 103) e
+SELECT TRY_CONVERT(date, '2024/02/03', 103) a, TRY_CONVERT(datetime, '2024/02/03', 103) b, TRY_CONVERT(datetime2, '2024/02/03', 103) c, TRY_CONVERT(smalldatetime, '2024/02/03', 103) d, TRY_CONVERT(time, '2024/02/03', 103) e
+SELECT TRY_CONVERT(date, '02/03/2024', 103) a, TRY_CONVERT(datetime, '02/03/2024', 103) b, TRY_CONVERT(datetime2, '02/03/2024', 103) c, TRY_CONVERT(smalldatetime, '02/03/2024', 103) d, TRY_CONVERT(time, '02/03/2024', 103) e
+SELECT TRY_CONVERT(date, '02-03-24', 103) a, TRY_CONVERT(datetime, '02-03-24', 103) b, TRY_CONVERT(datetime2, '02-03-24', 103) c, TRY_CONVERT(smalldatetime, '02-03-24', 103) d, TRY_CONVERT(time, '02-03-24', 103) e
+SELECT TRY_CONVERT(date, '02.03.04', 103) a, TRY_CONVERT(datetime, '02.03.04', 103) b, TRY_CONVERT(datetime2, '02.03.04', 103) c, TRY_CONVERT(smalldatetime, '02.03.04', 103) d, TRY_CONVERT(time, '02.03.04', 103) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 103) a, TRY_CONVERT(datetime, '03 Feb 2024', 103) b, TRY_CONVERT(datetime2, '03 Feb 2024', 103) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 103) d, TRY_CONVERT(time, '03 Feb 2024', 103) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 103) a, TRY_CONVERT(datetime, '3-Feb-24', 103) b, TRY_CONVERT(datetime2, '3-Feb-24', 103) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 103) d, TRY_CONVERT(time, '3-Feb-24', 103) e
+SELECT TRY_CONVERT(date, '20240203', 103) a, TRY_CONVERT(datetime, '20240203', 103) b, TRY_CONVERT(datetime2, '20240203', 103) c, TRY_CONVERT(smalldatetime, '20240203', 103) d, TRY_CONVERT(time, '20240203', 103) e
+SELECT TRY_CONVERT(date, '240203', 103) a, TRY_CONVERT(datetime, '240203', 103) b, TRY_CONVERT(datetime2, '240203', 103) c, TRY_CONVERT(smalldatetime, '240203', 103) d, TRY_CONVERT(time, '240203', 103) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 103) a, TRY_CONVERT(datetime, 'Feb 3 2024', 103) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 103) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 103) d, TRY_CONVERT(time, 'Feb 3 2024', 103) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 103) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 103) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 103) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 103) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 103) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 103) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 103) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 103) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 103) d, TRY_CONVERT(time, '02/03/2024 10:11', 103) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 103) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 103) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 103) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 103) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 103) e
+SELECT TRY_CONVERT(date, '10:11:12', 103) a, TRY_CONVERT(datetime, '10:11:12', 103) b, TRY_CONVERT(datetime2, '10:11:12', 103) c, TRY_CONVERT(smalldatetime, '10:11:12', 103) d, TRY_CONVERT(time, '10:11:12', 103) e
+SELECT TRY_CONVERT(date, '2024-02-03', 104) a, TRY_CONVERT(datetime, '2024-02-03', 104) b, TRY_CONVERT(datetime2, '2024-02-03', 104) c, TRY_CONVERT(smalldatetime, '2024-02-03', 104) d, TRY_CONVERT(time, '2024-02-03', 104) e
+SELECT TRY_CONVERT(date, '2024/02/03', 104) a, TRY_CONVERT(datetime, '2024/02/03', 104) b, TRY_CONVERT(datetime2, '2024/02/03', 104) c, TRY_CONVERT(smalldatetime, '2024/02/03', 104) d, TRY_CONVERT(time, '2024/02/03', 104) e
+SELECT TRY_CONVERT(date, '02/03/2024', 104) a, TRY_CONVERT(datetime, '02/03/2024', 104) b, TRY_CONVERT(datetime2, '02/03/2024', 104) c, TRY_CONVERT(smalldatetime, '02/03/2024', 104) d, TRY_CONVERT(time, '02/03/2024', 104) e
+SELECT TRY_CONVERT(date, '02-03-24', 104) a, TRY_CONVERT(datetime, '02-03-24', 104) b, TRY_CONVERT(datetime2, '02-03-24', 104) c, TRY_CONVERT(smalldatetime, '02-03-24', 104) d, TRY_CONVERT(time, '02-03-24', 104) e
+SELECT TRY_CONVERT(date, '02.03.04', 104) a, TRY_CONVERT(datetime, '02.03.04', 104) b, TRY_CONVERT(datetime2, '02.03.04', 104) c, TRY_CONVERT(smalldatetime, '02.03.04', 104) d, TRY_CONVERT(time, '02.03.04', 104) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 104) a, TRY_CONVERT(datetime, '03 Feb 2024', 104) b, TRY_CONVERT(datetime2, '03 Feb 2024', 104) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 104) d, TRY_CONVERT(time, '03 Feb 2024', 104) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 104) a, TRY_CONVERT(datetime, '3-Feb-24', 104) b, TRY_CONVERT(datetime2, '3-Feb-24', 104) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 104) d, TRY_CONVERT(time, '3-Feb-24', 104) e
+SELECT TRY_CONVERT(date, '20240203', 104) a, TRY_CONVERT(datetime, '20240203', 104) b, TRY_CONVERT(datetime2, '20240203', 104) c, TRY_CONVERT(smalldatetime, '20240203', 104) d, TRY_CONVERT(time, '20240203', 104) e
+SELECT TRY_CONVERT(date, '240203', 104) a, TRY_CONVERT(datetime, '240203', 104) b, TRY_CONVERT(datetime2, '240203', 104) c, TRY_CONVERT(smalldatetime, '240203', 104) d, TRY_CONVERT(time, '240203', 104) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 104) a, TRY_CONVERT(datetime, 'Feb 3 2024', 104) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 104) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 104) d, TRY_CONVERT(time, 'Feb 3 2024', 104) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 104) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 104) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 104) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 104) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 104) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 104) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 104) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 104) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 104) d, TRY_CONVERT(time, '02/03/2024 10:11', 104) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 104) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 104) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 104) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 104) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 104) e
+SELECT TRY_CONVERT(date, '10:11:12', 104) a, TRY_CONVERT(datetime, '10:11:12', 104) b, TRY_CONVERT(datetime2, '10:11:12', 104) c, TRY_CONVERT(smalldatetime, '10:11:12', 104) d, TRY_CONVERT(time, '10:11:12', 104) e
+SELECT TRY_CONVERT(date, '2024-02-03', 105) a, TRY_CONVERT(datetime, '2024-02-03', 105) b, TRY_CONVERT(datetime2, '2024-02-03', 105) c, TRY_CONVERT(smalldatetime, '2024-02-03', 105) d, TRY_CONVERT(time, '2024-02-03', 105) e
+SELECT TRY_CONVERT(date, '2024/02/03', 105) a, TRY_CONVERT(datetime, '2024/02/03', 105) b, TRY_CONVERT(datetime2, '2024/02/03', 105) c, TRY_CONVERT(smalldatetime, '2024/02/03', 105) d, TRY_CONVERT(time, '2024/02/03', 105) e
+SELECT TRY_CONVERT(date, '02/03/2024', 105) a, TRY_CONVERT(datetime, '02/03/2024', 105) b, TRY_CONVERT(datetime2, '02/03/2024', 105) c, TRY_CONVERT(smalldatetime, '02/03/2024', 105) d, TRY_CONVERT(time, '02/03/2024', 105) e
+SELECT TRY_CONVERT(date, '02-03-24', 105) a, TRY_CONVERT(datetime, '02-03-24', 105) b, TRY_CONVERT(datetime2, '02-03-24', 105) c, TRY_CONVERT(smalldatetime, '02-03-24', 105) d, TRY_CONVERT(time, '02-03-24', 105) e
+SELECT TRY_CONVERT(date, '02.03.04', 105) a, TRY_CONVERT(datetime, '02.03.04', 105) b, TRY_CONVERT(datetime2, '02.03.04', 105) c, TRY_CONVERT(smalldatetime, '02.03.04', 105) d, TRY_CONVERT(time, '02.03.04', 105) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 105) a, TRY_CONVERT(datetime, '03 Feb 2024', 105) b, TRY_CONVERT(datetime2, '03 Feb 2024', 105) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 105) d, TRY_CONVERT(time, '03 Feb 2024', 105) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 105) a, TRY_CONVERT(datetime, '3-Feb-24', 105) b, TRY_CONVERT(datetime2, '3-Feb-24', 105) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 105) d, TRY_CONVERT(time, '3-Feb-24', 105) e
+SELECT TRY_CONVERT(date, '20240203', 105) a, TRY_CONVERT(datetime, '20240203', 105) b, TRY_CONVERT(datetime2, '20240203', 105) c, TRY_CONVERT(smalldatetime, '20240203', 105) d, TRY_CONVERT(time, '20240203', 105) e
+SELECT TRY_CONVERT(date, '240203', 105) a, TRY_CONVERT(datetime, '240203', 105) b, TRY_CONVERT(datetime2, '240203', 105) c, TRY_CONVERT(smalldatetime, '240203', 105) d, TRY_CONVERT(time, '240203', 105) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 105) a, TRY_CONVERT(datetime, 'Feb 3 2024', 105) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 105) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 105) d, TRY_CONVERT(time, 'Feb 3 2024', 105) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 105) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 105) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 105) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 105) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 105) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 105) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 105) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 105) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 105) d, TRY_CONVERT(time, '02/03/2024 10:11', 105) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 105) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 105) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 105) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 105) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 105) e
+SELECT TRY_CONVERT(date, '10:11:12', 105) a, TRY_CONVERT(datetime, '10:11:12', 105) b, TRY_CONVERT(datetime2, '10:11:12', 105) c, TRY_CONVERT(smalldatetime, '10:11:12', 105) d, TRY_CONVERT(time, '10:11:12', 105) e
+SELECT TRY_CONVERT(date, '2024-02-03', 110) a, TRY_CONVERT(datetime, '2024-02-03', 110) b, TRY_CONVERT(datetime2, '2024-02-03', 110) c, TRY_CONVERT(smalldatetime, '2024-02-03', 110) d, TRY_CONVERT(time, '2024-02-03', 110) e
+SELECT TRY_CONVERT(date, '2024/02/03', 110) a, TRY_CONVERT(datetime, '2024/02/03', 110) b, TRY_CONVERT(datetime2, '2024/02/03', 110) c, TRY_CONVERT(smalldatetime, '2024/02/03', 110) d, TRY_CONVERT(time, '2024/02/03', 110) e
+SELECT TRY_CONVERT(date, '02/03/2024', 110) a, TRY_CONVERT(datetime, '02/03/2024', 110) b, TRY_CONVERT(datetime2, '02/03/2024', 110) c, TRY_CONVERT(smalldatetime, '02/03/2024', 110) d, TRY_CONVERT(time, '02/03/2024', 110) e
+SELECT TRY_CONVERT(date, '02-03-24', 110) a, TRY_CONVERT(datetime, '02-03-24', 110) b, TRY_CONVERT(datetime2, '02-03-24', 110) c, TRY_CONVERT(smalldatetime, '02-03-24', 110) d, TRY_CONVERT(time, '02-03-24', 110) e
+SELECT TRY_CONVERT(date, '02.03.04', 110) a, TRY_CONVERT(datetime, '02.03.04', 110) b, TRY_CONVERT(datetime2, '02.03.04', 110) c, TRY_CONVERT(smalldatetime, '02.03.04', 110) d, TRY_CONVERT(time, '02.03.04', 110) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 110) a, TRY_CONVERT(datetime, '03 Feb 2024', 110) b, TRY_CONVERT(datetime2, '03 Feb 2024', 110) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 110) d, TRY_CONVERT(time, '03 Feb 2024', 110) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 110) a, TRY_CONVERT(datetime, '3-Feb-24', 110) b, TRY_CONVERT(datetime2, '3-Feb-24', 110) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 110) d, TRY_CONVERT(time, '3-Feb-24', 110) e
+SELECT TRY_CONVERT(date, '20240203', 110) a, TRY_CONVERT(datetime, '20240203', 110) b, TRY_CONVERT(datetime2, '20240203', 110) c, TRY_CONVERT(smalldatetime, '20240203', 110) d, TRY_CONVERT(time, '20240203', 110) e
+SELECT TRY_CONVERT(date, '240203', 110) a, TRY_CONVERT(datetime, '240203', 110) b, TRY_CONVERT(datetime2, '240203', 110) c, TRY_CONVERT(smalldatetime, '240203', 110) d, TRY_CONVERT(time, '240203', 110) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 110) a, TRY_CONVERT(datetime, 'Feb 3 2024', 110) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 110) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 110) d, TRY_CONVERT(time, 'Feb 3 2024', 110) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 110) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 110) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 110) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 110) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 110) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 110) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 110) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 110) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 110) d, TRY_CONVERT(time, '02/03/2024 10:11', 110) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 110) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 110) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 110) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 110) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 110) e
+SELECT TRY_CONVERT(date, '10:11:12', 110) a, TRY_CONVERT(datetime, '10:11:12', 110) b, TRY_CONVERT(datetime2, '10:11:12', 110) c, TRY_CONVERT(smalldatetime, '10:11:12', 110) d, TRY_CONVERT(time, '10:11:12', 110) e
+SELECT TRY_CONVERT(date, '2024-02-03', 111) a, TRY_CONVERT(datetime, '2024-02-03', 111) b, TRY_CONVERT(datetime2, '2024-02-03', 111) c, TRY_CONVERT(smalldatetime, '2024-02-03', 111) d, TRY_CONVERT(time, '2024-02-03', 111) e
+SELECT TRY_CONVERT(date, '2024/02/03', 111) a, TRY_CONVERT(datetime, '2024/02/03', 111) b, TRY_CONVERT(datetime2, '2024/02/03', 111) c, TRY_CONVERT(smalldatetime, '2024/02/03', 111) d, TRY_CONVERT(time, '2024/02/03', 111) e
+SELECT TRY_CONVERT(date, '02/03/2024', 111) a, TRY_CONVERT(datetime, '02/03/2024', 111) b, TRY_CONVERT(datetime2, '02/03/2024', 111) c, TRY_CONVERT(smalldatetime, '02/03/2024', 111) d, TRY_CONVERT(time, '02/03/2024', 111) e
+SELECT TRY_CONVERT(date, '02-03-24', 111) a, TRY_CONVERT(datetime, '02-03-24', 111) b, TRY_CONVERT(datetime2, '02-03-24', 111) c, TRY_CONVERT(smalldatetime, '02-03-24', 111) d, TRY_CONVERT(time, '02-03-24', 111) e
+SELECT TRY_CONVERT(date, '02.03.04', 111) a, TRY_CONVERT(datetime, '02.03.04', 111) b, TRY_CONVERT(datetime2, '02.03.04', 111) c, TRY_CONVERT(smalldatetime, '02.03.04', 111) d, TRY_CONVERT(time, '02.03.04', 111) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 111) a, TRY_CONVERT(datetime, '03 Feb 2024', 111) b, TRY_CONVERT(datetime2, '03 Feb 2024', 111) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 111) d, TRY_CONVERT(time, '03 Feb 2024', 111) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 111) a, TRY_CONVERT(datetime, '3-Feb-24', 111) b, TRY_CONVERT(datetime2, '3-Feb-24', 111) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 111) d, TRY_CONVERT(time, '3-Feb-24', 111) e
+SELECT TRY_CONVERT(date, '20240203', 111) a, TRY_CONVERT(datetime, '20240203', 111) b, TRY_CONVERT(datetime2, '20240203', 111) c, TRY_CONVERT(smalldatetime, '20240203', 111) d, TRY_CONVERT(time, '20240203', 111) e
+SELECT TRY_CONVERT(date, '240203', 111) a, TRY_CONVERT(datetime, '240203', 111) b, TRY_CONVERT(datetime2, '240203', 111) c, TRY_CONVERT(smalldatetime, '240203', 111) d, TRY_CONVERT(time, '240203', 111) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 111) a, TRY_CONVERT(datetime, 'Feb 3 2024', 111) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 111) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 111) d, TRY_CONVERT(time, 'Feb 3 2024', 111) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 111) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 111) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 111) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 111) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 111) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 111) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 111) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 111) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 111) d, TRY_CONVERT(time, '02/03/2024 10:11', 111) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 111) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 111) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 111) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 111) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 111) e
+SELECT TRY_CONVERT(date, '10:11:12', 111) a, TRY_CONVERT(datetime, '10:11:12', 111) b, TRY_CONVERT(datetime2, '10:11:12', 111) c, TRY_CONVERT(smalldatetime, '10:11:12', 111) d, TRY_CONVERT(time, '10:11:12', 111) e
+SELECT TRY_CONVERT(date, '2024-02-03', 112) a, TRY_CONVERT(datetime, '2024-02-03', 112) b, TRY_CONVERT(datetime2, '2024-02-03', 112) c, TRY_CONVERT(smalldatetime, '2024-02-03', 112) d, TRY_CONVERT(time, '2024-02-03', 112) e
+SELECT TRY_CONVERT(date, '2024/02/03', 112) a, TRY_CONVERT(datetime, '2024/02/03', 112) b, TRY_CONVERT(datetime2, '2024/02/03', 112) c, TRY_CONVERT(smalldatetime, '2024/02/03', 112) d, TRY_CONVERT(time, '2024/02/03', 112) e
+SELECT TRY_CONVERT(date, '02/03/2024', 112) a, TRY_CONVERT(datetime, '02/03/2024', 112) b, TRY_CONVERT(datetime2, '02/03/2024', 112) c, TRY_CONVERT(smalldatetime, '02/03/2024', 112) d, TRY_CONVERT(time, '02/03/2024', 112) e
+SELECT TRY_CONVERT(date, '02-03-24', 112) a, TRY_CONVERT(datetime, '02-03-24', 112) b, TRY_CONVERT(datetime2, '02-03-24', 112) c, TRY_CONVERT(smalldatetime, '02-03-24', 112) d, TRY_CONVERT(time, '02-03-24', 112) e
+SELECT TRY_CONVERT(date, '02.03.04', 112) a, TRY_CONVERT(datetime, '02.03.04', 112) b, TRY_CONVERT(datetime2, '02.03.04', 112) c, TRY_CONVERT(smalldatetime, '02.03.04', 112) d, TRY_CONVERT(time, '02.03.04', 112) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 112) a, TRY_CONVERT(datetime, '03 Feb 2024', 112) b, TRY_CONVERT(datetime2, '03 Feb 2024', 112) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 112) d, TRY_CONVERT(time, '03 Feb 2024', 112) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 112) a, TRY_CONVERT(datetime, '3-Feb-24', 112) b, TRY_CONVERT(datetime2, '3-Feb-24', 112) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 112) d, TRY_CONVERT(time, '3-Feb-24', 112) e
+SELECT TRY_CONVERT(date, '20240203', 112) a, TRY_CONVERT(datetime, '20240203', 112) b, TRY_CONVERT(datetime2, '20240203', 112) c, TRY_CONVERT(smalldatetime, '20240203', 112) d, TRY_CONVERT(time, '20240203', 112) e
+SELECT TRY_CONVERT(date, '240203', 112) a, TRY_CONVERT(datetime, '240203', 112) b, TRY_CONVERT(datetime2, '240203', 112) c, TRY_CONVERT(smalldatetime, '240203', 112) d, TRY_CONVERT(time, '240203', 112) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 112) a, TRY_CONVERT(datetime, 'Feb 3 2024', 112) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 112) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 112) d, TRY_CONVERT(time, 'Feb 3 2024', 112) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 112) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 112) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 112) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 112) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 112) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 112) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 112) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 112) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 112) d, TRY_CONVERT(time, '02/03/2024 10:11', 112) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 112) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 112) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 112) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 112) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 112) e
+SELECT TRY_CONVERT(date, '10:11:12', 112) a, TRY_CONVERT(datetime, '10:11:12', 112) b, TRY_CONVERT(datetime2, '10:11:12', 112) c, TRY_CONVERT(smalldatetime, '10:11:12', 112) d, TRY_CONVERT(time, '10:11:12', 112) e
+SELECT TRY_CONVERT(date, '2024-02-03', 120) a, TRY_CONVERT(datetime, '2024-02-03', 120) b, TRY_CONVERT(datetime2, '2024-02-03', 120) c, TRY_CONVERT(smalldatetime, '2024-02-03', 120) d, TRY_CONVERT(time, '2024-02-03', 120) e
+SELECT TRY_CONVERT(date, '2024/02/03', 120) a, TRY_CONVERT(datetime, '2024/02/03', 120) b, TRY_CONVERT(datetime2, '2024/02/03', 120) c, TRY_CONVERT(smalldatetime, '2024/02/03', 120) d, TRY_CONVERT(time, '2024/02/03', 120) e
+SELECT TRY_CONVERT(date, '02/03/2024', 120) a, TRY_CONVERT(datetime, '02/03/2024', 120) b, TRY_CONVERT(datetime2, '02/03/2024', 120) c, TRY_CONVERT(smalldatetime, '02/03/2024', 120) d, TRY_CONVERT(time, '02/03/2024', 120) e
+SELECT TRY_CONVERT(date, '02-03-24', 120) a, TRY_CONVERT(datetime, '02-03-24', 120) b, TRY_CONVERT(datetime2, '02-03-24', 120) c, TRY_CONVERT(smalldatetime, '02-03-24', 120) d, TRY_CONVERT(time, '02-03-24', 120) e
+SELECT TRY_CONVERT(date, '02.03.04', 120) a, TRY_CONVERT(datetime, '02.03.04', 120) b, TRY_CONVERT(datetime2, '02.03.04', 120) c, TRY_CONVERT(smalldatetime, '02.03.04', 120) d, TRY_CONVERT(time, '02.03.04', 120) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 120) a, TRY_CONVERT(datetime, '03 Feb 2024', 120) b, TRY_CONVERT(datetime2, '03 Feb 2024', 120) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 120) d, TRY_CONVERT(time, '03 Feb 2024', 120) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 120) a, TRY_CONVERT(datetime, '3-Feb-24', 120) b, TRY_CONVERT(datetime2, '3-Feb-24', 120) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 120) d, TRY_CONVERT(time, '3-Feb-24', 120) e
+SELECT TRY_CONVERT(date, '20240203', 120) a, TRY_CONVERT(datetime, '20240203', 120) b, TRY_CONVERT(datetime2, '20240203', 120) c, TRY_CONVERT(smalldatetime, '20240203', 120) d, TRY_CONVERT(time, '20240203', 120) e
+SELECT TRY_CONVERT(date, '240203', 120) a, TRY_CONVERT(datetime, '240203', 120) b, TRY_CONVERT(datetime2, '240203', 120) c, TRY_CONVERT(smalldatetime, '240203', 120) d, TRY_CONVERT(time, '240203', 120) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 120) a, TRY_CONVERT(datetime, 'Feb 3 2024', 120) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 120) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 120) d, TRY_CONVERT(time, 'Feb 3 2024', 120) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 120) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 120) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 120) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 120) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 120) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 120) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 120) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 120) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 120) d, TRY_CONVERT(time, '02/03/2024 10:11', 120) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 120) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 120) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 120) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 120) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 120) e
+SELECT TRY_CONVERT(date, '10:11:12', 120) a, TRY_CONVERT(datetime, '10:11:12', 120) b, TRY_CONVERT(datetime2, '10:11:12', 120) c, TRY_CONVERT(smalldatetime, '10:11:12', 120) d, TRY_CONVERT(time, '10:11:12', 120) e
+SELECT TRY_CONVERT(date, '2024-02-03', 121) a, TRY_CONVERT(datetime, '2024-02-03', 121) b, TRY_CONVERT(datetime2, '2024-02-03', 121) c, TRY_CONVERT(smalldatetime, '2024-02-03', 121) d, TRY_CONVERT(time, '2024-02-03', 121) e
+SELECT TRY_CONVERT(date, '2024/02/03', 121) a, TRY_CONVERT(datetime, '2024/02/03', 121) b, TRY_CONVERT(datetime2, '2024/02/03', 121) c, TRY_CONVERT(smalldatetime, '2024/02/03', 121) d, TRY_CONVERT(time, '2024/02/03', 121) e
+SELECT TRY_CONVERT(date, '02/03/2024', 121) a, TRY_CONVERT(datetime, '02/03/2024', 121) b, TRY_CONVERT(datetime2, '02/03/2024', 121) c, TRY_CONVERT(smalldatetime, '02/03/2024', 121) d, TRY_CONVERT(time, '02/03/2024', 121) e
+SELECT TRY_CONVERT(date, '02-03-24', 121) a, TRY_CONVERT(datetime, '02-03-24', 121) b, TRY_CONVERT(datetime2, '02-03-24', 121) c, TRY_CONVERT(smalldatetime, '02-03-24', 121) d, TRY_CONVERT(time, '02-03-24', 121) e
+SELECT TRY_CONVERT(date, '02.03.04', 121) a, TRY_CONVERT(datetime, '02.03.04', 121) b, TRY_CONVERT(datetime2, '02.03.04', 121) c, TRY_CONVERT(smalldatetime, '02.03.04', 121) d, TRY_CONVERT(time, '02.03.04', 121) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 121) a, TRY_CONVERT(datetime, '03 Feb 2024', 121) b, TRY_CONVERT(datetime2, '03 Feb 2024', 121) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 121) d, TRY_CONVERT(time, '03 Feb 2024', 121) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 121) a, TRY_CONVERT(datetime, '3-Feb-24', 121) b, TRY_CONVERT(datetime2, '3-Feb-24', 121) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 121) d, TRY_CONVERT(time, '3-Feb-24', 121) e
+SELECT TRY_CONVERT(date, '20240203', 121) a, TRY_CONVERT(datetime, '20240203', 121) b, TRY_CONVERT(datetime2, '20240203', 121) c, TRY_CONVERT(smalldatetime, '20240203', 121) d, TRY_CONVERT(time, '20240203', 121) e
+SELECT TRY_CONVERT(date, '240203', 121) a, TRY_CONVERT(datetime, '240203', 121) b, TRY_CONVERT(datetime2, '240203', 121) c, TRY_CONVERT(smalldatetime, '240203', 121) d, TRY_CONVERT(time, '240203', 121) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 121) a, TRY_CONVERT(datetime, 'Feb 3 2024', 121) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 121) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 121) d, TRY_CONVERT(time, 'Feb 3 2024', 121) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 121) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 121) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 121) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 121) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 121) e
+SELECT TRY_CONVERT(date, '02/03/2024 10:11', 121) a, TRY_CONVERT(datetime, '02/03/2024 10:11', 121) b, TRY_CONVERT(datetime2, '02/03/2024 10:11', 121) c, TRY_CONVERT(smalldatetime, '02/03/2024 10:11', 121) d, TRY_CONVERT(time, '02/03/2024 10:11', 121) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 121) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 121) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 121) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 121) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 121) e
+SELECT TRY_CONVERT(date, '10:11:12', 121) a, TRY_CONVERT(datetime, '10:11:12', 121) b, TRY_CONVERT(datetime2, '10:11:12', 121) c, TRY_CONVERT(smalldatetime, '10:11:12', 121) d, TRY_CONVERT(time, '10:11:12', 121) e
+SELECT TRY_CONVERT(date, '2024-02-03', 126) a, TRY_CONVERT(datetime, '2024-02-03', 126) b, TRY_CONVERT(datetime2, '2024-02-03', 126) c, TRY_CONVERT(smalldatetime, '2024-02-03', 126) d, TRY_CONVERT(time, '2024-02-03', 126) e
+SELECT TRY_CONVERT(date, '02-03-24', 126) a, TRY_CONVERT(datetime, '02-03-24', 126) b, TRY_CONVERT(datetime2, '02-03-24', 126) c, TRY_CONVERT(smalldatetime, '02-03-24', 126) d, TRY_CONVERT(time, '02-03-24', 126) e
+SELECT TRY_CONVERT(date, '02.03.04', 126) a, TRY_CONVERT(datetime, '02.03.04', 126) b, TRY_CONVERT(datetime2, '02.03.04', 126) c, TRY_CONVERT(smalldatetime, '02.03.04', 126) d, TRY_CONVERT(time, '02.03.04', 126) e
+SELECT TRY_CONVERT(date, '03 Feb 2024', 126) a, TRY_CONVERT(datetime, '03 Feb 2024', 126) b, TRY_CONVERT(datetime2, '03 Feb 2024', 126) c, TRY_CONVERT(smalldatetime, '03 Feb 2024', 126) d, TRY_CONVERT(time, '03 Feb 2024', 126) e
+SELECT TRY_CONVERT(date, '3-Feb-24', 126) a, TRY_CONVERT(datetime, '3-Feb-24', 126) b, TRY_CONVERT(datetime2, '3-Feb-24', 126) c, TRY_CONVERT(smalldatetime, '3-Feb-24', 126) d, TRY_CONVERT(time, '3-Feb-24', 126) e
+SELECT TRY_CONVERT(date, '20240203', 126) a, TRY_CONVERT(datetime, '20240203', 126) b, TRY_CONVERT(datetime2, '20240203', 126) c, TRY_CONVERT(smalldatetime, '20240203', 126) d, TRY_CONVERT(time, '20240203', 126) e
+SELECT TRY_CONVERT(date, '240203', 126) a, TRY_CONVERT(datetime, '240203', 126) b, TRY_CONVERT(datetime2, '240203', 126) c, TRY_CONVERT(smalldatetime, '240203', 126) d, TRY_CONVERT(time, '240203', 126) e
+SELECT TRY_CONVERT(date, 'Feb 3 2024', 126) a, TRY_CONVERT(datetime, 'Feb 3 2024', 126) b, TRY_CONVERT(datetime2, 'Feb 3 2024', 126) c, TRY_CONVERT(smalldatetime, 'Feb 3 2024', 126) d, TRY_CONVERT(time, 'Feb 3 2024', 126) e
+SELECT TRY_CONVERT(date, '2024-02-03 10:11:12', 126) a, TRY_CONVERT(datetime, '2024-02-03 10:11:12', 126) b, TRY_CONVERT(datetime2, '2024-02-03 10:11:12', 126) c, TRY_CONVERT(smalldatetime, '2024-02-03 10:11:12', 126) d, TRY_CONVERT(time, '2024-02-03 10:11:12', 126) e
+SELECT TRY_CONVERT(date, '2024-02-03T10:11:12', 126) a, TRY_CONVERT(datetime, '2024-02-03T10:11:12', 126) b, TRY_CONVERT(datetime2, '2024-02-03T10:11:12', 126) c, TRY_CONVERT(smalldatetime, '2024-02-03T10:11:12', 126) d, TRY_CONVERT(time, '2024-02-03T10:11:12', 126) e
+SELECT TRY_CONVERT(date, '10:11:12', 126) a, TRY_CONVERT(datetime, '10:11:12', 126) b, TRY_CONVERT(datetime2, '10:11:12', 126) c, TRY_CONVERT(smalldatetime, '10:11:12', 126) d, TRY_CONVERT(time, '10:11:12', 126) e
+SELECT ISNUMERIC(' 123456789012') i, TRY_CAST(' 123456789012' AS real) a, TRY_CAST(' 123456789012' AS smallmoney) b, TRY_CONVERT(bit, ' 123456789012') c
+SELECT CAST('0-MAR 2024 14:15:16 +02:00' AS date)
+SELECT ISNUMERIC('1e  ') i, TRY_CAST('1e  ' AS float) a, TRY_CAST('1e  ' AS int) b, TRY_CONVERT(decimal(9,2), '1e  ') c
+SELECT ISDATE('14:15:16.1 ') i, TRY_CAST('14:15:16.1 ' AS datetime) a, TRY_CAST('14:15:16.1 ' AS date) b, TRY_CAST('14:15:16.1 ' AS datetime2) c, TRY_CAST('14:15:16.1 ' AS smalldatetime) d, TRY_CAST('14:15:16.1 ' AS time(3)) e, TRY_CONVERT(datetime, '14:15:16.1 ', 4) f
+SELECT ISDATE('february 9999 24:00') i, TRY_CAST('february 9999 24:00' AS datetime) a, TRY_CAST('february 9999 24:00' AS date) b, TRY_CAST('february 9999 24:00' AS datetime2) c, TRY_CAST('february 9999 24:00' AS smalldatetime) d, TRY_CAST('february 9999 24:00' AS time(3)) e, TRY_CONVERT(smalldatetime, 'february 9999 24:00', 11) f
+SELECT ISDATE(' 00302024 14.15') i, TRY_CAST(' 00302024 14.15' AS datetime) a, TRY_CAST(' 00302024 14.15' AS date) b, TRY_CAST(' 00302024 14.15' AS datetime2) c, TRY_CAST(' 00302024 14.15' AS smalldatetime) d, TRY_CAST(' 00302024 14.15' AS time(3)) e, TRY_CONVERT(datetime2(3), ' 00302024 14.15', 2) f
+SELECT ISDATE('224/0/29 24:00') i, TRY_CAST('224/0/29 24:00' AS datetime) a, TRY_CAST('224/0/29 24:00' AS date) b, TRY_CAST('224/0/29 24:00' AS datetime2) c, TRY_CAST('224/0/29 24:00' AS smalldatetime) d, TRY_CAST('224/0/29 24:00' AS time(3)) e, TRY_CONVERT(datetime, '224/0/29 24:00', 2) f
+SELECT ISDATE('29--6--9999 14:15:16 +02:00') i, TRY_CAST('29--6--9999 14:15:16 +02:00' AS datetime) a, TRY_CAST('29--6--9999 14:15:16 +02:00' AS date) b, TRY_CAST('29--6--9999 14:15:16 +02:00' AS datetime2) c, TRY_CAST('29--6--9999 14:15:16 +02:00' AS smalldatetime) d, TRY_CAST('29--6--9999 14:15:16 +02:00' AS time(3)) e, TRY_CONVERT(datetime2(3), '29--6--9999 14:15:16 +02:00', 126) f
+SELECT ISDATE('0.13.49') i, TRY_CAST('0.13.49' AS datetime) a, TRY_CAST('0.13.49' AS date) b, TRY_CAST('0.13.49' AS datetime2) c, TRY_CAST('0.13.49' AS smalldatetime) d, TRY_CAST('0.13.49' AS time(3)) e, TRY_CONVERT(date, '0.13.49', 12) f
+SELECT ISDATE('1999 January 07') i, TRY_CAST('1999 January 07' AS datetime) a, TRY_CAST('1999 January 07' AS date) b, TRY_CAST('1999 January 07' AS datetime2) c, TRY_CAST('1999 January 07' AS smalldatetime) d, TRY_CAST('1999 January 07' AS time(3)) e, TRY_CONVERT(date, '1999 January 07', 121) f
+SELECT ISDATE('224.2.32 ') i, TRY_CAST('224.2.32 ' AS datetime) a, TRY_CAST('224.2.32 ' AS date) b, TRY_CAST('224.2.32 ' AS datetime2) c, TRY_CAST('224.2.32 ' AS smalldatetime) d, TRY_CAST('224.2.32 ' AS time(3)) e, TRY_CONVERT(datetime2(3), '224.2.32 ', 10) f
+SELECT ISDATE('00-01-49 14:15:16.1') i, TRY_CAST('00-01-49 14:15:16.1' AS datetime) a, TRY_CAST('00-01-49 14:15:16.1' AS date) b, TRY_CAST('00-01-49 14:15:16.1' AS datetime2) c, TRY_CAST('00-01-49 14:15:16.1' AS smalldatetime) d, TRY_CAST('00-01-49 14:15:16.1' AS time(3)) e, TRY_CONVERT(date, '00-01-49 14:15:16.1', 104) f
+SELECT ISNUMERIC('4-') i, TRY_CAST('4-' AS bit) a, TRY_CAST('4-' AS float) b, TRY_CONVERT(decimal(9,2), '4-') c
+SELECT ISDATE('020749 ') i, TRY_CAST('020749 ' AS datetime) a, TRY_CAST('020749 ' AS date) b, TRY_CAST('020749 ' AS datetime2) c, TRY_CAST('020749 ' AS smalldatetime) d, TRY_CAST('020749 ' AS time(3)) e, TRY_CONVERT(date, '020749 ', 120) f
+SELECT CAST('' AS money)
+SELECT ISNUMERIC('+538') i, TRY_CAST('+538' AS decimal(20,5)) a, TRY_CAST('+538' AS tinyint) b, TRY_CONVERT(int, '+538') c
+SELECT ISDATE('290099 12AM') i, TRY_CAST('290099 12AM' AS datetime) a, TRY_CAST('290099 12AM' AS date) b, TRY_CAST('290099 12AM' AS datetime2) c, TRY_CAST('290099 12AM' AS smalldatetime) d, TRY_CAST('290099 12AM' AS time(3)) e, TRY_CONVERT(date, '290099 12AM', 111) f
+SELECT ISNUMERIC('-$12,  ') i, TRY_CAST('-$12,  ' AS real) a, TRY_CAST('-$12,  ' AS bigint) b, TRY_CONVERT(float, '-$12,  ') c
+SELECT ISNUMERIC('9 2£9') i, TRY_CAST('9 2£9' AS int) a, TRY_CAST('9 2£9' AS tinyint) b, TRY_CONVERT(decimal(9,2), '9 2£9') c
+SELECT ISDATE('Dec 0,1999 14:15:16 ') i, TRY_CAST('Dec 0,1999 14:15:16 ' AS datetime) a, TRY_CAST('Dec 0,1999 14:15:16 ' AS date) b, TRY_CAST('Dec 0,1999 14:15:16 ' AS datetime2) c, TRY_CAST('Dec 0,1999 14:15:16 ' AS smalldatetime) d, TRY_CAST('Dec 0,1999 14:15:16 ' AS time(3)) e, TRY_CONVERT(smalldatetime, 'Dec 0,1999 14:15:16 ', 2) f
+SELECT CAST('20240229 2:15PM' AS time)
+SELECT ISDATE('14:15:16 +02:00') i, TRY_CAST('14:15:16 +02:00' AS datetime) a, TRY_CAST('14:15:16 +02:00' AS date) b, TRY_CAST('14:15:16 +02:00' AS datetime2) c, TRY_CAST('14:15:16 +02:00' AS smalldatetime) d, TRY_CAST('14:15:16 +02:00' AS time(3)) e, TRY_CONVERT(date, '14:15:16 +02:00', 11) f
+SELECT ISNUMERIC(' e4E40') i, TRY_CAST(' e4E40' AS bigint) a, TRY_CAST(' e4E40' AS float) b, TRY_CONVERT(smallmoney, ' e4E40') c
+SELECT CAST('14:60' AS date)
+SELECT CAST(' Jan 20245 14:15' AS time)
+SELECT ISNUMERIC(',7') i, TRY_CAST(',7' AS tinyint) a, TRY_CAST(',7' AS bigint) b, TRY_CONVERT(float, ',7') c
+SELECT ISDATE(' 6311752T14:15:16.123 ') i, TRY_CAST(' 6311752T14:15:16.123 ' AS datetime) a, TRY_CAST(' 6311752T14:15:16.123 ' AS date) b, TRY_CAST(' 6311752T14:15:16.123 ' AS datetime2) c, TRY_CAST(' 6311752T14:15:16.123 ' AS smalldatetime) d, TRY_CAST(' 6311752T14:15:16.123 ' AS time(3)) e, TRY_CONVERT(date, ' 6311752T14:15:16.123 ', 110) f
+SELECT ISNUMERIC('- 99.995%') i, TRY_CAST('- 99.995%' AS real) a, TRY_CAST('- 99.995%' AS float) b, TRY_CONVERT(money, '- 99.995%') c
+SELECT ISNUMERIC('94386') i, TRY_CAST('94386' AS smallmoney) a, TRY_CAST('94386' AS bit) b, TRY_CONVERT(real, '94386') c
+SELECT ISDATE('January 1752') i, TRY_CAST('January 1752' AS datetime) a, TRY_CAST('January 1752' AS date) b, TRY_CAST('January 1752' AS datetime2) c, TRY_CAST('January 1752' AS smalldatetime) d, TRY_CAST('January 1752' AS time(3)) e, TRY_CONVERT(datetime2(3), 'January 1752', 11) f
+SELECT ISDATE('1753--2--32 14:15:16.1 ') i, TRY_CAST('1753--2--32 14:15:16.1 ' AS datetime) a, TRY_CAST('1753--2--32 14:15:16.1 ' AS date) b, TRY_CAST('1753--2--32 14:15:16.1 ' AS datetime2) c, TRY_CAST('1753--2--32 14:15:16.1 ' AS smalldatetime) d, TRY_CAST('1753--2--32 14:15:16.1 ' AS time(3)) e, TRY_CONVERT(date, '1753--2--32 14:15:16.1 ', 12) f
+SELECT ISNUMERIC('228') i, TRY_CAST('228' AS bit) a, TRY_CAST('228' AS bigint) b, TRY_CONVERT(smallmoney, '228') c
+SELECT ISNUMERIC('55  4') i, TRY_CAST('55  4' AS bigint) a, TRY_CAST('55  4' AS bit) b, TRY_CONVERT(money, '55  4') c
+SELECT ISNUMERIC('-5. ') i, TRY_CAST('-5. ' AS tinyint) a, TRY_CAST('-5. ' AS money) b, TRY_CONVERT(decimal(20,5), '-5. ') c
+SELECT ISNUMERIC('- .5  ') i, TRY_CAST('- .5  ' AS tinyint) a, TRY_CAST('- .5  ' AS bit) b, TRY_CONVERT(int, '- .5  ') c
+SELECT ISDATE(' 6/30/20245 14:15:16.1') i, TRY_CAST(' 6/30/20245 14:15:16.1' AS datetime) a, TRY_CAST(' 6/30/20245 14:15:16.1' AS date) b, TRY_CAST(' 6/30/20245 14:15:16.1' AS datetime2) c, TRY_CAST(' 6/30/20245 14:15:16.1' AS smalldatetime) d, TRY_CAST(' 6/30/20245 14:15:16.1' AS time(3)) e, TRY_CONVERT(datetime2(3), ' 6/30/20245 14:15:16.1', 103) f
+SELECT ISDATE('0001 Mai 31T14:15') i, TRY_CAST('0001 Mai 31T14:15' AS datetime) a, TRY_CAST('0001 Mai 31T14:15' AS date) b, TRY_CAST('0001 Mai 31T14:15' AS datetime2) c, TRY_CAST('0001 Mai 31T14:15' AS smalldatetime) d, TRY_CAST('0001 Mai 31T14:15' AS time(3)) e, TRY_CONVERT(datetime, '0001 Mai 31T14:15', 110) f
+SELECT ISNUMERIC('801-18') i, TRY_CAST('801-18' AS tinyint) a, TRY_CAST('801-18' AS smallmoney) b, TRY_CONVERT(bit, '801-18') c
+SELECT ISDATE('00/30/20245 14:15:16.123') i, TRY_CAST('00/30/20245 14:15:16.123' AS datetime) a, TRY_CAST('00/30/20245 14:15:16.123' AS date) b, TRY_CAST('00/30/20245 14:15:16.123' AS datetime2) c, TRY_CAST('00/30/20245 14:15:16.123' AS smalldatetime) d, TRY_CAST('00/30/20245 14:15:16.123' AS time(3)) e, TRY_CONVERT(datetime2(3), '00/30/20245 14:15:16.123', 120) f
+SELECT ISDATE('1-02-1752 14:15:16 +02:00') i, TRY_CAST('1-02-1752 14:15:16 +02:00' AS datetime) a, TRY_CAST('1-02-1752 14:15:16 +02:00' AS date) b, TRY_CAST('1-02-1752 14:15:16 +02:00' AS datetime2) c, TRY_CAST('1-02-1752 14:15:16 +02:00' AS smalldatetime) d, TRY_CAST('1-02-1752 14:15:16 +02:00' AS time(3)) e, TRY_CONVERT(datetime, '1-02-1752 14:15:16 +02:00', 102) f
+SELECT ISNUMERIC('$5..0') i, TRY_CAST('$5..0' AS smallmoney) a, TRY_CAST('$5..0' AS bigint) b, TRY_CONVERT(bit, '$5..0') c
+SELECT ISDATE('2PM') i, TRY_CAST('2PM' AS datetime) a, TRY_CAST('2PM' AS date) b, TRY_CAST('2PM' AS datetime2) c, TRY_CAST('2PM' AS smalldatetime) d, TRY_CAST('2PM' AS time(3)) e, TRY_CONVERT(datetime2(3), '2PM', 112) f
+SELECT ISNUMERIC('') i, TRY_CAST('' AS decimal(20,5)) a, TRY_CAST('' AS bigint) b, TRY_CONVERT(smallmoney, '') c
+SELECT CAST(' 0x1F  ' AS bit)
+SELECT ISDATE('T14:15:16.123') i, TRY_CAST('T14:15:16.123' AS datetime) a, TRY_CAST('T14:15:16.123' AS date) b, TRY_CAST('T14:15:16.123' AS datetime2) c, TRY_CAST('T14:15:16.123' AS smalldatetime) d, TRY_CAST('T14:15:16.123' AS time(3)) e, TRY_CONVERT(smalldatetime, 'T14:15:16.123', 12) f
+SELECT ISDATE('6/1/0001 24:00') i, TRY_CAST('6/1/0001 24:00' AS datetime) a, TRY_CAST('6/1/0001 24:00' AS date) b, TRY_CAST('6/1/0001 24:00' AS datetime2) c, TRY_CAST('6/1/0001 24:00' AS smalldatetime) d, TRY_CAST('6/1/0001 24:00' AS time(3)) e, TRY_CONVERT(datetime, '6/1/0001 24:00', 12) f
+SELECT ISDATE('31-Feb-50 0:0') i, TRY_CAST('31-Feb-50 0:0' AS datetime) a, TRY_CAST('31-Feb-50 0:0' AS date) b, TRY_CAST('31-Feb-50 0:0' AS datetime2) c, TRY_CAST('31-Feb-50 0:0' AS smalldatetime) d, TRY_CAST('31-Feb-50 0:0' AS time(3)) e, TRY_CONVERT(datetime, '31-Feb-50 0:0', 4) f
+SELECT ISDATE('24--1--01T14:15:16Z ') i, TRY_CAST('24--1--01T14:15:16Z ' AS datetime) a, TRY_CAST('24--1--01T14:15:16Z ' AS date) b, TRY_CAST('24--1--01T14:15:16Z ' AS datetime2) c, TRY_CAST('24--1--01T14:15:16Z ' AS smalldatetime) d, TRY_CAST('24--1--01T14:15:16Z ' AS time(3)) e, TRY_CONVERT(date, '24--1--01T14:15:16Z ', 5) f
+SELECT ISDATE('50.13.07') i, TRY_CAST('50.13.07' AS datetime) a, TRY_CAST('50.13.07' AS date) b, TRY_CAST('50.13.07' AS datetime2) c, TRY_CAST('50.13.07' AS smalldatetime) d, TRY_CAST('50.13.07' AS time(3)) e, TRY_CONVERT(smalldatetime, '50.13.07', 105) f
+SELECT ISDATE('Dec 9999 12AM ') i, TRY_CAST('Dec 9999 12AM ' AS datetime) a, TRY_CAST('Dec 9999 12AM ' AS date) b, TRY_CAST('Dec 9999 12AM ' AS datetime2) c, TRY_CAST('Dec 9999 12AM ' AS smalldatetime) d, TRY_CAST('Dec 9999 12AM ' AS time(3)) e, TRY_CONVERT(smalldatetime, 'Dec 9999 12AM ', 10) f
+SELECT ISDATE('2024 0 0 14:15:16.123') i, TRY_CAST('2024 0 0 14:15:16.123' AS datetime) a, TRY_CAST('2024 0 0 14:15:16.123' AS date) b, TRY_CAST('2024 0 0 14:15:16.123' AS datetime2) c, TRY_CAST('2024 0 0 14:15:16.123' AS smalldatetime) d, TRY_CAST('2024 0 0 14:15:16.123' AS time(3)) e, TRY_CONVERT(datetime2(3), '2024 0 0 14:15:16.123', 103) f
+SELECT ISDATE('20245/0/31 14:15:16 +02:00') i, TRY_CAST('20245/0/31 14:15:16 +02:00' AS datetime) a, TRY_CAST('20245/0/31 14:15:16 +02:00' AS date) b, TRY_CAST('20245/0/31 14:15:16 +02:00' AS datetime2) c, TRY_CAST('20245/0/31 14:15:16 +02:00' AS smalldatetime) d, TRY_CAST('20245/0/31 14:15:16 +02:00' AS time(3)) e, TRY_CONVERT(smalldatetime, '20245/0/31 14:15:16 +02:00', 104) f
+SELECT ISDATE('1752 00 29 24:00 ') i, TRY_CAST('1752 00 29 24:00 ' AS datetime) a, TRY_CAST('1752 00 29 24:00 ' AS date) b, TRY_CAST('1752 00 29 24:00 ' AS datetime2) c, TRY_CAST('1752 00 29 24:00 ' AS smalldatetime) d, TRY_CAST('1752 00 29 24:00 ' AS time(3)) e, TRY_CONVERT(smalldatetime, '1752 00 29 24:00 ', 11) f
+SELECT ISNUMERIC('056-x5-') i, TRY_CAST('056-x5-' AS bigint) a, TRY_CAST('056-x5-' AS float) b, TRY_CONVERT(decimal(20,5), '056-x5-') c
+SELECT ISDATE('13 1753Z') i, TRY_CAST('13 1753Z' AS datetime) a, TRY_CAST('13 1753Z' AS date) b, TRY_CAST('13 1753Z' AS datetime2) c, TRY_CAST('13 1753Z' AS smalldatetime) d, TRY_CAST('13 1753Z' AS time(3)) e, TRY_CONVERT(date, '13 1753Z', 102) f
+SELECT ISNUMERIC('- 1E-2  ') i, TRY_CAST('- 1E-2  ' AS float) a, TRY_CAST('- 1E-2  ' AS bit) b, TRY_CONVERT(smallmoney, '- 1E-2  ') c
+SELECT ISNUMERIC('$1.50-') i, TRY_CAST('$1.50-' AS smallmoney) a, TRY_CAST('$1.50-' AS decimal(9,2)) b, TRY_CONVERT(int, '$1.50-') c
+SELECT ISDATE('Feb 31,0001 ') i, TRY_CAST('Feb 31,0001 ' AS datetime) a, TRY_CAST('Feb 31,0001 ' AS date) b, TRY_CAST('Feb 31,0001 ' AS datetime2) c, TRY_CAST('Feb 31,0001 ' AS smalldatetime) d, TRY_CAST('Feb 31,0001 ' AS time(3)) e, TRY_CONVERT(datetime2(3), 'Feb 31,0001 ', 5) f
+SELECT ISDATE('00.32.9999 14:15:16 +02:00 ') i, TRY_CAST('00.32.9999 14:15:16 +02:00 ' AS datetime) a, TRY_CAST('00.32.9999 14:15:16 +02:00 ' AS date) b, TRY_CAST('00.32.9999 14:15:16 +02:00 ' AS datetime2) c, TRY_CAST('00.32.9999 14:15:16 +02:00 ' AS smalldatetime) d, TRY_CAST('00.32.9999 14:15:16 +02:00 ' AS time(3)) e, TRY_CONVERT(datetime2(3), '00.32.9999 14:15:16 +02:00 ', 101) f
+SELECT CAST(' January 9999 13:00 PM' AS datetime)
+SELECT ISNUMERIC('$577E9') i, TRY_CAST('$577E9' AS real) a, TRY_CAST('$577E9' AS bit) b, TRY_CONVERT(float, '$577E9') c
+SELECT ISNUMERIC('$1 2') i, TRY_CAST('$1 2' AS decimal(9,2)) a, TRY_CAST('$1 2' AS bigint) b, TRY_CONVERT(int, '$1 2') c
+SELECT ISDATE('0/1/2024 13:00 PM') i, TRY_CAST('0/1/2024 13:00 PM' AS datetime) a, TRY_CAST('0/1/2024 13:00 PM' AS date) b, TRY_CAST('0/1/2024 13:00 PM' AS datetime2) c, TRY_CAST('0/1/2024 13:00 PM' AS smalldatetime) d, TRY_CAST('0/1/2024 13:00 PM' AS time(3)) e, TRY_CONVERT(date, '0/1/2024 13:00 PM', 5) f
+SELECT ISDATE('2024--6--1 2:15 PM') i, TRY_CAST('2024--6--1 2:15 PM' AS datetime) a, TRY_CAST('2024--6--1 2:15 PM' AS date) b, TRY_CAST('2024--6--1 2:15 PM' AS datetime2) c, TRY_CAST('2024--6--1 2:15 PM' AS smalldatetime) d, TRY_CAST('2024--6--1 2:15 PM' AS time(3)) e, TRY_CONVERT(date, '2024--6--1 2:15 PM', 120) f
+SELECT ISNUMERIC('+8') i, TRY_CAST('+8' AS decimal(9,2)) a, TRY_CAST('+8' AS real) b, TRY_CONVERT(float, '+8') c
+SELECT ISNUMERIC('..77') i, TRY_CAST('..77' AS int) a, TRY_CAST('..77' AS tinyint) b, TRY_CONVERT(money, '..77') c
+SELECT CAST('8' AS tinyint)
+SELECT ISDATE('20240230 ') i, TRY_CAST('20240230 ' AS datetime) a, TRY_CAST('20240230 ' AS date) b, TRY_CAST('20240230 ' AS datetime2) c, TRY_CAST('20240230 ' AS smalldatetime) d, TRY_CAST('20240230 ' AS time(3)) e, TRY_CONVERT(date, '20240230 ', 111) f
+SELECT ISNUMERIC(' 123456789012%') i, TRY_CAST(' 123456789012%' AS bigint) a, TRY_CAST(' 123456789012%' AS decimal(20,5)) b, TRY_CONVERT(int, ' 123456789012%') c
+SELECT CAST('8e' AS bit)
+SELECT ISDATE('02--07--0001 2PM ') i, TRY_CAST('02--07--0001 2PM ' AS datetime) a, TRY_CAST('02--07--0001 2PM ' AS date) b, TRY_CAST('02--07--0001 2PM ' AS datetime2) c, TRY_CAST('02--07--0001 2PM ' AS smalldatetime) d, TRY_CAST('02--07--0001 2PM ' AS time(3)) e, TRY_CONVERT(smalldatetime, '02--07--0001 2PM ', 112) f
+SELECT ISNUMERIC('$-') i, TRY_CAST('$-' AS decimal(20,5)) a, TRY_CAST('$-' AS tinyint) b, TRY_CONVERT(decimal(9,2), '$-') c
+SELECT ISNUMERIC(' 1d2%') i, TRY_CAST(' 1d2%' AS tinyint) a, TRY_CAST(' 1d2%' AS bigint) b, TRY_CONVERT(int, ' 1d2%') c
+SELECT ISNUMERIC('$1d2-') i, TRY_CAST('$1d2-' AS money) a, TRY_CAST('$1d2-' AS smallmoney) b, TRY_CONVERT(decimal(20,5), '$1d2-') c
+SELECT ISNUMERIC('') i, TRY_CAST('' AS tinyint) a, TRY_CAST('' AS money) b, TRY_CONVERT(bit, '') c
+SELECT ISDATE('T14:15:16Z ') i, TRY_CAST('T14:15:16Z ' AS datetime) a, TRY_CAST('T14:15:16Z ' AS date) b, TRY_CAST('T14:15:16Z ' AS datetime2) c, TRY_CAST('T14:15:16Z ' AS smalldatetime) d, TRY_CAST('T14:15:16Z ' AS time(3)) e, TRY_CONVERT(datetime, 'T14:15:16Z ', 1) f
+SELECT ISNUMERIC('e7-8') i, TRY_CAST('e7-8' AS money) a, TRY_CAST('e7-8' AS smallmoney) b, TRY_CONVERT(bit, 'e7-8') c
+SELECT ISNUMERIC('76504') i, TRY_CAST('76504' AS decimal(20,5)) a, TRY_CAST('76504' AS decimal(9,2)) b, TRY_CONVERT(tinyint, '76504') c
+SELECT ISDATE('9999--1--01 13:00 PM') i, TRY_CAST('9999--1--01 13:00 PM' AS datetime) a, TRY_CAST('9999--1--01 13:00 PM' AS date) b, TRY_CAST('9999--1--01 13:00 PM' AS datetime2) c, TRY_CAST('9999--1--01 13:00 PM' AS smalldatetime) d, TRY_CAST('9999--1--01 13:00 PM' AS time(3)) e, TRY_CONVERT(date, '9999--1--01 13:00 PM', 104) f
+SELECT CAST('24--02--29T14:15:16' AS datetime2)
+SELECT ISNUMERIC(' ££734,') i, TRY_CAST(' ££734,' AS money) a, TRY_CAST(' ££734,' AS bit) b, TRY_CONVERT(decimal(9,2), ' ££734,') c
+SELECT ISDATE('30-0-1752T14:15:16Z ') i, TRY_CAST('30-0-1752T14:15:16Z ' AS datetime) a, TRY_CAST('30-0-1752T14:15:16Z ' AS date) b, TRY_CAST('30-0-1752T14:15:16Z ' AS datetime2) c, TRY_CAST('30-0-1752T14:15:16Z ' AS smalldatetime) d, TRY_CAST('30-0-1752T14:15:16Z ' AS time(3)) e, TRY_CONVERT(date, '30-0-1752T14:15:16Z ', 126) f
+SELECT ISNUMERIC('-$12%') i, TRY_CAST('-$12%' AS real) a, TRY_CAST('-$12%' AS int) b, TRY_CONVERT(decimal(9,2), '-$12%') c
+SELECT ISDATE('01--31--50T14:15:16Z ') i, TRY_CAST('01--31--50T14:15:16Z ' AS datetime) a, TRY_CAST('01--31--50T14:15:16Z ' AS date) b, TRY_CAST('01--31--50T14:15:16Z ' AS datetime2) c, TRY_CAST('01--31--50T14:15:16Z ' AS smalldatetime) d, TRY_CAST('01--31--50T14:15:16Z ' AS time(3)) e, TRY_CONVERT(smalldatetime, '01--31--50T14:15:16Z ', 120) f
+SELECT ISDATE(' 15--6--1999 2:15 PM') i, TRY_CAST(' 15--6--1999 2:15 PM' AS datetime) a, TRY_CAST(' 15--6--1999 2:15 PM' AS date) b, TRY_CAST(' 15--6--1999 2:15 PM' AS datetime2) c, TRY_CAST(' 15--6--1999 2:15 PM' AS smalldatetime) d, TRY_CAST(' 15--6--1999 2:15 PM' AS time(3)) e, TRY_CONVERT(smalldatetime, ' 15--6--1999 2:15 PM', 0) f
+SELECT ISDATE('0001 Dec 1') i, TRY_CAST('0001 Dec 1' AS datetime) a, TRY_CAST('0001 Dec 1' AS date) b, TRY_CAST('0001 Dec 1' AS datetime2) c, TRY_CAST('0001 Dec 1' AS smalldatetime) d, TRY_CAST('0001 Dec 1' AS time(3)) e, TRY_CONVERT(datetime2(3), '0001 Dec 1', 104) f
+SELECT ISDATE(' 0001 00 01 14:15:16.1234567') i, TRY_CAST(' 0001 00 01 14:15:16.1234567' AS datetime) a, TRY_CAST(' 0001 00 01 14:15:16.1234567' AS date) b, TRY_CAST(' 0001 00 01 14:15:16.1234567' AS datetime2) c, TRY_CAST(' 0001 00 01 14:15:16.1234567' AS smalldatetime) d, TRY_CAST(' 0001 00 01 14:15:16.1234567' AS time(3)) e, TRY_CONVERT(datetime2(3), ' 0001 00 01 14:15:16.1234567', 10) f
+SELECT ISNUMERIC('x38x') i, TRY_CAST('x38x' AS bit) a, TRY_CAST('x38x' AS decimal(20,5)) b, TRY_CONVERT(float, 'x38x') c
+SELECT ISDATE('02 15 49Z') i, TRY_CAST('02 15 49Z' AS datetime) a, TRY_CAST('02 15 49Z' AS date) b, TRY_CAST('02 15 49Z' AS datetime2) c, TRY_CAST('02 15 49Z' AS smalldatetime) d, TRY_CAST('02 15 49Z' AS time(3)) e, TRY_CONVERT(datetime, '02 15 49Z', 101) f
+SELECT ISNUMERIC('45$x') i, TRY_CAST('45$x' AS bigint) a, TRY_CAST('45$x' AS float) b, TRY_CONVERT(tinyint, '45$x') c
+SELECT CAST('1.2.3  ' AS bit)
+SELECT ISNUMERIC('0005') i, TRY_CAST('0005' AS float) a, TRY_CAST('0005' AS bigint) b, TRY_CONVERT(real, '0005') c
+SELECT ISNUMERIC('-$1,23,4.0') i, TRY_CAST('-$1,23,4.0' AS bigint) a, TRY_CAST('-$1,23,4.0' AS tinyint) b, TRY_CONVERT(float, '-$1,23,4.0') c
+SELECT ISDATE('13 07 1752T14:15:16.123') i, TRY_CAST('13 07 1752T14:15:16.123' AS datetime) a, TRY_CAST('13 07 1752T14:15:16.123' AS date) b, TRY_CAST('13 07 1752T14:15:16.123' AS datetime2) c, TRY_CAST('13 07 1752T14:15:16.123' AS smalldatetime) d, TRY_CAST('13 07 1752T14:15:16.123' AS time(3)) e, TRY_CONVERT(date, '13 07 1752T14:15:16.123', 4) f
+SELECT ISDATE('12--1--9999 12:30 am') i, TRY_CAST('12--1--9999 12:30 am' AS datetime) a, TRY_CAST('12--1--9999 12:30 am' AS date) b, TRY_CAST('12--1--9999 12:30 am' AS datetime2) c, TRY_CAST('12--1--9999 12:30 am' AS smalldatetime) d, TRY_CAST('12--1--9999 12:30 am' AS time(3)) e, TRY_CONVERT(datetime2(3), '12--1--9999 12:30 am', 102) f
+SELECT ISNUMERIC('48') i, TRY_CAST('48' AS decimal(9,2)) a, TRY_CAST('48' AS float) b, TRY_CONVERT(int, '48') c
+SELECT CAST('12 31 0001Z' AS smalldatetime)
+SELECT ISNUMERIC('59$5+') i, TRY_CAST('59$5+' AS smallmoney) a, TRY_CAST('59$5+' AS real) b, TRY_CONVERT(tinyint, '59$5+') c
+SELECT ISNUMERIC('.$') i, TRY_CAST('.$' AS decimal(9,2)) a, TRY_CAST('.$' AS money) b, TRY_CONVERT(real, '.$') c
+SELECT CAST('- 1.50' AS int)
+SELECT ISDATE('99 6 31 14:15:16.123') i, TRY_CAST('99 6 31 14:15:16.123' AS datetime) a, TRY_CAST('99 6 31 14:15:16.123' AS date) b, TRY_CAST('99 6 31 14:15:16.123' AS datetime2) c, TRY_CAST('99 6 31 14:15:16.123' AS smalldatetime) d, TRY_CAST('99 6 31 14:15:16.123' AS time(3)) e, TRY_CONVERT(datetime, '99 6 31 14:15:16.123', 12) f
+SELECT ISNUMERIC('89+62') i, TRY_CAST('89+62' AS int) a, TRY_CAST('89+62' AS bigint) b, TRY_CONVERT(money, '89+62') c
+SELECT ISNUMERIC(',8') i, TRY_CAST(',8' AS int) a, TRY_CAST(',8' AS money) b, TRY_CONVERT(bigint, ',8') c
+SELECT ISNUMERIC('- 1e3  ') i, TRY_CAST('- 1e3  ' AS decimal(20,5)) a, TRY_CAST('- 1e3  ' AS bit) b, TRY_CONVERT(int, '- 1e3  ') c
+SELECT ISNUMERIC(' 1E-2 ') i, TRY_CAST(' 1E-2 ' AS smallmoney) a, TRY_CAST(' 1E-2 ' AS decimal(20,5)) b, TRY_CONVERT(float, ' 1E-2 ') c
+SELECT ISDATE('2024/6/01 2 pm') i, TRY_CAST('2024/6/01 2 pm' AS datetime) a, TRY_CAST('2024/6/01 2 pm' AS date) b, TRY_CAST('2024/6/01 2 pm' AS datetime2) c, TRY_CAST('2024/6/01 2 pm' AS smalldatetime) d, TRY_CAST('2024/6/01 2 pm' AS time(3)) e, TRY_CONVERT(date, '2024/6/01 2 pm', 2) f
+SELECT ISNUMERIC('542-') i, TRY_CAST('542-' AS bigint) a, TRY_CAST('542-' AS money) b, TRY_CONVERT(smallmoney, '542-') c
+SELECT ISDATE(' 6--1--9999 14:15:16.1') i, TRY_CAST(' 6--1--9999 14:15:16.1' AS datetime) a, TRY_CAST(' 6--1--9999 14:15:16.1' AS date) b, TRY_CAST(' 6--1--9999 14:15:16.1' AS datetime2) c, TRY_CAST(' 6--1--9999 14:15:16.1' AS smalldatetime) d, TRY_CAST(' 6--1--9999 14:15:16.1' AS time(3)) e, TRY_CONVERT(datetime, ' 6--1--9999 14:15:16.1', 3) f
+SELECT ISDATE('1753 Dec 31 2:15 PM') i, TRY_CAST('1753 Dec 31 2:15 PM' AS datetime) a, TRY_CAST('1753 Dec 31 2:15 PM' AS date) b, TRY_CAST('1753 Dec 31 2:15 PM' AS datetime2) c, TRY_CAST('1753 Dec 31 2:15 PM' AS smalldatetime) d, TRY_CAST('1753 Dec 31 2:15 PM' AS time(3)) e, TRY_CONVERT(datetime, '1753 Dec 31 2:15 PM', 4) f
+SELECT ISNUMERIC('1.2.3') i, TRY_CAST('1.2.3' AS tinyint) a, TRY_CAST('1.2.3' AS float) b, TRY_CONVERT(bigint, '1.2.3') c
+SELECT ISDATE('Jan 32 0001 14:15:16:123') i, TRY_CAST('Jan 32 0001 14:15:16:123' AS datetime) a, TRY_CAST('Jan 32 0001 14:15:16:123' AS date) b, TRY_CAST('Jan 32 0001 14:15:16:123' AS datetime2) c, TRY_CAST('Jan 32 0001 14:15:16:123' AS smalldatetime) d, TRY_CAST('Jan 32 0001 14:15:16:123' AS time(3)) e, TRY_CONVERT(date, 'Jan 32 0001 14:15:16:123', 0) f
+SELECT ISDATE('6--31--1753 12:30 am ') i, TRY_CAST('6--31--1753 12:30 am ' AS datetime) a, TRY_CAST('6--31--1753 12:30 am ' AS date) b, TRY_CAST('6--31--1753 12:30 am ' AS datetime2) c, TRY_CAST('6--31--1753 12:30 am ' AS smalldatetime) d, TRY_CAST('6--31--1753 12:30 am ' AS time(3)) e, TRY_CONVERT(datetime, '6--31--1753 12:30 am ', 103) f
+SELECT ISNUMERIC('-1,23,4') i, TRY_CAST('-1,23,4' AS money) a, TRY_CAST('-1,23,4' AS float) b, TRY_CONVERT(smallmoney, '-1,23,4') c
+SELECT ISNUMERIC('$-1.50 ') i, TRY_CAST('$-1.50 ' AS int) a, TRY_CAST('$-1.50 ' AS money) b, TRY_CONVERT(bigint, '$-1.50 ') c
+SELECT ISDATE(' 13--01--49') i, TRY_CAST(' 13--01--49' AS datetime) a, TRY_CAST(' 13--01--49' AS date) b, TRY_CAST(' 13--01--49' AS datetime2) c, TRY_CAST(' 13--01--49' AS smalldatetime) d, TRY_CAST(' 13--01--49' AS time(3)) e, TRY_CONVERT(smalldatetime, ' 13--01--49', 10) f
+SELECT CAST(',7e,4' AS smallmoney)
+SELECT ISNUMERIC('+1d2.0') i, TRY_CAST('+1d2.0' AS float) a, TRY_CAST('+1d2.0' AS bit) b, TRY_CONVERT(bigint, '+1d2.0') c
+SELECT ISDATE(' January 1999 14:15') i, TRY_CAST(' January 1999 14:15' AS datetime) a, TRY_CAST(' January 1999 14:15' AS date) b, TRY_CAST(' January 1999 14:15' AS datetime2) c, TRY_CAST(' January 1999 14:15' AS smalldatetime) d, TRY_CAST(' January 1999 14:15' AS time(3)) e, TRY_CONVERT(datetime2(3), ' January 1999 14:15', 112) f
+SELECT ISDATE('february 24 14:15:16:123') i, TRY_CAST('february 24 14:15:16:123' AS datetime) a, TRY_CAST('february 24 14:15:16:123' AS date) b, TRY_CAST('february 24 14:15:16:123' AS datetime2) c, TRY_CAST('february 24 14:15:16:123' AS smalldatetime) d, TRY_CAST('february 24 14:15:16:123' AS time(3)) e, TRY_CONVERT(datetime, 'february 24 14:15:16:123', 2) f
+SELECT ISDATE(' 14:60') i, TRY_CAST(' 14:60' AS datetime) a, TRY_CAST(' 14:60' AS date) b, TRY_CAST(' 14:60' AS datetime2) c, TRY_CAST(' 14:60' AS smalldatetime) d, TRY_CAST(' 14:60' AS time(3)) e, TRY_CONVERT(date, ' 14:60', 11) f
+SELECT ISDATE(' 13 07 50 12AM') i, TRY_CAST(' 13 07 50 12AM' AS datetime) a, TRY_CAST(' 13 07 50 12AM' AS date) b, TRY_CAST(' 13 07 50 12AM' AS datetime2) c, TRY_CAST(' 13 07 50 12AM' AS smalldatetime) d, TRY_CAST(' 13 07 50 12AM' AS time(3)) e, TRY_CONVERT(date, ' 13 07 50 12AM', 121) f
+SELECT CAST('.' AS smallmoney)
+SELECT ISNUMERIC('5-') i, TRY_CAST('5-' AS real) a, TRY_CAST('5-' AS decimal(20,5)) b, TRY_CONVERT(float, '5-') c
+SELECT ISNUMERIC('$7.46') i, TRY_CAST('$7.46' AS float) a, TRY_CAST('$7.46' AS bit) b, TRY_CONVERT(tinyint, '$7.46') c
+SELECT ISDATE(' 32/12/49 14:15:16 ') i, TRY_CAST(' 32/12/49 14:15:16 ' AS datetime) a, TRY_CAST(' 32/12/49 14:15:16 ' AS date) b, TRY_CAST(' 32/12/49 14:15:16 ' AS datetime2) c, TRY_CAST(' 32/12/49 14:15:16 ' AS smalldatetime) d, TRY_CAST(' 32/12/49 14:15:16 ' AS time(3)) e, TRY_CONVERT(date, ' 32/12/49 14:15:16 ', 12) f
+SELECT CAST('32 12 1752 14:15:16' AS datetime)
+SELECT CAST('30 0 224T14:15:16' AS datetime)
+SELECT ISNUMERIC('-12') i, TRY_CAST('-12' AS float) a, TRY_CAST('-12' AS smallmoney) b, TRY_CONVERT(bit, '-12') c
+SELECT CAST(' 50/6/01 14:15:16:123 ' AS smalldatetime)
+SELECT ISNUMERIC('+2147483648 ') i, TRY_CAST('+2147483648 ' AS money) a, TRY_CAST('+2147483648 ' AS real) b, TRY_CONVERT(decimal(20,5), '+2147483648 ') c
+SELECT ISNUMERIC('+0x1F') i, TRY_CAST('+0x1F' AS decimal(20,5)) a, TRY_CAST('+0x1F' AS bigint) b, TRY_CONVERT(money, '+0x1F') c
+SELECT CAST('1753229 14:15 ' AS time)
+SELECT ISDATE(' 13 30,9999 14:15:16:123') i, TRY_CAST(' 13 30,9999 14:15:16:123' AS datetime) a, TRY_CAST(' 13 30,9999 14:15:16:123' AS date) b, TRY_CAST(' 13 30,9999 14:15:16:123' AS datetime2) c, TRY_CAST(' 13 30,9999 14:15:16:123' AS smalldatetime) d, TRY_CAST(' 13 30,9999 14:15:16:123' AS time(3)) e, TRY_CONVERT(datetime, ' 13 30,9999 14:15:16:123', 1) f
+SELECT ISDATE(' 12 0 0001 14:15:16') i, TRY_CAST(' 12 0 0001 14:15:16' AS datetime) a, TRY_CAST(' 12 0 0001 14:15:16' AS date) b, TRY_CAST(' 12 0 0001 14:15:16' AS datetime2) c, TRY_CAST(' 12 0 0001 14:15:16' AS smalldatetime) d, TRY_CAST(' 12 0 0001 14:15:16' AS time(3)) e, TRY_CONVERT(date, ' 12 0 0001 14:15:16', 2) f
+SELECT ISDATE(' 30--6--1999 14:15:16:123') i, TRY_CAST(' 30--6--1999 14:15:16:123' AS datetime) a, TRY_CAST(' 30--6--1999 14:15:16:123' AS date) b, TRY_CAST(' 30--6--1999 14:15:16:123' AS datetime2) c, TRY_CAST(' 30--6--1999 14:15:16:123' AS smalldatetime) d, TRY_CAST(' 30--6--1999 14:15:16:123' AS time(3)) e, TRY_CONVERT(date, ' 30--6--1999 14:15:16:123', 111) f
+SELECT ISNUMERIC('') i, TRY_CAST('' AS smallmoney) a, TRY_CAST('' AS tinyint) b, TRY_CONVERT(bit, '') c
+SELECT ISDATE('224--6--01 14:15:16:123 ') i, TRY_CAST('224--6--01 14:15:16:123 ' AS datetime) a, TRY_CAST('224--6--01 14:15:16:123 ' AS date) b, TRY_CAST('224--6--01 14:15:16:123 ' AS datetime2) c, TRY_CAST('224--6--01 14:15:16:123 ' AS smalldatetime) d, TRY_CAST('224--6--01 14:15:16:123 ' AS time(3)) e, TRY_CONVERT(datetime2(3), '224--6--01 14:15:16:123 ', 11) f
+SELECT ISNUMERIC('$-12.0') i, TRY_CAST('$-12.0' AS int) a, TRY_CAST('$-12.0' AS float) b, TRY_CONVERT(decimal(20,5), '$-12.0') c
+SELECT CAST('Sept 224 12AM' AS time)
+SELECT CAST('6-1-224 14:15:16.123 ' AS date)
+SELECT ISDATE('07 01 20245 14:15:16.123') i, TRY_CAST('07 01 20245 14:15:16.123' AS datetime) a, TRY_CAST('07 01 20245 14:15:16.123' AS date) b, TRY_CAST('07 01 20245 14:15:16.123' AS datetime2) c, TRY_CAST('07 01 20245 14:15:16.123' AS smalldatetime) d, TRY_CAST('07 01 20245 14:15:16.123' AS time(3)) e, TRY_CONVERT(datetime2(3), '07 01 20245 14:15:16.123', 110) f
+SELECT ISNUMERIC('-12,') i, TRY_CAST('-12,' AS float) a, TRY_CAST('-12,' AS money) b, TRY_CONVERT(smallmoney, '-12,') c
+SELECT ISDATE('1 MAR-224 ') i, TRY_CAST('1 MAR-224 ' AS datetime) a, TRY_CAST('1 MAR-224 ' AS date) b, TRY_CAST('1 MAR-224 ' AS datetime2) c, TRY_CAST('1 MAR-224 ' AS smalldatetime) d, TRY_CAST('1 MAR-224 ' AS time(3)) e, TRY_CONVERT(date, '1 MAR-224 ', 12) f
+SELECT ISNUMERIC('3249') i, TRY_CAST('3249' AS bit) a, TRY_CAST('3249' AS decimal(20,5)) b, TRY_CONVERT(decimal(9,2), '3249') c
+SELECT ISNUMERIC('1+69e e') i, TRY_CAST('1+69e e' AS decimal(9,2)) a, TRY_CAST('1+69e e' AS bit) b, TRY_CONVERT(bigint, '1+69e e') c
+SELECT ISDATE('Jan 50 14:15:16.1234567') i, TRY_CAST('Jan 50 14:15:16.1234567' AS datetime) a, TRY_CAST('Jan 50 14:15:16.1234567' AS date) b, TRY_CAST('Jan 50 14:15:16.1234567' AS datetime2) c, TRY_CAST('Jan 50 14:15:16.1234567' AS smalldatetime) d, TRY_CAST('Jan 50 14:15:16.1234567' AS time(3)) e, TRY_CONVERT(datetime, 'Jan 50 14:15:16.1234567', 120) f
+SELECT CAST('-$5.  ' AS decimal(9,2))
+SELECT ISNUMERIC('+') i, TRY_CAST('+' AS decimal(20,5)) a, TRY_CAST('+' AS real) b, TRY_CONVERT(decimal(9,2), '+') c
+SELECT ISDATE('2241330') i, TRY_CAST('2241330' AS datetime) a, TRY_CAST('2241330' AS date) b, TRY_CAST('2241330' AS datetime2) c, TRY_CAST('2241330' AS smalldatetime) d, TRY_CAST('2241330' AS time(3)) e, TRY_CONVERT(datetime2(3), '2241330', 10) f
+SELECT CAST('6' AS tinyint)
+SELECT ISNUMERIC('+0x1F-') i, TRY_CAST('+0x1F-' AS decimal(9,2)) a, TRY_CAST('+0x1F-' AS real) b, TRY_CONVERT(money, '+0x1F-') c
+SELECT ISNUMERIC(' 0005 ') i, TRY_CAST(' 0005 ' AS decimal(9,2)) a, TRY_CAST(' 0005 ' AS decimal(20,5)) b, TRY_CONVERT(float, ' 0005 ') c
+SELECT ISDATE('february 32,24 ') i, TRY_CAST('february 32,24 ' AS datetime) a, TRY_CAST('february 32,24 ' AS date) b, TRY_CAST('february 32,24 ' AS datetime2) c, TRY_CAST('february 32,24 ' AS smalldatetime) d, TRY_CAST('february 32,24 ' AS time(3)) e, TRY_CONVERT(smalldatetime, 'february 32,24 ', 11) f
+SELECT ISDATE('MAR 49 13:00 PM ') i, TRY_CAST('MAR 49 13:00 PM ' AS datetime) a, TRY_CAST('MAR 49 13:00 PM ' AS date) b, TRY_CAST('MAR 49 13:00 PM ' AS datetime2) c, TRY_CAST('MAR 49 13:00 PM ' AS smalldatetime) d, TRY_CAST('MAR 49 13:00 PM ' AS time(3)) e, TRY_CONVERT(datetime2(3), 'MAR 49 13:00 PM ', 2) f
+SELECT ISNUMERIC('') i, TRY_CAST('' AS real) a, TRY_CAST('' AS smallmoney) b, TRY_CONVERT(money, '') c
+SELECT ISNUMERIC('123456789012') i, TRY_CAST('123456789012' AS decimal(20,5)) a, TRY_CAST('123456789012' AS float) b, TRY_CONVERT(int, '123456789012') c
+SELECT ISNUMERIC('') i, TRY_CAST('' AS decimal(9,2)) a, TRY_CAST('' AS bigint) b, TRY_CONVERT(money, '') c
+SELECT ISNUMERIC(' .5-') i, TRY_CAST(' .5-' AS float) a, TRY_CAST(' .5-' AS money) b, TRY_CONVERT(decimal(9,2), ' .5-') c
+SELECT ISNUMERIC('-%') i, TRY_CAST('-%' AS decimal(20,5)) a, TRY_CAST('-%' AS smallmoney) b, TRY_CONVERT(float, '-%') c
+SELECT ISNUMERIC('$-1,234  ') i, TRY_CAST('$-1,234  ' AS float) a, TRY_CAST('$-1,234  ' AS decimal(9,2)) b, TRY_CONVERT(int, '$-1,234  ') c
+SELECT ISDATE('30-Sept 0001 2:15 PM') i, TRY_CAST('30-Sept 0001 2:15 PM' AS datetime) a, TRY_CAST('30-Sept 0001 2:15 PM' AS date) b, TRY_CAST('30-Sept 0001 2:15 PM' AS datetime2) c, TRY_CAST('30-Sept 0001 2:15 PM' AS smalldatetime) d, TRY_CAST('30-Sept 0001 2:15 PM' AS time(3)) e, TRY_CONVERT(datetime, '30-Sept 0001 2:15 PM', 126) f
+SELECT CAST(' e650' AS bigint)
+SELECT ISDATE('1752.0.1 14:15:16 +02:00') i, TRY_CAST('1752.0.1 14:15:16 +02:00' AS datetime) a, TRY_CAST('1752.0.1 14:15:16 +02:00' AS date) b, TRY_CAST('1752.0.1 14:15:16 +02:00' AS datetime2) c, TRY_CAST('1752.0.1 14:15:16 +02:00' AS smalldatetime) d, TRY_CAST('1752.0.1 14:15:16 +02:00' AS time(3)) e, TRY_CONVERT(datetime, '1752.0.1 14:15:16 +02:00', 102) f
+SELECT ISDATE(' 1752/0/32') i, TRY_CAST(' 1752/0/32' AS datetime) a, TRY_CAST(' 1752/0/32' AS date) b, TRY_CAST(' 1752/0/32' AS datetime2) c, TRY_CAST(' 1752/0/32' AS smalldatetime) d, TRY_CAST(' 1752/0/32' AS time(3)) e, TRY_CONVERT(date, ' 1752/0/32', 105) f
+SELECT CAST('' AS bit)
+SELECT CAST('0 2024 14:15:16.123 ' AS datetime)
+SELECT ISDATE('12/30/50 2PM') i, TRY_CAST('12/30/50 2PM' AS datetime) a, TRY_CAST('12/30/50 2PM' AS date) b, TRY_CAST('12/30/50 2PM' AS datetime2) c, TRY_CAST('12/30/50 2PM' AS smalldatetime) d, TRY_CAST('12/30/50 2PM' AS time(3)) e, TRY_CONVERT(smalldatetime, '12/30/50 2PM', 2) f
+SELECT ISNUMERIC('0') i, TRY_CAST('0' AS smallmoney) a, TRY_CAST('0' AS tinyint) b, TRY_CONVERT(bigint, '0') c
+SELECT ISDATE('24132 2:15 PM') i, TRY_CAST('24132 2:15 PM' AS datetime) a, TRY_CAST('24132 2:15 PM' AS date) b, TRY_CAST('24132 2:15 PM' AS datetime2) c, TRY_CAST('24132 2:15 PM' AS smalldatetime) d, TRY_CAST('24132 2:15 PM' AS time(3)) e, TRY_CONVERT(date, '24132 2:15 PM', 103) f
+SELECT CAST('24/00/30 13:00 PM' AS date)
+SELECT CAST('+2147483648-' AS bit)
+SELECT ISDATE('32-Dec 99T14:15') i, TRY_CAST('32-Dec 99T14:15' AS datetime) a, TRY_CAST('32-Dec 99T14:15' AS date) b, TRY_CAST('32-Dec 99T14:15' AS datetime2) c, TRY_CAST('32-Dec 99T14:15' AS smalldatetime) d, TRY_CAST('32-Dec 99T14:15' AS time(3)) e, TRY_CONVERT(datetime2(3), '32-Dec 99T14:15', 126) f
+SELECT CAST('14:15:16.1' AS smalldatetime)
+SELECT ISDATE('6.1.49 2:15 PM ') i, TRY_CAST('6.1.49 2:15 PM ' AS datetime) a, TRY_CAST('6.1.49 2:15 PM ' AS date) b, TRY_CAST('6.1.49 2:15 PM ' AS datetime2) c, TRY_CAST('6.1.49 2:15 PM ' AS smalldatetime) d, TRY_CAST('6.1.49 2:15 PM ' AS time(3)) e, TRY_CONVERT(datetime, '6.1.49 2:15 PM ', 5) f
+SELECT ISNUMERIC('-.5 ') i, TRY_CAST('-.5 ' AS bigint) a, TRY_CAST('-.5 ' AS decimal(20,5)) b, TRY_CONVERT(decimal(9,2), '-.5 ') c
+SELECT ISNUMERIC(' 592') i, TRY_CAST(' 592' AS float) a, TRY_CAST(' 592' AS tinyint) b, TRY_CONVERT(money, ' 592') c
+SELECT ISDATE('130120245 2:15PM') i, TRY_CAST('130120245 2:15PM' AS datetime) a, TRY_CAST('130120245 2:15PM' AS date) b, TRY_CAST('130120245 2:15PM' AS datetime2) c, TRY_CAST('130120245 2:15PM' AS smalldatetime) d, TRY_CAST('130120245 2:15PM' AS time(3)) e, TRY_CONVERT(datetime2(3), '130120245 2:15PM', 101) f
+SELECT ISDATE('1753.6.32 12:30 am') i, TRY_CAST('1753.6.32 12:30 am' AS datetime) a, TRY_CAST('1753.6.32 12:30 am' AS date) b, TRY_CAST('1753.6.32 12:30 am' AS datetime2) c, TRY_CAST('1753.6.32 12:30 am' AS smalldatetime) d, TRY_CAST('1753.6.32 12:30 am' AS time(3)) e, TRY_CONVERT(datetime, '1753.6.32 12:30 am', 104) f
+SELECT ISNUMERIC('') i, TRY_CAST('' AS decimal(9,2)) a, TRY_CAST('' AS bigint) b, TRY_CONVERT(tinyint, '') c
+SELECT ISNUMERIC('- .5 ') i, TRY_CAST('- .5 ' AS decimal(9,2)) a, TRY_CAST('- .5 ' AS bigint) b, TRY_CONVERT(decimal(20,5), '- .5 ') c
+SELECT ISDATE(' 0 6 224 0:0 ') i, TRY_CAST(' 0 6 224 0:0 ' AS datetime) a, TRY_CAST(' 0 6 224 0:0 ' AS date) b, TRY_CAST(' 0 6 224 0:0 ' AS datetime2) c, TRY_CAST(' 0 6 224 0:0 ' AS smalldatetime) d, TRY_CAST(' 0 6 224 0:0 ' AS time(3)) e, TRY_CONVERT(datetime, ' 0 6 224 0:0 ', 111) f
+SELECT ISNUMERIC('7$4') i, TRY_CAST('7$4' AS tinyint) a, TRY_CAST('7$4' AS decimal(9,2)) b, TRY_CONVERT(int, '7$4') c
+SELECT ISNUMERIC('') i, TRY_CAST('' AS money) a, TRY_CAST('' AS bigint) b, TRY_CONVERT(decimal(9,2), '') c
+SELECT CAST('Jan 32 20245 0:0' AS time)
+SELECT ISNUMERIC('57145') i, TRY_CAST('57145' AS bigint) a, TRY_CAST('57145' AS bit) b, TRY_CONVERT(money, '57145') c
+SELECT ISDATE('13 01 1752 14:15:16.123') i, TRY_CAST('13 01 1752 14:15:16.123' AS datetime) a, TRY_CAST('13 01 1752 14:15:16.123' AS date) b, TRY_CAST('13 01 1752 14:15:16.123' AS datetime2) c, TRY_CAST('13 01 1752 14:15:16.123' AS smalldatetime) d, TRY_CAST('13 01 1752 14:15:16.123' AS time(3)) e, TRY_CONVERT(datetime2(3), '13 01 1752 14:15:16.123', 3) f
+SELECT ISNUMERIC('708EE') i, TRY_CAST('708EE' AS decimal(20,5)) a, TRY_CAST('708EE' AS smallmoney) b, TRY_CONVERT(real, '708EE') c
+SELECT ISNUMERIC('.9') i, TRY_CAST('.9' AS int) a, TRY_CAST('.9' AS bigint) b, TRY_CONVERT(float, '.9') c
+SELECT ISNUMERIC('- 1E-2.0') i, TRY_CAST('- 1E-2.0' AS smallmoney) a, TRY_CAST('- 1E-2.0' AS decimal(20,5)) b, TRY_CONVERT(bit, '- 1E-2.0') c
+SELECT ISDATE('february 07, 0001 0:0') i, TRY_CAST('february 07, 0001 0:0' AS datetime) a, TRY_CAST('february 07, 0001 0:0' AS date) b, TRY_CAST('february 07, 0001 0:0' AS datetime2) c, TRY_CAST('february 07, 0001 0:0' AS smalldatetime) d, TRY_CAST('february 07, 0001 0:0' AS time(3)) e, TRY_CONVERT(datetime, 'february 07, 0001 0:0', 126) f
+SELECT ISNUMERIC(' 1,234') i, TRY_CAST(' 1,234' AS bit) a, TRY_CAST(' 1,234' AS smallmoney) b, TRY_CONVERT(real, ' 1,234') c
+SELECT ISDATE('0-00-1999 14:15:16:123') i, TRY_CAST('0-00-1999 14:15:16:123' AS datetime) a, TRY_CAST('0-00-1999 14:15:16:123' AS date) b, TRY_CAST('0-00-1999 14:15:16:123' AS datetime2) c, TRY_CAST('0-00-1999 14:15:16:123' AS smalldatetime) d, TRY_CAST('0-00-1999 14:15:16:123' AS time(3)) e, TRY_CONVERT(datetime2(3), '0-00-1999 14:15:16:123', 11) f
+SELECT ISNUMERIC('$0x1F  ') i, TRY_CAST('$0x1F  ' AS bit) a, TRY_CAST('$0x1F  ' AS decimal(20,5)) b, TRY_CONVERT(bigint, '$0x1F  ') c
+SELECT ISNUMERIC('+5. ') i, TRY_CAST('+5. ' AS real) a, TRY_CAST('+5. ' AS int) b, TRY_CONVERT(money, '+5. ') c
+SELECT ISDATE(' 2 pm ') i, TRY_CAST(' 2 pm ' AS datetime) a, TRY_CAST(' 2 pm ' AS date) b, TRY_CAST(' 2 pm ' AS datetime2) c, TRY_CAST(' 2 pm ' AS smalldatetime) d, TRY_CAST(' 2 pm ' AS time(3)) e, TRY_CONVERT(datetime, ' 2 pm ', 10) f
+SELECT CAST('1752.2.29 2:15 PM' AS time)
+SELECT ISDATE(' 24:00') i, TRY_CAST(' 24:00' AS datetime) a, TRY_CAST(' 24:00' AS date) b, TRY_CAST(' 24:00' AS datetime2) c, TRY_CAST(' 24:00' AS smalldatetime) d, TRY_CAST(' 24:00' AS time(3)) e, TRY_CONVERT(date, ' 24:00', 5) f
+SELECT ISDATE('6--29--9999T14:15') i, TRY_CAST('6--29--9999T14:15' AS datetime) a, TRY_CAST('6--29--9999T14:15' AS date) b, TRY_CAST('6--29--9999T14:15' AS datetime2) c, TRY_CAST('6--29--9999T14:15' AS smalldatetime) d, TRY_CAST('6--29--9999T14:15' AS time(3)) e, TRY_CONVERT(date, '6--29--9999T14:15', 101) f
+SELECT ISNUMERIC('442554') i, TRY_CAST('442554' AS bit) a, TRY_CAST('442554' AS int) b, TRY_CONVERT(decimal(9,2), '442554') c
+SELECT ISDATE('1752--13--29 14:15:16 ') i, TRY_CAST('1752--13--29 14:15:16 ' AS datetime) a, TRY_CAST('1752--13--29 14:15:16 ' AS date) b, TRY_CAST('1752--13--29 14:15:16 ' AS datetime2) c, TRY_CAST('1752--13--29 14:15:16 ' AS smalldatetime) d, TRY_CAST('1752--13--29 14:15:16 ' AS time(3)) e, TRY_CONVERT(date, '1752--13--29 14:15:16 ', 1) f
+SELECT ISDATE('00321753 14:15') i, TRY_CAST('00321753 14:15' AS datetime) a, TRY_CAST('00321753 14:15' AS date) b, TRY_CAST('00321753 14:15' AS datetime2) c, TRY_CAST('00321753 14:15' AS smalldatetime) d, TRY_CAST('00321753 14:15' AS time(3)) e, TRY_CONVERT(smalldatetime, '00321753 14:15', 120) f
+SELECT ISNUMERIC('7 3££9') i, TRY_CAST('7 3££9' AS real) a, TRY_CAST('7 3££9' AS bit) b, TRY_CONVERT(tinyint, '7 3££9') c
+SELECT ISNUMERIC('96') i, TRY_CAST('96' AS decimal(9,2)) a, TRY_CAST('96' AS smallmoney) b, TRY_CONVERT(real, '96') c
+SELECT ISDATE('15/1/0001 14:15:16.1234567') i, TRY_CAST('15/1/0001 14:15:16.1234567' AS datetime) a, TRY_CAST('15/1/0001 14:15:16.1234567' AS date) b, TRY_CAST('15/1/0001 14:15:16.1234567' AS datetime2) c, TRY_CAST('15/1/0001 14:15:16.1234567' AS smalldatetime) d, TRY_CAST('15/1/0001 14:15:16.1234567' AS time(3)) e, TRY_CONVERT(smalldatetime, '15/1/0001 14:15:16.1234567', 0) f
+SELECT ISDATE(' 1752.0.32 2:15PM') i, TRY_CAST(' 1752.0.32 2:15PM' AS datetime) a, TRY_CAST(' 1752.0.32 2:15PM' AS date) b, TRY_CAST(' 1752.0.32 2:15PM' AS datetime2) c, TRY_CAST(' 1752.0.32 2:15PM' AS smalldatetime) d, TRY_CAST(' 1752.0.32 2:15PM' AS time(3)) e, TRY_CONVERT(smalldatetime, ' 1752.0.32 2:15PM', 5) f
+SELECT ISNUMERIC('0E5x,') i, TRY_CAST('0E5x,' AS bit) a, TRY_CAST('0E5x,' AS money) b, TRY_CONVERT(smallmoney, '0E5x,') c
+SELECT ISDATE(' 9999/0/07 2:15PM ') i, TRY_CAST(' 9999/0/07 2:15PM ' AS datetime) a, TRY_CAST(' 9999/0/07 2:15PM ' AS date) b, TRY_CAST(' 9999/0/07 2:15PM ' AS datetime2) c, TRY_CAST(' 9999/0/07 2:15PM ' AS smalldatetime) d, TRY_CAST(' 9999/0/07 2:15PM ' AS time(3)) e, TRY_CONVERT(date, ' 9999/0/07 2:15PM ', 103) f
+SELECT ISDATE('0.1.1753 14:15:16.1234567') i, TRY_CAST('0.1.1753 14:15:16.1234567' AS datetime) a, TRY_CAST('0.1.1753 14:15:16.1234567' AS date) b, TRY_CAST('0.1.1753 14:15:16.1234567' AS datetime2) c, TRY_CAST('0.1.1753 14:15:16.1234567' AS smalldatetime) d, TRY_CAST('0.1.1753 14:15:16.1234567' AS time(3)) e, TRY_CONVERT(datetime, '0.1.1753 14:15:16.1234567', 105) f
+SELECT ISNUMERIC('-$5.') i, TRY_CAST('-$5.' AS float) a, TRY_CAST('-$5.' AS money) b, TRY_CONVERT(decimal(9,2), '-$5.') c
+SELECT ISNUMERIC('$1e  ') i, TRY_CAST('$1e  ' AS decimal(20,5)) a, TRY_CAST('$1e  ' AS bigint) b, TRY_CONVERT(float, '$1e  ') c
+SELECT ISNUMERIC('x437e+') i, TRY_CAST('x437e+' AS tinyint) a, TRY_CAST('x437e+' AS money) b, TRY_CONVERT(smallmoney, 'x437e+') c
+SELECT ISNUMERIC('xx66') i, TRY_CAST('xx66' AS tinyint) a, TRY_CAST('xx66' AS smallmoney) b, TRY_CONVERT(bit, 'xx66') c
+SELECT CAST('34' AS float)
+SELECT ISDATE(' 224.2.1 14:15:16 +02:00 ') i, TRY_CAST(' 224.2.1 14:15:16 +02:00 ' AS datetime) a, TRY_CAST(' 224.2.1 14:15:16 +02:00 ' AS date) b, TRY_CAST(' 224.2.1 14:15:16 +02:00 ' AS datetime2) c, TRY_CAST(' 224.2.1 14:15:16 +02:00 ' AS smalldatetime) d, TRY_CAST(' 224.2.1 14:15:16 +02:00 ' AS time(3)) e, TRY_CONVERT(smalldatetime, ' 224.2.1 14:15:16 +02:00 ', 126) f
+SELECT ISNUMERIC('-1.2.3.0') i, TRY_CAST('-1.2.3.0' AS smallmoney) a, TRY_CAST('-1.2.3.0' AS tinyint) b, TRY_CONVERT(decimal(9,2), '-1.2.3.0') c
+SELECT ISNUMERIC('22506') i, TRY_CAST('22506' AS real) a, TRY_CAST('22506' AS decimal(9,2)) b, TRY_CONVERT(bit, '22506') c
+SELECT ISNUMERIC('2147483648') i, TRY_CAST('2147483648' AS decimal(20,5)) a, TRY_CAST('2147483648' AS bit) b, TRY_CONVERT(decimal(9,2), '2147483648') c
+SELECT ISNUMERIC(' ') i, TRY_CAST(' ' AS float) a, TRY_CAST(' ' AS money) b, TRY_CONVERT(bigint, ' ') c
+SELECT ISNUMERIC('$-123456789012 ') i, TRY_CAST('$-123456789012 ' AS float) a, TRY_CAST('$-123456789012 ' AS money) b, TRY_CONVERT(bit, '$-123456789012 ') c
+SELECT ISDATE('50-02-30 2:15 PM') i, TRY_CAST('50-02-30 2:15 PM' AS datetime) a, TRY_CAST('50-02-30 2:15 PM' AS date) b, TRY_CAST('50-02-30 2:15 PM' AS datetime2) c, TRY_CAST('50-02-30 2:15 PM' AS smalldatetime) d, TRY_CAST('50-02-30 2:15 PM' AS time(3)) e, TRY_CONVERT(smalldatetime, '50-02-30 2:15 PM', 112) f
+SELECT REPLACE(N'' + N'ﾊ😀Ž' + N'', N'', N'è') a, UPPER(N'ﾊ😀Ž') b, LOWER(N'') c, REVERSE(N'ﾊ😀Ž') d, LEN(N'') e, DATALENGTH(N'ﾊ😀Ž') f
+SELECT CASE WHEN N'(ハčbﬀ' IN ('Iáeı', N'č0i½[', N'(ハčbﬀ') THEN 1 ELSE 0 END a, CASE WHEN N'(ハčbﬀ' BETWEEN 'Iáeı' AND N'č0i½[' THEN 1 ELSE 0 END b, ISNUMERIC('Iáeı') c, ISDATE(N'(ハčbﬀ') d
+SELECT CASE WHEN N'Ω%%)A' IN (N')ж日本', N'Æaα', N'Ω%%)A') THEN 1 ELSE 0 END a, CASE WHEN N'Ω%%)A' BETWEEN N')ж日本' AND N'Æaα' THEN 1 ELSE 0 END b, ISNUMERIC(N')ж日本') c, ISDATE(N'Ω%%)A') d
+SELECT CHARINDEX('ı', 'eZø9' + 'ı' + ''), PATINDEX('[0-9]', 'eZø9' + 'ı')
+SELECT CASE WHEN N'%Æčハ' = N'😀ñB' THEN 0 WHEN N'%Æčハ' < N'😀ñB' THEN -1 WHEN N'%Æčハ' > N'😀ñB' THEN 1 END
+SELECT CAST(N']日è' AS varchar(10)) a, CAST('ł' AS nvarchar(10)) b, CAST(N'I½ÁČ' AS varbinary(20)) c, ASCII(N'I½ÁČ') d, UNICODE(N'á') e, QUOTENAME(N'á') f
+SELECT CHARINDEX('ái[', 'A ş' + 'ái[' + '-Aß'), PATINDEX('[_]é', 'A ş' + 'ái[')
+SELECT CAST(N'İ' AS varchar(10)) a, CAST('' AS nvarchar(10)) b, CAST(N'&ÆiŒ' AS varbinary(20)) c, ASCII(N'&ÆiŒ') d, UNICODE(N'ñč') e, QUOTENAME(N'ñč') f
+SELECT CASE WHEN N'(ßÆ語' IN ('ÆÁ)_', N'', N'(ßÆ語') THEN 1 ELSE 0 END a, CASE WHEN N'(ßÆ語' BETWEEN 'ÆÁ)_' AND N'' THEN 1 ELSE 0 END b, ISNUMERIC('ÆÁ)_') c, ISDATE(N'(ßÆ語') d
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N' '), (N''), (N'ŽčŒ'), (N' ' + ' '), (UPPER(N''))) q(v)
+SELECT CHARINDEX(N'', N'eœ(b' + N'' + N'ж'), PATINDEX(N'[a-c]', N'eœ(b' + N'')
+SELECT CASE WHEN N'-' IN ('''á', N'č9!-z', N'-') THEN 1 ELSE 0 END a, CASE WHEN N'-' BETWEEN '''á' AND N'č9!-z' THEN 1 ELSE 0 END b, ISNUMERIC('''á') c, ISDATE(N'-') d
+SELECT CASE WHEN N'ﬀbÁ本_' LIKE N'[a-c]z' THEN 1 ELSE 0 END
+SELECT CASE WHEN ',ßŒÉ''' LIKE '[^b]' THEN 1 ELSE 0 END
+SELECT CASE WHEN 'aÁ' LIKE '[^b][a[aB' THEN 1 ELSE 0 END
+SELECT CHARINDEX(N'œčbЖ''', N'Æ.ö' + N'œčbЖ''' + N'A日æЖ'), PATINDEX(N'a[0-9][z-a]_', N'Æ.ö' + N'œčbЖ''')
+SELECT REPLACE('Z' + '_Č''Éæ' + 'Z', 'Z', '0') a, UPPER('_Č''Éæ') b, LOWER('Z') c, REVERSE('_Č''Éæ') d, LEN('Z') e, DATALENGTH('_Č''Éæ') f
+SELECT REPLACE(N'œBжı' + '_' + N'œBжı', N'œBжı', N'ö') a, UPPER('_') b, LOWER(N'œBжı') c, REVERSE('_') d, LEN(N'œBжı') e, DATALENGTH('_') f
+SELECT CASE WHEN '' = '' THEN 0 WHEN '' < '' THEN -1 WHEN '' > '' THEN 1 END
+SELECT CASE WHEN 'äb_Á' LIKE '[0-9][a' THEN 1 ELSE 0 END
+SELECT v FROM (VALUES (N''), (N'½'), (N''), (N''), (N'z')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN N'ßČ' IN (N'Áæı', N'9æŽñČ', N'ßČ') THEN 1 ELSE 0 END a, CASE WHEN N'ßČ' BETWEEN N'Áæı' AND N'9æŽñČ' THEN 1 ELSE 0 END b, ISNUMERIC(N'Áæı') c, ISDATE(N'ßČ') d
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('čæÆA'), (N' ]'), ('[æ'), ('čæÆA' + ' '), (UPPER(N' ]'))) q(v)
+SELECT REPLACE(N'(_' + '!' + N'(_', N'(_', N'áèÆÉ!') a, UPPER('!') b, LOWER(N'(_') c, REVERSE('!') d, LEN(N'(_') e, DATALENGTH('!') f
+SELECT CASE WHEN 'z9!èa' IN ('Œœz', 'şŒč', 'z9!èa') THEN 1 ELSE 0 END a, CASE WHEN 'z9!èa' BETWEEN 'Œœz' AND 'şŒč' THEN 1 ELSE 0 END b, ISNUMERIC('Œœz') c, ISDATE('z9!èa') d
+SELECT v FROM (VALUES ('ß9ıa'), (N'zžﬀжł'), ('iAZZa'), ('.ö!'), ('A')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT REPLACE('9Œ-' + '_&%œÉ' + '9Œ-', '9Œ-', 'œ]&Zz') a, UPPER('_&%œÉ') b, LOWER('9Œ-') c, REVERSE('_&%œÉ') d, LEN('9Œ-') e, DATALENGTH('_&%œÉ') f
+SELECT CHARINDEX('BI', N'' + 'BI' + 'øİ!iÁ'), PATINDEX('B', N'' + 'BI')
+SELECT CASE WHEN N']%Œﬀł' = 'ÆÉş%œ' THEN 0 WHEN N']%Œﬀł' < 'ÆÉş%œ' THEN -1 WHEN N']%Œﬀł' > 'ÆÉş%œ' THEN 1 END
+SELECT CASE WHEN N'á.ñ(]' = N'ş½Iab' THEN 0 WHEN N'á.ñ(]' < N'ş½Iab' THEN -1 WHEN N'á.ñ(]' > N'ş½Iab' THEN 1 END
+SELECT CHARINDEX(N'😀ﬀΩČ(', N'_áñ.' + N'😀ﬀΩČ(' + N'&'), PATINDEX(N'[z-a]ßss', N'_áñ.' + N'😀ﬀΩČ(')
+SELECT CASE WHEN ']Č)' = 'bIa' THEN 0 WHEN ']Č)' < 'bIa' THEN -1 WHEN ']Č)' > 'bIa' THEN 1 END
+SELECT REPLACE('&.' + 'Bş&![' + '&.', '&.', '-%') a, UPPER('Bş&![') b, LOWER('&.') c, REVERSE('Bş&![') d, LEN('&.') e, DATALENGTH('Bş&![') f
+SELECT CASE WHEN '0&ßi' = '0zÆøß' THEN 0 WHEN '0&ßi' < '0zÆøß' THEN -1 WHEN '0&ßi' > '0zÆøß' THEN 1 END
+SELECT CHARINDEX(N'øはA', N'Œ' + N'øはA' + N']'), PATINDEX(N'[-a]é', N'Œ' + N'øはA')
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('z0[ä'), ('].eñ'''), ('ö.œÆ-'), ('z0[ä' + ' '), (UPPER('].eñ'''))) q(v)
+SELECT CHARINDEX(N'É', N'œ!Ω' + N'É' + N''), PATINDEX(N'[]a]ß', N'œ!Ω' + N'É')
+SELECT CASE WHEN N'' IN (N'', N'&Ωİ', N'') THEN 1 ELSE 0 END a, CASE WHEN N'' BETWEEN N'' AND N'&Ωİ' THEN 1 ELSE 0 END b, ISNUMERIC(N'') c, ISDATE(N'') d
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'.-ł😀'), (N'äΩeж'), (N'ČΩÆ本'), (N'.-ł😀' + ' '), (UPPER(N'äΩeж'))) q(v)
+SELECT CHARINDEX('ıZÆ', 'Æaß ' + 'ıZÆ' + 'Éö'), PATINDEX('[_][z-a]é[%]', 'Æaß ' + 'ıZÆ')
+SELECT CASE WHEN '!Z' = 'I90É' THEN 0 WHEN '!Z' < 'I90É' THEN -1 WHEN '!Z' > 'I90É' THEN 1 END
+SELECT CASE WHEN 'iıæ&e' IN (N')', '', 'iıæ&e') THEN 1 ELSE 0 END a, CASE WHEN 'iıæ&e' BETWEEN N')' AND '' THEN 1 ELSE 0 END b, ISNUMERIC(N')') c, ISDATE('iıæ&e') d
+SELECT CAST(N'½😀語b' AS varchar(10)) a, CAST('Aái' AS nvarchar(10)) b, CAST(N'ZA' AS varbinary(20)) c, ASCII(N'ZA') d, UNICODE(N'') e, QUOTENAME(N'') f
+SELECT CASE WHEN N'i-α' = '' THEN 0 WHEN N'i-α' < '' THEN -1 WHEN N'i-α' > '' THEN 1 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('eŒłI,'), ('!æ)'), (''), ('eŒłI,' + ' '), (UPPER('!æ)'))) q(v)
+SELECT CASE WHEN N'' LIKE N'ssB' THEN 1 ELSE 0 END
+SELECT CHARINDEX(N'e', N'(' + N'e' + N'Č'), PATINDEX(N'[áb][a-c][0-9]', N'(' + N'e')
+SELECT CASE WHEN N'á' LIKE N'-ß' THEN 1 ELSE 0 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'øČi'), (N'Жハ'), (N'本ı'), (N'øČi' + ' '), (UPPER(N'Жハ'))) q(v)
+SELECT REPLACE(N'şö½' + N'ﾊÉ' + N'şö½', N'şö½', N'ı') a, UPPER(N'ﾊÉ') b, LOWER(N'şö½') c, REVERSE(N'ﾊÉ') d, LEN(N'şö½') e, DATALENGTH(N'ﾊÉ') f
+SELECT REPLACE(N'' + N'a]' + N'', N'', N'') a, UPPER(N'a]') b, LOWER(N'') c, REVERSE(N'a]') d, LEN(N'') e, DATALENGTH(N'a]') f
+SELECT CASE WHEN N'ş)½はハ' = N'%ş' THEN 0 WHEN N'ş)½はハ' < N'%ş' THEN -1 WHEN N'ş)½はハ' > N'%ş' THEN 1 END
+SELECT CAST(N'はøЖはi' AS varchar(10)) a, CAST('áß]Æ' AS nvarchar(10)) b, CAST('(œ[-' AS varbinary(20)) c, ASCII('(œ[-') d, UNICODE(N'Æ') e, QUOTENAME(N'Æ') f
+SELECT REPLACE(' -e' + '(' + ' -e', ' -e', ')') a, UPPER('(') b, LOWER(' -e') c, REVERSE('(') d, LEN(' -e') e, DATALENGTH('(') f
+SELECT CAST(N'ıα!č' AS varchar(10)) a, CAST('' AS nvarchar(10)) b, CAST('B' AS varbinary(20)) c, ASCII('B') d, UNICODE('B%!A') e, QUOTENAME('B%!A') f
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'eЖ'), (''), (N'.İ-Ž'), (N'eЖ' + ' '), (UPPER(''))) q(v)
+SELECT v FROM (VALUES (''), ('ñ'), ('œ'), ('ä_.z['), ('Aæ)')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'b' AS varchar(10)) a, CAST('i' AS nvarchar(10)) b, CAST(N'[öÉñ' AS varbinary(20)) c, ASCII(N'[öÉñ') d, UNICODE('á(') e, QUOTENAME('á(') f
+SELECT v FROM (VALUES (N''), ('Á,9'), (N'Č_'), (N'😀Iž'), (N'A')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN 'Ał]Á' LIKE '[]a]_B' THEN 1 ELSE 0 END
+SELECT REPLACE('ł&_şä' + 'z' + 'ł&_şä', 'ł&_şä', '9BA&') a, UPPER('z') b, LOWER('ł&_şä') c, REVERSE('z') d, LEN('ł&_şä') e, DATALENGTH('z') f
+SELECT CAST(N'B9)' AS varchar(10)) a, CAST('Iá-' AS nvarchar(10)) b, CAST('' AS varbinary(20)) c, ASCII('') d, UNICODE(' Éñ') e, QUOTENAME(' Éñ') f
+SELECT CASE WHEN N'' LIKE N'[-a][a' THEN 1 ELSE 0 END
+SELECT REPLACE(N'%' + 'z [É' + N'%', N'%', N'z') a, UPPER('z [É') b, LOWER(N'%') c, REVERSE('z [É') d, LEN(N'%') e, DATALENGTH('z [É') f
+SELECT CASE WHEN N'&č' LIKE N'[0-9]' THEN 1 ELSE 0 END
+SELECT CAST(N'' AS varchar(10)) a, CAST('_.9Æ' AS nvarchar(10)) b, CAST(N'_' AS varbinary(20)) c, ASCII(N'_') d, UNICODE(N'BªB)😀') e, QUOTENAME(N'BªB)😀') f
+SELECT CASE WHEN 'æÆ)_' = 'ł]ä' THEN 0 WHEN 'æÆ)_' < 'ł]ä' THEN -1 WHEN 'æÆ)_' > 'ł]ä' THEN 1 END
+SELECT CASE WHEN N'ŽČ' IN ('', N'Æ[ )', N'ŽČ') THEN 1 ELSE 0 END a, CASE WHEN N'ŽČ' BETWEEN '' AND N'Æ[ )' THEN 1 ELSE 0 END b, ISNUMERIC('') c, ISDATE(N'ŽČ') d
+SELECT CASE WHEN N'eizø' IN ('ş%äł', N'²', N'eizø') THEN 1 ELSE 0 END a, CASE WHEN N'eizø' BETWEEN 'ş%äł' AND N'²' THEN 1 ELSE 0 END b, ISNUMERIC('ş%äł') c, ISDATE(N'eizø') d
+SELECT v FROM (VALUES (N'ı'), (N' z½('), (N'ª['), (N'İBß'), (N'ﬀ ²')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'''' AS varchar(10)) a, CAST('' AS nvarchar(10)) b, CAST(')]ø[-' AS varbinary(20)) c, ASCII(')]ø[-') d, UNICODE('Ææñ9') e, QUOTENAME('Ææñ9') f
+SELECT CASE WHEN N'' LIKE N'B[%][0-9][^b]' THEN 1 ELSE 0 END
+SELECT CAST(N'' AS varchar(10)) a, CAST('Č!.e' AS nvarchar(10)) b, CAST('' AS varbinary(20)) c, ASCII('') d, UNICODE('ıB-') e, QUOTENAME('ıB-') f
+SELECT v FROM (VALUES ('-'), ('!Ißł'), ('-čČ'), ('łøi'), ('Œ')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN N'' = N'' THEN 0 WHEN N'' < N'' THEN -1 WHEN N'' > N'' THEN 1 END
+SELECT CASE WHEN '' = 'ö.Á' THEN 0 WHEN '' < 'ö.Á' THEN -1 WHEN '' > 'ö.Á' THEN 1 END
+SELECT CASE WHEN '' = '''čş9' THEN 0 WHEN '' < '''čş9' THEN -1 WHEN '' > '''čş9' THEN 1 END
+SELECT CAST(N'' AS varchar(10)) a, CAST('_áñá' AS nvarchar(10)) b, CAST(N'本9Ж' AS varbinary(20)) c, ASCII(N'本9Ж') d, UNICODE(N'ªñŒ') e, QUOTENAME(N'ªñŒ') f
+SELECT CAST(N'žž[Éa' AS varchar(10)) a, CAST('%ł%' AS nvarchar(10)) b, CAST(N'' AS varbinary(20)) c, ASCII(N'') d, UNICODE(N'& &Æ') e, QUOTENAME(N'& &Æ') f
+SELECT CASE WHEN N'Œжø本' IN (N'(😀日', N'BÉ', N'Œжø本') THEN 1 ELSE 0 END a, CASE WHEN N'Œжø本' BETWEEN N'(😀日' AND N'BÉ' THEN 1 ELSE 0 END b, ISNUMERIC(N'(😀日') c, ISDATE(N'Œжø本') d
+SELECT CASE WHEN N'zČ' IN (N'Œ', N'Č😀_²i', N'zČ') THEN 1 ELSE 0 END a, CASE WHEN N'zČ' BETWEEN N'Œ' AND N'Č😀_²i' THEN 1 ELSE 0 END b, ISNUMERIC(N'Œ') c, ISDATE(N'zČ') d
+SELECT CHARINDEX('bZč', 'Bæ' + 'bZč' + '''b!áş'), PATINDEX('[%][z-a]', 'Bæ' + 'bZč')
+SELECT CASE WHEN '_işÉ&' IN ('b', '', '_işÉ&') THEN 1 ELSE 0 END a, CASE WHEN '_işÉ&' BETWEEN 'b' AND '' THEN 1 ELSE 0 END b, ISNUMERIC('b') c, ISDATE('_işÉ&') d
+SELECT v FROM (VALUES ('!İ]É9'), ('b9'), (''), ('e9ø'), ('ä')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT v FROM (VALUES (N'İèŒ'), (N']ö.Žb'), (N'ж'), (N' '), (N'e')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'' AS varchar(10)) a, CAST('œ' AS nvarchar(10)) b, CAST('öı_,č' AS varbinary(20)) c, ASCII('öı_,č') d, UNICODE('IñèÆ') e, QUOTENAME('IñèÆ') f
+SELECT CHARINDEX(N'ж本', N'øæ' + N'ж本' + N'''本-'), PATINDEX(N'B[0-9]-_', N'øæ' + N'ж本')
+SELECT CASE WHEN 'ł&' = '' THEN 0 WHEN 'ł&' < '' THEN -1 WHEN 'ł&' > '' THEN 1 END
+SELECT CHARINDEX(N'&á', 'İöäzß' + N'&á' + N'ﬀÆ9ö'), PATINDEX(N'[a[-a]', 'İöäzß' + N'&á')
+SELECT CHARINDEX('', N'žß本ø' + '' + 'i'), PATINDEX('[áb][-a]', N'žß本ø' + '')
+SELECT CASE WHEN 'ł,.' IN ('Æ', 'Æ-Č', 'ł,.') THEN 1 ELSE 0 END a, CASE WHEN 'ł,.' BETWEEN 'Æ' AND 'Æ-Č' THEN 1 ELSE 0 END b, ISNUMERIC('Æ') c, ISDATE('ł,.') d
+SELECT CASE WHEN N'É' LIKE N'[-a]é%' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'.ハßЖ' = N'Z_ı本' THEN 0 WHEN N'.ハßЖ' < N'Z_ı本' THEN -1 WHEN N'.ハßЖ' > N'Z_ı本' THEN 1 END
+SELECT CASE WHEN 'eČ) b' IN ('æ_zı', 'a', 'eČ) b') THEN 1 ELSE 0 END a, CASE WHEN 'eČ) b' BETWEEN 'æ_zı' AND 'a' THEN 1 ELSE 0 END b, ISNUMERIC('æ_zı') c, ISDATE('eČ) b') d
+SELECT CASE WHEN '.' IN ('0øIø', 'ä', '.') THEN 1 ELSE 0 END a, CASE WHEN '.' BETWEEN '0øIø' AND 'ä' THEN 1 ELSE 0 END b, ISNUMERIC('0øIø') c, ISDATE('.') d
+SELECT CASE WHEN 'ş[ñčş' IN ('ÉßZ%.', '', 'ş[ñčş') THEN 1 ELSE 0 END a, CASE WHEN 'ş[ñčş' BETWEEN 'ÉßZ%.' AND '' THEN 1 ELSE 0 END b, ISNUMERIC('ÉßZ%.') c, ISDATE('ş[ñčş') d
+SELECT v FROM (VALUES ('&Éz'), ('9%],č'), ('&æ'), ('Á(%añ'), ('!i')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT REPLACE('' + N'ﾊœは²á' + '', '', 'œ') a, UPPER(N'ﾊœは²á') b, LOWER('') c, REVERSE(N'ﾊœは²á') d, LEN('') e, DATALENGTH(N'ﾊœは²á') f
+SELECT CAST(N'0&ﾊα&' AS varchar(10)) a, CAST('Beİ' AS nvarchar(10)) b, CAST('ZAz' AS varbinary(20)) c, ASCII('ZAz') d, UNICODE(N'ﾊ!čﬀ,') e, QUOTENAME(N'ﾊ!čﬀ,') f
+SELECT v FROM (VALUES (N'-ä Z'), (N'は'), (N'şČ😀_b'), (N'は😀Æﬀł'), (N'ªä')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CHARINDEX('Œ', N'œ''' + 'Œ' + '9'), PATINDEX('[az[áb][a-c]', N'œ''' + 'Œ')
+SELECT CHARINDEX('ß-A', 'AÆ' + 'ß-A' + 'şłA!Æ'), PATINDEX('[]a]', 'AÆ' + 'ß-A')
+SELECT CASE WHEN N'²è' IN (N'čeá½', N'日', N'²è') THEN 1 ELSE 0 END a, CASE WHEN N'²è' BETWEEN N'čeá½' AND N'日' THEN 1 ELSE 0 END b, ISNUMERIC(N'čeá½') c, ISDATE(N'²è') d
+SELECT CASE WHEN 'öae''e' IN ('É', '0', 'öae''e') THEN 1 ELSE 0 END a, CASE WHEN 'öae''e' BETWEEN 'É' AND '0' THEN 1 ELSE 0 END b, ISNUMERIC('É') c, ISDATE('öae''e') d
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('B.ñiö'), ('łœ%öČ'), ('ziş]i'), ('B.ñiö' + ' '), (UPPER('łœ%öČ'))) q(v)
+SELECT REPLACE(N' Жß本ñ' + N'ÉA' + N' Жß本ñ', N' Жß本ñ', N'Á-Ж&]') a, UPPER(N'ÉA') b, LOWER(N' Жß本ñ') c, REVERSE(N'ÉA') d, LEN(N' Жß本ñ') e, DATALENGTH(N'ÉA') f
+SELECT REPLACE(N'' + N'ª' + N'', N'', N'èBΩ') a, UPPER(N'ª') b, LOWER(N'') c, REVERSE(N'ª') d, LEN(N'') e, DATALENGTH(N'ª') f
+SELECT CASE WHEN N'Жﾊªハﾊ' LIKE N'B[_][^b]%' THEN 1 ELSE 0 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('öł'), (')İÁ'), ('Č'), ('öł' + ' '), (UPPER(')İÁ'))) q(v)
+SELECT v FROM (VALUES (',a'), (N''), ('''_B'), ('ß'), ('b]9è')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'ZαÉčЖ' AS varchar(10)) a, CAST('áIÆ' AS nvarchar(10)) b, CAST('Z' AS varbinary(20)) c, ASCII('Z') d, UNICODE('_łe)&') e, QUOTENAME('_łe)&') f
+SELECT v FROM (VALUES ('A9Č'), (' Œ'), (''), (''''), ('!æöZæ')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN 'öÉ' LIKE '[áb]ss[z-a]' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'ıжčœ' LIKE N'[]a][^b]' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'ıaは' = N'ı' THEN 0 WHEN N'ıaは' < N'ı' THEN -1 WHEN N'ıaは' > N'ı' THEN 1 END
+SELECT CASE WHEN '' IN (']Áİ]', '', '') THEN 1 ELSE 0 END a, CASE WHEN '' BETWEEN ']Áİ]' AND '' THEN 1 ELSE 0 END b, ISNUMERIC(']Áİ]') c, ISDATE('') d
+SELECT REPLACE('ı&æ' + '0[_' + 'ı&æ', 'ı&æ', 'Aæ á') a, UPPER('0[_') b, LOWER('ı&æ') c, REVERSE('0[_') d, LEN('ı&æ') e, DATALENGTH('0[_') f
+SELECT CASE WHEN N'ö.' LIKE N'[a-c]aßss' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'Ω' = N'Č,ハΩ' THEN 0 WHEN N'Ω' < N'Č,ハΩ' THEN -1 WHEN N'Ω' > N'Č,ハΩ' THEN 1 END
+SELECT CASE WHEN 'ñæ' LIKE 'aa[0-9][_]' THEN 1 ELSE 0 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('_'), ('ÁA'), (''), ('_' + ' '), (UPPER('ÁA'))) q(v)
+SELECT CHARINDEX('', ',' + '' + ')'), PATINDEX('z[^b]', ',' + '')
+SELECT CASE WHEN ')' = N'ß' THEN 0 WHEN ')' < N'ß' THEN -1 WHEN ')' > N'ß' THEN 1 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('_ á'), (','), ('ı ł'), ('_ á' + ' '), (UPPER(','))) q(v)
+SELECT REPLACE(',.i&ñ' + 'zñ)' + ',.i&ñ', ',.i&ñ', '.') a, UPPER('zñ)') b, LOWER(',.i&ñ') c, REVERSE('zñ)') d, LEN(',.i&ñ') e, DATALENGTH('zñ)') f
+SELECT CASE WHEN '' LIKE '[%]_a' THEN 1 ELSE 0 END
+SELECT CASE WHEN '' LIKE 'z' THEN 1 ELSE 0 END
+SELECT CASE WHEN '' = 'äe[' THEN 0 WHEN '' < 'äe[' THEN -1 WHEN '' > 'äe[' THEN 1 END
+SELECT v FROM (VALUES ('á'), ('ø'), ('ş,e'), ('e-_'), ('(0')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'Á' AS varchar(10)) a, CAST('ÉÆÉ' AS nvarchar(10)) b, CAST(',' AS varbinary(20)) c, ASCII(',') d, UNICODE(N'Ж]ハ') e, QUOTENAME(N'Ж]ハ') f
+SELECT CASE WHEN N'čﾊ' LIKE N'[_]_[]a]B' THEN 1 ELSE 0 END
+SELECT REPLACE('œŒæ!' + N'[' + 'œŒæ!', 'œŒæ!', '') a, UPPER(N'[') b, LOWER('œŒæ!') c, REVERSE(N'[') d, LEN('œŒæ!') e, DATALENGTH(N'[') f
+SELECT CASE WHEN N'(aıハ' IN (N'本ŒZ', N'ş', N'(aıハ') THEN 1 ELSE 0 END a, CASE WHEN N'(aıハ' BETWEEN N'本ŒZ' AND N'ş' THEN 1 ELSE 0 END b, ISNUMERIC(N'本ŒZ') c, ISDATE(N'(aıハ') d
+SELECT CASE WHEN 'èßa' = N'' THEN 0 WHEN 'èßa' < N'' THEN -1 WHEN 'èßa' > N'' THEN 1 END
+SELECT CHARINDEX(N')Ω', N'žáÁ' + N')Ω' + N'½ -'), PATINDEX(N'[_]%[%][%]', N'žáÁ' + N')Ω')
+SELECT REPLACE(N'! ' + N'ž9ş' + N'! ', N'! ', N',ハB.') a, UPPER(N'ž9ş') b, LOWER(N'! ') c, REVERSE(N'ž9ş') d, LEN(N'! ') e, DATALENGTH(N'ž9ş') f
+SELECT CASE WHEN N'Ω' = N'9)!' THEN 0 WHEN N'Ω' < N'9)!' THEN -1 WHEN N'Ω' > N'9)!' THEN 1 END
+SELECT v FROM (VALUES ('(łč-'), ('(Æ)č'), (''''), ('9Áł-&'), ('0')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN 'Z9' IN ('0', ' )!', 'Z9') THEN 1 ELSE 0 END a, CASE WHEN 'Z9' BETWEEN '0' AND ' )!' THEN 1 ELSE 0 END b, ISNUMERIC('0') c, ISDATE('Z9') d
+SELECT CASE WHEN N'!' LIKE N'[-a]' THEN 1 ELSE 0 END
+SELECT CASE WHEN 'Á' LIKE '%[_][a' THEN 1 ELSE 0 END
+SELECT CAST(N'e α' AS varchar(10)) a, CAST('ıœ9(A' AS nvarchar(10)) b, CAST(N'' AS varbinary(20)) c, ASCII(N'') d, UNICODE(N'9.[') e, QUOTENAME(N'9.[') f
+SELECT CAST(N'α(A' AS varchar(10)) a, CAST('łø !' AS nvarchar(10)) b, CAST(N'' AS varbinary(20)) c, ASCII(N'') d, UNICODE(N',œ') e, QUOTENAME(N',œ') f
+SELECT CASE WHEN N'' = N'á.Ž' THEN 0 WHEN N'' < N'á.Ž' THEN -1 WHEN N'' > N'á.Ž' THEN 1 END
+SELECT REPLACE('áÉ,' + ']' + 'áÉ,', 'áÉ,', '(') a, UPPER(']') b, LOWER('áÉ,') c, REVERSE(']') d, LEN('áÉ,') e, DATALENGTH(']') f
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'&Aª[Ž'), (N'žŽ'), (N''), (N'&Aª[Ž' + ' '), (UPPER(N'žŽ'))) q(v)
+SELECT REPLACE('' + '(' + '', '', '') a, UPPER('(') b, LOWER('') c, REVERSE('(') d, LEN('') e, DATALENGTH('(') f
+SELECT CASE WHEN N'' IN (N'.9Жı', N'łbœB', N'') THEN 1 ELSE 0 END a, CASE WHEN N'' BETWEEN N'.9Жı' AND N'łbœB' THEN 1 ELSE 0 END b, ISNUMERIC(N'.9Жı') c, ISDATE(N'') d
+SELECT CHARINDEX(N'ΩжÁÁ', N']' + N'ΩжÁÁ' + N'😀😀z'), PATINDEX(N'éza', N']' + N'ΩжÁÁ')
+SELECT CASE WHEN 'ş)B' LIKE '[a[-a][z-a]' THEN 1 ELSE 0 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('.'), (N'č'), ('ÁñIa'), ('.' + ' '), (UPPER(N'č'))) q(v)
+SELECT CAST(N'😀eª' AS varchar(10)) a, CAST('Áøe9''' AS nvarchar(10)) b, CAST('è' AS varbinary(20)) c, ASCII('è') d, UNICODE(N'ñIÆ') e, QUOTENAME(N'ñIÆ') f
+SELECT CHARINDEX('''è.Iä', 'ÉÆIá' + '''è.Iä' + 'É9Æ'), PATINDEX('[_]', 'ÉÆIá' + '''è.Iä')
+SELECT REPLACE(N'' + N'😀' + N'', N'', N'α') a, UPPER(N'😀') b, LOWER(N'') c, REVERSE(N'😀') d, LEN(N'') e, DATALENGTH(N'😀') f
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'Z½'), (N'²č'), (N' %_Aa'), (N'Z½' + ' '), (UPPER(N'²č'))) q(v)
+SELECT REPLACE(')0É' + 'èäB_' + ')0É', ')0É', 'a((ie') a, UPPER('èäB_') b, LOWER(')0É') c, REVERSE('èäB_') d, LEN(')0É') e, DATALENGTH('èäB_') f
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'Áñ'), (N'B½az.'), (N'bª½-語'), (N'Áñ' + ' '), (UPPER(N'B½az.'))) q(v)
+SELECT v FROM (VALUES (N'ﾊøzÁÆ'), (N'œø'), (N'æä)'), (N'ßΩŽ[]'), (N'_z-ハ')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN N'Œ²ハæİ' = N'ßAÆ½''' THEN 0 WHEN N'Œ²ハæİ' < N'ßAÆ½''' THEN -1 WHEN N'Œ²ハæİ' > N'ßAÆ½''' THEN 1 END
+SELECT REPLACE(N'&Ázè' + N'äŽ' + N'&Ázè', N'&Ázè', N'&ıΩč') a, UPPER(N'äŽ') b, LOWER(N'&Ázè') c, REVERSE(N'äŽ') d, LEN(N'&Ázè') e, DATALENGTH(N'äŽ') f
+SELECT CHARINDEX('-[æÆ', 'Æ' + '-[æÆ' + ''), PATINDEX('éß[z-a][%]', 'Æ' + '-[æÆ')
+SELECT CASE WHEN '' IN (',i-', '_', '') THEN 1 ELSE 0 END a, CASE WHEN '' BETWEEN ',i-' AND '_' THEN 1 ELSE 0 END b, ISNUMERIC(',i-') c, ISDATE('') d
+SELECT v FROM (VALUES (''), ('öz''a'), ('Č)0şñ'), ('İB'), ('Aİ')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN '' IN (N'', 'ñ', '') THEN 1 ELSE 0 END a, CASE WHEN '' BETWEEN N'' AND 'ñ' THEN 1 ELSE 0 END b, ISNUMERIC(N'') c, ISDATE('') d
+SELECT CASE WHEN 'iałz' = 'øeaÆ' THEN 0 WHEN 'iałz' < 'øeaÆ' THEN -1 WHEN 'iałz' > 'øeaÆ' THEN 1 END
+SELECT CASE WHEN 'ñş' LIKE '[a-c][^b][_]' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'Áж' IN ('0(Á', N'', N'Áж') THEN 1 ELSE 0 END a, CASE WHEN N'Áж' BETWEEN '0(Á' AND N'' THEN 1 ELSE 0 END b, ISNUMERIC('0(Á') c, ISDATE(N'Áж') d
+SELECT CASE WHEN 'aè_.' LIKE '[_][%][0-9][0-9]' THEN 1 ELSE 0 END
+SELECT CASE WHEN '' IN ('0', 'aÆAè', '') THEN 1 ELSE 0 END a, CASE WHEN '' BETWEEN '0' AND 'aÆAè' THEN 1 ELSE 0 END b, ISNUMERIC('0') c, ISDATE('') d
+SELECT REPLACE('eib' + 'B]öčä' + 'eib', 'eib', 'Œ') a, UPPER('B]öčä') b, LOWER('eib') c, REVERSE('B]öčä') d, LEN('eib') e, DATALENGTH('B]öčä') f
+SELECT CHARINDEX('b_Á', '' + 'b_Á' + ''), PATINDEX('ss[0-9]', '' + 'b_Á')
+SELECT v FROM (VALUES ('A'), (''), ('ş,,'), ('Z'), ('')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'ﾊ' AS varchar(10)) a, CAST('' AS nvarchar(10)) b, CAST('' AS varbinary(20)) c, ASCII('') d, UNICODE('Ébø') e, QUOTENAME('Ébø') f
+SELECT CASE WHEN 'bæßI' LIKE 'z%' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'' IN (N'αži', N'e-ªﬀ', N'') THEN 1 ELSE 0 END a, CASE WHEN N'' BETWEEN N'αži' AND N'e-ªﬀ' THEN 1 ELSE 0 END b, ISNUMERIC(N'αži') c, ISDATE(N'') d
+SELECT v FROM (VALUES ('Zœ%ł'), (''), (''), (''), ('İ%''')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT REPLACE('.ez9' + '' + '.ez9', '.ez9', '''İöČ') a, UPPER('') b, LOWER('.ez9') c, REVERSE('') d, LEN('.ez9') e, DATALENGTH('') f
+SELECT CASE WHEN '' IN ('''', 'ø', '') THEN 1 ELSE 0 END a, CASE WHEN '' BETWEEN '''' AND 'ø' THEN 1 ELSE 0 END b, ISNUMERIC('''') c, ISDATE('') d
+SELECT CASE WHEN N'日Ж' IN ('Á', N'', N'日Ж') THEN 1 ELSE 0 END a, CASE WHEN N'日Ж' BETWEEN 'Á' AND N'' THEN 1 ELSE 0 END b, ISNUMERIC('Á') c, ISDATE(N'日Ж') d
+SELECT v FROM (VALUES (''), ('[İÆæA'), ('''aA0'), ('Æ'), ('_Ibá')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN N'' LIKE N'[-a]ass[%]' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'eñは' = N'Žは' THEN 0 WHEN N'eñは' < N'Žは' THEN -1 WHEN N'eñは' > N'Žは' THEN 1 END
+SELECT CASE WHEN 'æIøáß' LIKE 'ss%' THEN 1 ELSE 0 END
+SELECT v FROM (VALUES ('Áè'), ('äæıčİ'), ('İ)IøÁ'), ('ßö'), ('0i')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'' AS varchar(10)) a, CAST('É' AS nvarchar(10)) b, CAST(N' É' AS varbinary(20)) c, ASCII(N' É') d, UNICODE(N'Č') e, QUOTENAME(N'Č') f
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('eá[ææ'), ('èzÉß'), ('É '), ('eá[ææ' + ' '), (UPPER('èzÉß'))) q(v)
+SELECT CASE WHEN N'ä.Œ' LIKE N'[a[]a]' THEN 1 ELSE 0 END
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES ('''è'), (''), (''), ('''è' + ' '), (UPPER(''))) q(v)
+SELECT CASE WHEN N'' = N'á' THEN 0 WHEN N'' < N'á' THEN -1 WHEN N'' > N'á' THEN 1 END
+SELECT REPLACE(N'語' + N'α' + N'語', N'語', N'[è') a, UPPER(N'α') b, LOWER(N'語') c, REVERSE(N'α') d, LEN(N'語') e, DATALENGTH(N'α') f
+SELECT CHARINDEX(N'Ω0', N'' + N'Ω0' + N'%]'), PATINDEX(N'[aé', N'' + N'Ω0')
+SELECT REPLACE(N'日語ž' + N'' + N'日語ž', N'日語ž', N'0i') a, UPPER(N'') b, LOWER(N'日語ž') c, REVERSE(N'') d, LEN(N'日語ž') e, DATALENGTH(N'') f
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'b½(ªş'), (N''), (N']ﾊñz'), (N'b½(ªş' + ' '), (UPPER(N''))) q(v)
+SELECT v FROM (VALUES (N'ÁČ'), (N' '), (N'!č😀ł'), (N'%½ČΩΩ'), (N'%')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT v FROM (VALUES (''), (''), ('0ÁI''a'), ('Bä)]'), ('0ß')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN N'9z9''A' LIKE N'a[]a]' THEN 1 ELSE 0 END
+SELECT CASE WHEN ']e''ıè' = '' THEN 0 WHEN ']e''ıè' < '' THEN -1 WHEN ']e''ıè' > '' THEN 1 END
+SELECT v FROM (VALUES (''), (N''), (''), ('!'), ('ł.,z')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CAST(N'' AS varchar(10)) a, CAST('äŒ' AS nvarchar(10)) b, CAST(N')öハ(ø' AS varbinary(20)) c, ASCII(N')öハ(ø') d, UNICODE(N'ı[本Č') e, QUOTENAME(N'ı[本Č') f
+SELECT REPLACE(N'9IIα' + N'-Œ(œŽ' + N'9IIα', N'9IIα', N'žáČは日') a, UPPER(N'-Œ(œŽ') b, LOWER(N'9IIα') c, REVERSE(N'-Œ(œŽ') d, LEN(N'9IIα') e, DATALENGTH(N'-Œ(œŽ') f
+SELECT CAST(N'' AS varchar(10)) a, CAST('ł' AS nvarchar(10)) b, CAST('' AS varbinary(20)) c, ASCII('') d, UNICODE('ñe') e, QUOTENAME('ñe') f
+SELECT CASE WHEN N'' IN (N'', N'ßı,', N'') THEN 1 ELSE 0 END a, CASE WHEN N'' BETWEEN N'' AND N'ßı,' THEN 1 ELSE 0 END b, ISNUMERIC(N'') c, ISDATE(N'') d
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'(²øŽe'), (N'ΩèÉ'), (N'本日'), (N'(²øŽe' + ' '), (UPPER(N'ΩèÉ'))) q(v)
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N')ı!'), (N'i9_Ωł'), (N''), (N')ı!' + ' '), (UPPER(N'i9_Ωł'))) q(v)
+SELECT CASE WHEN N'αI&_½' IN ('%a', N'&', N'αI&_½') THEN 1 ELSE 0 END a, CASE WHEN N'αI&_½' BETWEEN '%a' AND N'&' THEN 1 ELSE 0 END b, ISNUMERIC('%a') c, ISDATE(N'αI&_½') d
+SELECT COUNT(DISTINCT v), MIN(LEN(v)) FROM (VALUES (N'èe語)e'), (N'日'), (N'Æ'), (N'èe語)e' + ' '), (UPPER(N'日'))) q(v)
+SELECT CASE WHEN N'æ]½Ž' LIKE N'[%]a[0-9][%]' THEN 1 ELSE 0 END
+SELECT v FROM (VALUES (N'Ž'), (N'_ßæč'), (N'i'), (N'語ªñ['), (N'')) q(v) ORDER BY v, CAST(v AS varbinary(40))
+SELECT CASE WHEN 'b' IN ('è', 'Á', 'b') THEN 1 ELSE 0 END a, CASE WHEN 'b' BETWEEN 'è' AND 'Á' THEN 1 ELSE 0 END b, ISNUMERIC('è') c, ISDATE('b') d
+SELECT CHARINDEX('ñ%''_', '[90Č' + 'ñ%''_' + 'ZIœß'), PATINDEX('[0-9]', '[90Č' + 'ñ%''_')
+SELECT CASE WHEN 'ı' LIKE '[]a]' THEN 1 ELSE 0 END
+SELECT CAST(N'_æ' AS varchar(10)) a, CAST('iAöee' AS nvarchar(10)) b, CAST(N'' AS varbinary(20)) c, ASCII(N'') d, UNICODE('è.') e, QUOTENAME('è.') f
+SELECT CASE WHEN ']' IN ('.ş', 'ä]Áş', ']') THEN 1 ELSE 0 END a, CASE WHEN ']' BETWEEN '.ş' AND 'ä]Áş' THEN 1 ELSE 0 END b, ISNUMERIC('.ş') c, ISDATE(']') d
+SELECT CASE WHEN 'ß' LIKE '[z-a]éz' THEN 1 ELSE 0 END
+SELECT REPLACE('' + 'öŒÆ' + '', '', ']ÁA') a, UPPER('öŒÆ') b, LOWER('') c, REVERSE('öŒÆ') d, LEN('') e, DATALENGTH('öŒÆ') f
+SELECT CASE WHEN N'😀' LIKE N'%-[^b]' THEN 1 ELSE 0 END
+SELECT CASE WHEN N'ﾊœø,%' IN (N'ª[Ωä[', N'½,ªáö', N'ﾊœø,%') THEN 1 ELSE 0 END a, CASE WHEN N'ﾊœø,%' BETWEEN N'ª[Ωä[' AND N'½,ªáö' THEN 1 ELSE 0 END b, ISNUMERIC(N'ª[Ωä[') c, ISDATE(N'ﾊœø,%') d
+SELECT REPLACE(N']zäş' + N'' + N']zäş', N']zäş', N'aB-ﾊ') a, UPPER(N'') b, LOWER(N']zäş') c, REVERSE(N'') d, LEN(N']zäş') e, DATALENGTH(N'') f
+SELECT CASE WHEN N'&😀ø' IN (N'čÉ', N'', N'&😀ø') THEN 1 ELSE 0 END a, CASE WHEN N'&😀ø' BETWEEN N'čÉ' AND N'' THEN 1 ELSE 0 END b, ISNUMERIC(N'čÉ') c, ISDATE(N'&😀ø') d
+SELECT CASE WHEN 'e' LIKE 'a' THEN 1 ELSE 0 END

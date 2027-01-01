@@ -1,13 +1,14 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
+using System.Text.RegularExpressions;
 
 namespace Passenger.WindowsForms.SqlServer;
 
 /// <summary>Exact numbers as the store holds them: a money's ten-thousandths and a decimal of up to 18 digits as a whole number of its
 /// last place, a longer one as such a number's 16 bytes, highest first and its sign turned, so that bytes in order are numbers in
 /// order. Nothing of them is ever a binary fraction.</summary>
-internal static class Numbers
+internal static partial class Numbers
 {
     private const int DigitsInLong = 18, LongBytes = 16;
 
@@ -130,6 +131,28 @@ internal static class Numbers
         number = BigInteger.Parse(all, NumberStyles.None, CultureInfo.InvariantCulture) * (text[0] == '-' ? -1 : 1);
         return true;
     }
+
+    /// <summary>A text's money: a sign and a currency's before the figures, commas anywhere among them, blanks around and tabs after all, and nothing at all
+    /// for nothing. False where it is none.</summary>
+    public static bool TryMoney(string text, out BigInteger number, out int places)
+    {
+        (number, places) = (default, 0);
+        Match read = Money().Match(text);
+        if (!read.Success)
+        {
+            return false;
+        }
+        string whole = read.Groups["whole"].Value.Replace(",", string.Empty, StringComparison.Ordinal), parts = read.Groups["parts"].Value.Replace(",", string.Empty, StringComparison.Ordinal);
+        places = parts.Length;
+        number = BigInteger.Parse($"0{whole}{parts}", NumberStyles.None, CultureInfo.InvariantCulture) * (read.Groups["sign"].Value.Contains('-', StringComparison.Ordinal) ? -1 : 1);
+        return true;
+    }
+
+    [GeneratedRegex(@"^ *(?<sign>[+-] *\p{Sc}?|\p{Sc} *[+-]?|) *(?<whole>[0-9,]*)(\.(?<parts>[0-9,]*))?\s*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture)]
+    private static partial Regex Money();
+
+    /// <summary>A text's binary fraction, its power of ten after an e or a d, tabs before it and blanks around; false where it is none, or larger than one can be.</summary>
+    public static bool TryFloat(string text, out double number) => double.TryParse(text.TrimStart().TrimEnd(' ').Replace('d', 'e').Replace('D', 'e'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out number) && double.IsFinite(number);
 
     /// <summary>A binary fraction's first 17 figures, as a whole number of so many places.</summary>
     public static (BigInteger Number, int Places) Figures(double value)

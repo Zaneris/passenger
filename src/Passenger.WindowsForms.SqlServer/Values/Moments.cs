@@ -85,17 +85,25 @@ internal static class Moments
         {
             return Start;
         }
-        bool isIso = rest.Length > 10 && rest[10] == 'T' && char.IsAsciiDigit(rest[0]);
-        if (isIso)
+        const int Plain = 120, Whole = 126, Zoned = 127;
+        bool isOld = into is SqlKind.DateTime or SqlKind.SmallDateTime;
+        if (rest.Length > 10 && rest[10] == 'T' && char.IsAsciiDigit(rest[0]))
         {
-            // With a T between them, all of the time stands there.
-            if (rest.Length < 19)
+            // With a T between them, all of the time stands there, and only the newer types take it in another's style.
+            if (rest.Length < 19 || rest[4] != '-' || rest[7] != '-' || isOld && style is not (0 or Whole or Zoned))
             {
                 return null;
             }
+            style = Plain;
             rest = $"{rest[..10]} {rest[11..].TrimEnd('Z')}";
         }
-        List<string> words = [.. rest.Replace(",", " ", StringComparison.Ordinal).Split(' ', StringSplitOptions.RemoveEmptyEntries)];
+        const int Offset = 6;
+        if (!isOld && rest.Length > Offset && rest[^Offset] is '+' or '-' && rest[^3] == ':' && rest.Contains(':', StringComparison.Ordinal) && rest.IndexOf(':', StringComparison.Ordinal) < rest.Length - Offset)
+        {
+            // How far its clock is from the world's is passed over by a type that has no place for it.
+            rest = rest[..^Offset].TrimEnd(' ');
+        }
+        List<string> words = [.. rest.Replace(',', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(each => Dashed(each, isOld))];
         TimeSpan time = TimeSpan.Zero;
         int at = words.FindIndex(each => each.Contains(':', StringComparison.Ordinal) || Half(each) is not null && each.Length > 2 || words.IndexOf(each) is var i && i + 1 < words.Count && Half(words[i + 1]) is not null && words[i + 1].Length == 2);
         if (at >= 0)
@@ -115,15 +123,31 @@ internal static class Moments
         }
         if (words.Count == 0)
         {
+            if (rest.Contains(',', StringComparison.Ordinal))
+            {
+                return null;
+            }
             return Start + time;
         }
-        if (Day(words, style) is not var (year, month, day))
+        if (isOld && style is Whole or Zoned)
+        {
+            bool isDashed = words is [{ Length: 10 } only] && only[4] == '-';
+            if (style == Zoned && !isDashed || isDashed && at >= 0)
+            {
+                return null;
+            }
+            style = Plain;
+        }
+        if (Day(words, style, isOld, at >= 0) is not var (year, month, day))
         {
             return null;
         }
         isOff = year is < 1 or > 9999 || month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month);
         return isOff ? null : new DateTime(year, month, day) + time;
     }
+
+    /// <summary>The parts of a day with a month's name between dashes, as 2-Jan-2024; 2-Jan 2024 is one to the older types alone.</summary>
+    private static string[] Dashed(string word, bool isOld) => word.Split('-') is { Length: 2 or 3 } parts && parts.All(each => each.Length > 0) && parts[1].All(char.IsLetter) && (parts.Length == 3 || isOld) ? parts : [word];
 
     private static bool? Half(string word) => word.EndsWith("AM", StringComparison.OrdinalIgnoreCase) ? false : word.EndsWith("PM", StringComparison.OrdinalIgnoreCase) ? true : null;
 
@@ -136,8 +160,13 @@ internal static class Moments
         {
             (parts[2], fraction) = (parts[2][..point], parts[2][(point + 1)..]);
         }
+        if (parts.Length == 4 && fraction.Length == 0)
+        {
+            // Thousandths of a second after a colon are so many, and no part of a whole.
+            (fraction, parts) = (parts[3].PadLeft(3, '0'), parts[..3]);
+        }
         // A datetime takes three figures of a second's parts and no more.
-        if (parts.Length > (isLate is null ? 3 : 4) || fraction.Length > (into is SqlKind.DateTime or SqlKind.SmallDateTime ? 3 : 7) || (parts.Length == 1 && isLate is null)
+        if (parts.Length > 3 || fraction.Length > (into is SqlKind.DateTime or SqlKind.SmallDateTime ? 3 : 7) || (parts.Length == 1 && isLate is null)
             || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int hour) || hour > 23 || (isLate == false && hour > 12))
         {
             return null;
@@ -159,7 +188,7 @@ internal static class Moments
     }
 
     /// <summary>Year, month and day of what a text names them by; null where it doesn't.</summary>
-    private static (int Year, int Month, int Day)? Day(List<string> words, int style)
+    private static (int Year, int Month, int Day)? Day(List<string> words, int style, bool isOld, bool hasClock)
     {
         if (words is [{ } only])
         {
@@ -174,14 +203,21 @@ internal static class Moments
             {
                 return null;
             }
+            // In which order a style has the three, and whether its year is written whole; the newer types have each style's own place for the year.
+            const int MonthFirst = 1, YearFirst = 2, DayFirst = 3;
+            int order = style switch { 0 or 1 or 10 or 101 or 110 => MonthFirst, 2 or 11 or 102 or 111 or 20 or 21 or 120 or 121 => YearFirst, 3 or 4 or 5 or 103 or 104 or 105 => DayFirst, 23 or 25 or 126 or 127 when !isOld => YearFirst, _ => 0 };
+            bool? isFull = style == 0 ? null : style >= 20;
+            bool isLoose = isOld || style == 0;
             int[] numbers = [.. parts.Select(each => int.Parse(each, CultureInfo.InvariantCulture))];
             return parts switch
             {
                 [{ Length: 8 }] => (numbers[0] / 10000, numbers[0] / 100 % 100, numbers[0] % 100),
                 [{ Length: 6 }] => (Whole(numbers[0] / 10000), numbers[0] / 100 % 100, numbers[0] % 100),
                 [{ Length: 4 }] => (numbers[0], 1, 1),
-                [{ Length: 4 }, { Length: <= 2 }, { Length: <= 2 }] => (numbers[0], numbers[1], numbers[2]),
-                [{ Length: <= 2 }, { Length: <= 2 }, { Length: 4 or <= 2 }] => style % 100 is 3 or 4 or 5 or 13 ? (Year(parts[2]), numbers[1], numbers[0]) : (Year(parts[2]), numbers[0], numbers[1]),
+                _ when parts.Length == 3 && order == 0 => null,
+                [{ Length: 4 }, { Length: <= 2 }, { Length: <= 2 }] when isFull != false && (isLoose || order == YearFirst) => order == DayFirst ? (numbers[0], numbers[2], numbers[1]) : (numbers[0], numbers[1], numbers[2]),
+                [{ Length: <= 2 }, { Length: <= 2 }, { Length: 4 }] when isFull != false && (isLoose || order != YearFirst) => order == DayFirst ? (numbers[2], numbers[1], numbers[0]) : (numbers[2], numbers[0], numbers[1]),
+                [{ Length: <= 2 }, { Length: <= 2 }, { Length: <= 2 }] when isFull != true => order == YearFirst ? (Whole(numbers[0]), numbers[1], numbers[2]) : order == DayFirst ? (Whole(numbers[2]), numbers[1], numbers[0]) : (Whole(numbers[2]), numbers[0], numbers[1]),
                 _ => null,
             };
         }
@@ -196,7 +232,7 @@ internal static class Moments
         {
             return null;
         }
-        string? year = others.Find(each => each.Length == 4) ?? (others.Count == 2 ? others[1] : null);
+        string? year = others.Find(each => each.Length == 4) ?? (others.Count == 2 ? others[1] : hasClock && !isOld && others[0].Length == 2 ? others[0] : null);
         return year is null ? null : (Year(year), month, others.Count == 1 ? 1 : int.Parse(others.First(each => !ReferenceEquals(each, year)), CultureInfo.InvariantCulture));
 
         static int Whole(int two) => two < CenturyTurns ? 2000 + two : 1900 + two;

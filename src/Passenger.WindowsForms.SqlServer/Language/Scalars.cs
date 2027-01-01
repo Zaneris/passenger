@@ -252,11 +252,8 @@ internal static class Scalars
         return text.Length > length ? new string('*', length) : text.PadLeft(length);
     }
 
-    private static bool IsNumber(string text)
-    {
-        string bare = text.Trim(' ').Replace("$", string.Empty, StringComparison.Ordinal).Replace(",", string.Empty, StringComparison.Ordinal);
-        return bare is "+" or "-" or "." || text.Trim(' ') is "$" or "," || bare.Length > 0 && double.TryParse(bare, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number);
-    }
+    /// <summary>Whether a text can be made some number. One with a tab after plain figures can be a money alone, which isn't told.</summary>
+    private static bool IsNumber(string text) => text.Trim(' ').Length > 0 && (Numbers.TryFloat(text, out _) || Numbers.TryRead(text, out _, out _) || Numbers.TryMoney(text, out _, out _) && !Numbers.TryFloat(text.TrimEnd(), out _));
 
     private static object Of(string name, object value, SqlType type)
     {

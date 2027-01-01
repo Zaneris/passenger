@@ -106,15 +106,14 @@ internal static class Conversions
         string bare = text.Trim(' ');
         if (to.IsMoney)
         {
-            string figures = bare.Replace(",", string.Empty, StringComparison.Ordinal).Replace("$", string.Empty, StringComparison.Ordinal);
-            return figures.Length == 0 ? 0L : Numbers.TryRead(figures, out BigInteger money, out int parts) ? Numbers.InRange(Numbers.Scaled(money, parts, 4), to)
+            return Numbers.TryMoney(text, out BigInteger money, out int parts) ? Numbers.InRange(Numbers.Scaled(money, parts, 4), to)
                 : throw (to.Kind == SqlKind.Money ? new SqlFault(235, "Cannot convert a char value to money. The char value has incorrect syntax.") : new SqlFault(293, "Cannot convert char value to smallmoney. The char value has incorrect syntax."));
         }
         if (to.Kind == SqlKind.Decimal)
         {
             return Numbers.TryRead(bare, out BigInteger number, out int places) ? Numbers.Decimal(Numbers.Scaled(number, places, to.Scale), to) ?? throw SqlFault.Overflow(Called(from), "numeric") : throw Unread(from, to);
         }
-        if (bare.Length == 0)
+        if (bare is "" or "+" or "-")
         {
             return 0L;
         }
@@ -150,7 +149,7 @@ internal static class Conversions
         {
             { IsFloat: true } => (double)value,
             { IsMoment: true } => Moments.Days(value, from.Kind),
-            { IsText: true } => ((string)value).Trim(' ') is var bare && bare.Length == 0 ? 0 : double.TryParse(bare, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && double.IsFinite(read) ? read : throw Unread(from, to),
+            { IsText: true } => ((string)value).Trim(' ').Length == 0 ? 0 : Numbers.TryFloat((string)value, out double read) ? read : throw Unread(from, to),
             _ => double.Parse(Numbers.Text(Numbers.Whole(value), Numbers.Places(from)), CultureInfo.InvariantCulture),
         };
         made = to.Kind == SqlKind.Real ? (float)made : made;

@@ -113,7 +113,9 @@ internal sealed partial class Binder(Session session)
             case NullLiteral:
                 return new Bound("NULL", SqlType.Int) { IsNothing = true };
             case StringLiteral text:
-                return Value(text.Value, new SqlType(text.IsNational ? SqlKind.NVarChar : SqlKind.VarChar, Room(text.Value.Length, text.IsNational)), isNull: false);
+                // One without an N has the letters of its code page alone, and what is nearest for any other.
+                string written = text.IsNational ? text.Value : Collation.Narrow(text.Value);
+                return Value(written, new SqlType(text.IsNational ? SqlKind.NVarChar : SqlKind.VarChar, Room(written.Length, text.IsNational)), isNull: false);
             case IntegerLiteral number:
                 BigInteger whole = BigInteger.Parse(number.Value, CultureInfo.InvariantCulture);
                 int digits = whole.ToString(CultureInfo.InvariantCulture).Length;
