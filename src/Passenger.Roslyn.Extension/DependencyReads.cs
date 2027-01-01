@@ -165,6 +165,22 @@ internal static partial class DependencyMap
     /// <summary>A symbol's id, its documentation id where it has one.</summary>
     internal static string IdOf(ISymbol symbol) => symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString();
 
+    /// <summary>Ids read lately, each where its hash puts it, the next of the same place over it: a table of one size for good.</summary>
+    private static readonly string?[] Recent = new string?[1 << 18];
+
+    /// <summary>An id as it was read before, where it was: what each document keeps of its uses names the same types and
+    /// members as the next, and would hold them again. Any thread; two at once at worst keep a copy each.</summary>
+    private static string Shared(string id)
+    {
+        ref string? place = ref Recent[id.GetHashCode(StringComparison.Ordinal) & (Recent.Length - 1)];
+        if (place is { } before && before == id)
+        {
+            return before;
+        }
+        place = id;
+        return id;
+    }
+
     /// <summary>The file a type is first declared in; none for one declared in no file.</summary>
     internal static string? FileOf(INamedTypeSymbol type) => type.Locations.FirstOrDefault(l => l.IsInSource)?.SourceTree?.FilePath;
 
@@ -383,14 +399,23 @@ internal static partial class DependencyMap
         private INamedTypeSymbol? type;
         private ISymbol? member;
 
+        /// <summary>What each symbol met is known by, and each namespace's name, asked once a document: every name in its code
+        /// asks again.</summary>
+        private readonly Dictionary<ISymbol, string> ids = new(SymbolEqualityComparer.Default);
+
+        private string Id(ISymbol symbol) => ids.TryGetValue(symbol, out string? known) ? known : ids[symbol] = Shared(IdOf(symbol));
+
+        private string Space(INamedTypeSymbol of) => of.ContainingNamespace is not { } space ? string.Empty
+            : ids.TryGetValue(space, out string? known) ? known : ids[space] = Shared(NamespaceOf(of));
+
         public void Read(CompilationUnitSyntax root)
         {
             // A program's top-level statements are its entry point's, in the type the compiler makes for it.
             if (root.Members.OfType<GlobalStatementSyntax>().FirstOrDefault() is { } first && model.GetDeclaredSymbol(root, cancel) is { ContainingType: { } program } entry)
             {
                 Place at = PlaceOf(first.GetLocation());
-                types.Add(new DeclaredType(IdOf(program), program.ToDisplayString(ListedNames.Type), KindOf(program), NamespaceOf(program), path, at));
-                members.Add(new DeclaredMember(IdOf(program), IdOf(entry), "top-level statements", "method", path, at)
+                types.Add(new DeclaredType(Id(program), program.ToDisplayString(ListedNames.Type), KindOf(program), Space(program), path, at));
+                members.Add(new DeclaredMember(Id(program), Id(entry), "top-level statements", "method", path, at)
                 {
                     Lines = (LinesOf(first).First, LinesOf(root.Members.OfType<GlobalStatementSyntax>().Last()).Last),
                 });
@@ -417,7 +442,7 @@ internal static partial class DependencyMap
             switch (node)
             {
                 case BaseTypeDeclarationSyntax or DelegateDeclarationSyntax when model.GetDeclaredSymbol(node, cancel) is INamedTypeSymbol declared:
-                    types.Add(new DeclaredType(IdOf(declared), declared.ToDisplayString(ListedNames.Type), KindOf(declared), NamespaceOf(declared), path, PlaceOf(declared, node)) { Lines = LinesOf(node) });
+                    types.Add(new DeclaredType(Id(declared), declared.ToDisplayString(ListedNames.Type), KindOf(declared), Space(declared), path, PlaceOf(declared, node)) { Lines = LinesOf(node) });
                     // A record's positional parameters declare its properties.
                     if (node is RecordDeclarationSyntax { ParameterList: { } positional })
                     {
@@ -477,12 +502,12 @@ internal static partial class DependencyMap
             {
                 return;
             }
-            members.Add(new DeclaredMember(IdOf(owner), IdOf(declared), declared.ToDisplayString(ListedNames.Member), SymbolKinds.Of(declared), path, PlaceOf(declared, node))
+            members.Add(new DeclaredMember(Id(owner), Id(declared), declared.ToDisplayString(ListedNames.Member), SymbolKinds.Of(declared), path, PlaceOf(declared, node))
             {
                 // A field's attributes and the whole of its lines are its declaration's, which may declare several.
                 Lines = LinesOf(node is VariableDeclaratorSyntax { Parent.Parent: { } whole } ? whole : node),
                 Attributes = [.. (node is MemberDeclarationSyntax { AttributeLists: { Count: > 0 } lists } ? lists.SelectMany(l => l.Attributes) : []).Select(a => a.Name.GetLastToken().ValueText)],
-                Above = [.. AboveOf(declared).Select(Target).OfType<ISymbol>().Where(s => s.ContainingAssembly is not null).Select(s => (s.ContainingAssembly.Name, IdOf(s))).Distinct()],
+                Above = [.. AboveOf(declared).Select(Target).OfType<ISymbol>().Where(s => s.ContainingAssembly is not null).Select(s => (s.ContainingAssembly.Name, Id(s))).Distinct()],
             });
         }
 
@@ -610,8 +635,8 @@ internal static partial class DependencyMap
             {
                 return;
             }
-            UseKey key = new(IdOf(type!), member is null ? null : IdOf(member), assembly, NamespaceOf(owner), IdOf(owner), FileOf(owner),
-                target is INamedTypeSymbol ? null : IdOf(target), kind);
+            UseKey key = new(Id(type!), member is null ? null : Id(member), assembly, Space(owner), Id(owner), FileOf(owner),
+                target is INamedTypeSymbol ? null : Id(target), kind);
             uses[key] = uses.TryGetValue(key, out (int Count, Place At) had) ? (had.Count + 1, had.At) : (1, PlaceOf(Location.Create(model.SyntaxTree, span)));
         }
 
