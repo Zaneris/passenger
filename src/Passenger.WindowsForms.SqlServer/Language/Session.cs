@@ -747,13 +747,17 @@ internal sealed partial class Session : IDisposable
                 instance.Create(create);
                 return Flow.On;
             case DropDatabaseStatement drop:
-                instance.Drop(drop, Database);
+                instance.Drop(drop, Database, IsLeft);
                 return Flow.On;
             case AlterDatabaseSetStatement set when !set.UseCurrent && IsFirst(set.DatabaseName.Value) && Whose(set) is { } kind:
                 throw new SqlFault(5058, $"Option '{kind}' cannot be set in database '{Instance.First}'.") { IsRunning = true };
             case AlterDatabaseSetStatement { Termination: { } how } set when Whose(set) is not null:
                 EndOthers(set, how, hears);
                 return Flow.On;
+            case AlterDatabaseSetStatement set when set.Options.Any(each => each.OptionKind is DatabaseOptionKind.SingleUser or DatabaseOptionKind.RestrictedUser):
+                // SQL Server waits for the others until its client gives up, which over a pipe it never does: here they are waited for as elsewhere.
+                string asked = set.UseCurrent ? Database : set.DatabaseName.Value;
+                return IsLeft(FileOf(asked)!) ? Flow.On : throw InUse(asked);
             case var _ when IsForNothing(statement):
                 return Flow.On;
             case ExecuteStatement execute:

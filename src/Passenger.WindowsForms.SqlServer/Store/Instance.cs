@@ -33,6 +33,10 @@ internal sealed class Instance(string folder, string beside, Func<string, string
     /// <summary>What is done to each connection's store as it opens: a test's way to a disk that is full, or to one that ends a transaction.</summary>
     internal Action<Sqlite>? Opening { get; set; }
 
+    /// <summary>How long a statement that wants a database to itself waits for the others in it to leave, as SQL Server does: an app that closes its connection and
+    /// drops the database at once is not told of itself.</summary>
+    internal TimeSpan LeavesWithin { get; set; } = TimeSpan.FromSeconds(20);
+
     /// <summary>The connections there are in this process, and the right to end others, which one has at a time.</summary>
     private readonly List<Session> sessions = [];
 
@@ -303,7 +307,8 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         }
     }
 
-    public void Drop(DropDatabaseStatement drop, string current)
+    /// <param name="isLeft">Waits for whoever has a database's file open to leave it; false where somebody stays.</param>
+    public void Drop(DropDatabaseStatement drop, string current, Func<string, bool> isLeft)
     {
         foreach (string name in drop.Databases.Select(each => each.Value))
         {
@@ -319,7 +324,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
             {
                 throw new SqlFault(3702, $"Cannot drop database \"{name}\" because it is currently in use.") { IsRunning = true };
             }
-            if (IsInUse(found.File))
+            if (!isLeft(found.File))
             {
                 throw new SqlFault(3702, $"Cannot drop database \"{name}\" because it is currently in use.") { IsRunning = true };
             }

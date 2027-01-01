@@ -51,11 +51,11 @@ internal sealed partial class Session
         {
             Rest();
         }
-        List<Session> others = Others();
-        if (others.Count > 0 && how.NoWait)
+        if (how.NoWait && !IsLeft(file))
         {
-            throw InUse();
+            throw InUse(name);
         }
+        List<Session> others = Others();
         if (others.Count > 0)
         {
             Progress(0);
@@ -63,16 +63,30 @@ internal sealed partial class Session
             Progress(100);
         }
         // Another program's can't be ended from here.
-        if (!IsOf(file) && Instance.IsInUse(file))
+        if (!IsLeft(file))
         {
-            throw InUse();
+            throw InUse(name);
         }
 
         List<Session> Others() => instance.Inside(file, this);
 
         void Progress(int part) => hears.Said($"Nonqualified transactions are being rolled back. Estimated rollback completion: {part.ToString(System.Globalization.CultureInfo.InvariantCulture)}%.", 5060);
+    }
 
-        SqlFault InUse() => new(5070, $"Database state cannot be changed while other users are using the database '{name}'") { IsRunning = true, Then = [new(5069, "ALTER DATABASE statement failed.")] };
+    private static SqlFault InUse(string name) =>
+        new(5070, $"Database state cannot be changed while other users are using the database '{name}'") { IsRunning = true, Then = [new(5069, "ALTER DATABASE statement failed.")] };
+
+    /// <summary>Waits until nobody else has a database's file open, in this program or another (<see cref="Instance.LeavesWithin"/>); whether they have all left.</summary>
+    private bool IsLeft(string file)
+    {
+        for (long begun = Stopwatch.GetTimestamp(); instance.Inside(file, this).Count > 0 || !IsOf(file) && Instance.IsInUse(file); Rest())
+        {
+            if (Stopwatch.GetElapsedTime(begun) >= instance.LeavesWithin)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>Waits a little, unless the statement is no longer wanted or this session itself is ended meanwhile.</summary>

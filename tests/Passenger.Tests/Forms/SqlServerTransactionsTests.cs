@@ -128,7 +128,9 @@ public sealed class SqlServerTransactionsTests
         DbDataReader reader = half.ExecuteReader(CommandBehavior.SequentialAccess);
         Assert.True(reader.Read());
 
+        rig.Instance.LeavesWithin = Soon;
         Assert.Equal(5070, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE Shop SET SINGLE_USER WITH NO_WAIT")));
+        Assert.Equal(5070, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE Shop SET SINGLE_USER")));
         Assert.Equal(3702, SqlServerRig.Refused(() => SqlServerRig.Do(master, "DROP DATABASE Shop")));
         SqlServerRig.Do(master, Take);
         // The older client says so as it lets go of the half it hasn't read.
@@ -148,6 +150,30 @@ public sealed class SqlServerTransactionsTests
         using DbConnection anew = rig.Again(Client(client), Shop);
         SqlServerRig.Do(anew, "CREATE TABLE log (id int); INSERT INTO log VALUES (1)");
         Assert.Equal(1, Count(anew));
+    }
+
+    /// <summary>How long those who stay in a database are waited for where a test wants to be told of them.</summary>
+    private static readonly TimeSpan Soon = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>What wants a database to itself waits for the others in it to leave, as SQL Server does for 20 seconds: an app that closes its connection and drops the
+    /// database at once, as its tests do, is not refused for the one it has just closed.</summary>
+    [Theory]
+    [InlineData("DROP DATABASE Shop")]
+    [InlineData("ALTER DATABASE Shop SET SINGLE_USER")]
+    [InlineData("ALTER DATABASE Shop SET SINGLE_USER WITH NO_WAIT")]
+    public async Task A_database_is_had_alone_once_those_in_it_have_left(string asks)
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection master = rig.Open(SqlServerRig.Newer, SqlServerRig.LocalServer);
+        SqlServerRig.Do(master, "CREATE DATABASE Shop");
+        // One in a pool would stay in it.
+        using DbConnection other = rig.Again(SqlServerRig.Newer, Shop, "Pooling=False");
+        Task asking = Waiting.Apart(() => SqlServerRig.Do(master, asks), TestContext.Current.CancellationToken);
+        Waiting.For(Soon, "the statement would be refused or done by now if it didn't wait");
+        Assert.False(asking.IsCompleted, $"{asks} didn't wait for the other connection: {asking.Exception?.InnerException?.Message ?? "it went through"}");
+        other.Close();
+        await asking;
+        Assert.Equal(asks.StartsWith("DROP", StringComparison.Ordinal), !File.Exists(rig.File(Shop)));
     }
 
     /// <summary>A database is known by its name however an app has come to have it open, as by SQL Server: by that name, or by its file, with a name given to it or none.</summary>
@@ -529,6 +555,7 @@ public sealed class SqlServerTransactionsTests
         SqlServerRig rig = Rig();
         using DbConnection connection = rig.Made(Client(client), Shop), master = rig.Open(Client(client), SqlServerRig.LocalServer);
         SqlServerRig.Do(connection, "CREATE TABLE log (id int); INSERT INTO log VALUES (1)");
+        rig.Instance.LeavesWithin = Soon;
         Assert.Equal(3702, SqlServerRig.Refused(() => SqlServerRig.Do(master, $"DROP DATABASE {Shop}")));
         Assert.Equal(1, Count(connection));
         rig.Rest(Shop);
