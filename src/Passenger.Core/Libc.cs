@@ -90,6 +90,13 @@ public static partial class Libc
     [LibraryImport("libc", EntryPoint = "open", SetLastError = true)]
     public static unsafe partial int Open(byte* path, int flags);
 
+    /// <summary>flock's LOCK_UN.</summary>
+    public const int Unlocks = 8;
+
+    /// <summary>flock: a lock of an open file's taken or, by <see cref="Unlocks"/>, let go of; 0, or -1.</summary>
+    [LibraryImport("libc", EntryPoint = "flock", SetLastError = true)]
+    public static partial int Lock(Microsoft.Win32.SafeHandles.SafeFileHandle file, int asks);
+
     /// <summary>read: up to <paramref name="count"/> bytes of a descriptor into <paramref name="buffer"/>; how many, 0 at
     /// its end, or -1.</summary>
     [LibraryImport("libc", EntryPoint = "read", SetLastError = true)]

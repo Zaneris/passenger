@@ -68,7 +68,12 @@ internal static unsafe partial class UnixFileMetadata
     /// <summary>What tells the folder at a path (no link to one) apart from every other: its volume, its inode, and on Linux,
     /// which gives an inode let go of to the next folder made, when it was made; null where there is none or it can't be read, on Windows,
     /// and on a Linux whose C library has no statx.</summary>
-    public static (ulong Volume, ulong Inode, long Made)? FolderOf(string path)
+    public static (ulong Volume, ulong Inode, long Made)? FolderOf(string path) => Told(path, Folder);
+
+    /// <summary>The same of a regular file.</summary>
+    public static (ulong Volume, ulong Inode, long Made)? FileOf(string path) => Told(path, RegularFile);
+
+    private static (ulong Volume, ulong Inode, long Made)? Told(string path, int type)
     {
         const uint Wanted = WantedType | WantedInode;
         const uint WantedMade = 0x800;
@@ -78,7 +83,7 @@ internal static unsafe partial class UnixFileMetadata
         {
             try
             {
-                if (StatX(AtWorkingFolder, path, NoFollow, Wanted | WantedMade, status) != 0 || (*(uint*)status & Wanted) != Wanted || (*(ushort*)(status + 28) & TypeBits) != Folder)
+                if (StatX(AtWorkingFolder, path, NoFollow, Wanted | WantedMade, status) != 0 || (*(uint*)status & Wanted) != Wanted || (*(ushort*)(status + 28) & TypeBits) != type)
                 {
                     return null;
                 }
@@ -96,7 +101,7 @@ internal static unsafe partial class UnixFileMetadata
             return null;
         }
         int read = RuntimeInformation.ProcessArchitecture == Architecture.X64 ? MacStatusX64(path, status) : MacStatus(path, status);
-        return read == 0 && (*(ushort*)(status + 4) & TypeBits) == Folder
+        return read == 0 && (*(ushort*)(status + 4) & TypeBits) == type
             ? (*(uint*)status, *(ulong*)(status + 8), 0L) : null;
     }
 

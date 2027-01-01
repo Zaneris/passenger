@@ -530,7 +530,7 @@ public partial class MainWindow
             }
             else
             {
-                File.Copy(source, target);
+                HeldFiles.Copy(source, target);
             }
             return null;
         }
@@ -564,7 +564,7 @@ public partial class MainWindow
             }
             else
             {
-                File.Copy(entry.FullName, target);
+                HeldFiles.Copy(entry.FullName, target);
             }
         }
     }

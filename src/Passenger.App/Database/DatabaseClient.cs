@@ -69,7 +69,7 @@ internal static partial class DatabaseClient
             through = host;
         }
         SqlOpening opening = new(whole, source.Mark == DatabaseMark.ReadOnly, through, held, transacted);
-        DbConnection connection = engine.Connect(opening);
+        DbConnection connection = Held(engine, engine.Connect(opening));
         try
         {
             try
@@ -80,7 +80,7 @@ internal static partial class DatabaseClient
             {
                 // A file this process may not write (another program holds it, the person may not) opens read-only, as nothing could write it anyway.
                 await connection.DisposeAsync();
-                connection = apart;
+                connection = Held(engine, apart);
                 await connection.OpenAsync(cancel);
             }
             catch (DbException failed) when (held && DatabaseSsl.WhyNotSent(failed, through ?? engine.Endpoint(whole).Host) is { } why)
@@ -97,6 +97,16 @@ internal static partial class DatabaseClient
             await connection.DisposeAsync();
             throw;
         }
+    }
+
+    /// <summary>A connection whose file, where it is one, no reader in this process takes the engine's lock off until it is disposed.</summary>
+    private static DbConnection Held(SqlEngine engine, DbConnection connection)
+    {
+        if (engine.IsFile && engine.FileOf(connection.ConnectionString) is { Length: > 0 } file && File.Exists(file))
+        {
+            DatabaseReach.Keep(connection, file);
+        }
+        return connection;
     }
 
     /// <summary>What a read held to the first <paramref name="read"/> of <paramref name="whole"/> things (a count where it is

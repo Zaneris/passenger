@@ -138,7 +138,7 @@ public static partial class FolderMoves
         }
         if (entry.LinkTarget is not { } target)
         {
-            File.Copy(entry.FullName, to);
+            HeldFiles.Copy(entry.FullName, to);
             File.SetLastWriteTimeUtc(to, LastWritten(entry));
         }
         else if (entry is DirectoryInfo)

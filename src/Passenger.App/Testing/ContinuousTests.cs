@@ -671,7 +671,7 @@ public sealed class ContinuousTests : IDisposable
                 continue;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
+            HeldFiles.Copy(file, target, overwrite: true);
             lock (copied)
             {
                 copied[target] = stamp;

@@ -166,7 +166,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// <summary>A file's bytes to read as they come rather than whole, as <see cref="Read"/> gives them.</summary>
     public static Stream OpenRead(string path) => LandingBytes(path) is { } landing
         ? new MemoryStream(landing, writable: false)
-        : new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+        : HeldFiles.OpenRead(path);
 
     /// <summary>The bytes the last save of a file still landing lands, or null when none is.</summary>
     private static byte[]? LandingBytes(string path) => LandingOf(path)?.Bytes;
@@ -215,7 +215,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
 
     private static byte[] FromDisk(string path)
     {
-        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+        using Stream stream = HeldFiles.OpenRead(path);
         return ReadRest(stream, []);
     }
 

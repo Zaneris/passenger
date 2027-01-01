@@ -162,7 +162,7 @@ public sealed class CoverageRun(string folder)
         {
             string target = Path.Combine(copy, Path.GetRelativePath(folder, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target);
+            HeldFiles.Copy(file, target);
         }
         string copied = Path.Combine(copy, Path.GetRelativePath(folder, assembly));
         List<string> words = [copied, "--target", host, "--targetargs", WindowsCommandLine.Of([.. arguments.Select(a => PathNames.Same(a, assembly) ? copied : a)]),

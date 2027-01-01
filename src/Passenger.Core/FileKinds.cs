@@ -39,7 +39,7 @@ public static class FileKinds
         }
         try
         {
-            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using Stream stream = HeldFiles.OpenRead(file);
             Span<byte> start = stackalloc byte[with.Length];
             return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.SequenceEqual(with);
         }

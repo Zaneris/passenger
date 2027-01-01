@@ -340,7 +340,8 @@ public static class FileSearch
                     byte[] landing = FileText.Read(path);
                     return landing.Length > LargestFile ? null : Counted(landing, landing.Length);
                 }
-                using SafeFileHandle file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using HeldFiles.Reading reading = HeldFiles.Open(path);
+                SafeFileHandle file = reading.Handle;
                 long length = RandomAccess.GetLength(file);
                 if (length > LargestFile)
                 {

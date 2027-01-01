@@ -385,7 +385,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             string target = Path.Combine(to, Path.GetRelativePath(from, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
+            HeldFiles.Copy(file, target, overwrite: true);
         }
     }
 

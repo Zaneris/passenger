@@ -13,7 +13,9 @@ Each name is the one way for its thing.
   shell's startup file gets `ShellPath.Of`, an earlier release's lines there gone only through `EarlierLines.TakeOut`;
   a request of a host `OutboundHttp` (`Streams.Bounded`); anything packed from outside `ZipEntries`,
   `Streams.Unpacking`, `PortablePdbs` (ArchiveRulesTests); Source Link `SourceLinkMaps`, a PDB's documents
-  `MappedSources`; a Unix socket `SocketFolders`, the user's temporary folder `UserTemporary`; a C call `Libc`, a
+  `MappedSources`; a Unix socket `SocketFolders`, the user's temporary folder `UserTemporary`; a file of the
+  folder that may be a database `HeldFiles.Open`/`OpenRead`/`Copy`, as any handle closed on one drops its engine's lock
+  (#4049); a C call `Libc`, a
   Windows one `Kernel32` (`ExecutableOf`, never `Process.MainModule`), `WindowLongs`, never `GetWindowLongPtrW`;
   `UserEnvironment`, never the registry by hand; whether a process runs `DotnetProcesses.Runs`, never `HasExited`
   (PSG0007), its variable `DotnetProcesses.VariableOf`; a PASSENGER_*_MS `EnvironmentValues.Milliseconds`, a host's
