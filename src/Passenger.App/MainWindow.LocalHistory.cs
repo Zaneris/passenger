@@ -409,8 +409,9 @@ public partial class MainWindow
         return problem;
     }
 
-    /// <summary>A closed file put back to a version's bytes on the calling thread, <paramref name="wrote"/> told: its texts
-    /// before (none where it was made anew) and after, either null where it is no text the editor takes, or why it could not be.</summary>
+    /// <summary>A closed file put back to a version's bytes on the calling thread, <paramref name="wrote"/> told: its own bytes
+    /// kept first (<paramref name="kept"/>), its texts before (none where it was made anew) and after, either null where it is no
+    /// text the editor takes, or why it could not be.</summary>
     private static Restored Restore(LocalHistory history, string path, string version, LandedFiles? kept, Action<string> wrote)
     {
         string name = Path.GetFileName(path);
@@ -422,12 +423,16 @@ public partial class MainWindow
         {
             bool made = !File.Exists(path);
             FileText? before = made ? null : FileText.Load(path);
-            bool whole = !made && before is null;
-            Words? unkept = whole ? kept?.Hold([path], throughLinks: true) : null;
+            // By its bytes, as the version may be in another encoding than the file is now.
+            Words? unkept = made ? null : kept?.Hold([path], throughLinks: true);
             FileText.Restore(path, bytes);
             wrote(path);
             FileText? after = FileText.FromBytes(bytes, null, () => EditorConfig.For(path).Charset);
-            return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null) { Bytes = whole, Unkept = unkept };
+            return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null)
+            {
+                Bytes = !made && (before is null || (kept is not null && unkept is null)),
+                Unkept = unkept,
+            };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -438,7 +443,7 @@ public partial class MainWindow
     /// <summary>A closed file a revert wrote: its texts before and after, whether it made it, or why it could not.</summary>
     private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, Words? Refused)
     {
-        /// <summary>Whether it held no text before, so its bytes are kept in its place, and why they could not be.</summary>
+        /// <summary>Whether its bytes are what Undo puts back, its texts left out, and why they could not be kept.</summary>
         public bool Bytes { get; init; }
 
         public Words? Unkept { get; init; }

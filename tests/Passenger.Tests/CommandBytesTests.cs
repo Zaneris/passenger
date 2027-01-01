@@ -29,6 +29,8 @@ public sealed class CommandBytesTests : IDisposable
             t => t.A_binary_file_made_or_put_in_a_texts_place_is_undone_and_made_again());
         Flow.StepApart<CommandBytesTests>("a revert over a file that became binary is undone to its bytes",
             t => t.A_revert_over_a_file_that_became_binary_is_undone_to_its_bytes());
+        Flow.StepApart<CommandBytesTests>("a revert of a closed file is undone to its encoding and byte order mark",
+            t => t.A_revert_of_a_closed_file_is_undone_to_its_encoding_and_byte_order_mark());
         Flow.StepApart<CommandBytesTests>("a change is neither taken back nor made again under the edits of a file opened since",
             t => t.A_change_is_neither_taken_back_nor_made_again_under_the_edits_of_a_file_opened_since());
     }
@@ -141,6 +143,28 @@ public sealed class CommandBytesTests : IDisposable
         Ui.WaitFor(() => !File.ReadAllBytes(file).AsSpan().SequenceEqual(Binary), () => $"the revert written: {window.Status}");
         Undone(window, EditorActions.Undo);
         Ui.WaitFor(() => File.ReadAllBytes(file).AsSpan().SequenceEqual(Binary), () => $"Undo to bring the bytes back: {window.Status}");
+        window.Close();
+    }
+
+    /// <summary>A closed file whose version reverted to is in another encoding, which can't hold what it says now (#4226).</summary>
+    private void A_revert_of_a_closed_file_is_undone_to_its_encoding_and_byte_order_mark()
+    {
+        string file = TestFolders.Write(folder, "prices.txt", "first\n");
+        byte[] old = [.. System.Text.Encoding.Latin1.GetBytes("caf\u00e9\n")], now = [.. System.Text.Encoding.Unicode.GetPreamble(), .. System.Text.Encoding.Unicode.GetBytes("\u20ac 5\n")];
+        MainWindow window = Opened();
+        Passenger.App.History.LocalHistory history = window.LocalHistory!;
+        Ui.Settle();
+        File.WriteAllBytes(file, old);
+        Ui.WaitFor(() => history.Snapshot().Events.Any(e => e.Path == file), "the file first seen");
+        File.WriteAllBytes(file, now);
+        Ui.WaitFor(() => history.Snapshot().Events.Any(e => e is { Kind: Passenger.App.History.HistoryKind.Changed } && e.Path == file), "the change kept");
+        long set = Passenger.App.History.HistoryRows.OfFile(history.Snapshot().Events, history.Snapshot().Known, file)[0].Set;
+        Assert.Null(Ui.Await(window.RevertLocalHistoryAsync(file, set), "the revert"));
+        Ui.WaitFor(() => File.ReadAllBytes(file).AsSpan().SequenceEqual(old), () => $"the revert written: {window.Status}");
+        Undone(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllBytes(file).AsSpan().SequenceEqual(now), () => $"Undo to bring back each byte, in the encoding it had: {Convert.ToHexString(File.ReadAllBytes(file))}, {window.Status}");
+        Undone(window, EditorActions.Redo);
+        Ui.WaitFor(() => File.ReadAllBytes(file).AsSpan().SequenceEqual(old), () => $"Redo to revert again: {window.Status}");
         window.Close();
     }
 
