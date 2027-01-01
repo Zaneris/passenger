@@ -42,9 +42,7 @@ internal static unsafe class PaintCalls
             window.FrameWaits = false;
             Desk.Send(window, Wm.NcPaint, 1);
         }
-        using SKRegion update = window.Update ?? new SKRegion();
-        bool erases = window.Erases;
-        (window.Update, window.Erases) = (null, false);
+        using SKRegion update = window.Unpainted.Take(out bool erases);
         nint context = Painter.ContextOf(window, whole: false, update).Handle;
         *painting = new Painting { Context = context, Area = update.Bounds };
         if (erases)
@@ -98,15 +96,7 @@ internal static unsafe class PaintCalls
         {
             return 0;
         }
-        if (area == null)
-        {
-            window.Update = null;
-        }
-        else if (window.Update is { } update)
-        {
-            update.Op(*area, SKRegionOperation.Difference);
-            window.Update = update.IsEmpty ? null : update;
-        }
+        window.Unpainted.Leave(area == null ? null : *area);
         return 1;
     }
 
@@ -150,7 +140,8 @@ internal static unsafe class PaintCalls
 
     public static int GetUpdateRect(nint handle, Rect* area, int erase)
     {
-        SKRectI bounds = Desk.Of(handle)?.Update?.Bounds ?? default;
+        using SKRegion? waits = Desk.Of(handle)?.Unpainted.Copy();
+        SKRectI bounds = waits?.Bounds ?? default;
         if (area != null)
         {
             *area = bounds;
@@ -164,7 +155,7 @@ internal static unsafe class PaintCalls
         {
             return GdiRegion.Error;
         }
-        region.Region = window.Update is { } update ? new SKRegion(update) : new SKRegion();
+        region.Region = window.Unpainted.Copy() ?? new SKRegion();
         return GdiRegion.KindOf(region.Region);
     }
 

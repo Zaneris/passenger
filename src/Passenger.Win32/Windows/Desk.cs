@@ -172,6 +172,15 @@ internal static unsafe class Desk
         return false;
     }
 
+    /// <summary>The windows in one as they are now, whatever becomes of them meanwhile on its own thread.</summary>
+    public static Window[] ChildrenOf(Window window)
+    {
+        lock (Gate)
+        {
+            return [.. window.Children];
+        }
+    }
+
     /// <summary>Takes a window from among its siblings.</summary>
     public static void Leave(Window window)
     {

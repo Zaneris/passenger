@@ -38,11 +38,8 @@ internal sealed class Window
     /// <summary>Its client area, from its bounds' corner.</summary>
     public Rect Client { get; set; }
 
-    /// <summary>What of its client area waits to be painted; null where nothing does.</summary>
-    public SKRegion? Update { get; set; }
-
-    /// <summary>Whether its ground is to be erased as it is next painted.</summary>
-    public bool Erases { get; set; }
+    /// <summary>What of its client area waits to be painted.</summary>
+    public Unpainted Unpainted { get; } = new();
 
     /// <summary>Whether its frame waits to be drawn.</summary>
     public bool FrameWaits { get; set; }

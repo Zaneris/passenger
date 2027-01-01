@@ -122,18 +122,16 @@ internal static class Painter
             return;
         }
         Rect client = new(0, 0, window.Client.Width, window.Client.Height);
-        SKRegion asked = area is null ? new SKRegion(client) : new SKRegion(area);
+        using SKRegion asked = area is null ? new SKRegion(client) : new SKRegion(area);
         asked.Op(client, SKRegionOperation.Intersect);
         if (!asked.IsEmpty)
         {
-            window.Update ??= new SKRegion();
-            window.Update.Op(asked, SKRegionOperation.Union);
-            window.Erases |= erase;
+            window.Unpainted.Add(asked, erase);
         }
         window.FrameWaits |= frame;
         if (children)
         {
-            foreach (Window child in window.Children.ToArray())
+            foreach (Window child in Desk.ChildrenOf(window))
             {
                 using SKRegion? part = area is null ? null : Moved(asked, -child.Bounds.Left - child.Client.Left, -child.Bounds.Top - child.Client.Top);
                 Invalidate(child, part, erase: true, children, frame: part is null || part.Bounds.IntersectsWith(new SKRectI(-child.Client.Left, -child.Client.Top, child.Bounds.Width, child.Bounds.Height)));
@@ -161,7 +159,7 @@ internal static class Painter
             {
                 return null;
             }
-            if (window.Update is not null)
+            if (!window.Unpainted.IsEmpty)
             {
                 return window;
             }
@@ -186,10 +184,14 @@ internal static class Painter
         {
             DrawFrame(window);
         }
-        if (window.Erases && window.Update is { } update)
+        using SKRegion? erased = window.Unpainted.TakeErased();
+        if (erased is not null)
         {
-            nint context = ContextOf(window, whole: false, update).Handle;
-            window.Erases = Desk.Send(window, Wm.EraseBackground, context) == 0;
+            nint context = ContextOf(window, whole: false, erased).Handle;
+            if (Desk.Send(window, Wm.EraseBackground, context) == 0)
+            {
+                window.Unpainted.EraseLater();
+            }
             Handles.Remove(context);
         }
     }
@@ -201,16 +203,19 @@ internal static class Painter
         {
             return;
         }
-        if (window.Update is null)
+        if (window.Unpainted.IsEmpty)
         {
             DrawFrame(window);
         }
         else
         {
-            SKRegion before = window.Update;
+            int before = window.Unpainted.Emptied;
             Desk.Send(window, Wm.Paint);
             // A procedure that paints nothing of it is not asked for ever.
-            window.Update = ReferenceEquals(window.Update, before) ? null : window.Update;
+            if (window.Unpainted.Emptied == before)
+            {
+                window.Unpainted.Leave();
+            }
         }
         if (children)
         {

@@ -65,6 +65,7 @@ internal static class Program
         ["saves"] = Saves.Ask,
         ["gone"] = Gone.Ask,
         ["changes"] = Changes.Ask,
+        ["timers"] = Timers.Ask,
         ["wide"] = Wide.Ask,
         ["group-keys"] = GroupKeys.Ask,
         ["scroll-menus"] = ScrollMenus.Ask,

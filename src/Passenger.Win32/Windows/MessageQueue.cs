@@ -10,7 +10,7 @@ internal sealed class MessageQueue
     private const int LeastTimer = 10;
 
     /// <summary>How long a message sent to another thread waits for it.</summary>
-    private static readonly TimeSpan MostSent = TimeSpan.FromSeconds(5);
+    public TimeSpan MostSent { get; set; } = TimeSpan.FromSeconds(5);
 
     private readonly Lock gate = new();
     private readonly LinkedList<Message> posted = [];
@@ -22,6 +22,9 @@ internal sealed class MessageQueue
 
     private sealed record Timer(long Set, int Every, nint Procedure)
     {
+        /// <summary>When it falls due, by the clock it was set by.</summary>
+        public long Due => Set + (Every * Stopwatch.Frequency / 1000);
+
         public int Left => Math.Max(0, Every - (int)Stopwatch.GetElapsedTime(Set).TotalMilliseconds);
     }
 
@@ -69,17 +72,37 @@ internal sealed class MessageQueue
         woken.Set();
     }
 
-    /// <summary>A message another thread sends, run here as this thread next looks for one; 0 where it never does.</summary>
+    /// <summary>A message another thread sends, run here as this thread next looks for one; 0 where it doesn't in time. Windows waits for ever, and runs one where the thread waits
+    /// for the sender, which nothing here does. One given up is never run: what it was to read or write is its sender's again.</summary>
     public nint Send(Func<nint> call)
     {
-        using ManualResetEventSlim done = new();
-        nint answer = 0;
+        const int Lies = 0, Runs = 1, GivenUp = 2;
+        ManualResetEventSlim done = new();
+        (nint answer, int stands) = (0, Lies);
         Tell(() =>
         {
-            answer = call();
-            done.Set();
+            if (Interlocked.CompareExchange(ref stands, Runs, Lies) != Lies)
+            {
+                return;
+            }
+            try
+            {
+                answer = call();
+            }
+            finally
+            {
+                done.Set();
+            }
         });
-        return done.Wait(MostSent) ? answer : 0;
+        if (!done.Wait(MostSent))
+        {
+            if (Interlocked.CompareExchange(ref stands, GivenUp, Lies) == Lies)
+            {
+                return 0;
+            }
+            done.Wait();
+        }
+        return answer;
     }
 
     /// <summary>Waits here for something another thread does, and answers what is asked of this one meanwhile, so neither waits for the other; no message is taken.</summary>
@@ -194,23 +217,29 @@ internal sealed class MessageQueue
         return false;
     }
 
+    /// <summary>The timer that has been due the longest, so one whose program works longer than its time keeps none of the others from their turn.</summary>
     private bool TakeTimer(nint window, bool asked, bool remove, out Message message)
     {
         if (asked)
         {
             lock (gate)
             {
+                ((nint Window, nint Id) Key, Timer Timer)? first = null;
                 foreach (((nint Window, nint Id) key, Timer timer) in timers)
                 {
-                    if (timer.Left == 0 && (window == 0 || key.Window == window))
+                    if (timer.Left == 0 && (window == 0 || key.Window == window) && (first is null || timer.Due < first.Value.Timer.Due))
                     {
-                        if (remove)
-                        {
-                            timers[key] = timer with { Set = Stopwatch.GetTimestamp() };
-                        }
-                        message = new Message { Window = key.Window, Number = Wm.Timer, W = key.Id, L = timer.Procedure };
-                        return true;
+                        first = (key, timer);
                     }
+                }
+                if (first is { } due)
+                {
+                    if (remove)
+                    {
+                        timers[due.Key] = due.Timer with { Set = Stopwatch.GetTimestamp() };
+                    }
+                    message = new Message { Window = due.Key.Window, Number = Wm.Timer, W = due.Key.Id, L = due.Timer.Procedure };
+                    return true;
                 }
             }
         }
