@@ -216,7 +216,7 @@ public partial class MainWindow
     /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
     /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
     /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
-    /// changes no commit holds, the files git ignores there), its removal begun
+    /// changes no commit holds, or that git could not say which, the files git ignores there), its removal begun
     /// (<see cref="VcsController.RemoveWorktreeAsync"/>). That, or null where they did not agree.</summary>
     private async Task<Removal?> BeginRemovalAsync(WorktreeInfo worktree)
     {
@@ -225,16 +225,18 @@ public partial class MainWindow
         {
             return null;
         }
-        int? changes = await vcs.WorktreeChangesAsync(worktree);
+        (int? changes, Words? unsaid) = await vcs.WorktreeChangesAsync(worktree);
         string? branch = worktree.BranchName;
         string folder = PathNames.Shown(worktree.Folder, null);
         Words text = worktree.Gone is not null
             ? branch is null ? VcsWords.ForgetWorktree(worktree.Name) : VcsWords.ForgetWorktreeBranchStays(worktree.Name, branch)
+            : unsaid is not null
+                ? branch is null ? VcsWords.TrashUnreadWorktree(worktree.Name, folder, unsaid) : VcsWords.TrashUnreadWorktreeBranchStays(worktree.Name, folder, unsaid, branch)
             : changes is int changed and > 0
                 ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
                 : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
         // Asked again once answered: a window may have opened the worktree while the question stood.
-        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0) || vcs != session.Vcs || Refused())
+        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0 || unsaid is not null) || vcs != session.Vcs || Refused())
         {
             return null;
         }

@@ -2335,6 +2335,14 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it. The branch {branch} and its commits stay.</value>
     <comment>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</comment>
   </data>
+  <data name="TrashUnreadWorktree" xml:space="preserve">
+    <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}).</value>
+    <comment>Remove Worktree's question where git status failed in the worktree, so whether anything there is uncommitted is not known; {why} is git's words.</comment>
+  </data>
+  <data name="TrashUnreadWorktreeBranchStays" xml:space="preserve">
+    <value>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}). The branch {branch} and its commits stay.</value>
+    <comment>Remove Worktree's question where git status failed in the worktree, naming the branch that stays; {why} is git's words.</comment>
+  </data>
   <data name="RemoveAnswer" xml:space="preserve">
     <value>Remove</value>
     <comment>The answer of Remove Worktree's question that removes it.</comment>

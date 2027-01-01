@@ -2914,6 +2914,16 @@ Git विंडो में {branch} की {upstream} से तुलना 
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} का फ़ोल्डर, {folder}, ट्रैश में ले जाएँ और git से worktree भुलवा दें? इसके सभी बदलाव कमिट हो चुके हैं; वहाँ git जो अनदेखा करता है (बिल्ड आउटपुट, लोकल सेटिंग्स) वह इसके साथ ट्रैश में जाता है। ब्रांच {branch} और इसके कमिट बने रहते हैं।</target>
         <note>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</note>
       </trans-unit>
+      <trans-unit id="TrashUnreadWorktree">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}).</source>
+        <target state="translated" state-qualifier="leveraged-mt">worktree {name} का फ़ोल्डर, {folder}, ट्रैश में ले जाएँ और git से worktree भुलवा दें? हो सकता है कि जो बदलाव किसी कमिट में नहीं हैं, वे इसके साथ ट्रैश में जाएँ, जहाँ वे मिल सकते हैं: git नहीं बता सका कि क्या बदला है ({why})।</target>
+        <note>Remove Worktree's question where git status failed in the worktree, so whether anything there is uncommitted is not known; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="TrashUnreadWorktreeBranchStays">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}). The branch {branch} and its commits stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">worktree {name} का फ़ोल्डर, {folder}, ट्रैश में ले जाएँ और git से worktree भुलवा दें? हो सकता है कि जो बदलाव किसी कमिट में नहीं हैं, वे इसके साथ ट्रैश में जाएँ, जहाँ वे मिल सकते हैं: git नहीं बता सका कि क्या बदला है ({why})। ब्रांच {branch} और इसके कमिट बने रहते हैं।</target>
+        <note>Remove Worktree's question where git status failed in the worktree, naming the branch that stays; {why} is git's words.</note>
+      </trans-unit>
       <trans-unit id="RemoveAnswer">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">निकालें</target>

@@ -2551,9 +2551,10 @@ public sealed class VcsController : IDisposable
             : Report(false, VcsWords.NoWorktreeMade(Words.Verbatim(plan.Branch), added.Said));
     }
 
-    /// <summary>How many files a working tree has changed or new; null where git could not say (its folder gone).</summary>
-    public async Task<int?> WorktreeChangesAsync(WorktreeInfo worktree) =>
-        git is { } repository && worktree.Gone is null ? await repository.WorktreeChangesAsync(worktree.Folder) : null;
+    /// <summary>How many files a working tree has changed or new; null with git's reason where it could not say, and with none
+    /// where the folder is gone.</summary>
+    public async Task<(int? Count, Words? Unsaid)> WorktreeChangesAsync(WorktreeInfo worktree) =>
+        git is { } repository && worktree.Gone is null ? await repository.WorktreeChangesAsync(worktree.Folder) : (null, null);
 
     /// <summary>The removals of working trees under way, and those that left one there, by its folder.</summary>
     private readonly Dictionary<string, WorktreeRemoval> removals = new(PathNames.Comparer);

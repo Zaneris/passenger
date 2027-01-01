@@ -2914,6 +2914,16 @@ Git penceresinde {branch} dalını {upstream} ile karşılaştırmak için tıkl
         <target state="translated" state-qualifier="leveraged-mt">{name} worktree’sinin klasörü {folder} Çöp Kutusu’na taşınsın ve git worktree’yi unutsun mu? Değişikliklerinin tümü commit edilmiş; git’in orada yok saydıkları (derleme çıktısı, yerel ayarlar) onunla birlikte Çöp Kutusu’na gider. {branch} dalı ve commit’leri kalır.</target>
         <note>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</note>
       </trans-unit>
+      <trans-unit id="TrashUnreadWorktree">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}).</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} worktree’sinin klasörü {folder} Çöp Kutusu’na taşınsın ve git worktree’yi unutsun mu? Hiçbir commit’in tutmadığı değişiklikler onunla birlikte Çöp Kutusu’na gidebilir ve orada bulunabilir: git neyin değiştiğini söyleyemedi ({why}).</target>
+        <note>Remove Worktree's question where git status failed in the worktree, so whether anything there is uncommitted is not known; {why} is git's words.</note>
+      </trans-unit>
+      <trans-unit id="TrashUnreadWorktreeBranchStays">
+        <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Changes that no commit holds may go to the Trash with it, to be found there: git could not say what changed ({why}). The branch {branch} and its commits stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} worktree’sinin klasörü {folder} Çöp Kutusu’na taşınsın ve git worktree’yi unutsun mu? Hiçbir commit’in tutmadığı değişiklikler onunla birlikte Çöp Kutusu’na gidebilir ve orada bulunabilir: git neyin değiştiğini söyleyemedi ({why}). {branch} dalı ve commit’leri kalır.</target>
+        <note>Remove Worktree's question where git status failed in the worktree, naming the branch that stays; {why} is git's words.</note>
+      </trans-unit>
       <trans-unit id="RemoveAnswer">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">Kaldır</target>

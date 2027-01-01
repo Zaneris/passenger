@@ -141,14 +141,14 @@ public sealed partial class Git
         ? RunAsync(Root, ["worktree", "add", "-b", plan.Branch, "--end-of-options", plan.Folder, from])
         : RunAsync(Root, ["worktree", "add", "--end-of-options", plan.Folder, plan.Branch]);
 
-    /// <summary>How many files a working tree has changed or new, as git status lists them (a rename once); null where git
-    /// could not say.</summary>
-    public async Task<int?> WorktreeChangesAsync(string folder)
+    /// <summary>How many files a working tree has changed or new, as git status lists them (a rename once); null with git's
+    /// reason where it could not say.</summary>
+    public async Task<(int? Count, Words? Unsaid)> WorktreeChangesAsync(string folder)
     {
         GitResult status = await RunAsync(folder, ["status", "--porcelain", "-z", "--untracked-files=normal"]);
         if (!status.Succeeded)
         {
-            return null;
+            return (null, status.SaidInLine);
         }
         string[] entries = status.Output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         int count = 0;
@@ -160,7 +160,7 @@ public sealed partial class Git
                 i++;
             }
         }
-        return count;
+        return (count, null);
     }
 
     /// <summary>A working tree whose folder is gone forgotten by git: that one alone, where its git removes one gone, else

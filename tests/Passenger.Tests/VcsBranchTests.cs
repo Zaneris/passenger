@@ -1038,6 +1038,19 @@ public sealed class VcsBranchTests : VcsRig
             Ui.Settle();
             popup = Listed();
 
+            // With git unable to read the worktree, the question says so, never that everything there is committed (#4100).
+            string index = Path.Combine(folder, ".git", "worktrees", "one", "index");
+            byte[] whole = File.ReadAllBytes(index);
+            File.WriteAllBytes(index, "no index"u8.ToArray());
+            Ui.Press(window, lastDelete);
+            Ui.WaitFor(() => Asking() is not null, () => $"Delete's question for a worktree git can't read: the status bar says \"{window.Status}\" and {Keys()}");
+            string[] unread = VcsWords.TrashUnreadWorktreeBranchStays(name: "one", folder: PathNames.Shown(one, null), why: Passenger.Core.Words.Verbatim("|"), branch: "one").Shown.Split('|');
+            Assert.Contains(DialogButtonsTests.Check(Asking()!).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty),
+                t => t.StartsWith(unread[0], StringComparison.Ordinal) && t.EndsWith(unread[1], StringComparison.Ordinal) && t.Length > unread[0].Length + unread[1].Length);
+            Ui.ClickButton(Asking()!, "Cancel");
+            Ui.WaitFor(() => Asking() is null, "the question of a worktree git can't read answered");
+            File.WriteAllBytes(index, whole);
+
             File.WriteAllText(Path.Combine(one, "Notes.txt"), "notes\n");
             Ui.Press(window, lastDelete);
             Ui.ClickButton(Asked(), "Cancel");
