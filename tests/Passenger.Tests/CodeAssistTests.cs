@@ -3675,6 +3675,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
             string without = Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Uncapitalized().Shown;
 
+            // Its one use in Lib is gone to, the status bar saying that Web may have more (#4253).
+            Ui.PlaceAfter(editor, "int Twi");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("Four()", StringComparison.Ordinal), () => $"Go to Declaration on Twice to go to its one use: {window.Status}");
+            Ui.WaitFor(() => window.Status == Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Shown, () => $"what the search went without said, where the status bar says '{window.Status}'");
+
             Ui.PlaceAfter(editor, "int Twi");
             Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"Find Usages of Twice in the Find window ({window.Status})");

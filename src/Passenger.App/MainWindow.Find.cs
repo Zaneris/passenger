@@ -224,6 +224,10 @@ public partial class MainWindow
             if (uses is [{ } only] && usagesAsked?.Stands(popups) != false)
             {
                 NavigateTo(only.Path, new TextPosition(only.Line, only.Column));
+                if (note is not null)
+                {
+                    Say(note);
+                }
             }
             else if (uses.Count == 0)
             {
