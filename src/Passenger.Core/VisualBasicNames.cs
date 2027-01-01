@@ -4,7 +4,7 @@ namespace Passenger.Core;
 
 /// <summary>What the debugger writes in C# (a type, a method of a frame, a value) as Visual Basic writes it, for a program's
 /// Visual Basic files: Integer for int, List(Of String) for List&lt;string&gt;, AddLine(amount As Integer) for AddLine(int amount),
-/// Me for this and Nothing for null.</summary>
+/// Me for this and Nothing for null. A name as its own code writes it is <see cref="Written"/>.</summary>
 public static class VisualBasicNames
 {
     /// <summary>Visual Basic's files' ending.</summary>
@@ -12,6 +12,26 @@ public static class VisualBasicNames
 
     /// <summary>Whether a file is Visual Basic's.</summary>
     public static bool IsFile(string? path) => path is not null && PathNames.HasExtension(path, [Extension]);
+
+    /// <summary>A name as Visual Basic code writes it: one of its reserved words, in any letter case, in brackets (<c>[Next]</c>), any other
+    /// as it is.</summary>
+    public static string Written(string name) => Reserved.Contains(name) ? $"[{name}]" : name;
+
+    /// <summary>Visual Basic's reserved words, as Roslyn's SyntaxFacts lists them.</summary>
+    private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AddHandler", "AddressOf", "Alias", "And", "AndAlso", "As", "Boolean", "ByRef", "ByVal", "Byte", "CBool", "CByte", "CChar", "CDate", "CDbl",
+        "CDec", "CInt", "CLng", "CObj", "CSByte", "CShort", "CSng", "CStr", "CType", "CUInt", "CULng", "CUShort", "Call", "Case", "Catch", "Char",
+        "Class", "Const", "Continue", "Date", "Decimal", "Declare", "Default", "Delegate", "Dim", "DirectCast", "Do", "Double", "Each", "Else",
+        "ElseIf", "End", "EndIf", "Enum", "Erase", "Error", "Event", "Exit", "False", "Finally", "For", "Friend", "Function", "Get", "GetType",
+        "GetXmlNamespace", "Global", "GoTo", "Gosub", "Handles", "If", "Implements", "Imports", "In", "Inherits", "Integer", "Interface", "Is",
+        "IsNot", "Let", "Lib", "Like", "Long", "Loop", "Me", "Mod", "Module", "MustInherit", "MustOverride", "MyBase", "MyClass", "NameOf",
+        "Namespace", "Narrowing", "New", "Next", "Not", "NotInheritable", "NotOverridable", "Nothing", "Object", "Of", "On", "Operator", "Option",
+        "Optional", "Or", "OrElse", "Overloads", "Overridable", "Overrides", "ParamArray", "Partial", "Private", "Property", "Protected", "Public",
+        "REM", "RaiseEvent", "ReDim", "ReadOnly", "RemoveHandler", "Resume", "Return", "SByte", "Select", "Set", "Shadows", "Shared", "Short",
+        "Single", "Static", "Step", "Stop", "String", "Structure", "Sub", "SyncLock", "Then", "Throw", "To", "True", "Try", "TryCast", "TypeOf",
+        "UInteger", "ULong", "UShort", "Using", "Variant", "Wend", "When", "While", "Widening", "With", "WithEvents", "WriteOnly", "Xor",
+    };
 
     /// <summary>Visual Basic's keyword for each of C#'s.</summary>
     private static readonly Dictionary<string, string> Keywords = new(StringComparer.Ordinal)

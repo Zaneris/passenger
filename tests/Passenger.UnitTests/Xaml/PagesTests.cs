@@ -344,6 +344,28 @@ public sealed class PagesTests
         Assert.Null(PageDesigner.Written(Opens + "    Private days As Integer = 4\n" + Closes, "Shop.Orders", members, _ => false, basic: true));
     }
 
+    /// <summary>A control may have a word of the code's language for its ID, whose field is that word as the language takes it for a name: one in the
+    /// file already is that field, and a control added beside it gets its own.</summary>
+    [Fact]
+    public void A_control_named_by_a_word_of_the_language_has_a_field_that_compiles() => Assert.All((IEnumerable<(bool Basic, string Word, string Written, string Opens, string Closes)>)
+    [
+        (false, "continue", "protected global::System.Web.UI.WebControls.Button @continue;", "namespace Shop\n{\n    public partial class Orders\n    {\n", "    }\n}\n"),
+        (true, "Next", "Protected WithEvents [Next] As Global.System.Web.UI.WebControls.Button", "Partial Public Class Orders\n", "End Class\n"),
+        (true, "stop", "Protected WithEvents [stop] As Global.System.Web.UI.WebControls.Button", "Partial Public Class Orders\n", "End Class\n"),
+    ], each =>
+    {
+        PageDesigner.Field word = new(each.Word, "System.Web.UI.WebControls.Button"), pay = new("Pay", "System.Web.UI.WebControls.Button");
+        string first = Of(each.Opens + each.Closes, word)!;
+        Assert.Contains(each.Written, first, StringComparison.Ordinal);
+        Assert.Same(first, Of(first, word));
+        string? both = Of(each.Opens + "        " + each.Written + "\n" + each.Closes, word, pay);
+        Assert.NotNull(both);
+        Assert.Contains(each.Written, both, StringComparison.Ordinal);
+        Assert.Contains(each.Basic ? "Protected WithEvents Pay As" : "Button Pay;", both, StringComparison.Ordinal);
+
+        string? Of(string text, params PageDesigner.Field[] fields) => PageDesigner.Written(text, "Shop.Orders", new PageDesigner.Members(fields, []), _ => false, each.Basic);
+    });
+
     /// <summary>Where a page names a symbol of the code, written over with each '^' as a rename writes it: its own name, and nothing else's.</summary>
     [Fact]
     public void A_page_names_a_symbol_of_the_code_where_a_rename_reaches() => Assert.All((IEnumerable<(string Symbol, string Text, string Renamed)>)

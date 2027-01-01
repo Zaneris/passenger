@@ -79,12 +79,15 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
             if (PathNames.Same(of.Page, page))
             {
                 string[] lines = LinesOf(file) ?? [];
-                int line = Array.FindIndex(lines, l => l.EndsWith($" {name};", StringComparison.Ordinal) || l.StartsWith($"Protected WithEvents {name} ", StringComparison.Ordinal));
-                return line < 0 ? null : new SourcePlace(file, line, lines[line].StartsWith("Protected WithEvents ", StringComparison.Ordinal) ? "Protected WithEvents ".Length : lines[line].LastIndexOf(name, StringComparison.Ordinal));
+                int line = Array.FindIndex(lines, l => FieldIn(l) == name);
+                return line < 0 ? null : new SourcePlace(file, line, PageDesigner.Field.NamedOn(lines[line])!.Value.Start);
             }
         }
         return null;
     }
+
+    /// <summary>The control's field a line of code written here declares; null for any other line.</summary>
+    private static string? FieldIn(string line) => PageDesigner.Field.NamedOn(line) is { } at ? line.Substring(at.Start, at.Length) : null;
 
     /// <summary>The lines of a file written here; null where it can't be read.</summary>
     private static string[]? LinesOf(string file)
@@ -361,11 +364,6 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
             JsonElement kept = projects.Kept(Shapes.Without(edit, IsWritten));
             return pages.Count > 0 ? TypeRename.With(kept, pages) : kept;
         }
-
-        /// <summary>The control's field a line of such code declares: "protected global::System.Web.UI.WebControls.Label Said;", or
-        /// "Protected WithEvents Said As Global.…"; null for any other line.</summary>
-        private static string? FieldIn(string line) => line.StartsWith("Protected WithEvents ", StringComparison.Ordinal) ? line.Split(' ')[2]
-            : line.StartsWith("protected ", StringComparison.Ordinal) && line.EndsWith(';') ? line[(line.LastIndexOf(' ') + 1)..^1] : null;
 
         /// <summary>Where a page names the control whose field is on a line of the file written for it; null for a line of none.</summary>
         private static TextRange? ControlAt(string file, int line, string page)

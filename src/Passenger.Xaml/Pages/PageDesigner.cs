@@ -17,7 +17,27 @@ namespace Passenger.Xaml.Pages;
 public static partial class PageDesigner
 {
     /// <summary>A control's field: its name, and its type by its full name.</summary>
-    public sealed record Field(string Name, string Type);
+    public sealed record Field(string Name, string Type)
+    {
+        /// <summary>Its declaration, its name as the language writes one that is a word of its own (<c>@continue</c>, <c>[Next]</c>).</summary>
+        public string Declared(bool basic) => basic ? $"{BasicDeclared}{VisualBasicNames.Written(Name)} As Global.{Type}" : $"protected global::{Type} {CSharpNames.Written(Name)};";
+
+        /// <summary>Where the name a declaration gives its field is on its line, without what the language writes around it; null for a line that
+        /// declares none.</summary>
+        public static TextRange? NamedOn(string line)
+        {
+            int start = line.StartsWith(BasicDeclared, StringComparison.Ordinal) ? BasicDeclared.Length : line.StartsWith("protected ", StringComparison.Ordinal) && line.EndsWith(';') ? line.LastIndexOf(' ') + 1 : -1;
+            if (start < 0)
+            {
+                return null;
+            }
+            start += line[start] is '@' or '[' ? 1 : 0;
+            int end = line.AsSpan(start).IndexOfAny(" ;]");
+            return end <= 0 ? null : new TextRange(start, end);
+        }
+
+        private const string BasicDeclared = "Protected WithEvents ";
+    }
 
     /// <summary>What a designer file holds of its page: its controls' fields, and its Master and PreviousPage as its MasterType and
     /// PreviousPageType directives type them.</summary>
@@ -195,7 +215,7 @@ public static partial class PageDesigner
         foreach (Field field in wanted)
         {
             Member([$"{field.Name} control."], ["Auto-generated field.", "To modify move field declaration from designer file to code-behind file."],
-                [basic ? $"Protected WithEvents {field.Name} As Global.{field.Type}" : $"protected global::{field.Type} {field.Name};"]);
+                [field.Declared(basic)]);
         }
         foreach (Field property in members.Properties)
         {
@@ -295,10 +315,10 @@ public static partial class PageDesigner
     [GeneratedRegex("^[ \t]*(?<end>End +Class)", OfBasic)]
     private static partial Regex BasicEnd();
 
-    [GeneratedRegex("^[ \t]*(Protected|Public|Friend|Private)( +Friend)?( +WithEvents)? +(?<name>\\w+) +As ", OfBasic)]
+    [GeneratedRegex("^[ \t]*(Protected|Public|Friend|Private)( +Friend)?( +WithEvents)? +\\[?(?<name>\\w+)\\]? +As ", OfBasic)]
     private static partial Regex BasicOwn();
 
-    [GeneratedRegex("^(Protected|Public|Friend|Private) +WithEvents +(?<name>\\w+) +As +(Global\\.)?(?<type>[\\w.]+)$", OfBasic)]
+    [GeneratedRegex("^(Protected|Public|Friend|Private) +WithEvents +\\[?(?<name>\\w+)\\]? +As +(Global\\.)?(?<type>[\\w.]+)$", OfBasic)]
     private static partial Regex BasicField();
 
     [GeneratedRegex("^Public +Shadows +ReadOnly +Property +(?<name>\\w+)\\(\\) +As +(?<type>[\\w.]+)$", OfBasic)]

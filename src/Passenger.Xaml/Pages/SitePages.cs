@@ -105,7 +105,7 @@ public static class SitePages
         made.Append(basic ? $"Partial Public Class {name}\n" : $"public partial class {name}\n{{\n");
         foreach (PageDesigner.Field field in members.Fields)
         {
-            made.Append(basic ? $"Protected WithEvents {field.Name} As Global.{field.Type}\n" : $"protected global::{field.Type} {field.Name};\n");
+            made.Append(field.Declared(basic)).Append('\n');
         }
         foreach (PageDesigner.Field property in members.Properties)
         {
