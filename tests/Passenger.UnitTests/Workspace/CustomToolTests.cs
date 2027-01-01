@@ -25,7 +25,7 @@ public class CustomToolTests
         {
             Path = At(basic ? "App.vbproj" : "App.csproj"),
             OutputType = "Exe",
-            Items = [item, .. there.Select(t => new EvaluatedItem(MSBuildNames.None, At(t.Path)))],
+            Items = [item, .. there.Select(t => new EvaluatedItem(MSBuildNames.None, At(t.Path), Tool: t.Path.EndsWith(".settings", StringComparison.Ordinal) ? item.Tool : null))],
             Properties = new Dictionary<string, EvaluatedProperty> { [CarriedProperties.RootNamespace] = new(root, Own: true) },
         };
         ProjectModel project = ProjectModel.From(read.Path, read);
@@ -199,6 +199,31 @@ public class CustomToolTests
             Assert.Contains("\"Hand\" serializeAs=\"String\">\n        <value>mine<", made);
             Assert.DoesNotContain("Gone", made);
             Assert.True(made.IndexOf("\"Moves\"", StringComparison.Ordinal) > made.IndexOf("<applicationSettings>", StringComparison.Ordinal));
+        }),
+        ("a class of another name than its code had keeps its values in the configuration, what a person wrote or took out there too", async () =>
+        {
+            string[] settings = [Setting("Title", "a"), Setting("Hand", "a"), Setting("Out", "a"), Setting("Rows", "20", "System.Int32", "Application"), Setting("Shop", "Data Source=.", "(Connection string)", "Application")];
+            foreach ((bool basic, string code) in ((bool, string)[])[(false, "Settings.Designer.cs"), (true, "My Project/Settings.Designer.vb")])
+            {
+                string file = basic ? "My Project/Settings.settings" : "Settings.settings", was = basic ? "App.My.Settings" : "App.Settings", now = basic ? "Shop.My.Settings" : "Shop.Settings";
+                IReadOnlyList<ToolFile> first = await MadeAsync(file, File_(settings), "App", basic ? "My" : null, basic: basic, there: [("App.config", "<configuration>\n  <startup />\n</configuration>\n")]);
+                string edited = first[1].Text.Replace("\"Hand\" serializeAs=\"String\">\n        <value>a<", "\"Hand\" serializeAs=\"String\">\n        <value>mine<", StringComparison.Ordinal)
+                    .Replace("      <setting name=\"Out\" serializeAs=\"String\">\n        <value>a</value>\n      </setting>\n", string.Empty, StringComparison.Ordinal);
+                Assert.True(edited.Contains("mine", StringComparison.Ordinal) && !edited.Contains("\"Out\"", StringComparison.Ordinal) && edited.Contains(was, StringComparison.Ordinal), edited);
+                IReadOnlyList<ToolFile> again = await MadeAsync(file, File_(settings), "Shop", basic ? "My" : null, basic: basic, there: [("App.config", edited), (code, first[0].Text)]);
+                Assert.True(again.Count == 2, $"{now} finds nothing in the configuration, which still has all of it as {was}");
+                Assert.Equal(edited.Replace(was, now, StringComparison.Ordinal), again[1].Text);
+            }
+        }),
+        ("a settings file copied leaves the configuration of the one it was copied of, and has its own", async () =>
+        {
+            string[] settings = [Setting("Title", "a")];
+            IReadOnlyList<ToolFile> first = await MadeAsync("Settings.settings", File_(settings), "App", there: [("App.config", "<configuration>\n  <startup />\n</configuration>\n")]);
+            IReadOnlyList<ToolFile> copied = await MadeAsync("More/Settings.settings", File_(settings), "App",
+                there: [("App.config", first[1].Text), ("Settings.settings", File_(settings)), ("Settings.Designer.cs", first[0].Text), ("More/Settings.Designer.cs", first[0].Text)]);
+            Assert.True(copied.Count == 2, "The copy's own class finds nothing in the configuration");
+            Assert.Contains("<App.Settings>", copied[1].Text, StringComparison.Ordinal);
+            Assert.Contains("<App.More.Settings>\n      <setting name=\"Title\"", copied[1].Text, StringComparison.Ordinal);
         }),
         ("a program with no configuration is told of an application's setting added, once", async () =>
         {

@@ -165,6 +165,33 @@ public static partial class SettingsCode
     public static bool HasNoNamespace(string? before) => before is not null && before.IndexOf("NotInheritable Class ", StringComparison.Ordinal) is > 0 and int named
         && !before[..named].Contains("\nNamespace ", StringComparison.Ordinal);
 
+    /// <summary>The full name of the class made before, as the configuration names it; null where the file holds none. Visual Basic's stands
+    /// in the project's <paramref name="root"/> namespace, which its file says for the project's own settings alone.</summary>
+    public static string? NameOf(string code, string root)
+    {
+        if (OwnNamed().Match(code) is { Success: true } own)
+        {
+            return Bare(own.Groups[1].Value);
+        }
+        if (ClassNamed().Match(code) is not { Success: true } named)
+        {
+            return null;
+        }
+        string space = SpaceNamed().Match(code, 0, named.Index) is { Success: true } within ? within.Groups[1].Value : string.Empty;
+        return Bare(string.Join('.', ((string[])[named.Value.StartsWith("Not", StringComparison.Ordinal) ? root : string.Empty, space, named.Groups[1].Value]).Where(p => p.Length > 0)));
+
+        static string Bare(string written) => written.Replace("@", string.Empty, StringComparison.Ordinal).Replace("[", string.Empty, StringComparison.Ordinal).Replace("]", string.Empty, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"Return Global\.([\w.\[\]]+)\.Default\b", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex OwnNamed();
+
+    [GeneratedRegex(@"(?:sealed partial class|NotInheritable Class) ([\w@\[\]]+)", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex ClassNamed();
+
+    [GeneratedRegex(@"^[Nn]amespace ([\w.@\[\]]+)", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking | RegexOptions.Multiline)]
+    private static partial Regex SpaceNamed();
+
     /// <summary>The settings a class made before has, each with the default it states; null for one stating none.</summary>
     public static IReadOnlyDictionary<string, string?> Stated(string code)
     {

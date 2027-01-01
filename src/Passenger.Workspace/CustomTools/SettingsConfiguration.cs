@@ -25,7 +25,9 @@ public static class SettingsConfiguration
     /// <summary>A configuration's text with a class's settings as its file now has them: one added since the code was made last put in,
     /// one gone from it taken out, one that changed its scope moved, and a value that was the one the code stated moved with it. A
     /// value written into the configuration by hand stays. Null where nothing of it changes, or it reads as no configuration.</summary>
-    public static string? With(string text, string type, SettingsFile settings, string? before)
+    /// <param name="formerly">The name the class had in the code made last, where it is another now: what the configuration says of it
+    /// goes along.</param>
+    public static string? With(string text, string type, SettingsFile settings, string? before, string? formerly)
     {
         XmlText xml;
         try
@@ -41,6 +43,10 @@ public static class SettingsConfiguration
             return null;
         }
         IReadOnlyDictionary<string, string?> had = before is null ? new Dictionary<string, string?>() : SettingsCode.Stated(before);
+        if (formerly is not null && formerly != type)
+        {
+            Rename(xml, formerly, type, had.Keys);
+        }
         foreach (string gone in had.Keys.Where(name => !settings.Settings.Any(s => s.Name == name)))
         {
             Remove(xml, Connection(xml, type, gone));
@@ -59,6 +65,36 @@ public static class SettingsConfiguration
             }
         }
         return xml.Text == text ? null : xml.Text;
+    }
+
+    /// <summary>Names a class's sections and connection strings as it is now called, where nothing of that name is there yet.</summary>
+    private static void Rename(XmlText xml, string from, string to, IEnumerable<string> settings)
+    {
+        foreach (bool user in (bool[])[true, false])
+        {
+            // One kept in a file of its own is named in that file too, which isn't read here: both stay as they are.
+            if (Section(xml, to, user) is not null || Section(xml, from, user) is { } there && there.Attribute("configSource") is not null)
+            {
+                continue;
+            }
+            if (Named("section", from, Named("sectionGroup", Group(user), xml.Section(Sections))) is { } declared)
+            {
+                xml.SetAttribute(declared, "name", to);
+            }
+            if (Section(xml, from, user) is { } section)
+            {
+                string written = xml.OuterOf(section), named = $"<{to}{written[(1 + from.Length)..]}";
+                int close = named.LastIndexOf($"</{from}", StringComparison.Ordinal);
+                xml.Replace(section, close < 0 ? named : $"{named[..(close + 2)]}{to}>");
+            }
+        }
+        foreach (string setting in settings)
+        {
+            if (Connection(xml, from, setting) is { } connection && Connection(xml, to, setting) is null)
+            {
+                xml.SetAttribute(connection, "name", $"{to}.{setting}");
+            }
+        }
     }
 
     private static void Connect(XmlText xml, string type, SettingEntry setting, IReadOnlyDictionary<string, string?> had)

@@ -11,7 +11,7 @@ public sealed class SettingsTool(string name, bool isPublic) : CustomTool(name)
     public override Task<ToolMade> MakeAsync(ToolAsk ask, CancellationToken stopping)
     {
         SettingsFile settings = SettingsFile.Read(ask.Text);
-        string output = ask.Output(ask.IsVisualBasic ? ".Designer.vb" : ".Designer.cs");
+        string output = CodeOf(ask);
         string? before = ask.Read(output);
         // Visual Basic's own settings, those My.Settings gives, are the one file its project properties keep.
         bool own = ask.IsVisualBasic && PathNames.Same(ask.Item.Path, Path.Combine(ask.Project.Folder, "My Project", "Settings.settings"));
@@ -21,12 +21,21 @@ public sealed class SettingsTool(string name, bool isPublic) : CustomTool(name)
         string code = ask.IsVisualBasic ? SettingsCode.VisualBasic(settings, named, space, isPublic, own ? full : null, before) : SettingsCode.CSharp(settings, named, space, isPublic, before);
         List<ToolFile> made = [new(output, code)];
         string? configuration = SettingsConfiguration.FileOf(ask.Project);
-        if (configuration is not null && ask.Read(configuration) is { } written && SettingsConfiguration.With(written, full, settings, before) is { } kept)
+        string? formerly = before is null ? null : SettingsCode.NameOf(before, ask.RootNamespace);
+        // The code of a file copied names the class of the one it was copied of, whose configuration that is.
+        bool copied = formerly is not null && formerly != full && Others(ask).Any(o => SettingsCode.NameOf(o, ask.RootNamespace) == formerly);
+        if (configuration is not null && ask.Read(configuration) is { } written && SettingsConfiguration.With(written, full, settings, copied ? null : before, copied ? null : formerly) is { } kept)
         {
             made.Add(new ToolFile(configuration, kept));
         }
         return Task.FromResult(new ToolMade(made, configuration is null ? LeftInCode(ask.Project, settings, before) : null));
     }
+
+    private static string CodeOf(ToolAsk ask) => ask.Output(ask.IsVisualBasic ? ".Designer.vb" : ".Designer.cs");
+
+    /// <summary>The code of the project's other settings files.</summary>
+    private static IEnumerable<string> Others(ToolAsk ask) => (ask.Project.Evaluated?.Items ?? []).Where(i => i.Tool is not null && Of(i) is SettingsTool && !PathNames.Same(i.Path, ask.Item.Path))
+        .Select(i => ask.Read(CodeOf(ask with { Item = i }))).OfType<string>();
 
     /// <summary>Said of a program with no configuration as it is given an application's setting: people look for it there to change it
     /// once the program is built.</summary>
