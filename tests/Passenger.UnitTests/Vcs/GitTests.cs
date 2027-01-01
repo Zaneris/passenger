@@ -378,7 +378,7 @@ public class GitTests
     private void A_bare_repositorys_own_folder_is_read_as_bare_and_its_worktrees_as_checkouts()
     {
         IReadOnlyList<WorktreeInfo> read = Worktrees.Read("worktree /src/shop.git\nbare\n\nworktree /src/shop-main\nHEAD 0285f32\nbranch refs/heads/main\n\n");
-        Assert.True(read is [{ Folder: "/src/shop.git", IsMain: true, Bare: true, Head: null }, { Folder: "/src/shop-main", IsMain: false, Bare: false }],
+        Assert.True(read is [{ Name: "shop.git", IsMain: true, Bare: true, Head: null }, { Name: "shop-main", IsMain: false, Bare: false }],
             $"A bare repository's folder was to read as bare and its worktree as a checkout, or Open Worktree… and the launch would offer a folder with nothing checked out: {string.Join(", ", read)}");
     }
 
