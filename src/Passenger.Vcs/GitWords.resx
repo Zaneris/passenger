@@ -500,6 +500,18 @@
     <value>Changes from stash</value>
     <comment>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</comment>
   </data>
+  <data name="SidesPutBack" xml:space="preserve">
+    <value>Your uncommitted changes, set aside and put back, conflict with {branch}. Git keeps them in {stash} too.</value>
+    <comment>What the conflicts are of, over the Conflicts dialog's list of files: a merge, rebase or update set the person's uncommitted changes aside, finished, and putting them back conflicted. {branch} is the branch checked out, {stash} git's name of the stash (stash@{0}).</comment>
+  </data>
+  <data name="SideUncommitted" xml:space="preserve">
+    <value>Your uncommitted changes</value>
+    <comment>A conflict's side as the merge window names it: the person's own changes, which a merge, rebase or update had set aside.</comment>
+  </data>
+  <data name="SideBranchNow" xml:space="preserve">
+    <value>Branch {branch} as it is now</value>
+    <comment>A conflict's side as the merge window names it: the branch checked out, with what the merge, rebase or update brought in. {branch} is its name.</comment>
+  </data>
   <data name="SidesConflicts" xml:space="preserve">
     <value>The following files have conflicts:</value>
     <comment>What is under way, over the Conflicts dialog's list of files; nothing named is under way.</comment>

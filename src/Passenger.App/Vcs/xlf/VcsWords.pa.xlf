@@ -202,6 +202,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{what}: {files}</target>
         <note>An operation stopped for conflicts ({what}) and the files in conflict, apart by commas.</note>
       </trans-unit>
+      <trans-unit id="PutBackConflicts">
+        <source>{done}, but your uncommitted changes conflict with it in {files}; git keeps them in {stash} too</source>
+        <target state="translated" state-qualifier="leveraged-mt">{done}, ਪਰ ਤੁਹਾਡੀਆਂ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ {files} ਵਿੱਚ ਉਸ ਨਾਲ ਟਕਰਾਉਂਦੀਆਂ ਹਨ; Git ਉਹਨਾਂ ਨੂੰ {stash} ਵਿੱਚ ਵੀ ਰੱਖਦਾ ਹੈ</target>
+        <note>What a merge, rebase or update came to that finished ({done}, its own words: Updated main…), where the uncommitted changes it had set aside conflicted as they were put back. {files} are apart by commas, {stash} is git's name of the stash (stash@{0}).</note>
+      </trans-unit>
       <trans-unit id="UpToDate">
         <source>Updated {branch}: already up to date with {upstream}</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} ਅੱਪਡੇਟ ਹੋਈ: ਪਹਿਲਾਂ ਤੋਂ {upstream} ਨਾਲ ਅੱਪ ਟੂ ਡੇਟ</target>

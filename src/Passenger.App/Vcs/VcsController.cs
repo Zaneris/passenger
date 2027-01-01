@@ -270,10 +270,13 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>The conflicts' two sides in their words, for what the tree is in the middle of.</summary>
-    public ConflictSides Sides => Merge.Sides(unstashed);
+    public ConflictSides Sides => Merge.Sides(unstashed, putBack);
 
     /// <summary>The stash an unstash with conflicts applied, which names the sides until they are resolved.</summary>
     private string? unstashed;
+
+    /// <summary>Git's name of the stash of changes set aside for a merge or rebase that finished, whose putting back is in conflict.</summary>
+    private string? putBack;
 
     /// <summary>How many reads of the status have begun.</summary>
     private long readsBegun;
@@ -770,6 +773,7 @@ public sealed class VcsController : IDisposable
             Merge = MergeState.Idle;
             SolvedConflicts = [];
             unstashed = null;
+            putBack = null;
             bool taken = !textsRead;
             if (taken)
             {
@@ -791,6 +795,7 @@ public sealed class VcsController : IDisposable
         GitStatus? status = null;
         IReadOnlyList<string>? submodules = null;
         MergeState? merge = null;
+        StashInfo? keeping = null;
         IReadOnlyList<string> solved = [];
         UInt128? refs = null;
         string? worktrees = null;
@@ -816,6 +821,7 @@ public sealed class VcsController : IDisposable
             status = await repository.StatusAsync();
             submodules = await repository.SubmodulesAsync();
             merge = await repository.MergeStateAsync(status.Branch, status.Head);
+            keeping = merge.Operation is MergeOperation.None && status.Conflicts.Count > 0 ? await repository.PutBackInConflictAsync() : null;
             solved = merge.Operation is MergeOperation.None ? [] : await repository.SolvedConflictsAsync();
             refs = history ? await repository.RefsAsync() : null;
             worktrees = history ? repository.LinkedWorktreesStamp : null;
@@ -871,6 +877,7 @@ public sealed class VcsController : IDisposable
             ignored = new HashSet<string>(status.Ignored.Select(path => PathNames.Relative(path, repository.Root)).OfType<string>(), PathNames.Comparer);
             Submodules = submodules ?? [];
             Merge = merge ?? MergeState.Idle;
+            putBack = keeping is null ? null : string.Create(CultureInfo.InvariantCulture, $"stash@{{{keeping.Index}}}");
             SolvedConflicts = [.. solved.Where(path => !Conflicts.Any(c => PathNames.Same(c.Path, path)))];
             if (Conflicts.Count == 0 && begun > readsBeforeUnstash)
             {
@@ -1563,7 +1570,8 @@ public sealed class VcsController : IDisposable
             GitResult integrated = Unsigned(await repository.IntegrateAsync(plan, signer), setup);
             ReloadOpenFiles();
             await RefreshAsync();
-            if (Conflicted(Merge.Operation is MergeOperation.Rebase ? VcsWords.RebaseStoppedConflicts : VcsWords.MergedWithConflicts) is { } stopped)
+            if (Conflicted(Merge.Operation is MergeOperation.Rebase ? VcsWords.RebaseStoppedConflicts : VcsWords.MergedWithConflicts,
+                Updated(branch, upstream, plan, ahead, behind, setAside: false)) is { } stopped)
             {
                 return stopped;
             }
@@ -1584,14 +1592,16 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>After an operation that can stop for conflicts: when it did, what it came to, told to the status bar
-    /// with the files, and the Conflicts dialog asked for; null when it left none.</summary>
-    private VcsOutcome? Conflicted(Words what)
+    /// with the files, and the Conflicts dialog asked for; null when it left none. One that is <paramref name="done"/>, the conflicts being
+    /// of the changes set aside for it, is said so.</summary>
+    private VcsOutcome? Conflicted(Words what, Words done)
     {
         if (Conflicts.Count == 0)
         {
             return null;
         }
-        VcsOutcome stopped = Report(false, VcsWords.ConflictedFiles(what, Words.Verbatim(string.Join(", ", Conflicts.Select(c => git?.Relative(c.Path) ?? c.Name)))));
+        Words files = Words.Verbatim(string.Join(", ", Conflicts.Select(c => git?.Relative(c.Path) ?? c.Name)));
+        VcsOutcome stopped = Report(false, putBack is { } stash ? VcsWords.PutBackConflicts(done: done, files: files, stash: Words.Verbatim(stash)) : VcsWords.ConflictedFiles(what, files));
         ConflictsFound?.Invoke(this, EventArgs.Empty);
         return stopped;
     }
@@ -3138,7 +3148,7 @@ public sealed class VcsController : IDisposable
             {
                 ReloadOpenFiles();
             }
-            if (conflicted is not null && !already && Conflicted(conflicted) is { } stopped)
+            if (conflicted is not null && !already && Conflicted(conflicted, done) is { } stopped)
             {
                 return stopped;
             }

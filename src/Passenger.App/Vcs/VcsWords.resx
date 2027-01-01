@@ -172,6 +172,10 @@
     <value>{what}: {files}</value>
     <comment>An operation stopped for conflicts ({what}) and the files in conflict, apart by commas.</comment>
   </data>
+  <data name="PutBackConflicts" xml:space="preserve">
+    <value>{done}, but your uncommitted changes conflict with it in {files}; git keeps them in {stash} too</value>
+    <comment>What a merge, rebase or update came to that finished ({done}, its own words: Updated main…), where the uncommitted changes it had set aside conflicted as they were put back. {files} are apart by commas, {stash} is git's name of the stash (stash@{0}).</comment>
+  </data>
   <data name="UpToDate" xml:space="preserve">
     <value>Updated {branch}: already up to date with {upstream}</value>
     <comment>What Update Project did: nothing to bring in.</comment>

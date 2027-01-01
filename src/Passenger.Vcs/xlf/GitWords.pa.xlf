@@ -612,6 +612,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਟੈਸ਼ ਤੋਂ ਤਬਦੀਲੀਆਂ</target>
         <note>A conflict's side as the Conflicts dialog and the merge window name it; the stash's.</note>
       </trans-unit>
+      <trans-unit id="SidesPutBack">
+        <source>Your uncommitted changes, set aside and put back, conflict with {branch}. Git keeps them in {stash} too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀਆਂ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ, ਜੋ ਪਾਸੇ ਰੱਖ ਕੇ ਵਾਪਸ ਲਿਆਂਦੀਆਂ ਗਈਆਂ, {branch} ਨਾਲ ਟਕਰਾਉਂਦੀਆਂ ਹਨ। Git ਉਹਨਾਂ ਨੂੰ {stash} ਵਿੱਚ ਵੀ ਰੱਖਦਾ ਹੈ।</target>
+        <note>What the conflicts are of, over the Conflicts dialog's list of files: a merge, rebase or update set the person's uncommitted changes aside, finished, and putting them back conflicted. {branch} is the branch checked out, {stash} git's name of the stash (stash@{0}).</note>
+      </trans-unit>
+      <trans-unit id="SideUncommitted">
+        <source>Your uncommitted changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀਆਂ ਬਿਨਾਂ ਕਮਿਟ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ</target>
+        <note>A conflict's side as the merge window names it: the person's own changes, which a merge, rebase or update had set aside.</note>
+      </trans-unit>
+      <trans-unit id="SideBranchNow">
+        <source>Branch {branch} as it is now</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਂਚ {branch}, ਜਿਵੇਂ ਉਹ ਹੁਣ ਹੈ</target>
+        <note>A conflict's side as the merge window names it: the branch checked out, with what the merge, rebase or update brought in. {branch} is its name.</note>
+      </trans-unit>
       <trans-unit id="SidesConflicts">
         <source>The following files have conflicts:</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਨ੍ਹਾਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਕੌਨਫ਼ਲਿਕਟ ਹਨ:</target>
