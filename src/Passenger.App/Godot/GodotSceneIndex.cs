@@ -91,37 +91,30 @@ public sealed class GodotSceneIndex
         return await project.Turn.RunAsync(() => ReadAsync(folder, project));
     }
 
+    /// <summary>For a test: a project's next reading held once it has parsed (<see cref="ReadInTurn.HoldNextParse"/>).</summary>
+    public CheckHold HoldNextParse(string folder) => projects[folder].Turn.HoldNextParse();
+
+    /// <summary>For a test: a project's next walk held once it has ended (<see cref="ReadInTurn.HoldNextWalk"/>).</summary>
+    public CheckHold HoldNextWalk(string folder) => projects[folder].Turn.HoldNextWalk();
+
     private async Task<GodotScenes> ReadAsync(string folder, Project project)
     {
-        project.Walking ??= BackgroundWork.Run(() => FolderWalk.Files(folder, built: true).Where(Read).ToHashSet(PathNames.Comparer));
-        project.Cache ??= BackgroundWork.Run(() => CacheOf(folder));
-        HashSet<string> paths = await project.Walking;
-        project.Paths ??= paths;
-        await ReadInTurn.CameAsync(project.Come, Read, project.Paths, project.Dirty);
+        // What this reading goes by, whatever is lost meanwhile: the next one walks the project again.
+        Task<HashSet<string>> walking = project.Walking ??= BackgroundWork.Run(() => FolderWalk.Files(folder, built: true).Where(Read).ToHashSet(PathNames.Comparer));
+        Task<IReadOnlyList<(string Uid, string Res)>?> cache = project.Cache ??= BackgroundWork.Run(() => CacheOf(folder));
+        HashSet<string> walked = await project.Turn.WalkedAsync(walking);
+        HashSet<string> paths = await ReadInTurn.LandAsync(walked, project.During, Read, project.Come, files => project.Walking == walking ? project.Paths ??= files : files);
+        await ReadInTurn.CameAsync(project.Come, Read, paths, project.Dirty);
         OpenTexts texts = Texts();
-        List<(string Path, TextSnapshot? Open)> unread = Unread(project, texts);
-        IReadOnlyList<(string Uid, string Res)>? cached = await project.Cache;
+        List<(string Path, TextSnapshot? Open)> unread = Unread(project, paths, texts);
+        IReadOnlyList<(string Uid, string Res)>? cached = await cache;
         if (unread.Count == 0 && project.Gone.Count == 0 && ReferenceEquals(cached, project.CacheRead) && project.Scenes is { } kept)
         {
             return kept;
         }
-        IReadOnlyList<(string Path, TextSnapshot? Open, GodotFile? File, string? Uid, string? Text)> parsed = await BackgroundWork.Run(
-            () => (IReadOnlyList<(string, TextSnapshot?, GodotFile?, string?, string?)>)[.. unread.Select(u => Parsed(u.Path, u.Open))]);
-        bool uidsChanged = !ReferenceEquals(cached, project.CacheRead) || project.Uids is null;
-        foreach ((string path, TextSnapshot? open, GodotFile? file, string? uid, string? text) in parsed)
-        {
-            project.Dirty.Remove(path);
-            if (project.Paths.Contains(path))
-            {
-                uidsChanged |= project.Take(path, open, file, uid, text);
-            }
-        }
-        foreach (string gone in project.Gone)
-        {
-            uidsChanged |= project.Take(gone, null, null, null, null);
-        }
-        project.Gone.Clear();
-        if (uidsChanged)
+        bool uidsTaken = await project.Turn.TakeInAsync(unread, Parsed, read => project.Take(read.Path, read.Open, read.File, read.Uid, read.Text),
+            project.Gone, gone => project.Take(gone, null, null, null, null), () => project.Paths);
+        if (uidsTaken || !ReferenceEquals(cached, project.CacheRead) || project.Uids is null)
         {
             // What the project's own files say now goes over the cache Godot's editor wrote when it last ran.
             Dictionary<string, string> uids = new(StringComparer.Ordinal);
@@ -143,11 +136,12 @@ public sealed class GodotSceneIndex
     }
 
     /// <summary>The files of a project to read again (<see cref="ReadInTurn.Unread"/>), it primed from then on.</summary>
-    private static List<(string Path, TextSnapshot? Open)> Unread(Project project, OpenTexts texts)
+    private static List<(string Path, TextSnapshot? Open)> Unread(Project project, HashSet<string> paths, OpenTexts texts)
     {
-        List<(string Path, TextSnapshot? Open)> unread = ReadInTurn.Unread(project.Paths!, project.Primed, project.Read.Keys.Concat(project.Beside.Keys).Concat(project.Raw.Keys),
+        List<(string Path, TextSnapshot? Open)> unread = ReadInTurn.Unread(paths, project.Primed, project.Read.Keys.Concat(project.Beside.Keys).Concat(project.Raw.Keys),
             project.Gone, project.Dirty, project.FromOpen, project.ReadFrom, texts);
-        project.Primed = true;
+        // Of the walk in force alone: one begun after changes were lost has every file read.
+        project.Primed = project.Paths == paths;
         return unread;
     }
 
@@ -231,6 +225,7 @@ public sealed class GodotSceneIndex
             {
                 project.Walking = null;
                 project.Paths = null;
+                project.During.Clear();
                 project.Primed = false;
                 project.Cache = null;
                 project.Scenes = null;
@@ -241,7 +236,12 @@ public sealed class GodotSceneIndex
             {
                 if (project.Paths is not { } known)
                 {
-                    break;
+                    // Looked at again once the walk under way lands, which may have passed its place already.
+                    if (project.Walking is not null)
+                    {
+                        project.During.Add(path);
+                    }
+                    continue;
                 }
                 if (Read(path))
                 {
@@ -335,6 +335,9 @@ public sealed class GodotSceneIndex
 
         /// <summary>Files taken out since it was last read, whose readings go.</summary>
         public HashSet<string> Gone { get; } = new(PathNames.Comparer);
+
+        /// <summary>What came or went while the project was walked (<see cref="ReadInTurn.Landed"/>).</summary>
+        public HashSet<string> During { get; } = new(PathNames.Comparer);
 
         /// <summary>The files last read from an open text, read again from the disk once closed.</summary>
         public HashSet<string> FromOpen { get; } = new(PathNames.Comparer);

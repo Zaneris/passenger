@@ -41,6 +41,12 @@ public sealed class UnityAssetIndex
     /// <summary>For a test: the next read of a project's assets held as it begins, until let go, as a large scene holds it.</summary>
     public CheckHold HoldNextRead() => holding = new CheckHold();
 
+    /// <summary>For a test: a project's next reading held once it has parsed (<see cref="ReadInTurn.HoldNextParse"/>).</summary>
+    public CheckHold HoldNextParse(string folder) => projects[folder].Turn.HoldNextParse();
+
+    /// <summary>For a test: a project's next walk held once it has ended (<see cref="ReadInTurn.HoldNextWalk"/>).</summary>
+    public CheckHold HoldNextWalk(string folder) => projects[folder].Turn.HoldNextWalk();
+
     private CheckHold? holding;
 
     private async Task<UnityAssets> ReadAsync(Project project)
@@ -50,36 +56,29 @@ public sealed class UnityAssetIndex
             holding = null;
             await hold.HoldAsync();
         }
-        project.Walking ??= BackgroundWork.Run(() => UnityProject.OwnFolders(project.Folder).Where(Directory.Exists)
+        // What this reading goes by, whatever is lost meanwhile: the next one walks the project again.
+        Task<HashSet<string>> walking = project.Walking ??= BackgroundWork.Run(() => UnityProject.OwnFolders(project.Folder).Where(Directory.Exists)
             .SelectMany(own => FolderWalk.Files(own, built: true)).Where(Read)
             .Concat(Settings(project.Folder).Where(File.Exists)).ToHashSet(PathNames.Comparer));
-        HashSet<string> paths = await project.Walking;
-        project.Paths ??= paths;
+        HashSet<string> walked = await project.Turn.WalkedAsync(walking);
+        HashSet<string> paths = await ReadInTurn.LandAsync(walked, project.During, path => Read(path) || Raw(path), project.Come, files => project.Walking == walking ? project.Paths ??= files : files);
         project.Packaging ??= BackgroundWork.Run(() => Packaged(project.Folder));
         IReadOnlyDictionary<string, string> packaged = await project.Packaging;
-        await ReadInTurn.CameAsync(project.Come, Read, project.Paths, project.Dirty);
+        await ReadInTurn.CameAsync(project.Come, Read, paths, project.Dirty);
         OpenTexts texts = Texts();
-        List<(string Path, TextSnapshot? Open)> unread = Unread(project, texts);
+        List<(string Path, TextSnapshot? Open)> unread = Unread(project, paths, texts);
         if (unread.Count == 0 && project.Gone.Count == 0 && project.Assets is { } kept && kept.Packaged == packaged)
         {
             return kept;
         }
-        IReadOnlyList<(string Path, TextSnapshot? Open, UnityAssetFile? File, string? Guid, string? Text)> parsed = await BackgroundWork.Run(
-            () => (IReadOnlyList<(string, TextSnapshot?, UnityAssetFile?, string?, string?)>)[.. unread.Select(u => Parsed(u.Path, u.Open))]);
-        foreach ((string path, TextSnapshot? open, UnityAssetFile? file, string? guid, string? text) in parsed)
-        {
-            project.Dirty.Remove(path);
-            if (project.Paths.Contains(path))
-            {
-                project.Take(path, open, file, guid, text);
-            }
-        }
-        foreach (string gone in project.Gone)
-        {
-            project.Take(gone, null, null, null, null);
-        }
-        project.Gone.Clear();
+        await project.Turn.TakeInAsync(unread, Parsed, read => Taken(read.Path, read.Open, read.File, read.Guid, read.Text), project.Gone, gone => Taken(gone, null, null, null, null), () => project.Paths);
         return project.Assets = new UnityAssets(project.Folder, project.Files, project.Guids, project.PathsByGuid, project.Raw, packaged);
+
+        bool Taken(string path, TextSnapshot? open, UnityAssetFile? file, string? guid, string? text)
+        {
+            project.Take(path, open, file, guid, text);
+            return true;
+        }
     }
 
     /// <summary>The scripts of a project's fetched packages by the guids their .meta files give them.</summary>
@@ -102,11 +101,12 @@ public sealed class UnityAssetIndex
     }
 
     /// <summary>The files of a project to read again (<see cref="ReadInTurn.Unread"/>), it primed from then on.</summary>
-    private static List<(string Path, TextSnapshot? Open)> Unread(Project project, OpenTexts texts)
+    private static List<(string Path, TextSnapshot? Open)> Unread(Project project, HashSet<string> paths, OpenTexts texts)
     {
-        List<(string Path, TextSnapshot? Open)> unread = ReadInTurn.Unread(project.Paths!, project.Primed, project.Files.Keys.Concat(project.Guids.Keys).Concat(project.Raw.Keys),
+        List<(string Path, TextSnapshot? Open)> unread = ReadInTurn.Unread(paths, project.Primed, project.Files.Keys.Concat(project.Guids.Keys).Concat(project.Raw.Keys),
             project.Gone, project.Dirty, project.FromOpen, path => project.ReadFrom.GetValueOrDefault(path), texts);
-        project.Primed = true;
+        // Of the walk in force alone: one begun after changes were lost has every file read.
+        project.Primed = project.Paths == paths;
         return unread;
     }
 
@@ -207,6 +207,7 @@ public sealed class UnityAssetIndex
             {
                 project.Walking = null;
                 project.Paths = null;
+                project.During.Clear();
                 project.Primed = false;
                 project.Assets = null;
                 changed = settings = true;
@@ -216,7 +217,12 @@ public sealed class UnityAssetIndex
             {
                 if (project.Paths is not { } known)
                 {
-                    break;
+                    // Looked at again once the walk under way lands, which may have passed its place already.
+                    if (project.Walking is not null)
+                    {
+                        project.During.Add(path);
+                    }
+                    continue;
                 }
                 if ((Read(path) || Raw(path)) && !Directory.Exists(path))
                 {
@@ -254,6 +260,9 @@ public sealed class UnityAssetIndex
         public HashSet<string> Dirty { get; } = new(PathNames.Comparer);
 
         public HashSet<string> Gone { get; } = new(PathNames.Comparer);
+
+        /// <summary>What came or went while the project was walked (<see cref="ReadInTurn.Landed"/>).</summary>
+        public HashSet<string> During { get; } = new(PathNames.Comparer);
 
         /// <summary>Folders come since it was walked, walked for their files as it is next asked about.</summary>
         public List<string> Come { get; } = [];
