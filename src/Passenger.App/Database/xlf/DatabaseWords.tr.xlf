@@ -362,6 +362,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} içinde açık bir işlem var. Konsol kapanmadan önce commit edilsin mi yoksa geri alınsın mı?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} içinde bir deyim hâlâ çalışıyor ve açık bir işlem var. Deyim durdurulup konsol kapanmadan önce işlem commit edilsin mi yoksa geri alınsın mı?</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} içinde bir deyim hâlâ çalışıyor. Durdurulup konsol kapatılsın mı?</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durdur ve Commit Et</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durdur ve Geri Al</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
       <trans-unit id="ConsoleFileGone">
         <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} artık diskte değil: yeniden adlandırıldı veya silindi. Metni, bağlantısı ve işlemi bu sekmede kalır.</target>
@@ -430,6 +450,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <source>{what, select, import {the import} export {the export} other {the database update}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what, select, import {içe aktarma} export {dışa aktarma} other {veritabanı güncellemesi}}</target>
         <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} içinde çalışan deyim</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
       </trans-unit>
       <trans-unit id="WorkWouldStop">
         <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
@@ -1129,31 +1154,6 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">El ile commit</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
-      <trans-unit id="ConsoleConnectionName">
-        <source>Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bağlantı</target>
-        <note>A query console's connection drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleConnectionTip">
-        <source>The database this file's SQL runs against</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bu dosyanın SQL’inin üzerinde çalıştığı veritabanı</target>
-        <note>The tip of a query console's connection drop-down.</note>
-      </trans-unit>
-      <trans-unit id="NoConsoleConnection">
-        <source>Choose a connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bir bağlantı seçin</target>
-        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseName">
-        <source>Database</source>
-        <target state="translated" state-qualifier="leveraged-mt">Veritabanı</target>
-        <note>A query console's database drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseTip">
-        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bu dosyadaki SQL’in çalıştığı ve tamamlamanın tablolarını ve sütunlarını önerdiği, bağlantının sunucusundaki veritabanı</target>
-        <note>The tip of a query console's database drop-down.</note>
-      </trans-unit>
       <trans-unit id="BeginUnheld">
         <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Burada bir işlem başlatılıyor ama bitirilmiyor. Otomatik commit modunda her çalıştırma ayrı bir oturumdur, bu yüzden çalıştırma bitince işlem geri alınır. El ile commit modunda siz commit edene ya da geri alana kadar açık kalır.</target>
@@ -1183,6 +1183,31 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <source>In manual commit: the next statement begins a transaction.</source>
         <target state="translated" state-qualifier="leveraged-mt">El ile commit modunda: sonraki deyim bir işlem başlatır.</target>
         <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionName">
+        <source>Connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bağlantı</target>
+        <note>A query console's connection drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionTip">
+        <source>The database this file's SQL runs against</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu dosyanın SQL’inin üzerinde çalıştığı veritabanı</target>
+        <note>The tip of a query console's connection drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleConnection">
+        <source>Choose a connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir bağlantı seçin</target>
+        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veritabanı</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu dosyadaki SQL’in çalıştığı ve tamamlamanın tablolarını ve sütunlarını önerdiği, bağlantının sunucusundaki veritabanı</target>
+        <note>The tip of a query console's database drop-down.</note>
       </trans-unit>
       <trans-unit id="NoConsoleDatabase">
         <source>Default database</source>

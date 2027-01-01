@@ -1582,13 +1582,15 @@ public partial class MainWindow
     private bool AsksOfDatabase => !Unseen && !AgentsOwn
         && (DatabaseWork.Any() || database is { } controller && (PendingTables().Count > 0 || controller.OpenTransactions.Count > 0));
 
-    /// <summary>The import, the export and the migration's update of the database under way, each with the words that name it.</summary>
+    /// <summary>The import, the export and the migration's update of the database under way, and the statements running in consoles,
+    /// each with the words that name it.</summary>
     private IEnumerable<(Working Work, Words Named)> DatabaseWork =>
-        from named in ((string Id, string What)[])[(AppActions.DatabaseImport, "import"), (AppActions.DatabaseExport, "export"), (AppActions.UpdateDatabase, "update"),
+        (from named in ((string Id, string What)[])[(AppActions.DatabaseImport, "import"), (AppActions.DatabaseExport, "export"), (AppActions.UpdateDatabase, "update"),
             (AppActions.UpdateDatabaseTo, "update")]
-        let under = work.Of(named.Id)
-        where under is not null
-        select (under, DatabaseWords.WorkNamed(named.What));
+         let under = work.Of(named.Id)
+         where under is not null
+         select (under, DatabaseWords.WorkNamed(named.What)))
+        .Concat((database?.StopsLosing ?? []).Select(c => (c.StopLoses!, DatabaseWords.StatementRunning(Containers.ContainerSecrets.InSaid(Path.GetFileName(c.Path))))));
 
     /// <summary>Asks, <paramref name="leaving"/> the folder, whether to stop its database's work under way, and waits for its
     /// end: true to go on, false for Cancel, which is the default.</summary>
@@ -1604,9 +1606,11 @@ public partial class MainWindow
         {
             return false;
         }
+        Task<bool[]> consoles = Task.WhenAll((database?.StopsLosing ?? []).Select(c => c.StoppedAsync()));
         under.ForEach(u => u.Work.Cancel());
         await Task.WhenAll(under.Select(u => u.Work.Ended));
-        return session == asked;
+        // A transaction its database took back with the statement stopped is the person's to read of first.
+        return (await consoles).All(kept => kept) && session == asked;
     }
 
     private List<DatabaseTableTab> PendingTables() => [.. Editors.TabDocuments.Select(d => d.DatabaseTable).OfType<DatabaseTableTab>().Where(t => !t.Edits.IsEmpty)];
@@ -1688,7 +1692,7 @@ public partial class MainWindow
         // One renamed to a file that is no console's holds its transaction still.
         if (controller.ConsoleOf(document.Path) is { } console)
         {
-            if (asks && console.InTransaction)
+            if (asks && (console.InTransaction || console.StopLoses is not null))
             {
                 IdeErrors.Observe(CloseConsoleAsync(group, document, console));
                 return true;
@@ -1724,12 +1728,21 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Asks whether a console about to close commits its open transaction or rolls it back: true once it ended, false for Cancel or where it could not.</summary>
+    /// <summary>Asks whether a console about to close commits its open transaction or rolls it back, a statement running in it stopped first: true once
+    /// it ended, false for Cancel or where it could not, said.</summary>
     private async Task<bool> EndAskedAsync(SqlConsole console)
     {
-        Words? chosen = await new ChoiceDialog(DatabaseWords.CloseConsole, DatabaseWords.CloseConsoleAsked(Path.GetFileName(console.Path)),
-            [ActionTitles.DatabaseCommit, ActionTitles.DatabaseRollback], null).ShowDialog<Words?>(this);
-        return chosen is not null && database is { } controller && await controller.EndTransactionAsync(console, commit: chosen == ActionTitles.DatabaseCommit) && !console.InTransaction;
+        string named = Path.GetFileName(console.Path);
+        bool running = console.StopLoses is not null;
+        Words commit = running ? DatabaseWords.StopAndCommit : ActionTitles.DatabaseCommit;
+        Words? chosen = await new ChoiceDialog(DatabaseWords.CloseConsole,
+            !running ? DatabaseWords.CloseConsoleAsked(named) : console.InTransaction ? DatabaseWords.CloseRunningHeldAsked(named) : DatabaseWords.CloseRunningAsked(named),
+            running && !console.InTransaction ? [DatabaseWords.StopAndGoOn] : [commit, running ? DatabaseWords.StopAndRollBack : ActionTitles.DatabaseRollback], null).ShowDialog<Words?>(this);
+        if (chosen is null || !await console.StoppedAsync() && chosen == commit)
+        {
+            return false;
+        }
+        return database is { } controller && await controller.EndTransactionAsync(console, commit: chosen == commit) && !console.InTransaction;
     }
 
     /// <summary>Asks about each open transaction of the consoles at or under paths about to be deleted, as their tabs' close would: null once all ended, else

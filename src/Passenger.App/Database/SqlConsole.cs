@@ -21,6 +21,7 @@ public sealed class SqlConsole(string path)
     public const int RowLimit = 500;
 
     private Working? running;
+    private bool changes;
 
     public string Path { get; internal set; } = path;
 
@@ -40,6 +41,23 @@ public sealed class SqlConsole(string path)
     public Words Said { get; internal set; } = DatabaseWords.ConsoleIdle;
 
     public bool Running => running is not null;
+
+    /// <summary>What runs in it now whose stop could lose something, which its close asks about: a statement that may change
+    /// data, or any over an open transaction; null where nothing does.</summary>
+    internal Working? StopLoses => InTransaction || changes ? running is { Stoppable: true } ? running : null : null;
+
+    /// <summary>Stops what runs in it, if anything does, and waits for its end: false where the open transaction was lost by it.</summary>
+    internal async Task<bool> StoppedAsync()
+    {
+        if (running is not { } under)
+        {
+            return true;
+        }
+        bool held = InTransaction;
+        under.Cancel();
+        await under.Ended;
+        return !held || InTransaction || Session is { LostInRun: false };
+    }
 
     /// <summary>Whether its file is gone from disk, renamed or deleted elsewhere, while its tab stays for what it holds.</summary>
     public bool FileGone { get; internal set; }
@@ -86,9 +104,10 @@ public sealed class SqlConsole(string path)
 
     public event EventHandler? Changed;
 
-    internal void Run(Working working)
+    internal void Run(Working working, bool changes = false)
     {
         running = working;
+        this.changes = changes;
         Raise();
     }
 

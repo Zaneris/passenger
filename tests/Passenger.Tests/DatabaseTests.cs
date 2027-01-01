@@ -1597,6 +1597,71 @@ public sealed partial class DatabaseTests
                 commits.SelectedIndex = 0;
                 window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
             });
+            Flow.Step("closing over a statement that runs says so, and stops it before its transaction is committed or rolled back", () =>
+            {
+                const string Endless = "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) ";
+                SqlConsole sql = ConsoleOn(window, "Shop");
+                Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
+                string? Left() => Scalar(folder, "SELECT group_concat(Id) FROM Begun");
+                void Started(string statement)
+                {
+                    Run(window, statement, settle: false);
+                    Ui.PumpUntil(() => sql.Running, "the endless statement running");
+                }
+                // What settles waits for the statement, which ends only as it is stopped.
+                void Answer(Words answer)
+                {
+                    Button? button = null;
+                    Ui.PumpUntil(() => (button = window.OwnedWindows.Where(d => d.IsVisible).SelectMany(d => d.GetVisualDescendants().OfType<Button>())
+                        .FirstOrDefault(b => b.Content as string == answer.Shown && b.Bounds.Width > 0)) is not null, $"the question of the statement running, answered by {answer.Shown}");
+                    Ui.Click(button!, settle: false);
+                }
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "DELETE FROM Begun WHERE Id = 1");
+                Started(Endless + "SELECT COUNT(*) FROM n");
+                Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over its statement");
+                Answer(SharedWords.Cancel);
+                Ui.PumpUntil(() => !window.OwnedWindows.Any(d => d.IsVisible), "the question gone");
+                Assert.True(sql is { Running: true, InTransaction: true }, $"Calling the close off stopped the statement: {sql.Said.English}");
+                window.Close();
+                Answer(DatabaseWords.StopAndGoOn);
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Ui.ClickButton(Question(window), "Cancel");
+                Ui.Settle();
+                Assert.True(window.IsVisible && sql.InTransaction, $"The transaction went with the statement stopped: {sql.Said.English}");
+                Started(Endless + "SELECT COUNT(*) FROM n");
+                Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over its statement");
+                Answer(DatabaseWords.StopAndCommit);
+                Ui.WaitFor(() => window.EditorArea.Active != console, () => $"the console closed once its statement was stopped: {sql.Said.English}");
+                Assert.Equal("2", Left());
+
+                // SQLite takes a whole transaction back with a write that is stopped: said, in place of a commit of nothing.
+                sql = ConsoleOn(window, "Shop");
+                console = window.EditorArea.Active!;
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Run(window, "INSERT INTO Begun VALUES (3)");
+                Started("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console);
+                Answer(DatabaseWords.StopAndCommit);
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Ui.Settle();
+                Assert.Equal((DatabaseWords.EndedInRun(DatabaseWords.Stopped, "undone", 1, Words.Verbatim("SQLite")).English, true, "2"),
+                    (sql.Said.English, window.EditorArea.Active == console, Left()));
+
+                // In automatic commit a write is asked about, a read stopped as the tab goes.
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Started("INSERT INTO Begun " + Endless + "SELECT x + 10 FROM n");
+                Assert.False(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "The console closed over a write");
+                Answer(DatabaseWords.StopAndGoOn);
+                Ui.WaitFor(() => window.EditorArea.Active != console && !sql.Running, () => sql.Said.English);
+                sql = ConsoleOn(window, "Shop");
+                console = window.EditorArea.Active!;
+                Started(Endless + "SELECT COUNT(*) FROM n");
+                Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, console), "A read kept its console from closing");
+                Ui.WaitFor(() => !sql.Running, () => sql.Said.English);
+                Assert.Equal("2", Left());
+                Sql(folder, "DROP TABLE Begun");
+            });
             Flow.Step("an UPDATE that reaches every row is marked as it is written and asked about with its table's rows, once where the answer is to hold, and not in manual commit", () =>
             {
                 Sql(folder, "CREATE TABLE Bulk (Id INTEGER PRIMARY KEY, Note TEXT); INSERT INTO Bulk VALUES (1, 'a'), (2, 'b'), (3, 'c')");

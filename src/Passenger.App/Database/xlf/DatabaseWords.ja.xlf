@@ -362,6 +362,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} でトランザクションが開いています。コンソールを閉じる前にコミットしますか、それともロールバックしますか?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} でステートメントがまだ実行中で、トランザクションも開いています。停止してから、コンソールを閉じる前にトランザクションをコミットしますか、それともロールバックしますか?</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} でステートメントがまだ実行中です。停止してコンソールを閉じますか?</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止してコミット</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止してロールバック</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
       <trans-unit id="ConsoleFileGone">
         <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} はディスク上にありません。名前が変更されたか、削除されました。テキスト、接続、トランザクションはこのタブに残ります。</target>
@@ -430,6 +450,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{what, select, import {the import} export {the export} other {the database update}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what, select, import {インポート} export {エクスポート} other {データベースの更新}}</target>
         <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} で実行中のステートメント</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
       </trans-unit>
       <trans-unit id="WorkWouldStop">
         <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
@@ -1129,31 +1154,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">手動コミット</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
-      <trans-unit id="ConsoleConnectionName">
-        <source>Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">接続</target>
-        <note>A query console's connection drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleConnectionTip">
-        <source>The database this file's SQL runs against</source>
-        <target state="translated" state-qualifier="leveraged-mt">このファイルの SQL を実行するデータベース</target>
-        <note>The tip of a query console's connection drop-down.</note>
-      </trans-unit>
-      <trans-unit id="NoConsoleConnection">
-        <source>Choose a connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">接続を選択</target>
-        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseName">
-        <source>Database</source>
-        <target state="translated" state-qualifier="leveraged-mt">データベース</target>
-        <note>A query console's database drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseTip">
-        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
-        <target state="translated" state-qualifier="leveraged-mt">このファイルの SQL を実行する、接続先サーバーのデータベース。補完もこのデータベースのテーブルと列を候補に表示します</target>
-        <note>The tip of a query console's database drop-down.</note>
-      </trans-unit>
       <trans-unit id="BeginUnheld">
         <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
         <target state="translated" state-qualifier="leveraged-mt">ここで開始されるトランザクションは終了されていません。自動コミットでは実行ごとに別のセッションになるため、実行が終わるとトランザクションはロールバックされます。手動コミットでは、コミットまたはロールバックするまで開いたままです。</target>
@@ -1183,6 +1183,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>In manual commit: the next statement begins a transaction.</source>
         <target state="translated" state-qualifier="leveraged-mt">手動コミットです: 次のステートメントがトランザクションを開始します。</target>
         <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionName">
+        <source>Connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">接続</target>
+        <note>A query console's connection drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionTip">
+        <source>The database this file's SQL runs against</source>
+        <target state="translated" state-qualifier="leveraged-mt">このファイルの SQL を実行するデータベース</target>
+        <note>The tip of a query console's connection drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleConnection">
+        <source>Choose a connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">接続を選択</target>
+        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">データベース</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">このファイルの SQL を実行する、接続先サーバーのデータベース。補完もこのデータベースのテーブルと列を候補に表示します</target>
+        <note>The tip of a query console's database drop-down.</note>
       </trans-unit>
       <trans-unit id="NoConsoleDatabase">
         <source>Default database</source>

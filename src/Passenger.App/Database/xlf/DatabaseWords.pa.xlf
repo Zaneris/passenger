@@ -362,6 +362,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਖੁੱਲ੍ਹਾ ਹੈ। ਕੰਸੋਲ ਬੰਦ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਕਮਿਟ ਕਰਨਾ ਹੈ ਜਾਂ ਰੋਲਬੈਕ?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਇੱਕ ਸਟੇਟਮੈਂਟ ਅਜੇ ਚੱਲ ਰਹੀ ਹੈ ਅਤੇ ਉੱਥੇ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਖੁੱਲ੍ਹਾ ਹੈ। ਕੰਸੋਲ ਬੰਦ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਨੂੰ ਰੋਕ ਕੇ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਕਮਿਟ ਕਰਨਾ ਹੈ ਜਾਂ ਰੋਲਬੈਕ?</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਇੱਕ ਸਟੇਟਮੈਂਟ ਅਜੇ ਚੱਲ ਰਹੀ ਹੈ। ਇਸ ਨੂੰ ਰੋਕ ਕੇ ਕੰਸੋਲ ਬੰਦ ਕਰਨਾ ਹੈ?</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੋਕੋ ਅਤੇ ਕਮਿਟ ਕਰੋ</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੋਕੋ ਅਤੇ ਰੋਲਬੈਕ ਕਰੋ</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
       <trans-unit id="ConsoleFileGone">
         <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਹੁਣ ਡਿਸਕ ’ਤੇ ਨਹੀਂ ਹੈ: ਇਸਦਾ ਨਾਮ ਬਦਲਿਆ ਜਾਂ ਇਸਨੂੰ ਮਿਟਾਇਆ ਗਿਆ। ਇਸਦੀ ਲਿਖਤ, ਕਨੈਕਸ਼ਨ ਅਤੇ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਇਸ ਟੈਬ ਵਿੱਚ ਰਹਿਣਗੇ।</target>
@@ -430,6 +450,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{what, select, import {the import} export {the export} other {the database update}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what, select, import {ਇੰਪੋਰਟ} export {ਐਕਸਪੋਰਟ} other {ਡਾਟਾਬੇਸ ਅੱਪਡੇਟ}}</target>
         <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{console} ਵਿੱਚ ਚੱਲ ਰਹੀ ਸਟੇਟਮੈਂਟ</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
       </trans-unit>
       <trans-unit id="WorkWouldStop">
         <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
@@ -1129,31 +1154,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">ਮੈਨੂਅਲ ਕਮਿਟ</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
-      <trans-unit id="ConsoleConnectionName">
-        <source>Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਨੈਕਸ਼ਨ</target>
-        <note>A query console's connection drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleConnectionTip">
-        <source>The database this file's SQL runs against</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਡਾਟਾਬੇਸ ਜਿਸ 'ਤੇ ਇਸ ਫ਼ਾਈਲ ਦਾ SQL ਚੱਲਦਾ ਹੈ</target>
-        <note>The tip of a query console's connection drop-down.</note>
-      </trans-unit>
-      <trans-unit id="NoConsoleConnection">
-        <source>Choose a connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕਨੈਕਸ਼ਨ ਚੁਣੋ</target>
-        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseName">
-        <source>Database</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ</target>
-        <note>A query console's database drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseTip">
-        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਨੈਕਸ਼ਨ ਦੇ ਸਰਵਰ ਦਾ ਉਹ ਡਾਟਾਬੇਸ ਜਿਸ ਵਿੱਚ ਇਸ ਫ਼ਾਈਲ ਦਾ SQL ਚੱਲਦਾ ਹੈ, ਅਤੇ ਜਿਸ ਦੇ ਟੇਬਲ ਅਤੇ ਕਾਲਮ ਕੰਪਲੀਸ਼ਨ ਸੁਝਾਉਂਦਾ ਹੈ</target>
-        <note>The tip of a query console's database drop-down.</note>
-      </trans-unit>
       <trans-unit id="BeginUnheld">
         <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ ਅਤੇ ਖ਼ਤਮ ਨਹੀਂ ਹੁੰਦਾ। ਆਟੋ-ਕਮਿਟ ਵਿੱਚ ਹਰ ਰਨ ਆਪਣਾ ਵੱਖਰਾ ਸੈਸ਼ਨ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ ਰਨ ਖ਼ਤਮ ਹੁੰਦੇ ਹੀ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਰੋਲਬੈਕ ਹੋ ਜਾਵੇਗਾ। ਮੈਨੂਅਲ ਕਮਿਟ ਵਿੱਚ ਇਹ ਉਦੋਂ ਤੱਕ ਖੁੱਲ੍ਹਾ ਰਹਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸ ਨੂੰ ਕਮਿਟ ਜਾਂ ਰੋਲਬੈਕ ਨਹੀਂ ਕਰਦੇ।</target>
@@ -1183,6 +1183,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>In manual commit: the next statement begins a transaction.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮੈਨੂਅਲ ਕਮਿਟ ਚਾਲੂ ਹੈ: ਅਗਲੀ ਸਟੇਟਮੈਂਟ ਇੱਕ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਸ਼ੁਰੂ ਕਰੇਗੀ।</target>
         <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionName">
+        <source>Connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਨੈਕਸ਼ਨ</target>
+        <note>A query console's connection drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionTip">
+        <source>The database this file's SQL runs against</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਡਾਟਾਬੇਸ ਜਿਸ 'ਤੇ ਇਸ ਫ਼ਾਈਲ ਦਾ SQL ਚੱਲਦਾ ਹੈ</target>
+        <note>The tip of a query console's connection drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleConnection">
+        <source>Choose a connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕਨੈਕਸ਼ਨ ਚੁਣੋ</target>
+        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਨੈਕਸ਼ਨ ਦੇ ਸਰਵਰ ਦਾ ਉਹ ਡਾਟਾਬੇਸ ਜਿਸ ਵਿੱਚ ਇਸ ਫ਼ਾਈਲ ਦਾ SQL ਚੱਲਦਾ ਹੈ, ਅਤੇ ਜਿਸ ਦੇ ਟੇਬਲ ਅਤੇ ਕਾਲਮ ਕੰਪਲੀਸ਼ਨ ਸੁਝਾਉਂਦਾ ਹੈ</target>
+        <note>The tip of a query console's database drop-down.</note>
       </trans-unit>
       <trans-unit id="NoConsoleDatabase">
         <source>Default database</source>

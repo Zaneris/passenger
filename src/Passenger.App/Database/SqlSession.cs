@@ -45,14 +45,20 @@ public sealed class SqlSession : IAsyncDisposable
 
     /// <summary>What a run came to, then what is true of its statements now: those a transaction ended with as it ran, and
     /// those the open one holds.</summary>
-    internal Words Said(Words said)
+    internal Words Said(Words said) => InTransaction ? DatabaseWords.TransactionOpenSaid(SaidEnded(said), Statements, Changed) : SaidEnded(said);
+
+    /// <summary>What a run came to, then what its transactions ended with as it ran.</summary>
+    internal Words SaidEnded(Words said)
     {
         foreach (IGrouping<string, int> by in ended.GroupBy(e => e.By, e => e.Statements))
         {
             said = DatabaseWords.EndedInRun(said, by.Key, by.Sum(), Source.Engine.Title);
         }
-        return InTransaction ? DatabaseWords.TransactionOpenSaid(said, Statements, Changed) : said;
+        return said;
     }
+
+    /// <summary>Whether the last run lost statements its transaction held, their database having taken them back unasked.</summary>
+    internal bool LostInRun => ended.Any(e => e.By is "lost" or "undone");
 
     internal static async Task<SqlSession> OpenAsync(DatabaseSource source, CancellationToken cancel)
     {
@@ -275,16 +281,16 @@ public sealed class SqlSession : IAsyncDisposable
                     // After an error PostgreSQL answers COMMIT by rolling back, saying no error: this says it.
                     await AnswerAsync("SELECT 1", cancel);
                 }
+                if (Source.Engine.NestedCommit is { } nested)
+                {
+                    await AnswerAsync(nested, cancel);
+                }
                 await DatabaseClient.CommitAsync(Source, connection, open);
             }
             else
             {
                 await open.RollbackAsync(cancel);
             }
-                if (Source.Engine.NestedCommit is { } nested)
-                {
-                    await AnswerAsync(nested, cancel);
-                }
         }
         finally
         {

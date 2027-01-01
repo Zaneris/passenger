@@ -362,6 +362,26 @@
         <target state="translated" state-qualifier="leveraged-mt">В {console} открыта транзакция. Зафиксировать её или откатить перед закрытием консоли?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
+      <trans-unit id="CloseRunningHeldAsked">
+        <source>A statement is still running in {console}, where a transaction is open. Stop it, then commit the transaction or roll it back before the console closes?</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {console} ещё выполняется инструкция, и там открыта транзакция. Остановить инструкцию, а затем зафиксировать транзакцию или откатить её перед закрытием консоли?</target>
+        <note>The question as a query console closes while a statement runs in it, over a transaction open. The statement is stopped first.</note>
+      </trans-unit>
+      <trans-unit id="CloseRunningAsked">
+        <source>A statement is still running in {console}. Stop it and close the console?</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {console} ещё выполняется инструкция. Остановить её и закрыть консоль?</target>
+        <note>The question as a query console closes while a statement that may change data runs in it, each committed as it runs.</note>
+      </trans-unit>
+      <trans-unit id="StopAndCommit">
+        <source>Stop and Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остановить и зафиксировать</target>
+        <note>The answer that stops the statement running in a query console and commits what its transaction holds.</note>
+      </trans-unit>
+      <trans-unit id="StopAndRollBack">
+        <source>Stop and Roll Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остановить и откатить</target>
+        <note>The answer that stops the statement running in a query console and rolls its transaction back.</note>
+      </trans-unit>
       <trans-unit id="ConsoleFileGone">
         <source>{file} is no longer on disk: it was renamed or deleted. Its text, connection and transaction stay in this tab.</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} больше нет на диске: файл переименован или удалён. Его текст, подключение и транзакция остаются на этой вкладке.</target>
@@ -430,6 +450,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>{what, select, import {the import} export {the export} other {the database update}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what, select, import {импорт} export {экспорт} other {обновление базы данных}}</target>
         <note>What is under way, listed in the question before it is stopped: a file's import, an export, a migration's update of the database.</note>
+      </trans-unit>
+      <trans-unit id="StatementRunning">
+        <source>the statement running in {console}</source>
+        <target state="translated" state-qualifier="leveraged-mt">инструкция, выполняемая в {console}</target>
+        <note>What is under way, listed in the question before it is stopped: a statement a query console runs.</note>
       </trans-unit>
       <trans-unit id="WorkWouldStop">
         <source>Still under way: {work}. It stops {leaving}. An import or an export then leaves nothing of itself, and an update may leave the database between two migrations.</source>
@@ -1129,31 +1154,6 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Ручная фиксация</target>
         <note>A query console's commit choice: statements wait in a transaction until Commit or Roll Back.</note>
       </trans-unit>
-      <trans-unit id="ConsoleConnectionName">
-        <source>Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Подключение</target>
-        <note>A query console's connection drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleConnectionTip">
-        <source>The database this file's SQL runs against</source>
-        <target state="translated" state-qualifier="leveraged-mt">База данных, в которой выполняется SQL этого файла</target>
-        <note>The tip of a query console's connection drop-down.</note>
-      </trans-unit>
-      <trans-unit id="NoConsoleConnection">
-        <source>Choose a connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Выберите подключение</target>
-        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseName">
-        <source>Database</source>
-        <target state="translated" state-qualifier="leveraged-mt">База данных</target>
-        <note>A query console's database drop-down, as a screen reader names it.</note>
-      </trans-unit>
-      <trans-unit id="ConsoleDatabaseTip">
-        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
-        <target state="translated" state-qualifier="leveraged-mt">База данных на сервере подключения, в которой выполняется SQL этого файла и чьи таблицы и столбцы предлагает автодополнение</target>
-        <note>The tip of a query console's database drop-down.</note>
-      </trans-unit>
       <trans-unit id="BeginUnheld">
         <source>A transaction is begun here and not ended. In automatic commit each run is a session of its own, so the transaction would be rolled back as the run ends. In manual commit it stays open until you commit it or roll it back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Здесь начинается транзакция, которая не завершается. При автофиксации каждый запуск — отдельный сеанс, поэтому по окончании запуска транзакция будет отменена. При ручной фиксации она остаётся открытой, пока вы не зафиксируете её или не откатите.</target>
@@ -1183,6 +1183,31 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>In manual commit: the next statement begins a transaction.</source>
         <target state="translated" state-qualifier="leveraged-mt">Включена ручная фиксация: следующая инструкция начнёт транзакцию.</target>
         <note>On a query console's bar once BEGIN put it in manual commit.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionName">
+        <source>Connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подключение</target>
+        <note>A query console's connection drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleConnectionTip">
+        <source>The database this file's SQL runs against</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных, в которой выполняется SQL этого файла</target>
+        <note>The tip of a query console's connection drop-down.</note>
+      </trans-unit>
+      <trans-unit id="NoConsoleConnection">
+        <source>Choose a connection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите подключение</target>
+        <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseName">
+        <source>Database</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных</target>
+        <note>A query console's database drop-down, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="ConsoleDatabaseTip">
+        <source>The database of the connection's server this file's SQL runs in, and whose tables and columns completion offers</source>
+        <target state="translated" state-qualifier="leveraged-mt">База данных на сервере подключения, в которой выполняется SQL этого файла и чьи таблицы и столбцы предлагает автодополнение</target>
+        <note>The tip of a query console's database drop-down.</note>
       </trans-unit>
       <trans-unit id="NoConsoleDatabase">
         <source>Default database</source>

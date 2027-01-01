@@ -1021,7 +1021,8 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                     Keep();
                 }
                 console.Ran(ran, said);
-            });
+            },
+            changes: runs.Any(run => SqlText.EffectOf(run, source.Kind) >= SqlEffect.ChangesData), stopped: said => console.Session?.SaidEnded(said) ?? said);
     }
 
     /// <summary>Explains a console's statement against its connection, under a <see cref="Working"/> of its own, never
@@ -1048,8 +1049,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// of its own (<paramref name="id"/>) beside the explorer's reads, which Stop and the window's end stop; a failure
     /// <paramref name="fails"/> takes said in its place, written to the IDE's errors after <paramref name="failed"/>. What it
     /// came to is told to the console (<paramref name="ended"/>) and the status bar; false where one runs there already.</summary>
+    /// <param name="changes">Whether it may change data, which closing the console asks about; <c>stopped</c> says what a stop came to.</param>
     private async Task<bool> InConsoleAsync(SqlConsole console, DatabaseSource source, string id, Words stage, string failed, Func<Exception, bool> fails,
-        Func<CancellationToken, Task<(bool Succeeded, Words Said)>> run, Action<Words> ended)
+        Func<CancellationToken, Task<(bool Succeeded, Words Said)>> run, Action<Words> ended, bool changes = false, Func<Words, Words>? stopped = null)
     {
         if (console.Running)
         {
@@ -1070,7 +1072,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         using Working working = started;
         using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
-        console.Run(working);
+        console.Run(working, changes);
         Words said;
         try
         {
@@ -1079,9 +1081,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             said = connected.Add(source.Id) && CloudSignIns.Unverified(source) ? SharedWords.Sentences(said, DatabaseWords.ServerUnverified) : said;
             working.Tell(succeeded, said);
         }
-        catch (Exception stopped) when (stopped is OperationCanceledException || stopped is DbException && stop.IsCancellationRequested)
+        catch (Exception ends) when (ends is OperationCanceledException || ends is DbException && stop.IsCancellationRequested)
         {
-            said = DatabaseWords.Stopped;
+            said = stopped?.Invoke(DatabaseWords.Stopped) ?? DatabaseWords.Stopped;
             working.Tell(false, said);
         }
         catch (Exception error) when (fails(error))
@@ -1352,6 +1354,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// <summary>The consoles holding a transaction open.</summary>
     public IReadOnlyList<SqlConsole> OpenTransactions => [.. consoles.Values.Where(c => c.InTransaction)];
 
+    /// <summary>The consoles something runs in whose stop could lose something.</summary>
+    public IReadOnlyList<SqlConsole> StopsLosing => [.. consoles.Values.Where(c => c.StopLoses is not null)];
+
     /// <summary>Whether a connection's consoles hold a transaction open.</summary>
     public bool InTransaction(DatabaseSource source) => consoles.Values.Any(c => c.Connection == source.Id && c.InTransaction);
 
@@ -1388,7 +1393,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     }
 
     /// <summary>Commits a console's open transaction, or rolls it back, under a <see cref="Working"/> of its own: true once it
-    /// ended as asked (or none was open), false where it failed (its connection let go, the failure said) or could not begin.</summary>
+    /// ended as asked (or none was open), false where it failed (its connection let go, the failure said) or could not begin, said.</summary>
     public async Task<bool> EndTransactionAsync(SqlConsole console, bool commit)
     {
         UiThread.Check();
@@ -1399,6 +1404,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         if (console.Running || work.Begin(action, commit ? DatabaseWords.Committing : DatabaseWords.RollingBack, stoppable: false) is not { } started)
         {
+            refuse(console.Running ? Refusals.SqlRunning : work.Busy(action));
             return false;
         }
         using Working working = started;
