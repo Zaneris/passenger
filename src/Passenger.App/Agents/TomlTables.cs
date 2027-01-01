@@ -8,30 +8,44 @@ namespace Passenger.App.Agents;
 /// said as <see cref="WrittenOtherwise"/>, so nothing is changed around an entry this does not read.</summary>
 public static class TomlTables
 {
-    /// <summary>Where the table a path of keys names stands, from its header's line to the next header that is no table
-    /// under it, or the text's end; null where the text has no such header.</summary>
+    /// <summary>Where the table a path of keys names stands, from its header's line to its own last line, those of the tables and arrays under it
+    /// with it: what stands above the next header (a comment, an empty line) is that one's. Null where the text has no such header.</summary>
     public static (int Start, int End)? Find(string text, params string[] path)
     {
         int? start = null;
-        foreach ((int at, IReadOnlyList<string> keys) in Headers(text))
+        int next = text.Length;
+        foreach ((int at, IReadOnlyList<string> keys, bool array) in Headers(text))
         {
             bool under = keys.Count >= path.Length && keys.Take(path.Length).SequenceEqual(path, StringComparer.Ordinal);
-            if (start is null && under && keys.Count == path.Length)
+            if (start is null && under && keys.Count == path.Length && !array)
             {
                 start = at;
             }
-            else if (start is { } from && !under)
+            else if (start is not null && !under)
             {
-                return (from, at);
+                next = at;
+                break;
             }
         }
-        return start is { } found ? (found, text.Length) : null;
+        return start is { } found ? (found, found + OwnLength(text[found..next])) : null;
+    }
+
+    /// <summary>How much of a table's text is its own, up to the last line that holds something.</summary>
+    private static int OwnLength(string table)
+    {
+        int at = 0, own = 0;
+        foreach (string line in Lines(table))
+        {
+            at = Math.Min(at + line.Length + 1, table.Length);
+            own = line.Trim() is { Length: > 0 } said && said[0] != '#' ? at : own;
+        }
+        return own;
     }
 
     /// <summary>The tables whose headers stand one key under <paramref name="parent"/>, each that key with its lines, those of
     /// the tables under it too, in the text's order.</summary>
     public static IEnumerable<(string Key, string Table)> Under(string text, string parent) =>
-        Headers(text).Where(header => header.Keys is [{ } first, _] && first == parent)
+        Headers(text).Where(header => !header.Array && header.Keys is [{ } first, _] && first == parent)
             .Select(header => (header.Keys[1], Find(text, parent, header.Keys[1]) is { } at ? text[at.Start..at.End] : string.Empty));
 
     /// <summary>Whether the text names the path's last key under its parent in a form <see cref="Find"/> does not read: a
@@ -157,16 +171,17 @@ public static class TomlTables
         }
     }
 
-    /// <summary>Each table header of the text with where its line starts, an array of tables' header left out.</summary>
-    private static IEnumerable<(int At, IReadOnlyList<string> Keys)> Headers(string text)
+    /// <summary>Each table header of the text with where its line starts, and whether it is one of an array of tables.</summary>
+    private static IEnumerable<(int At, IReadOnlyList<string> Keys, bool Array)> Headers(string text)
     {
         int at = 0;
         foreach (string line in Lines(text))
         {
             string trimmed = line.Trim();
-            if (trimmed.StartsWith('[') && !trimmed.StartsWith("[[", StringComparison.Ordinal) && trimmed.IndexOf(']') is int close and > 0)
+            bool array = trimmed.StartsWith("[[", StringComparison.Ordinal);
+            if (trimmed.StartsWith('[') && trimmed.IndexOf(']') is int close and > 0)
             {
-                yield return (at, Keys(trimmed[1..close]));
+                yield return (at, Keys(trimmed[(array ? 2 : 1)..close]), array);
             }
             at += line.Length + 1;
         }

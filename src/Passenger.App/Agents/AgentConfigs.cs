@@ -35,10 +35,13 @@ public static class AgentConfigs
         if (TomlTables.Find(text, Table) is { } stands)
         {
             string after = text[stands.End..];
-            return (text[..stands.Start] + table + (after.Length > 0 ? eol : string.Empty) + after, null);
+            return (text[..stands.Start] + table + (after.Length > 0 && !BeginsEmpty(after) ? eol : string.Empty) + after, null);
         }
         return (text + (text.EndsWith('\n') ? string.Empty : eol) + eol + table, null);
     }
+
+    /// <summary>Whether a text's first line is an empty one.</summary>
+    private static bool BeginsEmpty(string text) => text.IndexOf('\n') is int end and >= 0 && text.AsSpan(0, end).Trim().Length == 0;
 
     /// <summary>The text without Passenger's entry, as it is where it holds none. Null with why where it does not read.</summary>
     public static (string? Text, Words? Problem) Without(string text, EntryShape shape)
@@ -54,9 +57,10 @@ public static class AgentConfigs
                 return (text, null);
             }
             string before = text[..stands.Start], after = text[stands.End..];
-            if (after.Length > 0)
+            if (after.Trim().Length > 0)
             {
-                return (before + after, null);
+                // One empty line stays of those that stood on both sides of it.
+                return (before + (BeginsEmpty(after) && (before.Length == 0 || before.EndsWith("\n\n", StringComparison.Ordinal) || before.EndsWith("\r\n\r\n", StringComparison.Ordinal)) ? after[(after.IndexOf('\n') + 1)..] : after), null);
             }
             string kept = before.TrimEnd('\r', '\n');
             return (kept.Length > 0 ? kept + (text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n") : string.Empty, null);

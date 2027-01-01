@@ -208,4 +208,23 @@ public sealed class AgentPlansTests : IDisposable
         }));
 
     private static string[] Lines(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Passenger's table in a TOML file is changed or taken out alone: an array of tables behind it, and the comment over the next table, are the person's (#4162).</summary>
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void A_TOML_files_other_tables_and_comments_stand_as_the_entry_is_changed_or_taken_out(string eol)
+    {
+        const string Before = "model = \"x\"\n\n", Own = "[mcp_servers.passenger]\ncommand = \"/old/Passenger\"\nargs = [\"--mcp-attach\"]\n\n[mcp_servers.passenger.env]\n# of ours\nK = \"v\"\n",
+            Skills = "[[skills.config]]\npath = \"/home/me/SKILL.md\"\nenabled = false\n", Next = "\n# The staging database, needs the VPN\n[mcp_servers.db]\ncommand = \"db-mcp\"\n", Last = "\n# the end\n";
+        foreach (string after in new[] { Skills, Skills + Next, Next[1..], Next[1..] + Last, Last[1..], Next[1..] + "\n" + Skills })
+        {
+            string text = (Before + Own + "\n" + after).ReplaceLineEndings(eol);
+            (string? without, _) = AgentConfigs.Without(text, EntryShape.Toml);
+            Assert.Equal((Before + after).ReplaceLineEndings(eol), without);
+            (string? with, _) = AgentConfigs.With(text, EntryShape.Toml, "[mcp_servers.passenger]\ncommand = \"/new/Passenger\"");
+            Assert.Equal((Before + "[mcp_servers.passenger]\ncommand = \"/new/Passenger\"\n\n" + after).ReplaceLineEndings(eol), with);
+        }
+        Assert.Equal(Before.TrimEnd().ReplaceLineEndings(eol) + eol, AgentConfigs.Without((Before + Own).ReplaceLineEndings(eol), EntryShape.Toml).Text);
+    }
 }
