@@ -31,7 +31,7 @@ public partial class MainWindow
         {
             if (session.Trusted && ProjectHeld() is { } held)
             {
-                AskOfTrust(held);
+                IdeErrors.Observe(AnswersTrustAsync(held));
                 return;
             }
             Request(AppActions.TrustFolder);
@@ -197,22 +197,23 @@ public partial class MainWindow
             Opened += shown;
             return;
         }
-        AskOfTrust(folder);
+        IdeErrors.Observe(AnswersTrustAsync(folder));
     }
 
-    /// <summary>The trust question of a folder over the window, and its answer taken as it closes.</summary>
-    private void AskOfTrust(string folder)
+    /// <summary>The trust question asked over the window and its answer taken, naming what the folder's links lead to
+    /// (<paramref name="away"/>) before it opens: whether there was one, or nobody was asked of a folder with none.</summary>
+    private async Task<bool> AnswersTrustAsync(string folder, IReadOnlyList<LinkAway>? away = null)
     {
         AskingTrust?.Close();
         WorkspaceTrustDialog dialog;
         try
         {
-            dialog = new WorkspaceTrustDialog(folder);
+            dialog = new WorkspaceTrustDialog(folder, away);
         }
         catch (AgentRefusedException)
         {
             // Opened by an agent's action, which asks the person nothing: the banner offers Trust Folder.
-            return;
+            return away is not { Count: > 0 };
         }
         AskingTrust = dialog;
         dialog.Closed += (_, _) =>
@@ -220,6 +221,10 @@ public partial class MainWindow
             if (AskingTrust == dialog)
             {
                 AskingTrust = null;
+            }
+            if (dialog.Answered is not null && away is { Count: > 0 })
+            {
+                KeepLinksTold(dialog.Trusting, away);
             }
             switch (dialog.Answered)
             {
@@ -238,7 +243,8 @@ public partial class MainWindow
                     break;
             }
         };
-        IdeErrors.Observe(dialog.ShowDialog(this));
+        await dialog.ShowDialog(this);
+        return dialog.Answered is not null || WorkspaceTrust.Trusts(folder);
     }
 
     /// <summary>Trusts a folder, with every folder under it, one in a Git repository with the whole repository

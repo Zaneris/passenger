@@ -217,6 +217,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{template} は作成するプロジェクトを復元し、それを止めることができないため、このフォルダーの MSBuild ファイルが実行されることになります: 先にフォルダーを信頼してください</target>
         <note>A project template that restores what it makes, with no option to skip that, refused in a folder not trusted.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{folder} stays closed: {count, plural, one {a link in it leads to another computer} other {links in it lead to other computers}} ({computers}), which opening it contacts, so only the person opens it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} は開かれません: {count, plural, other {中のリンクが別のコンピューターを指しており}} ({computers})、開くとそこに接続するため、開けるのはユーザー本人だけです</target>
+        <note>An agent asked to open a folder not trusted that holds links to other computers; {folder} is its name, {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustIsThePersons">
         <source>Only the person trusts a folder, with Trust Folder over the editors</source>
         <target state="translated" state-qualifier="leveraged-mt">フォルダーを信頼するのはユーザーのみで、エディターの上の [フォルダーを信頼] で行います</target>

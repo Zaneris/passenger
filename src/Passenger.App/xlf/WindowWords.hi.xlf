@@ -623,6 +623,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">अविश्वसनीय रहते हुए आप इसकी फ़ाइलें पढ़ और संपादित कर सकते हैं, और जब तक आप इस पर विश्वास नहीं करते, इसका कोई कोड नहीं चलता।</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {इसका एक लिंक दूसरे कंप्यूटर पर ले जाता है} other {इसके लिंक दूसरे कंप्यूटरों पर ले जाते हैं}} ({computers})। फ़ोल्डर खोलने पर Passenger वहाँ कनेक्ट करता है, चाहे आप इस पर विश्वास करें या नहीं।</target>
+        <note>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
         <target state="translated" state-qualifier="leveraged-mt">आपने {repository}/{folder} खोला है: इस पर विश्वास करने से उस Git रिपॉज़िटरी, {repository}, पर भी विश्वास होता है जिसमें यह है, और जिसकी बिल्ड फ़ाइलें (Directory.Build.props, Directory.Packages.props) {name} के प्रोजेक्ट शामिल करते हैं।</target>

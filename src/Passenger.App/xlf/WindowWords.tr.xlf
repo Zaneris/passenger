@@ -623,6 +623,11 @@ Durdur, Passenger’ın başlattığı her şeyi kapattığı gibi onları {leav
         <target state="translated" state-qualifier="leveraged-mt">Güvenilmediğinde dosyalarını okur ve düzenlersiniz; siz ona güvenene kadar kodunun hiçbiri çalışmaz.</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {İçindeki bir bağlantı başka bir bilgisayara gidiyor} other {İçindeki bağlantılar başka bilgisayarlara gidiyor}} ({computers}). Klasöre güvenseniz de güvenmeseniz de açıldığında bu adrese bağlanılır.</target>
+        <note>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
         <target state="translated" state-qualifier="leveraged-mt">{repository}/{folder} klasörünü açtınız: ona güvenmek, içinde bulunduğu {repository} Git deposuna da güvenir; {name} projelerinin aldığı derleme dosyaları (Directory.Build.props, Directory.Packages.props) bu depodadır.</target>

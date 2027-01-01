@@ -12,7 +12,7 @@ namespace Passenger.Core;
 /// the person's where they own it, whatever its mode, or root does and neither every user nor a group but their own may
 /// write in it; on Windows, where they, the system, the Administrators or a Windows service own it, or its volume keeps no
 /// owners (FAT, exFAT). What a walk passed over, and why, is said in the log once. Any thread.</summary>
-public static class FoldersUp
+public static partial class FoldersUp
 {
     /// <summary>LocalSystem's and the Administrators group's SIDs, and the start of every Windows service's (TrustedInstaller's).</summary>
     private const string LocalSystem = "S-1-5-18";
@@ -58,13 +58,25 @@ public static class FoldersUp
     }
 
     /// <summary>What a folder of the walk holds at a path below it (<c>global.json</c>, <c>node_modules/eslint/package.json</c>),
-    /// where it is there and it and each folder down to it is the person's; null where it is not there, or another user
-    /// may have put it there, which the log says once.</summary>
+    /// where it is there and it and each folder down to it is the person's; null where it is not there, or, which the log
+    /// says once, another user may have put it there or, in a folder not trusted, a link on the way leads to another computer.</summary>
     public static string? Found(string folder, string relative)
     {
         string top = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         string path = Path.GetFullPath(Path.Join(top, relative));
-        if (!PathNames.IsUnder(path, top) || !Path.Exists(path))
+        if (!PathNames.IsUnder(path, top))
+        {
+            return null;
+        }
+        // Before the path is asked whether it is there, which follows its links.
+        string? away = null;
+        FindLinkAway(top, path, ref away);
+        if (away is not null)
+        {
+            Tell(away, $"A walk up for a project's files passes over {path}: {(away == path ? string.Empty : $"{away}: ")}it leads to another computer, and {top} is not trusted");
+            return null;
+        }
+        if (!Path.Exists(path))
         {
             return null;
         }
@@ -78,6 +90,10 @@ public static class FoldersUp
         }
         return path;
     }
+
+    /// <summary>The link on the way from a folder not trusted to a path in it that leads to another computer, if any: told by
+    /// Core (FoldersUp.Links.cs), and by nobody in Roslyn's server, which is given trusted folders alone.</summary>
+    static partial void FindLinkAway(string top, string path, ref string? away);
 
     /// <summary>A test's stand-in: a folder or file read as another user's until disposed, whoever owns it.</summary>
     public static IDisposable HeldByAnother(string path)

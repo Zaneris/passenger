@@ -8,6 +8,7 @@ namespace Passenger.UnitTests.Workspace;
 /// that file is on, and on any other computer only once the folder is trusted and it is looked for; until then it stands as
 /// written, elsewhere and not missing. The computers are folders of a stand-in share, each file named there for the taking, so one
 /// asked for too early is found.</summary>
+[Collection(nameof(FoundPaths.StandInShare))]
 public sealed class NamedPathsTests : IDisposable
 {
     private const string Project = "<Project Sdk=\"Microsoft.NET.Sdk\" />\n";

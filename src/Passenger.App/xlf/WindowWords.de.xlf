@@ -623,6 +623,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated">Ohne Vertrauen kannst du die Dateien des Ordners lesen und bearbeiten. Der Code wird erst ausgeführt, wenn du dem Ordner vertraust.</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Ein Link darin führt zu einem anderen Computer} other {Links darin führen zu anderen Computern}} ({computers}). Beim Öffnen des Ordners stellt Passenger eine Verbindung dorthin her, ob du dem Ordner vertraust oder nicht.</target>
+        <note>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
         <target state="translated">Du hast {repository}/{folder} geöffnet. Wenn du dem Ordner vertraust, vertraust du dem ganzen Git-Repository {repository}, in dem er liegt: Die Projekte von {name} übernehmen dessen Builddateien (Directory.Build.props, Directory.Packages.props).</target>

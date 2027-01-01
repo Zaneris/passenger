@@ -51,6 +51,7 @@ public sealed class WorkspaceTrustTests
         Flow.StepApart<WorkspaceTrustTests>("a no kept of a folder below its worktree's top is the worktree's", t => t.A_no_kept_of_a_folder_below_its_worktrees_top_is_the_worktrees());
         Flow.StepApart<WorkspaceTrustTests>("a no said of a folder in one trusted before stands", t => t.A_no_said_of_a_folder_in_one_trusted_before_stands());
         Flow.StepApart<WorkspaceTrustTests>("a new solution made in a Git repository not trusted is not trusted and opens asking of the repository", t => t.A_new_solution_made_in_a_Git_repository_not_trusted_is_not_trusted_and_opens_asking_of_the_repository());
+        Flow.StepApart<WorkspaceTrustTests>("a folder with a link to another computer is asked of before it opens naming it and once for each", t => t.A_folder_with_a_link_to_another_computer_is_asked_of_before_it_opens_naming_it_and_once_for_each());
         Flow.StepApart<WorkspaceTrustTests>("trust taken back in Settings ends the language server says what runs on and forgotten asks again at the next open", t => t.Trust_taken_back_in_Settings_ends_the_language_server_says_what_runs_on_and_forgotten_asks_again_at_the_next_open());
     }
 
@@ -605,6 +606,87 @@ public sealed class WorkspaceTrustTests
         using System.Text.Json.JsonDocument kept = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(state, "trust.json")));
         Assert.Equal([parent], kept.RootElement.GetProperty("trusted").EnumerateArray().Select(f => f.GetString()));
         Assert.Equal([elsewhere], kept.RootElement.GetProperty("untrusted").EnumerateArray().Select(f => f.GetString()));
+    }
+
+    /// <summary>A folder not trusted with a link to another computer (a stand-in share's) asks before it opens, the folder open
+    /// staying: Cancel, with the first keys and Escape, leaves it closed and asks again next time; Open Without Trusting
+    /// opens it, asking nothing more, then and at its next open, until a link leads to one more computer. Trusted, it opens
+    /// unasked, and with nobody to ask it stays closed.</summary>
+    private void A_folder_with_a_link_to_another_computer_is_asked_of_before_it_opens_naming_it_and_once_for_each()
+    {
+        string home = PathNames.Canonical(TestFolders.Create("links-home-"));
+        string shop = PathNames.Canonical(TestFolders.Create("links-shop-"));
+        string share = PathNames.Canonical(TestFolders.Create("links-share-"));
+        string state = TestFolders.Create("trust-state-");
+        TestFolders.Write(home, "README.md", "# Home\n");
+        TestFolders.Write(shop, "README.md", "# Shop\n");
+        TestFolders.Write(share, "one/App.slnx", "<Solution />\n");
+        TestFolders.Write(share, "two/Program.cs", "class Program;\n");
+        try
+        {
+            File.CreateSymbolicLink(Path.Combine(shop, "App.slnx"), Path.Combine(share, "one", "App.slnx"));
+        }
+        catch (Exception refused) when (OperatingSystem.IsWindows() && refused is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip($"Windows lets this user make no symlink: {refused.Message}");
+        }
+        using IDisposable asked = WorkspaceTrust.Ask(shop);
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, StateFolder = state };
+        MainWindow agents = new() { Width = 1200, Height = 800, StartsLanguageServer = false, AgentsOwn = true };
+        FoundPaths.StandInShare = share;
+        window.Show();
+        window.KeepLayout();
+        try
+        {
+            Open(window, home);
+            Open(window, shop);
+            WorkspaceTrustDialog question = Asked(window);
+            DialogButtonsTests.Check(question);
+            Assert.Equal((home, "one"), (window.Folder, Assert.Single(question.Away).Computer));
+            Assert.True(question.FocusManager?.GetFocusedElement() is Button { IsCancel: true } first && Ui.WordsOf(first, ContentControl.ContentProperty) == SharedWords.Cancel.Shown,
+                $"The first keys of a question of links to other computers are on {question.FocusManager?.GetFocusedElement()}, where Enter pressed at once must open nothing");
+            Ui.Press(question, "Escape");
+            Ui.Settle();
+            Assert.Equal((home, null), (window.Folder, window.AskingTrust));
+
+            Open(window, shop);
+            Assert.Single(Asked(window).Away);
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.Settle();
+            Assert.Equal((shop, null, false), (window.Folder, window.AskingTrust, window.Session.Trusted));
+
+            Open(window, home);
+            Open(window, shop);
+            Assert.Equal((shop, null), (window.Folder, window.AskingTrust));
+
+            Open(window, home);
+            Directory.CreateSymbolicLink(Path.Combine(shop, "far"), Path.Combine(share, "two"));
+            Open(window, shop);
+            Assert.Equal((home, "two"), (window.Folder, Assert.Single(Asked(window).Away).Computer));
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.Settle();
+            Assert.Equal((shop, null), (window.Folder, window.AskingTrust));
+
+            agents.Show();
+            Task refusedOpen = agents.OpenFolder(shop);
+            Ui.Await(refusedOpen.Ended(), "a folder with links to other computers opened where nobody is asked");
+            Assert.True(refusedOpen.Exception?.InnerException is RefusedException && agents.Folder is null && agents.AskingTrust is null,
+                $"With nobody to ask, the folder was to stay closed; the window has {agents.Folder ?? "none"} open, its open ended {refusedOpen.Status}");
+
+            window.Perform(AppActions.TrustFolder);
+            Ui.Settle();
+            Open(window, home);
+            Directory.CreateSymbolicLink(Path.Combine(shop, "farther"), Path.Combine(share, "three"));
+            Open(window, shop);
+            Assert.Equal((shop, null, true), (window.Folder, window.AskingTrust, window.Session.Trusted));
+        }
+        finally
+        {
+            window.Close();
+            agents.Close();
+            FoundPaths.StandInShare = null;
+            WorkspaceTrust.TakeBack(shop);
+        }
     }
 
     /// <summary>A folder opened below the top of a Git repository the person has not trusted asks of the repository, saying

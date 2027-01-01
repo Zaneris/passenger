@@ -177,6 +177,10 @@ The databases its files name</value>
     <value>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</value>
     <comment>A project template that restores what it makes, with no option to skip that, refused in a folder not trusted.</comment>
   </data>
+  <data name="LinksLeadAway" xml:space="preserve">
+    <value>{folder} stays closed: {count, plural, one {a link in it leads to another computer} other {links in it lead to other computers}} ({computers}), which opening it contacts, so only the person opens it</value>
+    <comment>An agent asked to open a folder not trusted that holds links to other computers; {folder} is its name, {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</comment>
+  </data>
   <data name="TrustIsThePersons" xml:space="preserve">
     <value>Only the person trusts a folder, with Trust Folder over the editors</value>
     <comment>An agent asked to trust a folder, which only the person does: through an action, or by its input into Passenger's windows.</comment>

@@ -504,6 +504,10 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Untrusted, you read and edit its files, and none of its code runs until you trust it.</value>
     <comment>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</comment>
   </data>
+  <data name="LinksLeadAway" xml:space="preserve">
+    <value>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</value>
+    <comment>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</comment>
+  </data>
   <data name="TrustInRepository" xml:space="preserve">
     <value>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</value>
     <comment>The question a folder opened untrusted below the top of a Git repository asks: why Trust trusts the repository; {folder} is the folder's path in it, {name} its name.</comment>

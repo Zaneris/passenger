@@ -623,6 +623,11 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
         <target state="translated" state-qualifier="leveraged-mt">Se non attendibile, puoi leggerne e modificarne i file, e nessuna parte del suo codice viene eseguita finché non consideri attendibile la cartella.</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Un collegamento al suo interno porta a un altro computer} other {Alcuni collegamenti al suo interno portano ad altri computer}} ({computers}): aprire la cartella stabilisce una connessione con questa destinazione, che la consideri attendibile o no.</target>
+        <note>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
         <target state="translated" state-qualifier="leveraged-mt">È stato aperto {repository}/{folder}: considerarla attendibile rende attendibile il repository Git che la contiene, {repository}, i cui file di build (Directory.Build.props, Directory.Packages.props) vengono usati dai progetti di {name}.</target>

@@ -127,9 +127,18 @@ public partial class MainWindow
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent
     /// whose open it is, stays let in; <paramref name="opened"/> runs once the session has begun or been read again.</summary>
-    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null)
+    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, looked: false);
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> gone on with once the person answered what leaving
+    /// the open folder asked: the folder was looked at for links (<see cref="OpenOnceLookedAsync"/>) before they were asked.</summary>
+    private Task OpenAnsweredAsync(string path, Action? opened) => OpenFolder(path, null, opened, looked: true);
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the folder <paramref name="looked"/> at already
+    /// for links to another computer.</summary>
+    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool looked)
     {
         UiThread.Check();
+        StopLooking();
         string named = PathNames.Canonical(path);
         bool fileNamed = File.Exists(named) && WorkspaceModel.Opens(named);
         string opening = fileNamed ? Path.GetDirectoryName(named)! : named;
@@ -138,6 +147,10 @@ public partial class MainWindow
             ReadAgain(opening, fileNamed ? named : null);
             opened?.Invoke();
             return Task.CompletedTask;
+        }
+        if (!looked && !WorkspaceTrust.Trusts(opening))
+        {
+            return OpenOnceLookedAsync(path, opening, opener, opened);
         }
         // Another folder's files are its own: this one's are kept with it and close, saved.
         if (session.Folder is not null)
@@ -246,10 +259,11 @@ public partial class MainWindow
         Remember(openAsked);
         IdeErrors.Observe(KeepSnapshotsAsync());
         // Untrusted, the folder is asked of once the window has it, nothing of its code begun meanwhile.
-        if (!opened.Trusted)
+        if (!opened.Trusted && answeredFor != folder)
         {
             AskTrust(folder);
         }
+        answeredFor = null;
         RunWaitingToOpen(folder);
     }
 
@@ -274,6 +288,7 @@ public partial class MainWindow
     private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
+        StopLooking();
         IdeErrors.Write($"Closed {leaving.Folder}");
         Task terminals = Task.CompletedTask;
         if (!gone && terminal is { Tabs.Count: > 0 })

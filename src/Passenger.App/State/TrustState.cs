@@ -12,11 +12,28 @@ public sealed record TrustState : IStateDocument<TrustState>
 
     public IReadOnlyList<string> Untrusted { get; init; } = [];
 
+    /// <summary>The other computers the links of a folder lead to that its question named, by the folder it asked of, once the
+    /// person answered: a link to one more has the folder asked of again (<see cref="LinksAway"/>).</summary>
+    public IReadOnlyList<LinkTold> LinksTold { get; init; } = [];
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
-    public static IReadOnlyList<string> Sets => [nameof(Trusted), nameof(Untrusted)];
+    public static IReadOnlyList<string> Sets => [nameof(Trusted), nameof(Untrusted), nameof(LinksTold)];
 
-    public TrustState Clamped() => this with { Trusted = Folders(Trusted), Untrusted = Folders(Untrusted) };
+    public TrustState Clamped() => this with
+    {
+        Trusted = Folders(Trusted),
+        Untrusted = Folders(Untrusted),
+        LinksTold = [.. (LinksTold ?? []).Where(l => l is { Folder.Length: > 0, Computer.Length: > 0 }).Distinct()],
+    };
+
+    /// <summary>Whether the person was told that a link in a folder leads to a computer.</summary>
+    public bool Told(string folder, string computer) =>
+        LinksTold.Any(l => PathNames.Same(l.Folder, folder) && string.Equals(l.Computer, computer, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The state with the computers a folder's links lead to told of.</summary>
+    public TrustState Telling(string folder, IEnumerable<string> computers) =>
+        this with { LinksTold = [.. LinksTold, .. computers.Where(c => !Told(folder, c)).Select(c => new LinkTold(folder, c))] };
 
     /// <summary>Whether the person answered for a folder: it, or one above it, was trusted or opened without trusting.</summary>
     public bool Answered(string folder) => Trusted.Concat(Untrusted).Any(f => PathNames.Within(folder, f));
@@ -39,8 +56,12 @@ public sealed record TrustState : IStateDocument<TrustState>
     {
         Trusted = [.. Trusted.Where(f => !PathNames.Same(f, folder))],
         Untrusted = [.. Untrusted.Where(f => !PathNames.Same(f, folder))],
+        LinksTold = [.. LinksTold.Where(l => !PathNames.Same(l.Folder, folder))],
     };
 
     private static IReadOnlyList<string> Folders(IReadOnlyList<string>? folders) =>
         [.. (folders ?? []).Where(f => !string.IsNullOrWhiteSpace(f) && Path.IsPathFullyQualified(f)).Distinct(PathNames.Comparer)];
 }
+
+/// <summary>A computer that a link of a folder leads to, which the folder's question named (<see cref="TrustState.LinksTold"/>).</summary>
+public sealed record LinkTold(string Folder, string Computer);

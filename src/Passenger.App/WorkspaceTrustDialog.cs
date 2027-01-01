@@ -10,21 +10,34 @@ namespace Passenger.App;
 /// the top of a Git repository asks of the repository, which Trust trusts
 /// (<see cref="Passenger.Core.WorkspaceTrust.FolderToTrust"/>), saying why. Trust wears the accent, yet no key answers it:
 /// Enter is no answer, and Escape opens the folder without trusting it. Closed unanswered, the folder stays untrusted and
-/// is asked of at its next open.</summary>
+/// is asked of at its next open. One whose links lead to other computers is asked of before it opens, saying so, with
+/// Cancel, which leaves it closed and has the first keys and Escape.</summary>
 public sealed class WorkspaceTrustDialog : IdeWindow
 {
     public const string Trust = "Trust";
     public const string TrustParent = "Trust Parent Folder";
     public const string Untrusted = "Open Without Trusting";
 
-    public WorkspaceTrustDialog(string folder)
+    public WorkspaceTrustDialog(string folder, IReadOnlyList<LinkAway>? away = null)
     {
         Folder = folder;
+        Away = away ?? [];
         Trusting = Passenger.Core.WorkspaceTrust.FolderToTrust(folder);
-        Above = ParentOf(Trusting);
+        Above = Away.Count > 0 ? null : ParentOf(Trusting);
         Button trust = new() { [ShownWords.ContentProperty] = WindowWords.Trust, Classes = { StyleClasses.Primary } };
         Button parent = new() { [ShownWords.ContentProperty] = WindowWords.TrustParent, IsVisible = Above is not null };
-        Button untrusted = DialogFooter.Cancel(() => Answer(TrustAnswer.Untrusted), WindowWords.OpenWithoutTrusting);
+        Button untrusted;
+        Button? cancel = null;
+        if (Away.Count > 0)
+        {
+            untrusted = new Button { [ShownWords.ContentProperty] = WindowWords.OpenWithoutTrusting };
+            untrusted.Click += (_, _) => Answer(TrustAnswer.Untrusted);
+            FirstKeys = cancel = DialogFooter.Cancel(Close);
+        }
+        else
+        {
+            untrusted = DialogFooter.Cancel(() => Answer(TrustAnswer.Untrusted), WindowWords.OpenWithoutTrusting);
+        }
         trust.Click += (_, _) => Answer(TrustAnswer.Trusted);
         parent.Click += (_, _) => Answer(TrustAnswer.ParentTrusted);
         string name = NameOf(Trusting);
@@ -42,8 +55,15 @@ public sealed class WorkspaceTrustDialog : IdeWindow
         WhatRuns.Rows.Children.Add(runs);
         said.Add(new StackPanel { Spacing = Gaps.Tight, Children = { WhatRuns.Opener, WhatRuns.Rows } });
         said.Add(DialogFooter.Paragraph(WindowWords.UntrustedReads));
-        DialogFooter.Question(this, WindowWords.TrustAsked(name), said, DialogFooter.Answers(trust, parent, untrusted));
+        if (Away.Count > 0)
+        {
+            said.Add(DialogFooter.Paragraph(WindowWords.LinksLeadAway(count: Away.Count, computers: Refusals.AddressesOf(Away))));
+        }
+        DialogFooter.Question(this, WindowWords.TrustAsked(name), said, DialogFooter.Answers(cancel is null ? [trust, parent, untrusted] : [trust, untrusted, cancel]));
     }
+
+    /// <summary>The folder's links to other computers, which the question names before the folder opens; none for one open.</summary>
+    public IReadOnlyList<LinkAway> Away { get; }
 
     /// <summary>What runs: every tool trusting the folder lets run, a line each, shown while it is open.</summary>
     public FormFold WhatRuns { get; } = new() { Said = WindowWords.WhatRuns };

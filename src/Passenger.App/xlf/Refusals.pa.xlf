@@ -217,6 +217,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{template} ਜੋ ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦਾ ਹੈ ਉਸ ਨੂੰ ਰੀਸਟੋਰ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸ ਨੂੰ ਰੋਕਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ, ਜਿਸ ਨਾਲ ਇਸ ਫੋਲਡਰ ਦੀਆਂ MSBuild ਫ਼ਾਈਲਾਂ ਚੱਲਣਗੀਆਂ: ਪਹਿਲਾਂ ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਕਰੋ</target>
         <note>A project template that restores what it makes, with no option to skip that, refused in a folder not trusted.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{folder} stays closed: {count, plural, one {a link in it leads to another computer} other {links in it lead to other computers}} ({computers}), which opening it contacts, so only the person opens it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਬੰਦ ਰਹਿੰਦਾ ਹੈ: {count, plural, one {ਇਸ ਦਾ ਇੱਕ ਲਿੰਕ ਦੂਜੇ ਕੰਪਿਊਟਰ ਵੱਲ ਲੈ ਜਾਂਦਾ ਹੈ} other {ਇਸ ਦੇ ਲਿੰਕ ਦੂਜੇ ਕੰਪਿਊਟਰਾਂ ਵੱਲ ਲੈ ਜਾਂਦੇ ਹਨ}} ({computers}), ਅਤੇ ਇਸ ਨੂੰ ਖੋਲ੍ਹਣ 'ਤੇ Passenger ਉੱਥੇ ਕਨੈਕਟ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਇਸ ਨੂੰ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ ਖੋਲ੍ਹਦਾ ਹੈ</target>
+        <note>An agent asked to open a folder not trusted that holds links to other computers; {folder} is its name, {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustIsThePersons">
         <source>Only the person trusts a folder, with Trust Folder over the editors</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ ਕਿਸੇ ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਕਰਦਾ ਹੈ, ਐਡੀਟਰਾਂ ਦੇ ਉੱਪਰ “ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਕਰੋ” ਨਾਲ</target>

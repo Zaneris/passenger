@@ -49,6 +49,12 @@ public static partial class Refusals
     /// repository (<see cref="WorkspaceTrust.FolderToTrust"/>).</summary>
     public static Words UntrustedInRepository(string repository) => UntrustedInRepositoryNamed(Path.GetFileName(repository));
 
+    /// <summary>Why a folder not trusted whose links lead to other computers isn't opened with nobody to ask.</summary>
+    public static Words LinksAway(string folder, IReadOnlyList<LinkAway> links) => LinksLeadAway(folder: folder, count: links.Count, computers: AddressesOf(links));
+
+    /// <summary>The addresses links lead to, listed.</summary>
+    public static Words AddressesOf(IReadOnlyList<LinkAway> links) => FewNames.Of([.. links.Select(link => link.Address)]);
+
     /// <summary>What the banner over a folder no longer trusted says while what the person started there runs on.</summary>
     public static Words UntrustedRunsOn(IReadOnlyList<string> running) => UntrustedWhileRunning(Plural.Listed(Words.Names(running)), running.Count);
 

@@ -623,6 +623,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">在不信任的情况下，你可以读取和编辑其中的文件，但在你信任它之前，其中的代码都不会运行。</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
       </trans-unit>
+      <trans-unit id="LinksLeadAway">
+        <source>{count, plural, one {A link in it leads to another computer} other {Links in it lead to other computers}} ({computers}), which opening the folder contacts, trusted or not.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {其中的链接指向其他计算机}} ({computers})。无论是否信任，打开此文件夹都会连接到该地址。</target>
+        <note>The question a folder asks before it opens where links in it lead to other computers: that opening it, whichever way, contacts them; {computers} lists the addresses the links name, as \\server\share, and {count} is how many.</note>
+      </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
         <target state="translated" state-qualifier="leveraged-mt">你打开了 {repository}/{folder}：信任它即信任其所在的 Git 存储库 {repository}，{name} 的项目会引入该存储库的生成文件（Directory.Build.props、Directory.Packages.props）。</target>

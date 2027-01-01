@@ -140,7 +140,7 @@ public static class FoundPaths
     /// <summary>Why a path is never asked of the disk, as written and once made whole; null for one that may be.</summary>
     public static FoundPathRefusal? WhyNotAsked(string path)
     {
-        if (StandInShare is { } share && PathNames.Within(path, share))
+        if (StandInShare is { } share && PathNames.Within(OperatingSystem.IsWindows() ? path.Replace('/', '\\') : path, share))
         {
             return FoundPathRefusal.Share;
         }
