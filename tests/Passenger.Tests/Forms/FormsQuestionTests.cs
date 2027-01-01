@@ -27,6 +27,13 @@ public sealed class FormsQuestionTests : ProjectWindowsFolders
             using IDisposable untrusted = WorkspaceTrust.Ask(alpha);
             Opened((_, bar) => Assert.True(bar.Said is null, $"A folder not trusted is asked about: {bar.Said}"));
         });
+        Flow.Step("a screen reader hears the question and then where to find it later, each ended once", () => Opened((window, _) =>
+        {
+            string Heard() => (Announcer.Of(window)!.Region as LiveText)?.Text ?? string.Empty;
+            string later = StepWords.FormsBannerTip(ActionTitles.FormsAnywhere.TrimmedEnd('…')).Shown;
+            Ui.WaitFor(() => Heard().Contains(later, StringComparison.Ordinal), () => $"the question told: {Heard()}");
+            Assert.Contains(asked + " " + later, Heard(), StringComparison.Ordinal);
+        }));
         Flow.Step("the look writes nothing and leaves the question, which an agent's input doesn't answer", () => Opened((window, bar) =>
         {
             Ui.WaitFor(() => bar.Said == asked, () => $"the question over the app: {bar.Said}");

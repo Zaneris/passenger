@@ -769,7 +769,7 @@ public partial class MainWindow
         if (failed is null)
         {
             Words put = redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name);
-            Told(true, leaves is null ? put : SharedWords.Sentences(put, leaves.TrimmedEnd('.')));
+            Told(true, leaves is null ? put : SharedWords.Sentences(put, leaves.WithoutFullStop()));
             return;
         }
         Refused(failed);

@@ -84,7 +84,7 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
             return null;
         }
         Words why = Refused ?? (Said.LastOrDefault(l => l.English.Trim().Length > 0) is { } last ? Trimmed(last) : otherwise);
-        return Left is { } left ? Clauses.Then(why.TrimmedEnd('.'), left) : why;
+        return Left is { } left ? Clauses.Then(why.WithoutFullStop(), left) : why;
     }
 
     /// <summary>A line said without the white space around it, where it is a program's own.</summary>

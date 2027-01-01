@@ -176,7 +176,7 @@ public sealed class AppHostPublishDialog : IdeWindow
                 .Select(ChildProcesses.Quote))));
         IEnumerable<Words> refused = (offer?.Steps ?? []).Where(s => s.Missing is not null).GroupBy(s => s.Missing!)
             .Select(same => DeployLoginWords.Of([.. same.Select(s => s.Name)], same.Key));
-        Words chosenSaid = (step is null ? LaunchWords.PublishersWrite : step.Description is { } described ? Words.Verbatim(described) : LaunchWords.RunsStep(step.Name)).TrimmedEnd('.');
+        Words chosenSaid = (step is null ? LaunchWords.PublishersWrite : step.Description is { } described ? Words.Verbatim(described) : LaunchWords.RunsStep(step.Name)).WithoutFullStop();
         ShownWords.Set(stepSaid, TextBlock.TextProperty, IsReadingSteps ? LaunchWords.ReadingDeploySteps(chosenSaid)
             : offer?.Problem is { } none ? LaunchWords.NoDeploySteps(chosenSaid, none)
             : refused.Aggregate(LaunchWords.Sentence(chosenSaid), Clauses.Below));

@@ -192,10 +192,10 @@ public sealed partial class MigrationsController
                 Act();
                 EfDone done = await AddAgainAsync(setting with { Context = branched.Context }, work, branched, again, name, without);
                 Words said = done.Done && rewritten is not null ? SharedWords.Sentences(done.Said, MigrationsWords.WrittenAnew(name)) : done.Said;
-                return done with { Said = without is null ? said : SharedWords.Sentences(said, without.TrimmedEnd('.')) };
+                return done with { Said = without is null ? said : SharedWords.Sentences(said, without.WithoutFullStop()) };
             }, Relist.Built | Relist.Listed, build: false, pressed: pressed);
             // Stopped before it began, it still rolled the database back.
-            return without is not null && added.Said.Equals(MigrationsWords.ChosenSince) ? Said(added with { Said = SharedWords.Sentences(added.Said, without.TrimmedEnd('.')) }) : added;
+            return without is not null && added.Said.Equals(MigrationsWords.ChosenSince) ? Said(added with { Said = SharedWords.Sentences(added.Said, without.WithoutFullStop()) }) : added;
         }
         finally
         {

@@ -29,6 +29,7 @@ public sealed class FormsAnywhereTests
         IReadOnlyList<string> built = Ui.Await(FormsPackage.WindowsFilesAsync(app, forWindows), "the app's build for Windows as it was", TimeSpan.FromMinutes(4));
         MainWindow window = Ui.OpenFolder(Repository);
         window.Confirm = (_, _, _) => Task.FromResult(true);
+        Dictionary<string, string?> planned;
         try
         {
             Dictionary<string, byte[]> before = UpgradeFrameworkTests.Files(Repository);
@@ -65,7 +66,7 @@ public sealed class FormsAnywhereTests
             Ui.WaitFor(() => !dialog.Agreed.Any(p => p.Name == "Till"), "the app to be left out");
             UpgradeFrameworkTests.Tick(dialog, "Till", null, true);
             Ui.WaitFor(() => dialog.Agreed.Count == 3, "the app to be changed again");
-            Dictionary<string, string?> planned = dialog.Agreed.SelectMany(p => p.Writes).ToDictionary(w => w.Path, w => w.After);
+            planned = dialog.Agreed.SelectMany(p => p.Writes).ToDictionary(w => w.Path, w => w.After);
 
             Ui.Click(dialog.Make);
             Ui.WaitFor(() => window.StepResult is not null, "the change to begin");
@@ -82,7 +83,6 @@ public sealed class FormsAnywhereTests
             Assert.DoesNotContain($"{another}\": {{", File.ReadAllText(Path.Combine(app, "obj", "project.assets.json")), StringComparison.Ordinal);
             Assert.Empty(Directory.GetDirectories(Path.Combine(app, "bin"), another, SearchOption.AllDirectories));
             Assert.Empty(Directory.GetFiles(Path.Combine(app, "bin"), OperatingSystem.IsLinux() ? "libpassenger_win32.dylib" : "libpassenger_win32.so", SearchOption.AllDirectories));
-            Assert.Equal(built, Ui.Await(FormsPackage.WindowsFilesAsync(app, forWindows), "the app's build for Windows as it is now", TimeSpan.FromMinutes(4)));
             Assert.Equal(["Gauge.cs", "Program.cs", "Stock.cs"], window.BottomPanel.Problems.UpgradeProblems.Select(p => Path.GetFileName(p.Path!)).Where(name => name.EndsWith(".cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
 
             Ui.Run(window, AppActions.FocusExplorer);
@@ -101,6 +101,9 @@ public sealed class FormsAnywhereTests
         {
             window.Close();
         }
+        // Built in the folder its symbols name, and with no window on it, whose own restore would take this one's place.
+        Assert.All(planned, write => TestFolders.Write(Repository, PathNames.Relative(write.Key, Repository)!, write.Value!));
+        Assert.Equal(built, Ui.Await(FormsPackage.WindowsFilesAsync(app, forWindows), "the app's build for Windows as it is now", TimeSpan.FromMinutes(4)));
     }
 
     /// <summary>An app for .NET Framework goes from the bar's one link through both looks, the second opening by itself once the first has built: each is a step of Undo of its own, and the bar

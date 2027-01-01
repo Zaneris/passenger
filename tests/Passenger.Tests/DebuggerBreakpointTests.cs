@@ -1031,7 +1031,7 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         BreakpointsWindow listed = Assert.IsType<BreakpointsWindow>(window.Popup);
         ListBoxItem refusedRow = listed.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.Tag == without);
         Assert.Equal(LineMarkKind.BreakpointInvalid, Assert.Single(refusedRow.GetVisualDescendants().OfType<BreakpointMark>()).Mark.Kind);
-        Assert.Contains(refusedRow.GetVisualDescendants().OfType<TextBlock>(), t => t.IsVisible && t.Text == without.Message!.TrimmedEnd('.').Shown);
+        Assert.Contains(refusedRow.GetVisualDescendants().OfType<TextBlock>(), t => t.IsVisible && t.Text == without.Message!.WithoutFullStop().Shown);
         Assert.Equal(noCode, ToolTip.GetTip((Control)refusedRow.Content!) as string);
         Ui.Press(window, "Escape");
         UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);

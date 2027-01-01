@@ -52,7 +52,7 @@ public static class BreakpointStates
 
     /// <summary>A breakpoint's mark, why and words together, for what shows it apart from its line.</summary>
     public static BreakpointLook LookOf(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun) =>
-        new(MarkOf(breakpoint, debugging, muted), WhyNot(breakpoint, debugging, muted) ?? Said(breakpoint, debugging, muted)?.TrimmedEnd('.'), Words(breakpoint, debugging, muted, unrun));
+        new(MarkOf(breakpoint, debugging, muted), WhyNot(breakpoint, debugging, muted) ?? Said(breakpoint, debugging, muted)?.WithoutFullStop(), Words(breakpoint, debugging, muted, unrun));
 
     /// <summary>A C# line no code runs on, as its file's parse reads it, and the next line that may (from zero), null where
     /// none does to the file's end.</summary>
@@ -110,7 +110,7 @@ public static class BreakpointStates
         }];
         if (Said(breakpoint, debugging, muted) is { } why)
         {
-            words.Add(why.TrimmedEnd('.'));
+            words.Add(why.WithoutFullStop());
         }
         if (breakpoint.Condition is { } condition)
         {
@@ -152,6 +152,6 @@ public static class BreakpointStates
 
     /// <summary>Why the debugger refused a breakpoint, in its words or saying that it gave none; null for one it did not refuse.</summary>
     private static Words? WhyNot(Breakpoint breakpoint, bool debugging, bool muted) => StateOf(breakpoint, debugging, muted) == "not bound"
-        ? breakpoint.Message is { IsEmpty: false } why ? why.TrimmedEnd('.') : DebuggingWords.DebuggerSaidNoWhy
+        ? breakpoint.Message is { IsEmpty: false } why ? why.WithoutFullStop() : DebuggingWords.DebuggerSaidNoWhy
         : null;
 }

@@ -454,7 +454,7 @@ public sealed partial class MigrationsController
             {
                 return plain;
             }
-            Failure = Failure! with { Said = MigrationsWords.Sentences(MigrationsWords.FailedSentence(Failure.Said.TrimmedEnd('.')), MigrationsWords.CopyStands(Path.GetFileName(copy))) };
+            Failure = Failure! with { Said = MigrationsWords.Sentences(MigrationsWords.FailedSentence(Failure.Said.WithoutFullStop()), MigrationsWords.CopyStands(Path.GetFileName(copy))) };
             return new EfDone(false, Failure.Said);
         }
         string name = (after ?? before)?.FirstOrDefault(m => m.Id == broken.Id)?.Name ?? broken.Id;

@@ -146,7 +146,7 @@ public sealed class Banner : Border
         Announcer? announcer = Announcer.Of(TopLevel.GetTopLevel(this));
         untold = announcer is null;
         announcer?.TellOnceStood(() => IsEffectivelyVisible && ShownWords.Of(words, TextBlock.TextProperty) is { } said && tells?.Invoke() != false
-            ? reason is { } why ? SharedWords.Sentences(said, why) : said : null, this);
+            ? reason is { } why ? SharedWords.Sentences(said.WithoutFullStop(), why) : said : null, this);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
