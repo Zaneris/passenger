@@ -1337,7 +1337,8 @@ public sealed class VcsController : IDisposable
                 paths = [.. paths.Except(moved.Select(m => m.From), PathNames.Comparer)];
             }
             string[] staged = [.. Paths(chosen.Where(c => GoesInAsStaged(c, partial))).Intersect(paths, PathNames.Comparer)];
-            GitResult commit = await repository.CommitAsync(paths, message, amend, merging, excluded, given, signer.Asker, partial, staged);
+            Dictionary<string, PartialCommit>? parts = partial?.ToDictionary(p => p.Key, p => InItsEncoding(p.Key, p.Value), PathNames.Comparer);
+            GitResult commit = await repository.CommitAsync(paths, message, amend, merging, excluded, given, signer.Asker, parts, staged);
             if (Failed(commit, given, setup) is { } unmade)
             {
                 VcsOutcome failed = Report(false, first is null ? unmade : VcsWords.MovesCommittedNotRest(Words.Verbatim(first.Short), unmade));
@@ -2944,12 +2945,15 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Stages some of a file's changes (<see cref="Git.StageChangesAsync"/>), then reads the status again.</summary>
     public Task<VcsOutcome> StageChangesAsync(string path, PartialCommit chosen) =>
-        IndexChangeAsync(stage: true, repository => repository.StageChangesAsync(path, chosen), VcsWords.ChangesOf(Said(chosen.Diff, chosen.Hunks), Words.Verbatim(Path.GetFileName(path))));
+        IndexChangeAsync(stage: true, repository => repository.StageChangesAsync(path, InItsEncoding(path, chosen)), VcsWords.ChangesOf(Said(chosen.Diff, chosen.Hunks), Words.Verbatim(Path.GetFileName(path))));
 
     /// <summary>Unstages some of a file's changes, by their lines in the last commit (<see cref="Git.UnstageChangesAsync"/>),
     /// then reads the status again.</summary>
     public Task<VcsOutcome> UnstageChangesAsync(FileChange change, FileDiff diff, IReadOnlyList<DiffHunk> changes) =>
-        IndexChangeAsync(stage: false, repository => repository.UnstageChangesAsync(change.Path, new PartialCommit(diff, changes, change.From)), VcsWords.ChangesOf(Said(diff, changes), Words.Verbatim(change.Name)));
+        IndexChangeAsync(stage: false, repository => repository.UnstageChangesAsync(change.Path, InItsEncoding(change.Path, new PartialCommit(diff, changes, change.From))), VcsWords.ChangesOf(Said(diff, changes), Words.Verbatim(change.Name)));
+
+    /// <summary>Chosen changes with the encoding their file is read in here, as the diff they are of read both its sides.</summary>
+    private PartialCommit InItsEncoding(string path, PartialCommit chosen) => chosen with { ReadAs = EncodingOf(path) };
 
     /// <summary>Changes of a diff as a person names them: "change 2", "2 changes", or "3 lines" where some are parts of one.</summary>
     public static Words Said(FileDiff diff, IReadOnlyList<DiffHunk> changes) =>

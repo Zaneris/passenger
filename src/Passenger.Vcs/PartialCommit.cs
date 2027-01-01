@@ -9,6 +9,10 @@ namespace Passenger.Vcs;
 /// change of <see cref="FileDiff.Hunks"/> whole, or a part of one chosen line by line (<see cref="LinesChosen"/>).</summary>
 public sealed record PartialCommit(FileDiff Diff, IReadOnlyList<DiffHunk> Hunks, string? From = null)
 {
+    /// <summary>The encoding the file is read in where its editor has one, chosen or found, in which its bytes make the text the
+    /// changes are of; null to find it from them.</summary>
+    public Encoding? ReadAs { get; init; }
+
     /// <summary>The last commit's text with just the chosen changes, retaining each side's line separators.</summary>
     public string Content()
     {

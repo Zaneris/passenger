@@ -2430,7 +2430,7 @@ public sealed partial class Git
     /// null where either changed since.</summary>
     private async Task<FileText?> AsChosenAsync(string path, PartialCommit chosen)
     {
-        FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path) : null);
+        FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path, chosen.ReadAs) : null);
         byte[]? before = await BytesAtAsync("HEAD", chosen.From ?? path);
         FileText? head = before is null ? null : FileText.FromBytes(before, disk?.Encoding);
         return disk is null || head is null || disk.Text != chosen.Diff.Text.ToString() || head.Text != chosen.Diff.Head ? null : disk;
@@ -2514,7 +2514,7 @@ public sealed partial class Git
 
         async Task<byte[]?> UnstagedAsync(byte[] headBytes, byte[] heldBytes)
         {
-            FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path) : null);
+            FileText? disk = await BackgroundWork.Run(() => File.Exists(path) ? FileText.Load(path, chosen.ReadAs) : null);
             byte[]? file = disk is null ? null : await StoredAsync(chosen.Diff.Text.ToString(), disk, name);
             return await BackgroundWork.Run(() => (file is null ? null : chosen.Staged(headBytes, heldBytes, file, stages: false))
                 ?? PartialCommit.Unstaged(headBytes, heldBytes, chosen.Hunks));

@@ -47,6 +47,7 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("the index holds what a hook made of a commit", t => t.The_index_holds_what_a_hook_made_of_a_commit_and_keeps_what_was_staged_beside_it());
         Flow.StepApart<PartialCommitTests>("partial commits keep CRLF and the files encoding (false)", t => t.Partial_commits_keep_CRLF_and_the_files_encoding(false));
         Flow.StepApart<PartialCommitTests>("partial commits keep CRLF and the files encoding (true)", t => t.Partial_commits_keep_CRLF_and_the_files_encoding(true));
+        Flow.StepApart<PartialCommitTests>("lines of a file read in a chosen encoding are staged unstaged and committed in it", t => t.Lines_of_a_file_read_in_a_chosen_encoding_are_staged_unstaged_and_committed_in_it());
         Flow.StepApart<PartialCommitTests>("rollback of the chosen files is refused while a file goes in only in part", t => t.Rollback_of_the_chosen_files_is_refused_while_a_file_goes_in_only_in_part());
         Flow.StepApart<PartialCommitTests>("a merge under way offers no boxes for changes", t => t.A_merge_under_way_offers_no_boxes_for_changes());
         Flow.StepApart<PartialCommitTests>("a partial commit reads no file unchanged since the last commit", t => t.A_partial_commit_reads_no_file_unchanged_since_the_last_commit());
@@ -773,6 +774,53 @@ public sealed class PartialCommitTests : IDisposable
                 CommitResult result = Ui.Landed(window.Vcs.CommitAsync([.. window.Vcs.Changes.Where(c => files.Contains(c.Name))], message, false, false,
                     partial: part is null ? null : new Dictionary<string, PartialCommit> { [PathOf("Part.txt")] = part }), "the commit");
                 Assert.True(result.Succeeded, result.Commit.Message);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A Windows-1251 file that nothing names so, reloaded as such: one of its two changes is staged, unstaged and
+    /// committed alone, its bytes as the file has them (#4245).</summary>
+    private void Lines_of_a_file_read_in_a_chosen_encoding_are_staged_unstaged_and_committed_in_it()
+    {
+        FileEncoding cyrillic = new("windows-1251", 1251);
+        string path = PathOf("Order.txt");
+        string before = "один\nдва\nтри\nчетыре\n", after = "ОДИН\nдва\nтри\nЧЕТЫРЕ\n", first = "ОДИН\nдва\nтри\nчетыре\n";
+        File.WriteAllBytes(path, cyrillic.Encoding.GetBytes(before));
+        TestGit.Run(folder, "add", "--", "Order.txt");
+        TestGit.Run(folder, "commit", "-q", "-m", "An order");
+        File.WriteAllBytes(path, cyrillic.Encoding.GetBytes(after));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(path);
+            Ui.Landed(() => window.Vcs.Changes.Any(c => c.Name == "Order.txt"), "the changed file");
+            window.EditorArea.Active!.ReloadIn(cyrillic);
+            Assert.Equal(after, window.EditorArea.CodeEditor.Document.Snapshot.ToString());
+            FileChange change = window.Vcs.Changes.Single(c => c.Name == "Order.txt");
+            FileDiff diff = FileDiff.Compare(before, window.EditorArea.CodeEditor.Document.Snapshot);
+            PartialCommit chosen = new(diff, [diff.Hunks[0]]);
+            VcsOutcome staged = Ui.Landed(window.Vcs.StageChangesAsync(path, chosen), "the first change staged");
+            Assert.True(staged.Succeeded, staged.Message);
+            Holds(first, "");
+            VcsOutcome unstaged = Ui.Landed(window.Vcs.UnstageChangesAsync(change, diff, chosen.Hunks), "the first change unstaged");
+            Assert.True(unstaged.Succeeded, unstaged.Message);
+            Holds(before, "");
+            CommitResult made = Ui.Landed(window.Vcs.CommitAsync([window.Vcs.Changes.Single(c => c.Name == "Order.txt")], "The first change", false, false,
+                partial: new Dictionary<string, PartialCommit> { [path] = chosen }), "the first change committed");
+            Assert.True(made.Succeeded, made.Commit.Message);
+            Holds(first, "HEAD");
+            Assert.Equal(cyrillic.Encoding.GetBytes(after), File.ReadAllBytes(path));
+
+            // What git holds at a revision, its index for none, as the very bytes of a text in the file's encoding.
+            void Holds(string text, string revision)
+            {
+                string same = Path.Combine(folder, ".git", "same.txt");
+                File.WriteAllBytes(same, cyrillic.Encoding.GetBytes(text));
+                Assert.Equal(TestGit.Run(folder, "hash-object", "--no-filters", same), TestGit.Run(folder, "rev-parse", $"{revision}:Order.txt"));
             }
         }
         finally
