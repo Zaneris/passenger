@@ -462,6 +462,13 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
             Text(await Call(client, McpTools.Edit, new() { ["path"] = "Helper.cs", ["oldText"] = "twice", ["newText"] = "doubled", ["all"] = true })));
         Assert.Equal(spare.Replace("return value * 2;", "int doubled = value * 2;\n        return doubled;", StringComparison.Ordinal), File.ReadAllText(Path.Combine(Folder, "Helper.cs")));
 
+        // Lines joined by \n are found whatever ends each in the file (#4246), whose breaks stay as they were.
+        string mixed = Path.Combine(Folder, "Mixed.txt");
+        File.WriteAllText(mixed, "first\r\nsecond\nthird\r\nfourth\r\n");
+        Assert.Equal("Changed Mixed.txt at line 2, saved:\n     2\t2nd\n     3\t3rd\n     4\tfourth",
+            Text(await Call(client, McpTools.Edit, new() { ["path"] = "Mixed.txt", ["oldText"] = "second\nthird\nfourth", ["newText"] = "2nd\n3rd\nfourth" })));
+        Assert.Equal("first\r\n2nd\n3rd\r\nfourth\r\n", File.ReadAllText(mixed));
+
         // As an agent's own file tools write: the open file must answer with the disk's text at once.
         File.WriteAllText(Path.Combine(Folder, "Helper.cs"), "static class Helper\n{\n    public static int Twice(int value) => value * 3;\n}\n");
         Assert.EndsWith("\t    public static int Twice(int value) => value * 3;",
