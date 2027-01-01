@@ -203,6 +203,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// design in place of seeing it.</summary>
     public bool Looks { get; init; }
 
+    /// <summary>The culture properties' values are listed in and typed in; none for the person's own, whatever it is then.</summary>
+    public CultureInfo? ValuesIn { get; init; }
+
+    private CultureInfo Culture => ValuesIn ?? CultureInfo.CurrentCulture;
+
     /// <summary>Whether what stands here is the designer's answer to the last it was asked; not while one is on its way.</summary>
     public bool Answers { get; private set; }
 
@@ -485,6 +490,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Cultures = cultures,
                 Language = language,
                 Spoken = CultureInfo.CurrentUICulture.Name,
+                ValuesIn = ValuesIn?.Name,
                 PixelsPerUnit = (float)scaling,
                 Written = written,
                 Trial = trial is not null,
@@ -528,7 +534,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     /// <summary>The components an answer lists (<paramref name="sizes"/>, the inspected one's last), their places and sizes as
     /// their code gives them.</summary>
-    private static Inspection? Listed(FormDesignReply answer, IReadOnlyList<WrittenSizes> sizes, IReadOnlyList<DesignedBox> boxes, FormScale scale, FormFiles files)
+    private static Inspection? Listed(FormDesignReply answer, IReadOnlyList<WrittenSizes> sizes, IReadOnlyList<DesignedBox> boxes, FormScale scale, FormFiles files, CultureInfo culture)
     {
         if (sizes is not [.., { Component: var inspected }] || answer.Properties is not { } properties)
         {
@@ -541,7 +547,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         };
 
         IReadOnlyList<DesignProperty> Sized(string component, IReadOnlyList<DesignProperty> listed) =>
-            Said(sizes.FirstOrDefault(s => s.Component == component)?.Listed(listed, boxes.FirstOrDefault(c => c.Field == component), scale, CultureInfo.CurrentCulture) ?? listed);
+            Said(sizes.FirstOrDefault(s => s.Component == component)?.Listed(listed, boxes.FirstOrDefault(c => c.Field == component), scale, culture) ?? listed);
 
         IReadOnlyList<DesignProperty> Said(IReadOnlyList<DesignProperty> listed) => files.Language == DesignerLanguage.VisualBasic ? BasicFormCode.Listed(listed) : listed;
     }
@@ -912,7 +918,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return null;
         }
-        return Listed(described, await BackgroundWork.Run(() => cls.Read(was) is { } source ? SizesOf(source, fields) : []), described.Components ?? [], FormScale.Of(described.Scale), Files);
+        return Listed(described, await BackgroundWork.Run(() => cls.Read(was) is { } source ? SizesOf(source, fields) : []), described.Components ?? [], FormScale.Of(described.Scale), Files, Culture);
     }
 
     /// <summary>An edit the model makes of a plain form's designer code (<paramref name="was"/>), off the window's thread, what
@@ -975,7 +981,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         IReadOnlyList<string> reserved = [.. told?.Names ?? [], .. await BackgroundWork.Run(() => files.Language.NamesOf(code ?? was, files.Class))];
         CodeRead reading = new(undrawn, reserved) { Handled = await BackgroundWork.Run(() => files.Language.Handled(code ?? was, files.Class)) };
-        if (await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, null, scale, reading)) is not { } made)
+        if (await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, Culture, usings, toolbox, null, scale, reading)) is not { } made)
         {
             return null;
         }
@@ -1007,7 +1013,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
         return made.Measures.Any(m => !measured.ContainsKey(m)) ? null
-            : await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid, scale, reading));
+            : await BackgroundWork.Run(() => Modelled(was, files.Declared, edit, drawn, listed, Culture, usings, toolbox, laid, scale, reading));
     }
 
     /// <summary>Whether an edit gives several components one value or handler, or takes it off them.</summary>
@@ -1950,7 +1956,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 // Asked before another component was chosen, it lists the one before, whose values must not pass for this one's.
                 if ((read?.Sizes ?? []).Select(s => s.Component).SequenceEqual(InspectedTogether))
                 {
-                    Take(Listed(answer, read?.Sizes ?? [], Components, Scale, Files), answer.Together);
+                    Take(Listed(answer, read?.Sizes ?? [], Components, Scale, Files, Culture), answer.Together);
                 }
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
                 told = read is { } said ? (said.Text.ToString(), Undrawn(answer), answer.Names ?? []) : told;

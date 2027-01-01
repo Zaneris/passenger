@@ -166,6 +166,10 @@ public sealed record FormDesignRequest
     /// none for the machine's own.</summary>
     public string? Spoken { get; init; }
 
+    /// <summary>The culture the properties' values are written in, by its name (empty the invariant one, for a program that
+    /// reads them); none for the machine's own.</summary>
+    public string? ValuesIn { get; init; }
+
     /// <summary>The texts of the form's .resx for other cultures beside it (MainForm.fr.resx), by culture name.</summary>
     public IReadOnlyDictionary<string, string> Cultures { get; init; } = new Dictionary<string, string>();
 

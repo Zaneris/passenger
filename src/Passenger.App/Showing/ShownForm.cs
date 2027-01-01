@@ -128,10 +128,9 @@ internal sealed class ShownForm : IShownView
             await MakeAsync(new DesignEdit(DesignEditKinds.Delete) { Components = controls }, cancel);
         }
 
-        // As the Properties window writes a pair in the person's language.
         DesignEdit Pair(string member, int first, int second) => new(DesignEditKinds.Set)
         {
-            Components = controls, Member = member, Text = WrittenSizes.Text([first, second], CultureInfo.CurrentCulture),
+            Components = controls, Member = member, Text = WrittenSizes.Text([first, second], CultureInfo.InvariantCulture),
         };
     }
 

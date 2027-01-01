@@ -12,6 +12,9 @@ namespace Passenger.WinFormsDesigner;
 /// handler's declaration as the form's code is to write one: data the design's model reads and edits the form by.</summary>
 internal static class Inspecting
 {
+    /// <summary>The culture values are written in, as the request drawn asks.</summary>
+    public static CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
+
     /// <summary>A component's properties; <paramref name="written"/> says whether the form's code sets one, by its dotted
     /// name, which shows it set (an extender's is set where its provider's code says).</summary>
     public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
@@ -213,7 +216,7 @@ internal static class Inspecting
     {
         try
         {
-            return converter.ConvertToString(context, CultureInfo.CurrentCulture, value) ?? string.Empty;
+            return converter.ConvertToString(context, Culture, value) ?? string.Empty;
         }
         catch (Exception unwritten) when (unwritten is NotSupportedException or ArgumentException or InvalidOperationException or FormatException)
         {

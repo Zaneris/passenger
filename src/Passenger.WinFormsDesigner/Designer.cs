@@ -71,6 +71,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             // The languages a form may be designed in are named as Passenger, which reads one chosen back, names them.
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(spoken);
         }
+        Inspecting.Culture = request.ValuesIn is { } named ? CultureInfo.GetCultureInfo(named) : CultureInfo.CurrentCulture;
         FormsScreen.Scale = Math.Max(1, request.PixelsPerUnit);
         int looked = Types.Looked;
         try

@@ -218,7 +218,7 @@ public partial class MainWindow
     }
 
     /// <summary>A form's design over its files as the window has them and its project as it stands, not started; with
-    /// <paramref name="looks"/>, telling how each component is drawn; over other <paramref name="texts"/> where given.</summary>
+    /// <paramref name="looks"/>, telling how each component is drawn, for an agent; over other <paramref name="texts"/> where given.</summary>
     private FormDesign DesignOver(FormFiles files, bool looks = false, Func<string, TextSnapshot?>? texts = null)
     {
         return new FormDesign(files, texts ?? (path => Editors.TextOf(path)), () =>
@@ -235,6 +235,8 @@ public partial class MainWindow
         })
         {
             Looks = looks,
+            // What an agent reads and writes of values means the same on every machine.
+            ValuesIn = looks ? System.Globalization.CultureInfo.InvariantCulture : null,
         };
     }
 
