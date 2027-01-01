@@ -66,7 +66,7 @@ public partial class MainWindow
         AddDiagramAction(AppActions.DiagramAddDerived, ActionTitles.DiagramAddDerived, () => AddRelatedAsync(AppActions.DiagramAddDerived, Related.Derived));
         AddDiagramAction(AppActions.DiagramAddHeld, ActionTitles.DiagramAddHeld, () => AddRelatedAsync(AppActions.DiagramAddHeld, Related.Held));
         AddDiagramAction(AppActions.DiagramRemove, ActionTitles.DiagramRemove, RemoveFromDiagramAsync);
-        AddDiagramAction(AppActions.DiagramSaveAs, ActionTitles.DiagramSaveAs, SaveDiagramAsAsync);
+        AddDiagramAction(AppActions.DiagramSaveAs, ActionTitles.DiagramSaveAs, async () => await SaveDiagramAsAsync());
         AddDiagramAction(AppActions.DiagramText, ActionTitles.DiagramText, () =>
         {
             if (dependencyMap?.Diagram is { Path: { } path })
@@ -75,11 +75,62 @@ public partial class MainWindow
             }
             return Task.CompletedTask;
         });
-        AddDiagramAction(AppActions.DiagramClose, ActionTitles.DiagramClose, () =>
+        AddDiagramAction(AppActions.DiagramClose, ActionTitles.DiagramClose, async () =>
         {
-            DependencyMapWindow.CloseDiagram();
-            return Task.CompletedTask;
+            if (await DiagramAskedAsync())
+            {
+                DependencyMapWindow.CloseDiagram();
+            }
+            else if (Mcp.AgentCall.Current is not null)
+            {
+                Refuse(MapWords.DiagramKept);
+            }
         });
+    }
+
+    /// <summary>The text of the new class diagram as Show in Class Diagram made it, of one type alone, whose end loses nothing.</summary>
+    private string? diagramMade;
+
+    /// <summary>Whether the class diagram shown is one the person built and no file holds.</summary>
+    private bool HoldsNewDiagram => !Unseen && !AgentsOwn && dependencyMap?.Diagram is { Path: null } shown && shown.File.Shapes.Count > 0 && shown.Text != diagramMade;
+
+    /// <summary>Asks, before the class diagram shown goes, whether one no file holds is saved or discarded: true once it may go,
+    /// false for Cancel, a save that came to nothing, or an agent, which answers nothing of the person's.</summary>
+    private async Task<bool> DiagramAskedAsync(Mcp.AgentOpening? opener = null)
+    {
+        if (!HoldsNewDiagram)
+        {
+            return true;
+        }
+        if (opener is null && Mcp.AgentCall.Current is not null)
+        {
+            return false;
+        }
+        MapDiagram asked = dependencyMap!.Diagram!;
+        Words? answer = await AskLeavingAsync(MapWords.NewDiagram, MapWords.DiagramUnsavedAsked, [ActionTitles.DiagramSaveAs, MapWords.DiscardDiagram], ActionTitles.DiagramSaveAs, opener);
+        if (answer == ActionTitles.DiagramSaveAs)
+        {
+            return await SaveDiagramAsAsync();
+        }
+        if (answer is null || dependencyMap.Diagram != asked)
+        {
+            return false;
+        }
+        dependencyMap.CloseDiagram();
+        return true;
+    }
+
+    /// <summary>Another folder opened here over a new class diagram: asked, it opens once answered, else not at all.</summary>
+    private async Task OpenDiagramAnsweredAsync(string path, Mcp.AgentOpening? opener, Action? opened) =>
+        await OpenOnceAnsweredAsync(await DiagramAskedAsync(opener), path, opener, opened);
+
+    /// <summary>Close Solution once the new class diagram is answered for.</summary>
+    private async Task CloseSolutionDiagramAsync()
+    {
+        if (await DiagramAskedAsync())
+        {
+            CloseSolution();
+        }
     }
 
     /// <summary>The refactorings a class diagram offers (<see cref="DiagramRefactorings"/>), asked there by their keys or its
@@ -159,11 +210,13 @@ public partial class MainWindow
             }
             ShowCodeQuality(ToolWindows.CodeQualityTab.Map);
             DependencyMapView view = DependencyMapWindow;
-            if (view.Diagram is null)
+            bool fresh = view.Diagram is null;
+            if (fresh)
             {
                 await view.ShowDiagramAsync(new MapDiagram(null, ClassDiagramFile.Empty("\r\n")), DiagramTypesAsync);
             }
             Words? refused = await AddToDiagramAsync(view.Diagram!, [type], beside: null, above: false);
+            diagramMade = fresh ? view.Diagram?.Text : diagramMade;
             if (refused is null)
             {
                 ChooseInDiagram(type.Name);
@@ -216,7 +269,7 @@ public partial class MainWindow
 
     /// <summary>A .cd shown as the class diagram in the Dependency Map once the C# server has loaded, as a .cd opened whole
     /// (from the Explorer, Go to File, the command line) is; one the diagram does not show (no class diagram, no server to
-    /// read it) opened in the editor in its place, but where Stop ended the wait. Null once shown, else why not.</summary>
+    /// read it) opened in the editor in its place, but where the person called it off. Null once shown, else why not.</summary>
     private async Task<Words?> ShowDiagramFileAsync(string file)
     {
         ProjectSession asked = session;
@@ -227,7 +280,8 @@ public partial class MainWindow
             return unread;
         });
         bool shown = dependencyMap?.Diagram?.Path is { } now && PathNames.Same(now, file);
-        if (why is not null && !shown && !MapWords.Stopped.Equals(why) && session == asked)
+        bool called = MapWords.Stopped.Equals(why) || MapWords.DiagramKept.Equals(why) && Mcp.AgentCall.Current is null;
+        if (why is not null && !shown && !called && session == asked)
         {
             OpenInEditor(file, Navigation.OpenedAs.Whole);
         }
@@ -243,6 +297,10 @@ public partial class MainWindow
         if (diagram is null)
         {
             return unread;
+        }
+        if (!await DiagramAskedAsync())
+        {
+            return Refused(MapWords.DiagramKept);
         }
         ShowCodeQuality(ToolWindows.CodeQualityTab.Map);
         return await DependencyMapWindow.ShowDiagramAsync(diagram, DiagramTypesAsync);
@@ -487,12 +545,12 @@ public partial class MainWindow
     }
 
     /// <summary>Save Diagram As: the class diagram written where the person names, as one step of Undo where that is the
-    /// folder's, then shown as that file's.</summary>
-    private async Task SaveDiagramAsAsync()
+    /// folder's, then shown as that file's: true once it is.</summary>
+    private async Task<bool> SaveDiagramAsAsync()
     {
         if (dependencyMap?.Diagram is not { } diagram || await PickDiagramSave() is not { } path)
         {
-            return;
+            return false;
         }
         string text;
         try
@@ -502,12 +560,12 @@ public partial class MainWindow
         catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
         {
             Refuse(MapWords.DiagramNotSaved(RefusedException.Of(unread)));
-            return;
+            return false;
         }
         if (await ExportAsync(MapWords.DiagramChanged(Words.Verbatim(Path.GetFileName(path))), path, text) is { } refused)
         {
             Refuse(MapWords.DiagramNotSaved(refused));
-            return;
+            return false;
         }
         OpenTexts texts = Editors.Texts();
         if (ReadDiagram(path, await BackgroundWork.Run(() => texts.Text(path))).Diagram is { } saved && dependencyMap.Diagram == diagram)
@@ -515,6 +573,7 @@ public partial class MainWindow
             await dependencyMap.ShowDiagramAsync(saved);
         }
         Say(MapWords.DiagramSaved(Words.Verbatim(Folder is { } folder ? PathNames.Shown(path, folder) : path)));
+        return dependencyMap.Diagram is { Path: not null };
     }
 
     /// <summary>Asks where to save the class diagram, starting in the folder of the project it is an item of.</summary>

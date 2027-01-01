@@ -344,6 +344,10 @@ Click to {place}</value>
     <value>The solution closes once you answer whether to write or drop its database changes not yet written</value>
     <comment>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</comment>
   </data>
+  <data name="ClosesOnceDiagramAnswered" xml:space="preserve">
+    <value>The solution closes once you answer whether to save or discard its new class diagram</value>
+    <comment>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</comment>
+  </data>
   <data name="SolutionNotClosedUnsaved" xml:space="preserve">
     <value>The solution was not closed: a changed file could not be saved</value>
     <comment>The status bar as Close Solution stops: a changed file could not be saved first.</comment>

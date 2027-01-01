@@ -136,6 +136,11 @@ public partial class MainWindow
             IdeErrors.Observe(CloseSolutionDatabaseAsync());
             return WindowWords.ClosesOnceDatabaseAnswered;
         }
+        if (HoldsNewDiagram)
+        {
+            IdeErrors.Observe(CloseSolutionDiagramAsync());
+            return WindowWords.ClosesOnceDiagramAnswered;
+        }
         if (left is null && AsksOfTerminal)
         {
             IdeErrors.Observe(CloseSolutionTerminalAsync());

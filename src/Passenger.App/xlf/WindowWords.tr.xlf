@@ -420,6 +420,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">Henüz yazılmamış veritabanı değişikliklerinin yazılıp yazılmayacağını veya atılıp atılmayacağını yanıtladığınızda çözüm kapanır</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni sınıf diyagramının kaydedilip kaydedilmeyeceğini yanıtladığınızda çözüm kapanır</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">Çözüm kapatılmadı: değişen bir dosya kaydedilemedi</target>

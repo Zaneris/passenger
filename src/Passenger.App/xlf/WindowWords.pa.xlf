@@ -420,6 +420,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਟਾਬੇਸ ਦੀਆਂ ਅਜੇ ਨਾ ਲਿਖੀਆਂ ਤਬਦੀਲੀਆਂ ਲਿਖਣੀਆਂ ਹਨ ਜਾਂ ਛੱਡਣੀਆਂ ਹਨ, ਇਸ ਦਾ ਜਵਾਬ ਦੇਣ 'ਤੇ ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੋਵੇਗਾ</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਸੰਭਾਲਣਾ ਹੈ ਜਾਂ ਛੱਡਣਾ ਹੈ, ਇਸ ਦਾ ਜਵਾਬ ਦੇਣ 'ਤੇ ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਹੋਵੇਗਾ</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਬੰਦ ਨਹੀਂ ਹੋਇਆ: ਇੱਕ ਬਦਲੀ ਫ਼ਾਈਲ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ</target>

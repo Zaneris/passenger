@@ -420,6 +420,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">まだ書き込まれていないデータベースの変更を書き込むか破棄するかに答えると、ソリューションが閉じます</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいクラス図を保存するか破棄するかに答えると、ソリューションが閉じます</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">ソリューションは閉じられませんでした: 変更されたファイルを保存できませんでした</target>

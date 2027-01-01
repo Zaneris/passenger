@@ -57,8 +57,8 @@ public partial class MainWindow
 
     /// <summary>Saves before anything else hears of the close (but one refused to an agent's input, <see cref="CloseRefused"/>, or asked about
     /// first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>) unless it is a share's whose text is kept, and asks about what it would lose or
-    /// stop: text no file takes (<see cref="CloseUnsavedAsync"/>), a repository Git changes (<see cref="GitFinishedAsync"/>), programs Hot Reload changed, runs Detach let go of and database changes not
-    /// written (<see cref="CloseAskedAsync"/>). The system's end of the session it asks
+    /// stop: text no file takes (<see cref="CloseUnsavedAsync"/>), a repository Git changes (<see cref="GitFinishedAsync"/>), programs Hot Reload changed, runs Detach let go of, database changes not
+    /// written and a class diagram not saved (<see cref="CloseAskedAsync"/>). The system's end of the session it asks
     /// only of text Local History does not keep (<see cref="KeepUnsavedAtEnd"/>), its end of Passenger of nothing (<see cref="SystemEnd.Asked"/>).</summary>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
@@ -131,6 +131,12 @@ public partial class MainWindow
         {
             e.Cancel = true;
             IdeErrors.Observe(CloseAskedAsync(() => DatabaseAskedAsync(quit ? DatabaseWords.AsPassengerQuits : DatabaseWords.AsWindowCloses), quit));
+            return;
+        }
+        if (!system && HoldsNewDiagram)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(CloseAskedAsync(() => DiagramAskedAsync(), quit));
             return;
         }
         // Last, as what it agrees to ends with the window and nothing more is asked.

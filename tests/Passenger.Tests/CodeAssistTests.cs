@@ -7387,6 +7387,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("No longer in the code: Hexagon. The diagram keeps it until removed", map.MissingSaid);
         Assert.Contains("Hexagon class · not in the code", Rows());
         Assert.Equal(["Square -> IShape: implements"], Lines());
+        // In no file yet, it goes by no click that doesn't ask: not its close, the map shown in its place, the folder left or the window closed.
+        foreach ((string leaving, Action leave) in ((string, Action)[])[("Close Diagram", () => window.Actions.Run(AppActions.DiagramClose)),
+            ("Show Dependency Map", () => window.Actions.Run(AppActions.ShowDependencyMap)), ("Close Solution", () => window.CloseSolution()), ("closing the window", window.Close)])
+        {
+            leave();
+            Ui.Press(DialogButtonsTests.Check(Unsaved(leaving)), "ESCAPE");
+            Ui.Settle();
+            Assert.True(window.IsVisible && map.Diagram is { Path: null } && map.Graph.Roots.Count == 3, $"{leaving}, called off, let the new class diagram go");
+        }
+
 
         // The picture's compartments are named in the language put in force, as the rows beside them are (#2996).
         MapNode properties = shape.Children!.Single(c => c.Name == MapDiagram.Properties);
@@ -7549,6 +7559,25 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             return answer.Task;
         });
         asks[0].Answer.SetResult(Projects("Stale", "Kept"));
+        Ui.WaitFor(() => map.Diagram is null, "Shapes.cd closed");
+
+        // One made by Show in Class Diagram alone closes unasked; one built on is let go of by Discard.
+        foreach (bool built in (bool[])[false, true])
+        {
+            window.OpenFile(project.PathOf("Figures.cs"));
+            Ui.PlaceAfter(editor, "class Fig");
+            Run(AppActions.ShowInClassDiagram, MapWords.TypeShown(Words.Verbatim("Figure")).English);
+            if (built)
+            {
+                Run(AppActions.DiagramAddDerived, MapWords.TypesAdded(1).English);
+            }
+            window.Actions.Run(AppActions.DiagramClose);
+            if (built)
+            {
+                Ui.ClickButton(Unsaved("Close Diagram"), MapWords.DiscardDiagram.Shown);
+            }
+            Ui.WaitFor(() => map.Diagram is null, "the new class diagram closed");
+        }
         Ui.Await(shown, "the map's projects");
 
         Task older = probe.RefreshAsync();
@@ -7556,6 +7585,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         asks[2].Answer.SetResult(Projects("Latest", "Kept"));
         Ui.Await(newer, "the newer read of the projects");
         asks[1].Answer.SetResult(Projects("Stale", "Kept"));
+        ChoiceDialog Unsaved(string leaving)
+        {
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"the question of the new class diagram as {leaving} would end it: {window.Status}");
+            return window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
+        }
+
         Ui.Await(older, "the older read of the projects");
         Assert.True(probe.Graph.Roots.Select(r => r.Name).SequenceEqual(["Latest", "Kept"]),
             $"the map shows {string.Join(", ", probe.Graph.Roots.Select(r => r.Name))}, an older read taken over the newer");

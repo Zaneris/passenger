@@ -83,6 +83,10 @@ public partial class MainWindow
         // Taken before the map shows, as it may show among the editors.
         OpenDocument? shown = Editors.Active;
         int caret = Editors.CodeEditor.Selections.Primary.Caret;
+        if (!await DiagramAskedAsync())
+        {
+            return Said(MapWords.DiagramKept);
+        }
         using Working? work = actions!.Work.Begin(AppActions.ShowDependencyMap, WindowWords.WaitingToLoadSolution);
         if (work is null)
         {

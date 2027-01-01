@@ -420,6 +420,11 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">回答是否写入或放弃尚未写入的数据库更改后，解决方案将关闭</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">回答是保存还是放弃新建的类图后，解决方案将关闭</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案未关闭：无法保存一个已更改的文件</target>

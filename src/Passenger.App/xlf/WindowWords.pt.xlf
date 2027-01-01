@@ -420,6 +420,11 @@ Clique para {place}</target>
         <target state="translated" state-qualifier="leveraged-mt">A solução será fechada assim que você responder se deseja gravar ou descartar as alterações do banco de dados ainda não gravadas</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">A solução será fechada assim que você responder se deseja salvar ou descartar o novo diagrama de classes</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">A solução não foi fechada: não foi possível salvar um arquivo alterado</target>

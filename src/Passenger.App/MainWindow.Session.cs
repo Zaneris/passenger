@@ -211,6 +211,10 @@ public partial class MainWindow
             {
                 return OpenDatabaseAsync(path, opening, opener, opened);
             }
+            if (HoldsNewDiagram)
+            {
+                return OpenDiagramAnsweredAsync(path, opener, opened);
+            }
             if (AsksOfTerminal)
             {
                 return OpenTerminalAskedAsync(path, opening, opener, opened);

@@ -420,6 +420,11 @@ Klicken, um {place}</target>
         <target state="translated">Die Projektmappe wird geschlossen, sobald du entschieden hast, ob ihre noch nicht geschriebenen Datenbankänderungen geschrieben oder verworfen werden sollen</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to write or drop DB Deck's changes not yet written.</note>
       </trans-unit>
+      <trans-unit id="ClosesOnceDiagramAnswered">
+        <source>The solution closes once you answer whether to save or discard its new class diagram</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe wird geschlossen, sobald du entschieden hast, ob ihr neues Klassendiagramm gespeichert oder verworfen werden soll</target>
+        <note>Why Close Solution has not closed it yet: it asks first whether to save the class diagram no file holds.</note>
+      </trans-unit>
       <trans-unit id="SolutionNotClosedUnsaved">
         <source>The solution was not closed: a changed file could not be saved</source>
         <target state="translated">Die Projektmappe wurde nicht geschlossen: Eine geänderte Datei konnte nicht gespeichert werden</target>
