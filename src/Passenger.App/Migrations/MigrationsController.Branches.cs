@@ -186,7 +186,7 @@ public sealed partial class MigrationsController
             {
                 return Said(new EfDone(false, kept));
             }
-            Words? without = taken.RolledBack.Count == 0 ? null : MigrationsWords.DatabaseStays(FewNames.Of(taken.RolledBack));
+            Words? without = WithoutOf(taken);
             EfDone added = await CommandAsync(AppActions.AddMigration, MigrationsWords.AddingAgainStage(name), asks: true, CancellationToken.None, async (setting, work) =>
             {
                 Act();

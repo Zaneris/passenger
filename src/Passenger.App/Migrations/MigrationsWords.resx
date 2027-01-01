@@ -958,7 +958,7 @@
   </data>
   <data name="DatabaseStays" xml:space="preserve">
     <value>The database stays without {migrations} until it is updated again.</value>
-    <comment>A sentence after what adding a migration again came to, and in Undo&apos;s question: the database was rolled back for it, which Undo does not take back.</comment>
+    <comment>A sentence after what adding a migration again came to, and in the question of an Undo or Redo and after it: the database was rolled back, which bringing the migration&apos;s files back does not change.</comment>
   </data>
   <data name="WrittenAnew" xml:space="preserve">
     <value>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</value>

@@ -734,7 +734,7 @@ public partial class MainWindow
             [.. (redo ? command.Created.Select(c => c.Path) : command.Deleted.Select(d => d.Path))],
             [.. (redo ? command.Deleted.Select(d => d.Path) : command.Created.Select(c => c.Path))], [.. command.Parts.Select(p => p.Name)],
             [.. command.Copied.Select(c => c.Path)]);
-        Words? leaves = redo ? null : command.Leaves;
+        Words? leaves = (redo ? null : command.Leaves) ?? command.Parts.Select(p => p.Leaves?.Invoke(redo)).OfType<Words>().FirstOrDefault();
         question = leaves is null ? question : Clauses.Apart(question, leaves);
         if (asks && !await ConfirmAsync(verb, question, verb, null, lasting: false))
         {

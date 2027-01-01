@@ -228,6 +228,23 @@ public sealed class MigrationsUpdateTests(MigrationsFixture fixture) : Migration
             Ui.ClickButton(Asked<ConfirmDialog>(window, "the question before UniqueCode is rolled back", Slow), MigrationsWords.RollBackAndRemove.Shown);
             Ui.WaitFor(() => Rows(window) is [_, _, ("AddAge", true)] && window.Migrations.Busy is null, () => $"UniqueCode rolled back and removed ({Held(window)})", Slow);
 
+            // Undo brings back its files alone, and says so before and after; Redo takes them away again.
+            string stays = MigrationsWords.DatabaseStays(Passenger.App.FewNames.Of(["UniqueCode"])).Shown.TrimEnd('.');
+            string asking = string.Empty;
+            window.Confirm = (_, text, _) =>
+            {
+                asking = text;
+                return Task.FromResult(true);
+            };
+            Hearing undone = ActionWork.Hear();
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo, settle: false);
+            Ui.PumpUntil(() => undone.Outcome?.Said.Shown.Contains(stays, StringComparison.Ordinal) == true, "Undo to say what the database stays without", Slow);
+            Ui.WaitFor(() => Rows(window) is [_, _, _, ("UniqueCode", false)] && window.Migrations.Busy is null, () => $"Undo to bring UniqueCode's files back ({Held(window)}; {window.Status})", Slow);
+            Assert.True(asking.Contains(stays, StringComparison.Ordinal), $"Undo did not ask with what the database stays without: {asking}");
+            Ui.Run(window, Passenger.Editor.EditorActions.Redo);
+            Ui.WaitFor(() => Rows(window) is [_, _, ("AddAge", true)] && window.Migrations.Busy is null, () => $"Redo to remove UniqueCode again ({Held(window)}; {window.Status})", Slow);
+            window.Confirm = null!;
+
             Sql(database, "UPDATE Products SET Age = 3");
             Tool(window, AppActions.MigrationsDatabase);
             Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "shop.db" || s.Name == "Shop"), () => $"the app's database among the connections ({window.Status})", Slow);

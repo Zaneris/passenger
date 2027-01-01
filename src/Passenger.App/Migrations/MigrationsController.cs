@@ -816,7 +816,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 reached = true;
             }
             work.Say(MigrationsWords.RemovingStage);
-            EfDone removed = await RemoveAsync(setting, work, null);
+            EfDone removed = await RemoveAsync(setting, work, null, WithoutOf(new TakenOut(null, [EfMigrationSet.NameOf(asked.Last)])));
             return copy is null ? removed : removed with { Said = Clauses.Then(removed.Said, MigrationsWords.CopyKept(Path.GetFileName(copy))) };
         }, Relist.Built | Relist.Listed, pressed: pressed);
 
@@ -824,8 +824,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private bool IsLater(EfSetting setting, string than) => string.CompareOrdinal(LastOf(KnownOf(setting)), than) > 0;
 
     /// <summary>The last migration removed, the listing following what remove deleted: the one the question was <paramref name="of"/> alone,
-    /// where one was asked, so nothing goes where a later one's files came in meanwhile.</summary>
-    private async Task<EfDone> RemoveAsync(EfSetting setting, Working work, string? of)
+    /// where one was asked, so nothing goes where a later one's files came in meanwhile; <paramref name="without"/>, what the database was
+    /// rolled back of for it, is said as Undo brings its files back.</summary>
+    private async Task<EfDone> RemoveAsync(EfSetting setting, Working work, string? of, Words? without = null)
     {
         if (of is not null && IsLater(setting, of))
         {
@@ -860,7 +861,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Words? unlisted = parts.OutOfProjects([.. aside.Files.Select(f => f.Path).Where(f => !File.Exists(f))], recording);
         if (MigrationId(removed) is { } gone && (setting.Context ?? (StillShown ? Context : null)) is { } had)
         {
-            recording.Also(PartOf(setting.Project, had, gone, EfMigrationSet.NameOf(gone), adds: false));
+            recording.Also(PartOf(setting.Project, had, gone, EfMigrationSet.NameOf(gone), adds: false, without));
+        }
+        else
+        {
+            recording.Leaves = without;
         }
         ReadAgain();
         // What remove deleted says the listing: the last one gone; the model's check, of any left, waits for a build without it.

@@ -1185,7 +1185,7 @@
       <trans-unit id="DatabaseStays">
         <source>The database stays without {migrations} until it is updated again.</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Datenbank bleibt ohne {migrations}, bis sie wieder aktualisiert wird.</target>
-        <note>A sentence after what adding a migration again came to, and in Undo's question: the database was rolled back for it, which Undo does not take back.</note>
+        <note>A sentence after what adding a migration again came to, and in the question of an Undo or Redo and after it: the database was rolled back, which bringing the migration's files back does not change.</note>
       </trans-unit>
       <trans-unit id="WrittenAnew">
         <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>

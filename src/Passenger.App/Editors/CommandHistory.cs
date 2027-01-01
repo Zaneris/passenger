@@ -1138,6 +1138,10 @@ public sealed class CommandHistory
         /// the command as it was: a part the disk may refuse (a folder moved).</summary>
         public bool First { get; init; }
 
+        /// <summary>What its Undo (or its Redo, given true) would not put back now of what putting it did, as <see cref="Command.Leaves"/>
+        /// says of the whole command; null for nothing.</summary>
+        public Func<bool, Words?>? Leaves { get; init; }
+
         /// <summary>The folder it moves, let go of with those the command moves before it is put (<see cref="LetGo"/>); null
         /// for none.</summary>
         public string? Folder { get; init; }

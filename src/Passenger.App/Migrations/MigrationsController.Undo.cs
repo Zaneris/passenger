@@ -21,16 +21,26 @@ public sealed partial class MigrationsController
     /// <summary>What a migration's command changes besides files, for its Undo and Redo: nothing goes where the database has
     /// the migration, and the context is listed again once it is done.</summary>
     /// <param name="adds">Whether the command added it, so Undo takes its files away; else Redo does.</param>
-    private CommandHistory.Part PartOf(ProjectModel project, string context, string id, string name, bool adds) =>
+    /// <param name="without">What the database was rolled back of for a removal, which stays so as its files come back; null for nothing.</param>
+    private CommandHistory.Part PartOf(ProjectModel project, string context, string id, string name, bool adds, Words? without = null) =>
         new(MigrationsWords.ContextsMigrations(context), _ => null, async redo =>
         {
-            if (redo != adds && (await TakenOutAsync(project, context, id, name)).Kept is { } kept)
+            TakenOut taken = redo != adds ? await TakenOutAsync(project, context, id, name) : new TakenOut(null, []);
+            if (taken.Kept is { } kept)
             {
                 return kept;
             }
+            without = WithoutOf(taken);
             parts.Editors.Commands.Ended += ListAgain;
             return null;
-        }) { First = true };
+        })
+        {
+            First = true,
+            Leaves = redo => redo == adds ? without : null,
+        };
+
+    /// <summary>What the database stays without once migrations were rolled back of it, a sentence; null for none.</summary>
+    private static Words? WithoutOf(TakenOut taken) => taken.RolledBack.Count == 0 ? null : MigrationsWords.DatabaseStays(FewNames.Of(taken.RolledBack));
 
     /// <summary>Lists again once the Undo or Redo under way has ended, its files as it left them.</summary>
     private void ListAgain(object? sender, EventArgs e)
