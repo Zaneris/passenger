@@ -3674,8 +3674,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
     }
 
-    /// <summary>A previewer of the test's own on the preview's port, the real one stopped as it starts: what Passenger sends
-    /// it is kept, and it answers each load as Avalonia's previewer does, with a frame of a new window as wide as the load's
+    /// <summary>A previewer of the test's own on the preview's port, the real one stopped as it starts, taken by the session id
+    /// that one was given, as where the system doesn't say whose a connection is: what Passenger sends it is kept, and it answers each load as Avalonia's previewer does, with a frame of a new window as wide as the load's
     /// number says (<see cref="WidthOf"/>), drawn at the scale last asked; a load after the first it meets first with a frame
     /// of the window the load replaces, as one drawn before the load reached it, and answers a moment later.</summary>
     private sealed class StandInPreviewer : IDisposable
@@ -3684,14 +3684,16 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         private static readonly TimeSpan Replacing = TimeSpan.FromSeconds(2);
 
         private readonly Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection connection;
+        private readonly string session;
         private readonly List<object> heard = [];
         private readonly List<Task> sent = [];
         private int loads;
         private long sequence;
         private double dpi = 96;
 
-        private StandInPreviewer(Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection connection)
+        private StandInPreviewer(Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection connection, string session)
         {
+            this.session = session;
             this.connection = connection;
             connection.OnMessage += (_, message) => Answer(message);
         }
@@ -3719,12 +3721,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         public static StandInPreviewer InPlaceOf(MainWindow window, OpenDocument document)
         {
             int port = 0;
+            string session = string.Empty;
+            TcpPeers.NamesNoOne = true;
             void OnStarted(object? sender, ChildStart start)
             {
                 if (start.Command.Contains("Avalonia.Designer.HostApp", StringComparison.Ordinal)
                     && System.Text.RegularExpressions.Regex.Match(start.Command, @"tcp-bson://127\.0\.0\.1:(\d+)/") is { Success: true } named)
                 {
                     OwnProcess.Of(start.ProcessId).Suspend("The previewer");
+                    session = System.Text.RegularExpressions.Regex.Match(start.Command, "--session-id ([0-9a-f]+)").Groups[1].Value;
                     Volatile.Write(ref port, int.Parse(named.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
@@ -3741,11 +3746,11 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection? made = null;
             Ui.AwaitPumped(Waiting.Apart(async () => made = await new Avalonia.Remote.Protocol.BsonTcpTransport().Connect(System.Net.IPAddress.Loopback, port)),
                 "the stand-in's connection to the preview's port");
-            return new StandInPreviewer(made!);
+            return new StandInPreviewer(made!, session);
         }
 
         /// <summary>Says its session started, as Avalonia's previewer does once it has set itself up.</summary>
-        public void Begin() => Send(new Avalonia.Remote.Protocol.Designer.StartDesignerSessionMessage { SessionId = "stand-in" });
+        public void Begin() => Send(new Avalonia.Remote.Protocol.Designer.StartDesignerSessionMessage { SessionId = session });
 
         /// <summary>On the connection's thread, in the order Passenger sent them.</summary>
         private void Answer(object message)
@@ -3810,6 +3815,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             }
             Ui.Await(Task.WhenAll(sending), "what the stand-in sent");
             connection.Dispose();
+            TcpPeers.NamesNoOne = false;
         }
     }
 

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Net;
 using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -30,7 +29,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// program running it (<see cref="PreviewedBuild.Library"/>).</summary>
     private readonly string xamlAssembly;
     private readonly PreviewerLog log;
-    private IDisposable? listening;
+    private PreviewerConnection? listening;
     private IAvaloniaRemoteTransportConnection? connection;
     private Process? host;
     private bool disposed;
@@ -143,16 +142,15 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// frame it draws.</summary>
     private async Task RunAsync(string designer)
     {
-        int port = WebAddress.FreeLoopbackPort();
-        listening = new BsonTcpTransport().Listen(IPAddress.Loopback, port, Accepted);
+        PreviewerConnection taking = listening = new PreviewerConnection();
         string folder = Path.GetDirectoryName(output)!;
         string name = Path.GetFileNameWithoutExtension(output);
         configured = await ConfigurationCopy.OfAsync(output, Needed);
         string configuration = configured?.Path ?? RuntimeConfig.FileOf(output);
         (DotnetFound? runs, _) = await BackgroundWork.Run(() => ProgramRuntimes.Of(folder, RuntimeConfig.Read(output), new Dictionary<string, string>()));
         string[] arguments = ["exec", "--runtimeconfig", configuration,
-            "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{port}/"), "--method", "avalonia-remote",
-            "--session-id", Guid.NewGuid().ToString("N"), output];
+            "--depsfile", Path.Combine(folder, name + ".deps.json"), designer, "--transport", string.Create(CultureInfo.InvariantCulture, $"tcp-bson://127.0.0.1:{taking.Port}/"), "--method", "avalonia-remote",
+            "--session-id", taking.SessionId, output];
         ProcessStartInfo start = ProgramRuntimes.Command(runs, arguments, folder);
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -175,6 +173,9 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             started = await ChildProcesses.StartAsync(start);
         }
         host = started;
+        // Not held: the previewer's end, or the pane's, ends it.
+        IdeErrors.Observe(BackgroundWork.Unheld(() => taking.TakeAsync((peer, here) => TcpPeers.IsOfAsync(started.Id, peer, here, ending.Token),
+            opened => UiThread.Post(() => Connected(opened)), (opened, message) => UiThread.Post(() => Received(opened, message)), error => UiThread.Post(() => Broke(error)), ending.Token)));
         Task heard = ChildProcesses.Hear(started, log.Heard, log.Heard);
         IdeErrors.Observe(heard);
         HearEnd(started, [heard], () => Ended(started));
@@ -274,21 +275,13 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
     }
 
-    /// <summary>A connection as the listener makes it, on its thread: heard from at once, as a message coming before its
-    /// handler waits for one and is handed over in a race that may lose it; taken on the window's thread before anything it says.</summary>
-    private void Accepted(IAvaloniaRemoteTransportConnection opened)
+    /// <summary>A connection broken by the previewer's end says nothing over the end's own words, whichever is heard first.</summary>
+    private void Broke(Exception error)
     {
-        UiThread.Post(() => Connected(opened));
-        opened.OnMessage += (_, message) => UiThread.Post(() => Received(opened, message));
-        // A connection broken by the previewer's end says nothing over the end's own words, whichever is heard first.
-        opened.OnException += (_, error) => UiThread.Post(() =>
+        if (!ended && !disposed)
         {
-            if (!ended && !disposed)
-            {
-                preview.Say(XamlWords.ConnectionFailed(RefusedException.Of(error)));
-            }
-        });
-        opened.Start();
+            preview.Say(XamlWords.ConnectionFailed(RefusedException.Of(error)));
+        }
     }
 
     /// <summary>The connection the host made, to which nothing is sent until its session starts (<see cref="Begin"/>).</summary>
