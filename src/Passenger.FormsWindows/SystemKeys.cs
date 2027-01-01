@@ -144,10 +144,14 @@ internal sealed unsafe partial class XKeys : SystemKeys
         byte* told = xcb_get_keyboard_mapping_reply(connection, xcb_get_keyboard_mapping(connection, first, (byte)(last - first + 1)), 0);
         if (told != null)
         {
-            // Behind the reply's head, so many meanings of each place in turn: the first is what it types by itself.
-            for (int at = 0, each = told[1]; at <= last - first; at++)
+            // Behind the reply's head, so many meanings of each place in turn: the first is what it types by itself, and a digit of the keypad is the second of its key.
+            int each = told[1];
+            for (int meaning = 0; meaning < Math.Min(each, 2); meaning++)
             {
-                places.TryAdd(*(uint*)(told + Reply + (at * each * sizeof(uint))), (byte)(first + at));
+                for (int at = 0; at <= last - first; at++)
+                {
+                    places.TryAdd(((uint*)(told + Reply))[(at * each) + meaning], (byte)(first + at));
+                }
             }
             NativeMemory.Free(told);
         }
@@ -176,12 +180,13 @@ internal sealed unsafe partial class XKeys : SystemKeys
     public override KeyTaken Take(int number, int key, HeldKeys held, bool withSystems)
     {
         const byte Goes = 1;
-        if (connection == 0 || KeyPlaces.OnX(key) is not { } sign || !places.TryGetValue(sign, out byte place))
+        if (connection == 0 || KeyPlaces.OnX(key) is not { } sign || !(places.TryGetValue(sign, out byte place) || (sign == KeyPlaces.Point && places.TryGetValue(KeyPlaces.Comma, out place))))
         {
             return KeyTaken.InFront;
         }
         ushort with = (ushort)((held.HasFlag(HeldKeys.Shift) ? Shift : 0) | (held.HasFlag(HeldKeys.Control) ? Control : 0) | (held.HasFlag(HeldKeys.Alt) ? Alt : 0) | (withSystems ? Super : 0));
-        foreach (ushort on in Locks)
+        // With Num Lock off the keypad's digits are other keys, as Windows has them too.
+        foreach (ushort on in Locks.Where(lit => !KeyPlaces.IsOfNumLock(key) || (lit & NumLock) != 0))
         {
             void* refused = xcb_request_check(connection, xcb_grab_key_checked(connection, 0, root, (ushort)(with | on), place, Goes, Goes));
             if (refused != null)
@@ -268,7 +273,7 @@ internal sealed unsafe partial class XKeys : SystemKeys
 /// <summary>Where Windows' keys are for the system: a Mac's numbers of places, and X's signs, of a US keyboard as Windows' own numbers are.</summary>
 internal static class KeyPlaces
 {
-    private const int F1 = 0x70, F24 = 0x87;
+    private const int F1 = 0x70, F24 = 0x87, NumberPad0 = 0x60, NumberPad9 = 0x69, Decimal = 0x6E;
 
     private static readonly Dictionary<int, uint> Mac = Told(
         "A0 S1 D2 F3 H4 G5 Z6 X7 C8 V9 B11 Q12 W13 E14 R15 Y16 T17 1:18 2:19 3:20 4:21 6:22 5:23 9:25 7:26 8:28 0:29 O31 U32 I34 P35 L37 J38 K40 N45 M46",
@@ -278,7 +283,9 @@ internal static class KeyPlaces
 
     private static readonly Dictionary<int, uint> Signs = Told(string.Empty,
         [(0xBB, '='), (0xBD, '-'), (0xDD, ']'), (0xDB, '['), (0xDE, '\''), (0xBA, ';'), (0xDC, '\\'), (0xBC, ','), (0xBF, '/'), (0xBE, '.'), (0x20, ' '), (0xC0, '`'), (0x08, 0xFF08), (0x09, 0xFF09), (0x0D, 0xFF0D), (0x13, 0xFF13), (0x91, 0xFF14), (0x1B, 0xFF1B),
-            (0x24, 0xFF50), (0x25, 0xFF51), (0x26, 0xFF52), (0x27, 0xFF53), (0x28, 0xFF54), (0x21, 0xFF55), (0x22, 0xFF56), (0x23, 0xFF57), (0x2C, 0xFF61), (0x2D, 0xFF63), (0x2E, 0xFFFF), (0x6A, 0xFFAA), (0x6B, 0xFFAB), (0x6D, 0xFFAD), (0x6F, 0xFFAF)]);
+            (0x24, 0xFF50), (0x25, 0xFF51), (0x26, 0xFF52), (0x27, 0xFF53), (0x28, 0xFF54), (0x21, 0xFF55), (0x22, 0xFF56), (0x23, 0xFF57), (0x2C, 0xFF61), (0x2D, 0xFF63), (0x2E, 0xFFFF), (0x6A, 0xFFAA), (0x6B, 0xFFAB), (0x6D, 0xFFAD), (0x6F, 0xFFAF), (0x6E, Point), (0x5D, 0xFF67), (0xE2, '<'),
+            (0xA6, 0x1008FF26), (0xA7, 0x1008FF27), (0xA8, 0x1008FF29), (0xA9, 0x1008FF28), (0xAA, 0x1008FF1B), (0xAB, 0x1008FF30), (0xAC, 0x1008FF18), (0xAD, 0x1008FF12), (0xAE, 0x1008FF11), (0xAF, 0x1008FF13), (0xB0, 0x1008FF17),
+            (0xB1, 0x1008FF16), (0xB2, 0x1008FF15), (0xB3, 0x1008FF14), (0xB4, 0x1008FF19), (0xB5, 0x1008FF32)]);
 
     private static Dictionary<int, uint> Told(string letters, (int Key, uint Place)[] others)
     {
@@ -290,6 +297,12 @@ internal static class KeyPlaces
         return told;
     }
 
+    /// <summary>The decimal key of the keypad, which some keyboards have a comma on.</summary>
+    public const uint Point = 0xFFAE, Comma = 0xFFAC;
+
+    /// <summary>Whether a key is only there while Num Lock is on.</summary>
+    public static bool IsOfNumLock(int key) => key is (>= NumberPad0 and <= NumberPad9) or Decimal;
+
     public static uint? OnMac(int key) => Mac.TryGetValue(key, out uint place) ? place : null;
 
     /// <summary>The key at one of a Mac's places; 0 for none.</summary>
@@ -297,7 +310,7 @@ internal static class KeyPlaces
 
     public static uint? OnX(int key)
     {
-        const uint FirstF = 0xFFBE;
-        return key is >= 'A' and <= 'Z' ? (uint)(key - 'A' + 'a') : key is >= '0' and <= '9' ? (uint)key : key is >= F1 and <= F24 ? FirstF + (uint)(key - F1) : Signs.TryGetValue(key, out uint sign) ? sign : null;
+        const uint FirstF = 0xFFBE, FirstOfPad = 0xFFB0;
+        return key is >= 'A' and <= 'Z' ? (uint)(key - 'A' + 'a') : key is >= '0' and <= '9' ? (uint)key : key is >= F1 and <= F24 ? FirstF + (uint)(key - F1) : key is >= NumberPad0 and <= NumberPad9 ? FirstOfPad + (uint)(key - NumberPad0) : Signs.TryGetValue(key, out uint sign) ? sign : null;
     }
 }

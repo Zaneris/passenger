@@ -190,6 +190,7 @@ xcrun stapler staple App.app
 ## Keys for the whole desktop
 
 `RegisterHotKey` works as on Windows on a Mac and in an X11 session: your app hears of the key whichever program is in front.
+In an X11 session a key that locks (Caps Lock, Num Lock), and one that the keyboard doesn't have, reaches it only while one of its windows is in front.
 
 A Wayland desktop, as Ubuntu's is, gives such keys only once the person agrees. It asks them in a dialog of its own, once for all the keys your app has asked for as it
 starts, and they may choose others there; `WM_HOTKEY` still comes with your own id and key. Until they agree, and after a no, the keys reach your app while one of its

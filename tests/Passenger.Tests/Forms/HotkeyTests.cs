@@ -70,6 +70,31 @@ public sealed class HotkeyTests
         Assert.DoesNotContain(one.Said(), line => line.StartsWith("pressed", StringComparison.Ordinal));
     }
 
+    /// <summary>A digit of the keypad is heard with Num Lock on, as it is none without, and a key for what plays is heard too, where the keyboard has one.</summary>
+    [Fact]
+    public async Task A_key_of_the_keypad_and_one_for_what_plays_are_heard_with_another_window_in_front()
+    {
+        const string One = "NumPad1", Plays = "MediaPlayPause";
+        (FormsAppRun first, FormsAppRun second) = await TwoAsync();
+        await using FormsAppRun one = first, two = second;
+        XHands hands = (XHands)one.Hands;
+        await AsksAsync(one, One, 1);
+        await one.AskAsync($"hotkey 2 0 {Plays}");
+        Assert.EndsWith(Taken, await one.SaysAsync("hotkey 2 "), StringComparison.Ordinal);
+        hands.Front(Other);
+        hands.PressTogether("Num_Lock");
+        hands.PressTogether("Control_L", "KP_1");
+        await one.SaysAsync("pressed 1");
+        hands.PressTogether("XF86AudioPlay");
+        await one.SaysAsync("pressed 2");
+        hands.PressTogether("Num_Lock");
+        hands.PressTogether("Control_L", "KP_1");
+        hands.PressTogether("XF86AudioPlay");
+        List<string> before = [];
+        await one.SaysAsync("pressed 2", before);
+        Assert.DoesNotContain("pressed 1", before);
+    }
+
     /// <summary>The same by a Mac's own hot keys, with the Finder in front.</summary>
     [Fact]
     public async Task On_a_runners_Mac_a_key_is_heard_with_another_program_in_front_until_it_is_let_go_of()
