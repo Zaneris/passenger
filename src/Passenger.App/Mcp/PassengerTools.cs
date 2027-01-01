@@ -5532,7 +5532,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 Kind = session.Unloaded.Contains(p.Path) ? null : ProjectKinds.Words(ProjectKinds.Of(p))?.English,
                 Unloaded = session.Unloaded.Contains(p.Path) ? true : null,
-                Problem = !p.Exists ? "its file is not on disk" : p.Problem is { } failed ? Masked($"it did not load: {failed}") : null,
+                Problem = p.IsElsewhere ? "it is on another computer, which is not asked for it before the folder is trusted" : !p.Exists ? "its file is not on disk" : p.Problem is { } failed ? Masked($"it did not load: {failed}") : null,
                 ChosenFramework = session.Frameworks.Of(p),
             }), .. (session.Workspace?.SharedProjects ?? []).Where(Here).Select(p => new ProjectInfo(Path.GetFileNameWithoutExtension(p), Relative(p), null, [])
             {

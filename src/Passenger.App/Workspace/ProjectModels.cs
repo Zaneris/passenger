@@ -415,7 +415,7 @@ public sealed class ProjectModels
     /// <summary>The folders the folder's global.json's sdk paths name besides the running dotnet's own, as the last round
     /// read them, each with the global.json's folder; canonical.</summary>
     private IEnumerable<(string Place, string Above)> SdkPlaces() => globalJson is { Paths: { } named } asked
-        ? named.Where(p => p != GlobalJsonSdk.HostPath).Select(p => (PathNames.Canonical(asked.Place(p)), PathNames.Canonical(Path.GetDirectoryName(asked.Path)!)))
+        ? named.Where(p => p != GlobalJsonSdk.HostPath && asked.Asks(p)).Select(p => (PathNames.Canonical(asked.Place(p)), PathNames.Canonical(Path.GetDirectoryName(asked.Path)!)))
         : [];
 
     /// <summary>Checks each project of a workspace against what its evaluation read, off the UI thread, and has those that

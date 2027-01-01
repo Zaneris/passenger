@@ -135,12 +135,12 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
         List<SolutionEntry> entries = [];
         foreach (XElement element in solution.Elements())
         {
-            AddSlnx(element, root, entries);
+            AddSlnx(element, path, root, entries);
         }
         return new SolutionModel(path, System.IO.Path.GetFileNameWithoutExtension(path), Placed(entries, "/"));
     }
 
-    private static void AddSlnx(XElement first, string root, List<SolutionEntry> top)
+    private static void AddSlnx(XElement first, string solution, string root, List<SolutionEntry> top)
     {
         Stack<(XElement Element, List<SolutionEntry> Into)> left = new();
         left.Push((first, top));
@@ -149,11 +149,11 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
             (XElement element, List<SolutionEntry> into) = next;
             if (element.Name.LocalName == "Project" && element.Attribute("Path")?.Value is { } relative)
             {
-                into.Add(ProjectModel.Unevaluated(System.IO.Path.Combine(root, relative.Replace('\\', '/'))));
+                into.Add(ProjectModel.Unevaluated(System.IO.Path.Combine(root, relative.Replace('\\', '/')), solution));
             }
             else if (element.Name.LocalName == "File" && element.Attribute("Path")?.Value is { } file)
             {
-                into.Add(SolutionItem.At(System.IO.Path.Combine(root, file.Replace('\\', '/'))));
+                into.Add(SolutionItem.At(System.IO.Path.Combine(root, file.Replace('\\', '/')), solution));
             }
             else if (element.Name.LocalName == "Folder" && element.Attribute("Name")?.Value is { } name
                 && name.Split('/', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } parts)
@@ -220,9 +220,9 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
         foreach (SlnProject project in all)
         {
             byId[project.Id] = project.IsFolder
-                ? new SolutionFolder(project.Name, string.Empty, [.. ItemsOf(lines, project, root)])
-                : project.Type.Equals(WebServing.SiteKind, StringComparison.OrdinalIgnoreCase) && WebSite.Of(project, lines, root, all) is { } site ? site
-                : ProjectModel.Unevaluated(System.IO.Path.Combine(root, project.Path.Replace('\\', '/')));
+                ? new SolutionFolder(project.Name, string.Empty, [.. ItemsOf(lines, project, path)])
+                : project.Type.Equals(WebServing.SiteKind, StringComparison.OrdinalIgnoreCase) && WebSite.Of(project, lines, path, all) is { } site ? site
+                : ProjectModel.Unevaluated(System.IO.Path.Combine(root, project.Path.Replace('\\', '/')), path);
             order.Add(project.Id);
         }
         List<SolutionEntry> top = [];
@@ -241,8 +241,9 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
     }
 
     /// <summary>A folder's Solution Items ("README.md = README.md"), each path relative to the solution on each side.</summary>
-    private static IEnumerable<SolutionEntry> ItemsOf(List<string> lines, SlnProject folder, string root)
+    private static IEnumerable<SolutionEntry> ItemsOf(List<string> lines, SlnProject folder, string solution)
     {
+        string root = System.IO.Path.GetDirectoryName(solution)!;
         if (SlnLines.ProjectSection(lines, folder, SlnLines.SolutionItems) is not { } items)
         {
             yield break;
@@ -251,7 +252,7 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
         {
             if (SlnLines.ItemPath(lines[i]) is { } file)
             {
-                yield return SolutionItem.At(System.IO.Path.Combine(root, file.Replace('\\', '/')));
+                yield return SolutionItem.At(System.IO.Path.Combine(root, file.Replace('\\', '/')), solution);
             }
         }
     }
@@ -297,11 +298,18 @@ public sealed record SolutionFolder(string Name, string Path, List<SolutionEntry
 /// <summary>A file a solution folder holds (Visual Studio's Solution Items), by its canonical path.</summary>
 public sealed record SolutionItem(string Name, string Path) : SolutionEntry(Name)
 {
-    public static SolutionItem At(string path)
+    /// <summary>The file that the solution <paramref name="by"/> names (<see cref="NamedPaths"/>).</summary>
+    public static SolutionItem At(string path, string by)
     {
-        string full = PathNames.Canonical(path);
-        return new SolutionItem(System.IO.Path.GetFileName(full), full);
+        string full = NamedPaths.Canonical(path, by);
+        return new SolutionItem(System.IO.Path.GetFileName(full), full) { By = by };
     }
+
+    /// <summary>The solution naming it.</summary>
+    private string? By { get; init; }
+
+    /// <summary>Whether the file is there, as far as is known: asked of the disk each time, as the disk may be (<see cref="NamedPaths"/>).</summary>
+    public bool IsThere => By is { } by ? NamedPaths.IsFile(Path, by) : File.Exists(Path);
 }
 
 /// <summary>One project as MSBuild evaluates it (<see cref="Evaluated"/>, from the project host or the folder's cache of
@@ -318,6 +326,10 @@ public sealed record ProjectModel(
     bool DeclaredTest = false) : SolutionEntry(Name)
 {
     private readonly string path = Path;
+
+    /// <summary>Whether it is on another computer that was not asked for it, as its folder isn't trusted, or it is still to be
+    /// looked for: it isn't known to be there (<see cref="Exists"/>), nor to be missing.</summary>
+    public bool IsElsewhere { get; init; }
 
     /// <summary>Its project file, by its canonical path.</summary>
     public string Path
@@ -979,11 +991,17 @@ public sealed record ProjectModel(
         return found;
     }
 
-    /// <summary>A project not yet evaluated: its path as the file system names it, and its name.</summary>
-    public static ProjectModel Unevaluated(string path)
+    /// <summary>A project not yet evaluated, by a path known already, as one chosen or shown: its path as the file system names it.</summary>
+    public static ProjectModel Unevaluated(string path) => NamedPaths.IsUnasked(path)
+        ? new ProjectModel(path, System.IO.Path.GetFileNameWithoutExtension(path), null, [], [], [], false) { IsElsewhere = true } : Unevaluated(path, path);
+
+    /// <summary>A project not yet evaluated: its path as the file system names it, and its name. What gives its path is named by
+    /// <paramref name="by"/>, a solution's file or the folder it was found in: one on another computer stands as written there,
+    /// <see cref="IsElsewhere"/>, until it may be asked for (<see cref="NamedPaths"/>).</summary>
+    public static ProjectModel Unevaluated(string path, string by)
     {
-        path = PathNames.Canonical(path);
-        return new ProjectModel(path, System.IO.Path.GetFileNameWithoutExtension(path), null, [], [], [], File.Exists(path));
+        string named = NamedPaths.Canonical(path, by);
+        return new ProjectModel(named, System.IO.Path.GetFileNameWithoutExtension(named), null, [], [], [], NamedPaths.IsFile(path, by)) { IsElsewhere = NamedPaths.IsElsewhere(path, by) };
     }
 
     /// <summary>A project as MSBuild evaluated it: its name as the Solution view shows it (with its assembly's, when that

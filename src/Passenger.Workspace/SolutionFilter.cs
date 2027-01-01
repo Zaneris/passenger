@@ -49,7 +49,9 @@ public sealed record SolutionFilter(string Path, string Solution, IReadOnlySet<s
 
     /// <summary>Where a path the filter writes names, from the folder it is written from (the filter's for the solution, the
     /// solution's for a project), canonical.</summary>
-    public static string Named(string written, string from) => PathNames.Canonical(System.IO.Path.GetFullPath(Separated(written), from));
+    public static string Named(string written, string from) => Named(written, from, from);
+
+    private static string Named(string written, string from, string by) => NamedPaths.Canonical(System.IO.Path.Combine(from, Separated(written)), by);
 
     private static SolutionFilter? Of(string path, JsonDocument read)
     {
@@ -64,7 +66,7 @@ public sealed record SolutionFilter(string Path, string Solution, IReadOnlySet<s
         {
             if (each.Length > 0)
             {
-                projects.Add(Named(each, root));
+                projects.Add(Named(each, root, NamedPaths.IsElsewhere(solutionPath, path) ? path : solutionPath));
             }
         }
         return new SolutionFilter(path, solutionPath, projects);

@@ -153,10 +153,12 @@ public sealed record WebSite(string Name, string Folder, WebServing Serving) : S
 
     private static readonly FileMemo<string> Frameworks = new();
 
-    /// <summary>The site a solution lists by a project line of its kind and that line's section, its folder below
-    /// <paramref name="root"/>; null for one naming no folder.</summary>
-    internal static WebSite? Of(SlnProject project, IReadOnlyList<string> lines, string root, IReadOnlyList<SlnProject> all)
+    /// <summary>What a solution lists by a project line of a site's kind and that line's section, its folder from the solution's:
+    /// the site, or a project that is elsewhere for one on another computer that was not looked for (<see cref="NamedPaths"/>),
+    /// as nothing reads that; null for one naming no folder.</summary>
+    internal static SolutionEntry? Of(SlnProject project, IReadOnlyList<string> lines, string solution, IReadOnlyList<SlnProject> all)
     {
+        string root = System.IO.Path.GetDirectoryName(solution)!;
         Dictionary<string, string> said = new(StringComparer.OrdinalIgnoreCase);
         for (int i = project.Start + 1; i < project.End; i++)
         {
@@ -171,9 +173,14 @@ public sealed record WebSite(string Name, string Folder, WebServing Serving) : S
         {
             return null;
         }
+        string named = System.IO.Path.Combine(root, folder.Replace('\\', '/')), site = System.IO.Path.TrimEndingDirectorySeparator(NamedPaths.Canonical(named, solution));
+        if (NamedPaths.IsElsewhere(named, solution))
+        {
+            return new ProjectModel(site, project.Name, null, [], [], [], false) { IsElsewhere = true };
+        }
         bool secure = address is { Scheme: "https" };
         int? port = address is { IsDefaultPort: false } ? address.Port : null;
-        return new WebSite(project.Name, System.IO.Path.TrimEndingDirectorySeparator(PathNames.Canonical(System.IO.Path.Combine(root, folder.Replace('\\', '/')))), new WebServing
+        return new WebSite(project.Name, site, new WebServing
         {
             Port = (secure ? null : port) ?? WebServing.Number(said.GetValueOrDefault(PortKey)),
             SecurePort = secure ? port : null,
@@ -183,7 +190,7 @@ public sealed record WebSite(string Name, string Folder, WebServing Serving) : S
         {
             // "{id}|Lib.dll;{id}|Other.dll;"
             References = [.. (said.GetValueOrDefault("ProjectReferences") ?? string.Empty).Split(';').Select(r => r.Split('|')[0].Trim()).Where(static id => id.Length > 0)
-                .Select(id => all.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase))).OfType<SlnProject>().Select(p => PathNames.Canonical(System.IO.Path.Combine(root, p.Path.Replace('\\', '/'))))],
+                .Select(id => all.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase))).OfType<SlnProject>().Select(p => NamedPaths.Canonical(System.IO.Path.Combine(root, p.Path.Replace('\\', '/')), solution))],
         };
     }
 

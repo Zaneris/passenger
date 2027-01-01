@@ -52,6 +52,16 @@
         <target state="translated" state-qualifier="leveraged-mt">(déchargé)</target>
         <note>Beside an unloaded project's name in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="Elsewhere">
+        <source>(on another computer)</source>
+        <target state="translated" state-qualifier="leveraged-mt">(sur un autre ordinateur)</target>
+        <note>Beside a project's name in the Explorer that is on another computer, which was not asked for it.</note>
+      </trans-unit>
+      <trans-unit id="ElsewhereTip">
+        <source>{project} is on another computer, which Passenger asks for it once the folder is trusted</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} se trouve sur un autre ordinateur, auquel Passenger le demande une fois le dossier approuvé</target>
+        <note>The tip of such a project.</note>
+      </trans-unit>
       <trans-unit id="NoSdk">
         <source>(no SDK)</source>
         <target state="translated" state-qualifier="leveraged-mt">(aucun SDK)</target>

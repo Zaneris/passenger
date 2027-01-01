@@ -252,7 +252,7 @@ public static class SolutionEdits
         }
 
         /// <summary>A path the solution names, relative to it, as the file system names it.</summary>
-        protected string Resolve(string relative) => PathNames.Canonical(Path.Combine(Root, relative.Replace('\\', '/')));
+        protected string Resolve(string relative) => NamedPaths.Canonical(Path.Combine(Root, relative.Replace('\\', '/')), Root);
 
         protected string Relative(string path) => Path.GetRelativePath(Root, path);
 

@@ -543,7 +543,7 @@ public partial class MainWindow
         {
             ProjectSession asked = session;
             string? folder = chosen.Request.Project is { } project ? Path.GetDirectoryName(project) : null;
-            string place = kind.Engine.IsFile ? await BackgroundWork.Run(() => PathNames.Canonical(told.Source)) : told.Source;
+            string place = kind.Engine.IsFile ? await BackgroundWork.Run(() => FoundPaths.Canonical(told.Source)) : told.Source;
             if (session != asked)
             {
                 work.Tell(false, Refusals.SolutionClosed);

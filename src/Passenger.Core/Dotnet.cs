@@ -271,7 +271,7 @@ public static partial class Dotnet
         {
             return found;
         }
-        return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found : InPath(asked.Place(path), found.FirstOrDefault()));
+        return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found : asked.Asks(path) ? InPath(asked.Place(path), found.FirstOrDefault()) : []);
     }
 
     /// <summary>The installation in a folder a global.json's paths name: its own dotnet's, else, with an sdk folder and no

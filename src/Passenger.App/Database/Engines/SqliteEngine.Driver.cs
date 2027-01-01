@@ -151,7 +151,7 @@ public sealed partial class SqliteEngine
         {
             return null;
         }
-        sqlite.DataSource = PathNames.Canonical(Path.GetFullPath(sqlite.DataSource, folder));
+        sqlite.DataSource = FoundPaths.Canonical(Path.GetFullPath(sqlite.DataSource, folder));
         return sqlite.ConnectionString;
     }
 }

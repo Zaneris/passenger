@@ -172,7 +172,7 @@ public static class ContainerConfigurations
             return [];
         }
         string folder = Path.GetDirectoryName(dcproj)!;
-        List<string> files = ComposeFilesOf(folder, read);
+        List<string> files = ComposeFilesOf(dcproj, read);
         string name = Path.GetFileNameWithoutExtension(dcproj);
         string service = read.ServiceName;
         string url = read.ServiceUrl;
@@ -215,13 +215,15 @@ public static class ContainerConfigurations
 
     /// <summary>A Docker Compose project's compose files, as its runs take them: its base file (DockerComposeBaseFilePath's,
     /// .yml else .yaml), the override beside it where there is one, then its AdditionalComposeFilePaths.</summary>
-    private static List<string> ComposeFilesOf(string folder, ComposeProjectFile read)
+    private static List<string> ComposeFilesOf(string dcproj, ComposeProjectFile read)
     {
-        string file = new[] { ".yml", ".yaml" }.Select(e => Path.Combine(folder, read.BaseFilePath.Replace('\\', '/') + e)).FirstOrDefault(File.Exists)
-            ?? Path.Combine(folder, read.BaseFilePath.Replace('\\', '/') + ".yml");
-        List<string> files = [PathNames.Canonical(file), .. ((string?[])[Override(file)]).OfType<string>().Select(PathNames.Canonical)];
-        files.AddRange(read.AdditionalFiles.Select(more => PathNames.Canonical(Path.Combine(folder, more.Replace('\\', '/')))));
+        string named = Path.Combine(Path.GetDirectoryName(dcproj)!, read.BaseFilePath.Replace('\\', '/'));
+        string file = new[] { ".yml", ".yaml" }.Select(e => named + e).FirstOrDefault(f => NamedPaths.IsFile(f, dcproj)) ?? named + ".yml";
+        List<string> files = [.. ((string?[])[file, Override(file, dcproj)]).OfType<string>().Select(Canonical)];
+        files.AddRange(read.AdditionalFiles.Select(more => Canonical(Path.Combine(Path.GetDirectoryName(dcproj)!, more.Replace('\\', '/')))));
         return files;
+
+        string Canonical(string path) => NamedPaths.Canonical(path, dcproj);
     }
 
     /// <summary>What a Docker Compose project holds as the Solution view shows it, by path: the files its ItemGroups name, and
@@ -234,15 +236,15 @@ public static class ContainerConfigurations
             return [];
         }
         string folder = Path.GetDirectoryName(dcproj)!;
-        List<EvaluatedItem> items = [.. read.Items.Select(i => new EvaluatedItem(i.Type, PathNames.Canonical(Path.Combine(folder, i.Include.Replace('\\', '/'))), i.Link, i.DependentUpon))];
-        List<string> files = ComposeFilesOf(folder, read);
-        string? overriding = Override(files[0]) is { } beside ? PathNames.Canonical(beside) : null;
-        foreach (string file in files.Append(LaunchProfile.SettingsIn(folder)).Where(File.Exists))
+        List<EvaluatedItem> items = [.. read.Items.Select(i => new EvaluatedItem(i.Type, NamedPaths.Canonical(Path.Combine(folder, i.Include.Replace('\\', '/')), dcproj), i.Link, i.DependentUpon))];
+        List<string> files = ComposeFilesOf(dcproj, read);
+        string? overriding = Override(files[0], dcproj) is { } beside ? NamedPaths.Canonical(beside, dcproj) : null;
+        foreach (string file in files.Append(LaunchProfile.SettingsIn(folder)).Where(f => NamedPaths.IsFile(f, dcproj)))
         {
             if (!items.Any(i => PathNames.Same(i.Path, file)))
             {
                 bool over = overriding is not null && PathNames.Same(file, overriding);
-                items.Add(new EvaluatedItem(MSBuildNames.None, PathNames.Canonical(file), DependentUpon: over ? Path.GetFileName(files[0]) : null));
+                items.Add(new EvaluatedItem(MSBuildNames.None, NamedPaths.Canonical(file, dcproj), DependentUpon: over ? Path.GetFileName(files[0]) : null));
             }
         }
         return items;
@@ -258,10 +260,10 @@ public static class ContainerConfigurations
     /// <summary>A Docker Compose project's override beside its base file, as Visual Studio pairs them: the base's name
     /// with <c>.override.yml</c> (docker-compose.override.yml for docker-compose.yml), else <c>.override.yaml</c>; null
     /// where it has neither.</summary>
-    private static string? Override(string file)
+    private static string? Override(string file, string dcproj)
     {
         string stem = Path.Combine(Path.GetDirectoryName(file)!, Path.GetFileNameWithoutExtension(file));
-        return new[] { ".override.yml", ".override.yaml" }.Select(extension => stem + extension).FirstOrDefault(File.Exists);
+        return new[] { ".override.yml", ".override.yaml" }.Select(extension => stem + extension).FirstOrDefault(f => NamedPaths.IsFile(f, dcproj));
     }
 
     /// <summary>A project's Dockerfile: the one its evaluated DockerfileFile names (from the project's folder), else
@@ -303,7 +305,7 @@ public static class ContainerConfigurations
     public static bool IsWeb(ProjectModel project, IReadOnlyList<ProjectModel> all) => DockerFiles.Describe(project, all).Web;
 
     /// <summary>A file's text, read again only once it changed since (<see cref="FileMemo{T}"/>); null for one that is not there.</summary>
-    public static string? Text(string path) => Texts.Read(path, File.ReadAllText);
+    public static string? Text(string path) => NamedPaths.IsUnasked(path) ? null : Texts.Read(path, File.ReadAllText);
 
     /// <summary>The name of a project's SDK container configuration, which the window and agents find it by.</summary>
     [VerbatimWords("a run configuration's name, kept and found by as written")]

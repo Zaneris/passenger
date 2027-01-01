@@ -124,8 +124,24 @@ public static class FoundPaths
     /// written, never asked.</summary>
     public static string Canonical(string path) => Askable(path) ? PathNames.Canonical(path) : path;
 
-    /// <summary>A folder of this machine's taken for a share, for a test of one whose host is slow or away; null for none.</summary>
+    /// <summary>A folder of this machine's taken for a share, the folders in it for the computers, for a test; null for none.</summary>
     public static string? StandInShare { get; set; }
+
+    /// <summary>The computer that a path is on where that is another one, by its text alone: a share's server, or a host under an
+    /// automount root; null for any other path, a device's among them, and for a root naming none.</summary>
+    public static string? ComputerOf(string path)
+    {
+        if (WhyNotAsked(path) is not (FoundPathRefusal.Share or FoundPathRefusal.Automounted))
+        {
+            return null;
+        }
+        // Its dots resolved, so none leads from one computer's path to another's.
+        string full = Path.GetFullPath(path);
+        int roots = StandInShare is { } share && PathNames.Within(full, share) ? Names(share).Length : full is [var first, var second, ..] && IsSlash(first) && IsSlash(second) ? 0 : 1;
+        return Names(full).ElementAtOrDefault(roots);
+
+        static string[] Names(string of) => of.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+    }
 
     /// <summary>Whether a path lies on a share, or under a root the system mounts by itself, outside the folders the IDE works
     /// in, as its text says.</summary>
@@ -139,7 +155,7 @@ public static class FoundPaths
     /// <summary>Why a path is never asked of the disk, as written and once made whole; null for one that may be.</summary>
     public static FoundPathRefusal? WhyNotAsked(string path)
     {
-        if (StandInShare is { } share && PathNames.Within(path, share))
+        if (StandInShare is { } share && PathNames.Within(OperatingSystem.IsWindows() ? path.Replace('/', '\\') : path, share))
         {
             return FoundPathRefusal.Share;
         }

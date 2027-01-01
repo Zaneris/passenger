@@ -52,6 +52,14 @@
     <value>(unloaded)</value>
     <comment>Beside an unloaded project's name in the Explorer.</comment>
   </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>(on another computer)</value>
+    <comment>Beside a project's name in the Explorer that is on another computer, which was not asked for it.</comment>
+  </data>
+  <data name="ElsewhereTip" xml:space="preserve">
+    <value>{project} is on another computer, which Passenger asks for it once the folder is trusted</value>
+    <comment>The tip of such a project.</comment>
+  </data>
   <data name="NoSdk" xml:space="preserve">
     <value>(no SDK)</value>
     <comment>Beside a project's name in the Explorer while the folder has no .NET SDK to read it with.</comment>

@@ -9,6 +9,7 @@ namespace Passenger.UnitTests.Core;
 /// wherever in the folder its link lies and however it leads there, and none for a link that stays on this machine. The
 /// other computers are folders of a stand-in share, but for the addresses the system itself takes for another's, which
 /// are never asked.</summary>
+[Collection(nameof(FoundPaths.StandInShare))]
 public sealed class LinksAwayTests : IDisposable
 {
     private readonly string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
