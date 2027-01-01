@@ -468,6 +468,9 @@ public class EditingTests
         ("Razor's code", LevelReading.Elements, MarkupKind.None, "@code {\n    |\n}", "void M()\n{\n}", false, "@code {\n    void M()\n    {\n    }|\n}"),
         ("indentation that is the code's, at the caret", LevelReading.Indentation, MarkupKind.None, "def f():\n    |", "if a:\n    b()", false, "def f():\n    if a:\n        b()|"),
         ("indentation that is the code's, at the left edge", LevelReading.Indentation, MarkupKind.None, "def f():\n    a()\n|", "def g():\n    b()", false, "def f():\n    a()\ndef g():\n    b()|"),
+        ("with a last line of non-breaking spaces, as from a web page", LevelReading.Brackets, MarkupKind.None, "{\n    |\n}", "if (a)\n{\n    b();\n}\n\u00a0\u00a0", false, "{\n    if (a)\n    {\n        b();\n    }\n\u00a0\u00a0|\n}"),
+        ("onto a line of a non-breaking space alone", LevelReading.Brackets, MarkupKind.None, "{\n|\u00a0\n}", "a();\nb();", false, "{\n    a();\n    b();|\u00a0\n}"),
+        ("below a line of non-breaking spaces", LevelReading.Brackets, MarkupKind.None, "{\n    {\n\u00a0\n|\n    }\n}", "a();\nb();", false, "{\n    {\n\u00a0\n        a();\n        b();|\n    }\n}"),
     ], row =>
     {
         (TextSnapshot text, SelectionSet selections) = Marked.Parse(row.Before);

@@ -199,7 +199,7 @@ public static class PastedBlock
                 // A raw string's line of its shared white space alone holds nothing, and holds nothing with none.
                 emptied.Add(new TextEdit(line.Start, length, string.Empty));
             }
-            else if ((length > 0 || !holds) && line.Start + length < line.End)
+            else if (holds ? length > 0 && line.Start + length < line.End : !IsBlank(after, line))
             {
                 rest.Add((number, at.Indent.Columns(after.GetText(line.Start, length))));
             }
@@ -258,9 +258,14 @@ public static class PastedBlock
         int least = rest.Min(r => r.Column);
         string second = after.GetLineText(rest[0].Line).Trim();
         string end = after.GetLineText(rest[^1].Line).Trim();
-        bool closed = rest[^1].Column == least && (Closers.Contains(end[0]) || end.StartsWith("</", StringComparison.Ordinal));
+        bool closed = rest[^1].Column == least && (Closes(end) || end.StartsWith("</", StringComparison.Ordinal));
         return closed || !GoesIn(at.FirstLine.Trim(), second, at.Reading) ? least : Math.Max(0, least - at.Indent.Size);
     }
+
+    /// <summary>Whether a line holds white space alone, of any kind: code copied from a web page has non-breaking spaces.</summary>
+    private static bool IsBlank(TextSnapshot text, LineSpan line) => string.IsNullOrWhiteSpace(text.GetText(line.Start, line.End - line.Start));
+
+    private static bool Closes(string code) => code.Length > 0 && Closers.Contains(code[0]);
 
     /// <summary>Whether the line after <paramref name="line"/> stands a level in from it.</summary>
     private static bool GoesIn(string line, string next, LevelReading reading)
@@ -362,7 +367,7 @@ public static class PastedBlock
                 string opening = Before.TrimEnd();
                 return LineColumn + (opening.EndsWith('{') || (Reading == LevelReading.Elements && OpensElement(opening)) ? Indent.Size : 0);
             }
-            bool blank = TextNavigation.IndentEnd(before, line) == line.End;
+            bool blank = IsBlank(before, line);
             if (Reading == LevelReading.Indentation)
             {
                 return !blank ? LineColumn : start == line.Start && (WholeLines || own > 0) ? null : Column(start);
@@ -370,7 +375,7 @@ public static class PastedBlock
             if (!blank)
             {
                 string code = before.GetLineText(line.Line).TrimStart();
-                return !replaces && (Closers.Contains(code[0]) || code.StartsWith("</", StringComparison.Ordinal)) ? Above() : LineColumn;
+                return !replaces && (Closes(code) || code.StartsWith("</", StringComparison.Ordinal)) ? Above() : LineColumn;
             }
             return start > line.Start ? Column(start) : Above();
         }
@@ -383,11 +388,11 @@ public static class PastedBlock
             for (int number = line.Line - 1; number >= 0; number--)
             {
                 LineSpan above = before.GetLine(number);
-                int code = TextNavigation.IndentEnd(before, above);
-                if (code == above.End)
+                if (IsBlank(before, above))
                 {
                     continue;
                 }
+                int code = TextNavigation.IndentEnd(before, above);
                 if (markup != MarkupKind.None && MarkupIndent.ForNewLine(before, above.End, above.End, above.End, markup, Indent) is { } tags)
                 {
                     return Indent.Columns(tags.Indent);
