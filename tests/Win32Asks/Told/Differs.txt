@@ -358,13 +358,13 @@ calendar-steps | 3 shown, steps of 50: out to its year | the same
 calendar-steps | 3 shown, steps of 50: and on there | the same
 calendar-steps | 2 shown, steps of 50: on again | the weeks after the last month go one further
 tabs | Segoe UI 9, tabs in words | where another letter than the sign stands last, its ink ends a pixel beside, as the faces differ
-tabs | Tahoma 8.25, tabs in words | the same
+tabs | Tahoma 8.25, tabs in words | by this machine's faces, whose ink ends a pixel beside
 tabs | Courier New 10, tabs in words | the same
 tabs | Segoe UI 9, DrawText's stops of 200 | the same
 tabs | Tahoma 8.25, DrawText's stops of 200 | the same
 tabs | Courier New 10, DrawText's stops of 200 | the same
-tabs | Courier New 10, tabs cut | the same
-tabs | Courier New 10, a mnemonic behind a tab | the same
+tabs | Courier New 10, tabs cut | by this machine's faces, whose ink ends a pixel beside
+tabs | Courier New 10, a mnemonic behind a tab | by this machine's faces, whose ink ends a pixel beside
 tabs | Tahoma 8.25, a mnemonic behind a tab | by this machine's faces, whose ink ends a pixel beside
 tabs | letters as they are | the sign's own ink is narrower here, so four side by side stand apart
 fitted | CR, places | a carriage return alone takes no room, where Windows has it as wide as a space
