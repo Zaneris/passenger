@@ -7,7 +7,7 @@ Runs a Windows Forms app on macOS and Linux, with its forms, its code and its Wi
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.9" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.10" />
 </ItemGroup>
 ```
 
