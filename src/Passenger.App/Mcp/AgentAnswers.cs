@@ -232,6 +232,12 @@ public static class AgentAnswers
     /// <summary>How an agent reads the rest of a command's output an answer has the end of alone: some commands mustn't run twice.</summary>
     public const string RunAgain = "if the command can safely run twice, run it again with its output in a file, or through grep, head or tail";
 
+    /// <summary>How an agent reads what a console held before the end of it an answer has.</summary>
+    public const string ConsoleHolds = "an answer holds no more of a console; a program that writes to a file too is read whole there";
+
+    /// <summary>How an agent reads what a container's log holds before the end of it an answer has.</summary>
+    public const string LogHolds = "the engine's own logs command, run by terminal_run through grep or into a file, gives those before";
+
     /// <summary>A place's line as an answer shows it: trimmed, and where longer than <see cref="LineLength"/> the part around
     /// <paramref name="column"/> (from 1, in the line as given), "…" where it was cut, as a person's list shows it
     /// (<see cref="TextCuts.Around"/>).</summary>

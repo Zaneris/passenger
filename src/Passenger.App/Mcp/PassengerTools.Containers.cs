@@ -56,7 +56,9 @@ public sealed partial class PassengerTools
             throw new InvalidOperationException($"{ContainerEngine.Words(words)} failed: {ContainerEngine.Said(result)}");
         }
         // A container's log is its output and its errors, which docker logs gives back on each of its own.
-        return Masked(row.Container is null ? result.Output : string.Join('\n', new[] { result.Output.TrimEnd('\n'), result.Error.TrimEnd('\n') }.Where(s => s.Length > 0)));
+        string log = row.Container is null ? result.Output : string.Join('\n', new[] { result.Output.TrimEnd('\n'), result.Error.TrimEnd('\n') }.Where(s => s.Length > 0));
+        Func<string, string> masking = Masking();
+        return await BackgroundWork.Unheld(() => Task.FromResult(EndOf(masking(log), AgentAnswers.LogHolds)), cancel);
     });
 
     [McpServerTool(Name = McpTools.ContainerExec, Title = "Run a command in a container", Destructive = true), Description(

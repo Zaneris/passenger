@@ -2308,7 +2308,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A terminal's screen raises nothing an agent's wait can hear: looked at every 50 ms.
         await Until(() => each.All(e => e.Run.Ended.IsCompleted || e.Serving.Serves() || GameUpIn(e.Run)), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         IEnumerable<string> stands = each.Select(e => Stands(e.Run, e.Serving, GameUpIn(e.Run)));
-        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40, terminal) : Tail(((PartRun)e.Run).Runner.ForAgents(), 40))}"));
+        string output = string.Join("\n", each.Select(e => $"{e.Run.Name}:\n{(e.Run is TerminalRun terminal ? Tail(terminal.Session, 40, terminal, each.Count) : Tail(((PartRun)e.Run).Runner.ForAgents(), 40, each.Count))}"));
         string games = each.Any(e => GameUpIn(e.Run)) ? $". {GameUp}, each game by its name as app" : string.Empty;
         return new RunResult(each.Any(e => !e.Run.Ended.IsCompleted), null,
             $"{BuildRunController.ProjectsStarted(name, debugged, [.. ran.Select(r => r.Name)], [.. ran.Select(r => r is TerminalRun)])}. {string.Join("; ", stands)}{games}{string.Concat(notes.Select(n => $"\nNote: {n}"))}", output);
@@ -4030,9 +4030,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         ToolWindows.DebugTab? tab = TabFor(session);
         DebugSession? debugged = tab?.Session;
-        string console = Tail(Session.Debug.OutputForAgents(debugged), lines);
+        string console = Tail(Session.Debug.OutputForAgents(debugged), lines, debugged?.Terminal is null ? 1 : 2);
         string output = debugged?.Terminal is { } inTerminal
-            ? $"{Tail(inTerminal.Session, lines, inTerminal)}\n\nIts Debug tab, with what it told its debugger:\n{console}"
+            ? $"{Tail(inTerminal.Session, lines, inTerminal, among: 2)}\n\nIts Debug tab, with what it told its debugger:\n{console}"
             : console;
         return tab is not null ? $"{tab.Name}, debugged, {StateOf(tab)}:\n{output}"
             : output.Length > 0 ? output
@@ -5653,7 +5653,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>The last lines of a terminal's scrollback and screen, as a program in it left them, masked; what the run in it
     /// said of itself in English (<see cref="TerminalRun.ForAgents"/>).</summary>
-    private string Tail(global::Passenger.Terminal.TerminalSession terminal, int lines, TerminalRun? run = null)
+    private string Tail(global::Passenger.Terminal.TerminalSession terminal, int lines, TerminalRun? run = null, int among = 1)
     {
         global::Passenger.Terminal.TerminalScreen screen = terminal.Screen;
         IEnumerable<string> read = screen.TextOf(screen.FirstLine, screen.ScreenTop + screen.Rows - 1);
@@ -5662,7 +5662,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             all.RemoveAt(all.Count - 1);
         }
-        return Masked(string.Join('\n', all.Skip(Math.Max(0, all.Count - lines))));
+        return EndOf(Masked(string.Join('\n', all.Skip(Math.Max(0, all.Count - lines)))), AgentAnswers.ConsoleHolds, among);
+    }
+
+    /// <summary>The end of what was written, masked already, within an answer's room or its part of it <paramref name="among"/>
+    /// several, after words of how much was left out and <paramref name="how"/> to read it.</summary>
+    private static string EndOf(string masked, string how, int among = 1)
+    {
+        (string shown, int left) = AgentAnswers.LastLines(masked, (AgentAnswers.MostCharacters - WordsRoom) / Math.Max(1, among), Size);
+        return left == 0 ? shown : $"{AgentAnswers.More(left, "line", how)}\n{shown}";
     }
 
     /// <summary>The last lines of what Run's program wrote, where it runs: its tab of the terminal, else the Run console.</summary>
@@ -5674,10 +5682,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         global::Passenger.Core.Words.Verbatim(english);
 
     /// <summary>A console's last lines, masked.</summary>
-    private string Tail(TextSnapshot text, int lines)
+    private string Tail(TextSnapshot text, int lines, int among = 1)
     {
         int first = Math.Max(0, text.LineCount - lines);
-        return Masked(text.GetText(text.GetLineStart(first), text.Length - text.GetLineStart(first)));
+        return EndOf(Masked(text.GetText(text.GetLineStart(first), text.Length - text.GetLineStart(first))), AgentAnswers.ConsoleHolds, among);
     }
 
     /// <summary>Waits on the UI thread, letting it run, until something holds, the time is up, or the agent no longer

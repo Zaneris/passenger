@@ -45,7 +45,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agent_lists_the_engines_containers_reads_a_log_and_stops_and_starts_one()
     {
         await Docker.SkipWithoutEngineAsync();
-        string name = await Docker.ContainerAsync("agent", "echo agent-hello; trap 'exit 0' TERM; while true; do sleep 1; done");
+        string name = await Docker.ContainerAsync("agent", "seq 10001 20000; echo agent-hello; trap 'exit 0' TERM; while true; do sleep 1; done");
         try
         {
             await TakeFolderAsync();
@@ -58,6 +58,10 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
             Assert.Equal(Docker.Image, Docker.Short(mine.GetProperty("image").GetString()!));
 
             Assert.Contains("agent-hello", Text(await Call(client, McpTools.Containers, new() { ["container"] = name })), StringComparison.Ordinal);
+
+            string whole = Text(await Call(client, McpTools.Containers, new() { ["container"] = name, ["tail"] = 10_000 }));
+            Assert.True(whole.Length <= AgentAnswers.MostCharacters && whole.Contains(AgentAnswers.LogHolds, StringComparison.Ordinal) && whole.TrimEnd().EndsWith("\n20000\nagent-hello", StringComparison.Ordinal),
+                $"A log of 10,000 lines was answered in {whole.Length} characters, beginning {whole[..200]} and ending {whole[^60..]}");
 
             Assert.Equal($"{name}: stop done", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = name, ["action"] = "stop" })));
             Assert.Equal("exited", await Docker.StateAsync(name));

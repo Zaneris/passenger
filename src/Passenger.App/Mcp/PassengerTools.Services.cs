@@ -262,7 +262,7 @@ public sealed partial class PassengerTools
             Math.Clamp(lines, 1, 10_000).ToString(CultureInfo.InvariantCulture), "--", service];
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         ChildResult result = await BackgroundWork.Unheld(() => run.Engine.RunAsync(words, ContainerEngine.AskLimit, cancel), cancel);
-        return result.Succeeded ? Masked(result.Output.TrimEnd('\n'))
+        return result.Succeeded ? EndOf(Masked(result.Output.TrimEnd('\n')), AgentAnswers.LogHolds)
             : throw new InvalidOperationException($"{service}'s log could not be read: {ContainerEngine.Said(result)}");
     }
 
