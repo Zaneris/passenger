@@ -38,6 +38,7 @@ internal static class Program
         ["paging"] = Dates.AskPaging,
         ["from-right"] = FromRight.Ask,
         ["tasks"] = Tasks.Ask,
+        ["emptied"] = Emptied.Ask,
         ["stills"] = Stills.Ask,
         ["tracks"] = Tracks.Ask,
         ["regions"] = Regions.Ask,

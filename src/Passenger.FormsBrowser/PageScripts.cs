@@ -58,9 +58,26 @@ internal sealed class PageScripts(Browser browser)
     /// <summary>The element an expression gives, the same object for the same element; null for none.</summary>
     public Element? ElementOf(string expression) => Ask($"{Number}({expression})") is { } told && int.TryParse(told, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? Known(number) : null;
 
-    public IReadOnlyList<Element> ElementsOf(string expression)
+    /// <summary>What the page was as a list of it was asked for: the same for as long as one piece of the program runs by itself and changes nothing in it, as Internet Explorer's stands still then.</summary>
+    public (long, int) Moment => (Win32.Desk.Mine.Turns, browser.Changes);
+
+    private (string Expression, ElementList List)? listed;
+
+    /// <summary>The elements an expression gives: the list given for it last, as a program that goes through them by number asks for the whole list with each.</summary>
+    public ElementList ListOf(string expression)
     {
-        if (Ask($"Array.prototype.map.call({expression},{Number}).filter(Boolean)") is not { } told)
+        if (listed is not var (last, list) || last != expression)
+        {
+            list = new ElementList(this, expression);
+            listed = (expression, list);
+        }
+        return list;
+    }
+
+    /// <summary>So many elements of a list of the page's, from one on, in one question.</summary>
+    public IReadOnlyList<Element> ElementsOf(string expression, int from, int count)
+    {
+        if (Ask($"Array.prototype.slice.call({expression},{Written(from)},{Written(from + count)}).map({Number}).filter(Boolean)") is not { } told)
         {
             return [];
         }

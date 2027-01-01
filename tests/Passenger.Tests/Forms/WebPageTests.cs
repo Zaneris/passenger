@@ -211,6 +211,30 @@ public sealed class WebPageTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>Each element was asked for with all of them, twice, so a page of a few thousand held its app for minutes.</summary>
+    [Fact]
+    public async Task An_app_goes_through_the_elements_of_a_large_page()
+    {
+        const int Links = 5_000;
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "links.html");
+        string links = string.Concat(Enumerable.Range(0, Links).Select(i => $"<a href=\"#{i}\">{i}</a> "));
+        await File.WriteAllTextAsync(page, $$"""
+            <title>links</title><body>{{links}}<p id="last"></p><script>
+            var through = 0;
+            for (const name of ['map', 'slice']) { const does = Array.prototype[name]; Array.prototype[name] = function () { const gives = Reflect.apply(does, this, arguments); through += gives.length; return gives; }; }
+            function asked() { return through; }
+            function more() { var a = document.createElement('a'); a.href = '#'; a.id = 'new'; document.body.appendChild(a); }</script></body>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync($"web-do go {new Uri(page)}");
+        await app.SaysAsync("there file:");
+        await app.AskAsync("web-do elements");
+        string[] told = (await app.SaysAsync("elements ")).Split(" through ");
+        Assert.Equal($"elements {Links} 1 {Links + 1} new", told[0]);
+        // The page counts the elements it gave: each a few times over, where all of them for every one asked for are some ten thousand times as many.
+        Assert.InRange(long.Parse(told[1], CultureInfo.InvariantCulture), 1, Links * 20);
+    }
+
     /// <summary>A site's own pages say what they may load and from where, and one that may ask nothing of anybody still has the object its app gives it.</summary>
     [Fact]
     public async Task A_page_that_may_ask_nothing_of_anybody_calls_the_app()

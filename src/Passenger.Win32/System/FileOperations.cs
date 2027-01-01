@@ -331,6 +331,11 @@ internal static unsafe partial class FileOperations
         const int Yes = 6, No = 7;
         bool asks = (flags & NoQuestions) == 0;
         Plan plan = new(steps);
+        if (steps.Count == 0)
+        {
+            // A pattern that nothing there is meant by, as of an empty folder's files.
+            return plan;
+        }
         if (kind == Delete)
         {
             return !asks || (flags & ToTrash) != 0

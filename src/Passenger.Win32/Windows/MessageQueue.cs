@@ -38,6 +38,9 @@ internal sealed class MessageQueue
 
     public Caret Caret { get; } = new();
 
+    /// <summary>How often this thread has looked for a message or run what was sent to it: while that stays, one piece of the program runs by itself.</summary>
+    public long Turns { get; private set; }
+
     public void Wake() => woken.Set();
 
     /// <summary>Something the person did, from any thread.</summary>
@@ -171,6 +174,7 @@ internal sealed class MessageQueue
     /// the system's order: one sent runs at once, then one posted, what the person did, the quit, a window to paint, a timer due.</summary>
     public bool Take(nint window, uint first, uint last, bool remove, out Message message)
     {
+        Turns++;
         RunSent();
         Caret.Look();
         PagePlaces.Look();
@@ -259,6 +263,7 @@ internal sealed class MessageQueue
                     return;
                 }
             }
+            Turns++;
             call();
         }
     }

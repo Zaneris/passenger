@@ -157,6 +157,22 @@ internal static class WebShown
                 case ["second-off"]:
                     second!.Dispose();
                     break;
+                case ["elements"]:
+                    // Gone through as apps do, by foreach and by their number, and counted again once the page has one more.
+                    HtmlDocument whole = browser.Document!;
+                    (int links, int named) = (0, 0);
+                    foreach (HtmlElement each in whole.Links)
+                    {
+                        links += each is null ? 0 : 1;
+                    }
+                    for (int i = 0; i < whole.All.Count; i++)
+                    {
+                        named += whole.All[i]?.Id == "last" ? 1 : 0;
+                        i += i > 20 && i < whole.All.Count - 20 ? 9 : 0;
+                    }
+                    whole.InvokeScript("more");
+                    Program.Say($"elements {links} {named} {whole.Links.Count} {whole.Links[links]?.Id} through {whole.InvokeScript("asked")}");
+                    break;
                 case ["go", { } where]:
                     browser.Navigate(where);
                     break;

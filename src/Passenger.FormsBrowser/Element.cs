@@ -101,19 +101,19 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public override HRESULT get_children(IDispatch** into)
     {
-        *into = (IDispatch*)Given<IHTMLElementCollection>(new ElementList(scripts, $"{Script}.children"));
+        *into = (IDispatch*)Given<IHTMLElementCollection>(scripts.ListOf($"{Script}.children"));
         return HRESULT.S_OK;
     }
 
     public override HRESULT get_all(IDispatch** into)
     {
-        *into = (IDispatch*)Given<IHTMLElementCollection>(new ElementList(scripts, $"{Script}.querySelectorAll('*')"));
+        *into = (IDispatch*)Given<IHTMLElementCollection>(scripts.ListOf($"{Script}.querySelectorAll('*')"));
         return HRESULT.S_OK;
     }
 
     public override HRESULT getElementsByTagName(BSTR tag, IHTMLElementCollection** into)
     {
-        *into = Given<IHTMLElementCollection>(new ElementList(scripts, $"{Script}.getElementsByTagName({PageScripts.Written(tag.ToString())})"));
+        *into = Given<IHTMLElementCollection>(scripts.ListOf($"{Script}.getElementsByTagName({PageScripts.Written(tag.ToString())})"));
         return HRESULT.S_OK;
     }
 
@@ -286,13 +286,33 @@ internal sealed unsafe class ElementStyle(PageScripts scripts, Element element) 
     }
 }
 
-/// <summary>Several elements, by the expression that gives them: asked anew each time, as the page may have changed.</summary>
+/// <summary>Several elements, by the expression that gives them: asked anew as the page may have changed, and many at once, as Windows Forms asks how many there are before each that it goes through.</summary>
 internal sealed unsafe class ElementList(PageScripts scripts, string expression) : ElementListFaces
 {
+    private const int AtOnce = 500;
+
+    private ((long, int) At, int Count)? counted;
+    private ((long, int) At, int From, IReadOnlyList<Element> Elements)? part;
+
     public override HRESULT get_length(int* into)
     {
-        *into = scripts.ElementsOf(expression).Count;
+        if (counted is not var (at, count) || at != scripts.Moment)
+        {
+            count = scripts.WholeOf($"({expression}).length");
+            counted = (scripts.Moment, count);
+        }
+        *into = count;
         return HRESULT.S_OK;
+    }
+
+    private Element? At(int place)
+    {
+        if (part is not var (at, from, elements) || at != scripts.Moment || place < from || place >= from + AtOnce)
+        {
+            (from, elements) = (place, scripts.ElementsOf(expression, place, AtOnce));
+            part = (scripts.Moment, from, elements);
+        }
+        return elements.ElementAtOrDefault(place - from);
     }
 
     /// <summary>One by its place, or by its id or its name.</summary>
@@ -300,7 +320,7 @@ internal sealed unsafe class ElementList(PageScripts scripts, string expression)
     {
         Element? found = name.ToObject() switch
         {
-            int at => at >= 0 ? scripts.ElementsOf(expression).ElementAtOrDefault(at) : null,
+            int at => at >= 0 ? At(at) : null,
             string named => scripts.ElementOf($"Array.prototype.find.call({expression},function(e){{return e.id==={PageScripts.Written(named)}||e.getAttribute('name')==={PageScripts.Written(named)};}})"),
             _ => null,
         };

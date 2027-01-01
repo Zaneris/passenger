@@ -23,7 +23,7 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     private HRESULT Listed(IHTMLElementCollection** into, string expression)
     {
-        *into = Element.Given<IHTMLElementCollection>(new ElementList(asks, expression));
+        *into = Element.Given<IHTMLElementCollection>(asks.ListOf(expression));
         return HRESULT.S_OK;
     }
 

@@ -65,6 +65,7 @@ public sealed class Win32AnswersTests
     [InlineData("contained")]
     [InlineData("tabs")]
     [InlineData("regions")]
+    [InlineData("emptied")]
     public Task The_answers_windows_forms_runs_on_are_windows_own(string area) => HoldAsync(area);
 
     /// <summary>Whichever class asks it.</summary>

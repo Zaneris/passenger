@@ -59,7 +59,10 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     /// <summary>Whether the program changed the page since it is there, so what it was given as is no longer what it is.</summary>
     public bool IsChanged { get; private set; }
 
-    public void Changed() => (Given, IsChanged) = (null, true);
+    public void Changed() => (Given, IsChanged, Changes) = (null, true, Changes + 1);
+
+    /// <summary>How often the program changed the page.</summary>
+    public int Changes { get; private set; }
 
     // The control's part: a window of its own, and where it stands.
 
