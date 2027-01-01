@@ -72,7 +72,16 @@ internal static class Counted
         for (int i = 0; i < Most; i++)
         {
             string? before = Own();
-            string told = asks();
+            string told;
+            try
+            {
+                told = asks();
+            }
+            catch (InvalidOperationException) when (Own() != before)
+            {
+                // The last of its name has another once one before it ends, and nobody has the one it had.
+                continue;
+            }
             if (before is not null && Own() == before)
             {
                 return told;

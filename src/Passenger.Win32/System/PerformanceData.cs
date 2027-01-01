@@ -96,11 +96,19 @@ internal static class PerformanceData
         static long[] Told(Machine.Work work, int processors) => [work.Idle / processors, work.User / processors, work.Kernel / processors, work.Idle / processors];
     }
 
+    /// <summary>Where among what is told of a program its number is, and when it began.</summary>
+    private const int OfNumber = 3, Began = 10;
+
+    /// <summary>Programs in the order Windows tells them, the one that began first before the others. Those of one name are told apart by that alone: the first has the plain name, the next
+    /// are #1 and #2, so one that is started later takes nobody's name, and where one ends those after it move up. Other systems tell them in any order, a Mac the newest first.</summary>
+    internal static IEnumerable<(string Name, long[] Told)> ByAge(IEnumerable<(string Name, long[] Told)> programs) => programs.OrderBy(each => each.Told[Began]).ThenBy(each => each.Told[OfNumber]);
+
     /// <summary>Each program the person may look at, and all together. The one of number 0 is the time no program took.</summary>
     private static IEnumerable<(string, long[])> Processes()
     {
-        const int OfKernel = 2, OfNumber = 3, OfParent = 9, Began = 10;
+        const int OfKernel = 2, OfParent = 9;
         long[] all = new long[Began + 1];
+        List<(string Name, long[] Told)> programs = [];
         foreach (Process each in Process.GetProcesses())
         {
             using Process process = each;
@@ -124,7 +132,11 @@ internal static class PerformanceData
             {
                 all[i] += i is OfNumber or OfParent ? 0 : told[i];
             }
-            yield return (name, told);
+            programs.Add((name, told));
+        }
+        foreach ((string Name, long[] Told) program in ByAge(programs))
+        {
+            yield return program;
         }
         long idle = Machine.Processors().Sum(work => work.Idle);
         yield return ("Idle", [idle, 0, idle, 0, 0, 0, 0, 0, Environment.ProcessorCount, 0, 0]);
