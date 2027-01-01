@@ -1,5 +1,5 @@
 # What Passenger's answers tell otherwise than Windows, each by the area, the start of the question and why. A line that no longer
-# holds fails Win32AnswersTests as a difference missing from here does.
+# holds fails Win32AnswersTests as a difference missing from here does, but for one whose reason begins with "by this machine's faces".
 windows | show popup | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
 windows | show top | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
 windows | moved shown | a child moved is drawn anew in its place, where Windows copies its pixels there
@@ -365,12 +365,13 @@ tabs | Tahoma 8.25, DrawText's stops of 200 | the same
 tabs | Courier New 10, DrawText's stops of 200 | the same
 tabs | Courier New 10, tabs cut | the same
 tabs | Courier New 10, a mnemonic behind a tab | the same
+tabs | Tahoma 8.25, a mnemonic behind a tab | by this machine's faces, whose ink ends a pixel beside
 tabs | letters as they are | the sign's own ink is narrower here, so four side by side stand apart
 fitted | CR, places | a carriage return alone takes no room, where Windows has it as wide as a space
 fitted | CR, letters marked, places | the same
-fitted | Arial, of Hebrew | Hebrew letters are of the face this system has them in
-fitted | Segoe UI, of Hebrew | the same
-fitted | Times New Roman, of Hebrew | the same
+fitted | Arial, of Hebrew | by this machine's faces, which Hebrew letters are taken from
+fitted | Segoe UI, of Hebrew | by this machine's faces, which Hebrew letters are taken from
+fitted | Times New Roman, of Hebrew | by this machine's faces, which Hebrew letters are taken from
 fitted | not wrapped, shown in | the last letter of a line cut short has no place, where Windows gives the one that isn't shown one at its end
 fitted | cut with dots, shown in 90 by 75 | the same
 fitted | cut at words, shown in 90 by 75 | the same

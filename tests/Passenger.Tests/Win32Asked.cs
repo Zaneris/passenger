@@ -29,13 +29,16 @@ internal static partial class Win32Asked
 
     private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon, Hooks, Menus];
 
-    /// <summary>An area's differences allowed: the start of each question told otherwise. A line that is neither one nor a remark fails.</summary>
-    private static List<string> Allowed(string area)
+    /// <summary>What a reason begins with where the answer goes by the faces a machine has: it may be Windows' on one system and not on another.</summary>
+    private const string ByFaces = "by this machine's faces";
+
+    /// <summary>An area's differences allowed: the start of each question told otherwise, and whether it is so on every system. A line that is neither one nor a remark fails.</summary>
+    private static List<(string Start, bool Always)> Allowed(string area)
     {
         string[][] all = [.. File.ReadLines(Told("Differs.txt")).Where(line => !line.StartsWith('#')).Select(line => line.Split(" | "))];
         string[]? other = Array.Find(all, parts => parts.Length != 3 || Array.Exists(parts, string.IsNullOrWhiteSpace));
         Assert.True(other is null, $"Told/Differs.txt has a line that is no area, question and reason: {string.Join(" | ", other ?? [])}");
-        return [.. all.Where(parts => parts[0] == area).Select(parts => parts[1])];
+        return [.. all.Where(parts => parts[0] == area).Select(parts => (parts[1], !parts[2].StartsWith(ByFaces, StringComparison.Ordinal)))];
     }
 
     /// <summary>Asks the questions over the answers, as the designer runs; what the program said.</summary>
@@ -71,10 +74,10 @@ internal static partial class Win32Asked
 
     public static void HoldToList(string area, List<(string Question, string Why)> differing)
     {
-        List<string> allowed = Allowed(area);
-        List<string> unexpected = [.. differing.Where(each => !allowed.Any(start => each.Question.StartsWith(start, StringComparison.Ordinal))).Select(each => $"{each.Question}\n{each.Why}")];
+        List<(string Start, bool Always)> allowed = Allowed(area);
+        List<string> unexpected = [.. differing.Where(each => !allowed.Any(one => each.Question.StartsWith(one.Start, StringComparison.Ordinal))).Select(each => $"{each.Question}\n{each.Why}")];
         Assert.True(unexpected.Count == 0, $"{unexpected.Count} answers are no longer Windows' ({area}):\n{string.Join('\n', unexpected.Take(20))}");
-        string[] stale = [.. allowed.Where(start => !differing.Any(each => each.Question.StartsWith(start, StringComparison.Ordinal)))];
+        string[] stale = [.. allowed.Where(one => one.Always && !differing.Any(each => each.Question.StartsWith(one.Start, StringComparison.Ordinal))).Select(one => one.Start)];
         Assert.True(stale.Length == 0, $"Told/Differs.txt lists what is Windows' answer now ({area}): {string.Join(", ", stale)}");
     }
 
