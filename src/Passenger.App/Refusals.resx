@@ -1581,6 +1581,10 @@ The databases its files name</value>
     <value>Only the person puts their tool windows back in the default layout from What's New: ask them to</value>
     <comment>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</comment>
   </data>
+  <data name="FormsAnswerIsThePersons" xml:space="preserve">
+    <value>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</value>
+    <comment>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</comment>
+  </data>
   <data name="RestartIsThePersons" xml:space="preserve">
     <value>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</value>
     <comment>An agent's Restart to Update, by its ide_action or its input into Passenger's window: the person restarts Passenger, which closes their windows.</comment>

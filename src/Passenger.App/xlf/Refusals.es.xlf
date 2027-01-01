@@ -1972,6 +1972,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona devuelve sus ventanas de herramientas al diseño predeterminado desde Novedades: pídaselo</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo la persona responde si las aplicaciones de Windows Forms de la solución deben ejecutarse también en macOS y Linux</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona reinicia Passenger con su actualización, lo que cierra sus ventanas y termina lo que se ejecuta allí: pídaselo, con el aviso de la actualización en la barra de estado</target>

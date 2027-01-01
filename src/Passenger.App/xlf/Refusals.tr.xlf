@@ -1972,6 +1972,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Araç pencerelerini Yenilikler’den varsayılan düzene yalnızca kişi döndürür: bunu yapmasını isteyin</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözümün Windows Forms uygulamalarının macOS ve Linux’ta da çalışıp çalışmayacağını yalnızca kişi yanıtlar</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ı güncelleştirmesine yalnızca kişi yeniden başlatır; bu, pencerelerini kapatır ve orada çalışanları sonlandırır: durum çubuğundaki güncelleştirme bildirimiyle bunu yapmasını isteyin</target>

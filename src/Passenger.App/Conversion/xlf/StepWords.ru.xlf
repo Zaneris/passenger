@@ -122,6 +122,41 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Проект {project} — для {release}, который Microsoft больше не поддерживает.} few {# проекта — для версий .NET, которые Microsoft больше не поддерживает.} many {# проектов — для версий .NET, которые Microsoft больше не поддерживает.} other {# проекта — для версий .NET, которые Microsoft больше не поддерживает.}}</target>
         <note>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</note>
       </trans-unit>
+      <trans-unit id="FormsBanner">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? Its Windows build stays as it is.} other {Should the # Windows Forms apps here run on macOS and Linux too? Their Windows builds stay as they are.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Должно ли приложение {project} работать и в macOS и Linux? Его сборка для Windows останется прежней.} few {Должны ли # приложения Windows Forms из этого решения работать и в macOS и Linux? Их сборки для Windows останутся прежними.} many {Должны ли # приложений Windows Forms из этого решения работать и в macOS и Linux? Их сборки для Windows останутся прежними.} other {Должны ли # приложения Windows Forms из этого решения работать и в macOS и Linux? Их сборки для Windows останутся прежними.}}</target>
+        <note>A banner over the editor, asked once of each solution with Windows Forms apps; links after it show what would change, put it off and say no.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerOlder">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? It moves to a newer .NET for that.} other {Should the # Windows Forms apps here run on macOS and Linux too? Those for an older .NET move to a newer one for that.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Должно ли приложение {project} работать и в macOS и Linux? Для этого оно перейдёт на более новую версию .NET.} few {Должны ли # приложения Windows Forms из этого решения работать и в macOS и Linux? Для этого те, что для старой версии .NET, перейдут на более новую.} many {Должны ли # приложений Windows Forms из этого решения работать и в macOS и Linux? Для этого те, что для старой версии .NET, перейдут на более новую.} other {Должны ли # приложения Windows Forms из этого решения работать и в macOS и Linux? Для этого те, что для старой версии .NET, перейдут на более новую.}}</target>
+        <note>The same banner where an app is for an older .NET than can run there, .NET Framework among them.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerTip">
+        <source>Later you find this in the Tools menu: {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Позже вы найдёте это в меню «Инструменты»: {action}</target>
+        <note>The tip of the banner that asks whether a solution's Windows Forms apps are to run on macOS and Linux too. {action} is that action's title, which stays there whatever is answered.</note>
+      </trans-unit>
+      <trans-unit id="FormsShowChanges">
+        <source>Show What Changes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показать, что изменится…</target>
+        <note>A link of the banner over a solution's Windows Forms apps: opens the look at what would change for them to run on macOS and Linux too, which writes nothing.</note>
+      </trans-unit>
+      <trans-unit id="FormsLater">
+        <source>Remind Me Later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Напомнить позже</target>
+        <note>A link of the banner over a solution's Windows Forms apps: it asks again as the solution is opened a week later.</note>
+      </trans-unit>
+      <trans-unit id="FormsNo">
+        <source>No</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет</target>
+        <note>A link of the banner over a solution's Windows Forms apps, its question whether they are to run on macOS and Linux too: not asked again for this solution.</note>
+      </trans-unit>
+      <trans-unit id="FormsAfterUpgrade">
+        <source>What macOS and Linux need is shown next, once the projects have built.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Что нужно для macOS и Linux, будет показано следом, когда проекты будут собраны.</target>
+        <note>After the sentences on what an upgrade to a newer .NET comes to, where it was begun to have Windows Forms apps run on macOS and Linux too: a second look follows it.</note>
+      </trans-unit>
       <trans-unit id="FormsMake">
         <source>Change</source>
         <target state="translated" state-qualifier="leveraged-mt">Изменить</target>

@@ -165,6 +165,8 @@
             <app:Banner Name="MobileBanner" Wraps="True" />
             <!-- The solution above the open folder that names its projects, with Open Solution (MainWindow.SolutionAbove.cs). -->
             <app:Banner Name="SolutionBanner" Wraps="True" />
+            <!-- Whether the solution's Windows Forms apps are to run on macOS and Linux too, asked once (MainWindow.FormsQuestion.cs). -->
+            <app:Banner Name="FormsBanner" Wraps="True" />
             <!-- The solution's projects of the format from before .NET's SDK, with their conversion (MainWindow.SolutionSteps.cs). -->
             <app:Banner Name="ClassicBanner" Wraps="True" />
             <!-- What a start could not reopen, until the person hides it (MainWindow.Welcome.cs). -->

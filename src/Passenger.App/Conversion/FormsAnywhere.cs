@@ -35,6 +35,19 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     /// <summary>Whether a solution has a Windows Forms app on modern .NET, whatever it lacks.</summary>
     public static bool Takes(ProjectModel project) => project is { IsRunnable: true, IsTestProject: false, IsClassic: false } && FrameworkNames.UsesWindowsForms(project.DesktopReferences());
 
+    /// <summary>Whether a person is asked of a project: a Windows Forms app that hasn't the package, by way of a library either, uses no WPF beside it, and is for a .NET the package
+    /// serves or one it moves on from, .NET Framework too. Read from the models alone, once for each, as it is asked of every project whenever one is evaluated.</summary>
+    public static bool IsAsked(ProjectModel project, IReadOnlyList<ProjectModel> projects) => IsApp.Of(project) && Lacks.Of(project, projects);
+
+    private static readonly ProjectFact<bool> IsApp = new(project => project is { IsRunnable: true, IsTestProject: false } && string.Equals(project.OutputType, "WinExe", StringComparison.OrdinalIgnoreCase)
+        && FrameworkNames.UsesWindowsForms(project.DesktopReferences()) && (project.TargetFrameworks.Any(FormsPackage.Serves) || FrameworkUpgrade.Takes(project)));
+
+    private static readonly ReachFact<bool> Lacks = new((_, reached) => !reached.Any(each => each.NamesFormsPackage || FrameworkNames.UsesWpf(each.DesktopReferences())));
+
+    /// <summary>Those of the apps that neither refer to a COM component nor use a project that does, as the files say.</summary>
+    public static IReadOnlyList<ProjectModel> WithoutComponents(IReadOnlyList<ProjectModel> apps, IReadOnlyList<ProjectModel> projects, Func<string, string?> read) =>
+        [.. apps.Where(app => !app.WithReferenced(projects).Any(each => read(each.Path) is { } text && ModernProject.ComComponent(text) is not null))];
+
     public async Task<SolutionPlan> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
     {
         List<ProjectModel> older = [.. look.Projects.Where(app => Takes(app) && !app.TargetFrameworks.Any(FormsPackage.Serves) && !choices.LeftOut.Contains(app.Path) && WhyWindows(app, look) is null)];

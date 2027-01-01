@@ -1972,6 +1972,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona riporta le proprie finestre degli strumenti al layout predefinito da Novità: chiediglielo</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo la persona risponde se le app Windows Forms della soluzione devono essere eseguite anche su macOS e Linux</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona riavvia Passenger con il suo aggiornamento, il che chiude le sue finestre e termina ciò che vi è in esecuzione: chiediglielo, con l’avviso dell’aggiornamento nella barra di stato</target>

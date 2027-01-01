@@ -54,12 +54,15 @@ public partial class MainWindow
         FileText.Wrote += OnNotedWritten;
         Closed += (_, _) => FileText.Wrote -= OnNotedWritten;
         HideLink(ClassicBanner, () => [.. ToMoveOn().Select(ClassicKey)], ShowClassicBanner);
+        AddFormsQuestion();
     }
 
     private void BindSolutionSteps(ProjectSession next)
     {
-        ShowClassicBanner();
-        next.ProjectsEvaluated += (_, _) => WhileBound(next, ShowClassicBanner);
+        (formsApps, formsBound, formsNext) = ([], DateTimeOffset.UtcNow, null);
+        FormsBanner.Say(null);
+        ClassicBanner.Say(null);
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => FollowSteps(next));
     }
 
     /// <summary>A file written, in whichever window: the notes about it are found in it again.</summary>
@@ -122,7 +125,7 @@ public partial class MainWindow
     private void ShowClassicBanner()
     {
         List<ProjectModel> projects = ToMoveOn();
-        ClassicBanner.Say(projects.All(p => BannerHidden(ClassicKey(p))) ? null
+        ClassicBanner.Say(FormsSpeaks || projects.All(p => BannerHidden(ClassicKey(p))) ? null
             : projects[0].IsClassic ? StepWords.ClassicBanner(count: projects.Count, project: projects[0].Name)
             : StepWords.UnsupportedBanner(count: projects.Count, project: projects[0].Name, release: ModernProject.Left(projects[0].TargetFrameworks[0])));
     }
@@ -240,6 +243,8 @@ public partial class MainWindow
         {
             return new WindowsPlaces([], projects);
         }
+        // Until it has loaded a project changed just now again, as by the upgrade before this look, it answers of the project before.
+        await csharp.UnplacedAsync(RestoresLimit, looking: false, (_, project) => projects.Contains(project, PathNames.Comparer), null, cancel);
         for (Deadline until = Deadline.In(RestoresLimit); csharp.IsReady && (csharp.ReloadingWhat(null) is not null || csharp.RestoreAwaited() is not null) && !until.Passed;)
         {
             await Task.Delay(50, cancel);
@@ -384,6 +389,10 @@ public partial class MainWindow
         // Under the build's own output, which each of the builds before it had cleared.
         Bottom.Build.Say(built.Succeeded ? proven : []);
         proven = [];
+        if (built.Succeeded)
+        {
+            wording.Follows?.Invoke(this);
+        }
         return status.Text = built.Succeeded ? wording.Built(wording.Counted(agreed)) : wording.NotBuilt(wording.Counted(agreed));
     }
 }

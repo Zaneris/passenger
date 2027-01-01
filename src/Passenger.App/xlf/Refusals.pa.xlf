@@ -1972,6 +1972,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਕੀ ਹੈ ਤੋਂ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ ਆਪਣੀਆਂ ਟੂਲ ਵਿੰਡੋਆਂ ਨੂੰ ਡਿਫਾਲਟ ਲੇਆਉਟ ਵਿੱਚ ਵਾਪਸ ਲਿਆਉਂਦਾ ਹੈ: ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਲਿਊਸ਼ਨ ਦੀਆਂ Windows Forms ਐਪਾਂ macOS ਅਤੇ Linux ’ਤੇ ਵੀ ਚੱਲਣ ਜਾਂ ਨਹੀਂ, ਇਸਦਾ ਜਵਾਬ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਦਿੰਦਾ ਹੈ</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ Passenger ਨੂੰ ਉਸ ਦੇ ਅੱਪਡੇਟ ਵਿੱਚ ਮੁੜ-ਚਾਲੂ ਕਰਦਾ ਹੈ, ਜੋ ਉਨ੍ਹਾਂ ਦੀਆਂ ਵਿੰਡੋਆਂ ਬੰਦ ਕਰਦਾ ਹੈ ਅਤੇ ਉੱਥੇ ਚੱਲ ਰਿਹਾ ਸਭ ਖ਼ਤਮ ਕਰਦਾ ਹੈ: ਸਟੇਟਸ ਬਾਰ ਵਿੱਚ ਅੱਪਡੇਟ ਦੀ ਸੂਚਨਾ ਨਾਲ ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ</target>

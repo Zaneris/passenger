@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Conversion;
@@ -99,6 +100,65 @@ public sealed class FormsAnywhereTests
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>An app for .NET Framework goes from the bar's one link through both looks, the second opening by itself once the first has built: each is a step of Undo of its own, and the bar
+    /// stands as long as there is something to agree to.</summary>
+    [AvaloniaFact]
+    public void An_app_for_dotnet_framework_is_led_through_both_steps_from_one_link_each_its_own_undo()
+    {
+        Ui.Await(FormsPackage.PackAsync(folder, everySystem: true), "the package", TimeSpan.FromMinutes(4));
+        string project = Path.Combine(Repository, "Till", "Till.csproj");
+        Write("Shop.sln", UpgradeFrameworkTests.SolutionFile("Till"));
+        Write("Till/Till.csproj", UpgradeFrameworkTests.Project("WinExe", "Till", "v4.8", 1, string.Concat(((string[])["System", "System.Drawing", "System.Windows.Forms"]).Select(name => UpgradeFrameworkTests.Item("Reference", name))) + UpgradeFrameworkTests.Item("Compile", "Program.cs")));
+        Write("Till/Program.cs", "internal static class Program\n{\n    [System.STAThread]\n    private static void Main()\n    {\n        System.Diagnostics.Process.Start(\"regedit.exe\", \"help.txt\");\n        System.Windows.Forms.Application.Run(new System.Windows.Forms.Form());\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(Repository);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Dictionary<string, byte[]> before = UpgradeFrameworkTests.Files(Repository);
+            Banner bar = window.FindControl<Banner>("FormsBanner")!;
+            Ui.WaitFor(() => bar.Said == StepWords.FormsBannerOlder(count: 1, project: "Till").Shown, () => $"the question over an app for .NET Framework: {bar.Said}", TimeSpan.FromMinutes(1));
+            Ui.ClickButton(window, StepWords.FormsShowChanges.Shown);
+            SolutionStepDialog upgrade = Looked(window, ActionTitles.UpgradeFramework.TrimmedEnd('…'));
+            upgrade.Release.SelectedIndex = upgrade.Looked.Offered.ToList().IndexOf(11);
+            Ui.WaitFor(() => upgrade.Plans.Single().Target == "net11.0-windows", () => $"the look at .NET 11: {upgrade.Plans.Single().Target}");
+            Ui.Click(upgrade.Make);
+            SolutionStepDialog forms = Looked(window, ActionTitles.FormsAnywhere.TrimmedEnd('…'));
+            // Looked at as the upgrade left it, never as the C# server had it before.
+            int line = File.ReadAllLines(Path.Combine(Repository, "Till", "Program.cs")).ToList().FindIndex(text => text.Contains("regedit", StringComparison.Ordinal)) + 1;
+            Assert.Equal([("Program.cs", line)], forms.Plans.Single().Notes.Select(n => (Path.GetFileName(n.Path), n.Line)));
+            string upgraded = File.ReadAllText(project);
+            Assert.Contains("net11.0-windows", upgraded, StringComparison.Ordinal);
+            Assert.DoesNotContain(FormsPackage.Id, upgraded, StringComparison.Ordinal);
+            Assert.Equal(StepWords.FormsBanner(count: 1, project: "Till").Shown, bar.Said);
+
+            Task<Words?>? first = window.StepResult;
+            Ui.Click(forms.Make);
+            Ui.WaitFor(() => window.StepResult != first, "the second change to begin");
+            Words? said = Ui.Await(window.StepResult!, "the second change and its builds", TimeSpan.FromMinutes(6));
+            Assert.True(File.ReadAllText(project).Contains(FormsPackage.Id, StringComparison.Ordinal), $"{said?.English}\n{window.BottomPanel.Build.Document.Snapshot}");
+            Ui.WaitFor(() => bar.Said is null, () => $"the bar to go with the package there: {bar.Said}");
+
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllText(project) == upgraded, () => $"one Undo to take the second step alone back: {window.Status}");
+            Ui.Await(window.EditorArea.Commands.WrittenAsync(), "Undo's writes");
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllBytes(project).AsSpan().SequenceEqual(before[project]), () => $"another to take the first back: {window.Status}");
+            Ui.Await(window.EditorArea.Commands.WrittenAsync(), "Undo's writes");
+            UpgradeFrameworkTests.Same(before, Repository, "The two Undos did not put back");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static SolutionStepDialog Looked(MainWindow window, Words title)
+        {
+            Ui.WaitFor(() => window.OwnedWindows.OfType<SolutionStepDialog>().Any(d => d.Title == title.Shown && d.Agreed.Count > 0), () => $"{title.English}: {window.Status}", TimeSpan.FromMinutes(6));
+            return window.OwnedWindows.OfType<SolutionStepDialog>().Single();
         }
     }
 

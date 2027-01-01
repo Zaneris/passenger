@@ -1972,6 +1972,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Seule la personne remet ses fenêtres Outil dans la disposition par défaut depuis Nouveautés : demandez-le-lui</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seule la personne répond à la question de savoir si les applications Windows Forms de la solution doivent aussi fonctionner sous macOS et Linux</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Seule la personne redémarre Passenger dans sa mise à jour, ce qui ferme ses fenêtres et arrête ce qui s’y exécute : demandez-le-lui, avec l’avis de mise à jour dans la barre d’état</target>

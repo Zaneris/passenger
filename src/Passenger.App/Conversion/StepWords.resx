@@ -108,6 +108,34 @@
     <value>{count, plural, one {{project} is for {release}, which Microsoft no longer supports.} other {# projects are for versions of .NET that Microsoft no longer supports.}}</value>
     <comment>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</comment>
   </data>
+  <data name="FormsBanner" xml:space="preserve">
+    <value>{count, plural, one {Should {project} run on macOS and Linux too? Its Windows build stays as it is.} other {Should the # Windows Forms apps here run on macOS and Linux too? Their Windows builds stay as they are.}}</value>
+    <comment>A banner over the editor, asked once of each solution with Windows Forms apps; links after it show what would change, put it off and say no.</comment>
+  </data>
+  <data name="FormsBannerOlder" xml:space="preserve">
+    <value>{count, plural, one {Should {project} run on macOS and Linux too? It moves to a newer .NET for that.} other {Should the # Windows Forms apps here run on macOS and Linux too? Those for an older .NET move to a newer one for that.}}</value>
+    <comment>The same banner where an app is for an older .NET than can run there, .NET Framework among them.</comment>
+  </data>
+  <data name="FormsBannerTip" xml:space="preserve">
+    <value>Later you find this in the Tools menu: {action}</value>
+    <comment>The tip of the banner that asks whether a solution's Windows Forms apps are to run on macOS and Linux too. {action} is that action's title, which stays there whatever is answered.</comment>
+  </data>
+  <data name="FormsShowChanges" xml:space="preserve">
+    <value>Show What Changes…</value>
+    <comment>A link of the banner over a solution's Windows Forms apps: opens the look at what would change for them to run on macOS and Linux too, which writes nothing.</comment>
+  </data>
+  <data name="FormsLater" xml:space="preserve">
+    <value>Remind Me Later</value>
+    <comment>A link of the banner over a solution's Windows Forms apps: it asks again as the solution is opened a week later.</comment>
+  </data>
+  <data name="FormsNo" xml:space="preserve">
+    <value>No</value>
+    <comment>A link of the banner over a solution's Windows Forms apps, its question whether they are to run on macOS and Linux too: not asked again for this solution.</comment>
+  </data>
+  <data name="FormsAfterUpgrade" xml:space="preserve">
+    <value>What macOS and Linux need is shown next, once the projects have built.</value>
+    <comment>After the sentences on what an upgrade to a newer .NET comes to, where it was begun to have Windows Forms apps run on macOS and Linux too: a second look follows it.</comment>
+  </data>
   <data name="FormsMake" xml:space="preserve">
     <value>Change</value>
     <comment>The button that writes what the look at running Windows Forms apps on macOS and Linux shows.</comment>

@@ -1972,6 +1972,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能从“新增功能”中将自己的工具窗口还原为默认布局：请让用户执行此操作</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案的 Windows Forms 应用是否也要在 macOS 和 Linux 上运行，只能由用户本人回答</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能重新启动 Passenger 以应用更新，这会关闭用户的窗口并结束其中运行的内容：请让用户通过状态栏中的更新通知进行操作</target>

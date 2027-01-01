@@ -38,9 +38,13 @@ public sealed class UpgradeFrameworkTests
         {
             Dictionary<string, byte[]> before = Files(folder);
             Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 9, () => $"the solution's classic projects to be evaluated: {string.Join(", ", window.Session.Projects.Select(p => $"{p.Name} {p.IsClassic} {p.Problem}"))}");
-            Banner banner = window.FindControl<Banner>("ClassicBanner")!;
-            Ui.WaitFor(() => banner.Said is not null, "the banner over the classic solution");
-            Assert.Equal(StepWords.ClassicBanner(count: 9, project: window.Session.Projects.First(p => p.IsClassic).Name).Shown, banner.Said);
+            // Two are Windows Forms apps with no WPF beside them, whose question speaks for the older format too; a No to it is one to both.
+            Banner banner = window.FindControl<Banner>("ClassicBanner")!, forms = window.FindControl<Banner>("FormsBanner")!;
+            Ui.WaitFor(() => forms.Said is not null, "the question over the classic solution");
+            Assert.Equal(StepWords.FormsBannerOlder(count: 2, project: window.Session.Projects.First(p => p.Name is "Shop" or "Till").Name).Shown, forms.Said);
+            Assert.True(banner.Said is null, $"Two banners stand at once: {banner.Said}");
+            Ui.ClickButton(window, StepWords.FormsNo.Shown);
+            Assert.Equal((null, null), (forms.Said, banner.Said));
 
             SolutionStepDialog dialog = Opened(window, null);
             StayOnFramework(dialog);
@@ -465,7 +469,7 @@ public sealed class UpgradeFrameworkTests
         return folder;
     }
 
-    private static string SolutionFile(params string[] projects) => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n"
+    internal static string SolutionFile(params string[] projects) => "Microsoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio 14\n"
         + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Guid(i + 1)}\"\nEndProject\n")) + "Global\nEndGlobal\n";
 
     internal static void Tick(SolutionStepDialog dialog, string project, string? change, bool ticked)
@@ -663,10 +667,10 @@ public sealed class UpgradeFrameworkTests
         + "  <resheader name=\"reader\">\n    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>\n  </resheader>\n"
         + "  <resheader name=\"writer\">\n    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>\n  </resheader>\n" + data + "</root>";
 
-    private static string Item(string type, string include, params (string Name, string Value)[] metadata) => metadata.Length == 0 ? $"    <{type} Include=\"{include}\" />\n"
+    internal static string Item(string type, string include, params (string Name, string Value)[] metadata) => metadata.Length == 0 ? $"    <{type} Include=\"{include}\" />\n"
         : $"    <{type} Include=\"{include}\">\n{string.Concat(metadata.Select(m => $"      <{m.Name}>{m.Value}</{m.Name}>\n"))}    </{type}>\n";
 
-    private static string Project(string output, string name, string framework, int id, string items, string properties = "", string after = "") =>
+    internal static string Project(string output, string name, string framework, int id, string items, string properties = "", string after = "") =>
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Project ToolsVersion=\"4.0\" DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n"
         + "  <Import Project=\"$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props\" Condition=\"Exists('$(MSBuildExtensionsPath)\\$(MSBuildToolsVersion)\\Microsoft.Common.props')\" />\n"
         + "  <PropertyGroup>\n    <Configuration Condition=\" '$(Configuration)' == '' \">Debug</Configuration>\n    <Platform Condition=\" '$(Platform)' == '' \">AnyCPU</Platform>\n"

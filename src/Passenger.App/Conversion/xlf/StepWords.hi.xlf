@@ -122,6 +122,41 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} {release} के लिए है, जिसका Microsoft अब समर्थन नहीं करता।} other {# प्रोजेक्ट .NET के उन वर्शन के लिए हैं, जिनका Microsoft अब समर्थन नहीं करता।}}</target>
         <note>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</note>
       </trans-unit>
+      <trans-unit id="FormsBanner">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? Its Windows build stays as it is.} other {Should the # Windows Forms apps here run on macOS and Linux too? Their Windows builds stay as they are.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {क्या {project} को macOS और Linux पर भी चलना चाहिए? इसका Windows बिल्ड जैसा है वैसा ही रहता है।} other {क्या यहाँ के # Windows Forms ऐप को macOS और Linux पर भी चलना चाहिए? उनके Windows बिल्ड जैसे हैं वैसे ही रहते हैं।}}</target>
+        <note>A banner over the editor, asked once of each solution with Windows Forms apps; links after it show what would change, put it off and say no.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerOlder">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? It moves to a newer .NET for that.} other {Should the # Windows Forms apps here run on macOS and Linux too? Those for an older .NET move to a newer one for that.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {क्या {project} को macOS और Linux पर भी चलना चाहिए? इसके लिए यह नए .NET पर जाता है।} other {क्या यहाँ के # Windows Forms ऐप को macOS और Linux पर भी चलना चाहिए? इसके लिए पुराने .NET वाले ऐप नए पर जाते हैं।}}</target>
+        <note>The same banner where an app is for an older .NET than can run there, .NET Framework among them.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerTip">
+        <source>Later you find this in the Tools menu: {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">बाद में यह आपको टूल मेनू में मिलेगा: {action}</target>
+        <note>The tip of the banner that asks whether a solution's Windows Forms apps are to run on macOS and Linux too. {action} is that action's title, which stays there whatever is answered.</note>
+      </trans-unit>
+      <trans-unit id="FormsShowChanges">
+        <source>Show What Changes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्या बदलेगा, दिखाएँ…</target>
+        <note>A link of the banner over a solution's Windows Forms apps: opens the look at what would change for them to run on macOS and Linux too, which writes nothing.</note>
+      </trans-unit>
+      <trans-unit id="FormsLater">
+        <source>Remind Me Later</source>
+        <target state="translated" state-qualifier="leveraged-mt">बाद में याद दिलाएँ</target>
+        <note>A link of the banner over a solution's Windows Forms apps: it asks again as the solution is opened a week later.</note>
+      </trans-unit>
+      <trans-unit id="FormsNo">
+        <source>No</source>
+        <target state="translated" state-qualifier="leveraged-mt">नहीं</target>
+        <note>A link of the banner over a solution's Windows Forms apps, its question whether they are to run on macOS and Linux too: not asked again for this solution.</note>
+      </trans-unit>
+      <trans-unit id="FormsAfterUpgrade">
+        <source>What macOS and Linux need is shown next, once the projects have built.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS और Linux को जो चाहिए, वह प्रोजेक्ट बिल्ड होने के बाद आगे दिखाया जाएगा।</target>
+        <note>After the sentences on what an upgrade to a newer .NET comes to, where it was begun to have Windows Forms apps run on macOS and Linux too: a second look follows it.</note>
+      </trans-unit>
       <trans-unit id="FormsMake">
         <source>Change</source>
         <target state="translated" state-qualifier="leveraged-mt">बदलें</target>

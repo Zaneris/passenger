@@ -29,6 +29,9 @@ public sealed record StepWording(Words Title, Words Make, Func<SolutionPlan, Wor
     /// <summary>What proves the change once it is written, before its projects are built as always: null where it held, else what is said of where it didn't; null for a step with none.</summary>
     public Func<MainWindow, IReadOnlyList<ProjectPlan>, Task<Words?>>? Proves { get; init; }
 
+    /// <summary>What goes on from the step once its projects have built; null for one that ends there.</summary>
+    public Action<MainWindow>? Follows { get; init; }
+
     /// <summary>The title of a file's comparison, and what stands over the side it will be.</summary>
     public Func<string, Words> DiffTitle { get; init; } = file => StepWords.DiffTitle(file);
 

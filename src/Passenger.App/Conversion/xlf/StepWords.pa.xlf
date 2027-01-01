@@ -122,6 +122,41 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} {release} ਲਈ ਹੈ, ਜਿਸਦਾ Microsoft ਹੁਣ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ।} other {# ਪ੍ਰੋਜੈਕਟ .NET ਦੇ ਉਹਨਾਂ ਵਰਜਨਾਂ ਲਈ ਹਨ, ਜਿਨ੍ਹਾਂ ਦਾ Microsoft ਹੁਣ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ।}}</target>
         <note>A banner over the editor on a solution with such projects; a link after it upgrades them. {release} is such as .NET 8 or .NET Core 3.1.</note>
       </trans-unit>
+      <trans-unit id="FormsBanner">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? Its Windows build stays as it is.} other {Should the # Windows Forms apps here run on macOS and Linux too? Their Windows builds stay as they are.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਕੀ {project} ਨੂੰ macOS ਅਤੇ Linux ’ਤੇ ਵੀ ਚੱਲਣਾ ਚਾਹੀਦਾ ਹੈ? ਇਸਦਾ Windows ਬਿਲਡ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ।} other {ਕੀ ਇੱਥੇ ਦੀਆਂ # Windows Forms ਐਪਾਂ ਨੂੰ macOS ਅਤੇ Linux ’ਤੇ ਵੀ ਚੱਲਣਾ ਚਾਹੀਦਾ ਹੈ? ਉਹਨਾਂ ਦੇ Windows ਬਿਲਡ ਜਿਵੇਂ ਹਨ ਉਵੇਂ ਹੀ ਰਹਿੰਦੇ ਹਨ।}}</target>
+        <note>A banner over the editor, asked once of each solution with Windows Forms apps; links after it show what would change, put it off and say no.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerOlder">
+        <source>{count, plural, one {Should {project} run on macOS and Linux too? It moves to a newer .NET for that.} other {Should the # Windows Forms apps here run on macOS and Linux too? Those for an older .NET move to a newer one for that.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਕੀ {project} ਨੂੰ macOS ਅਤੇ Linux ’ਤੇ ਵੀ ਚੱਲਣਾ ਚਾਹੀਦਾ ਹੈ? ਇਸ ਲਈ ਇਹ ਨਵੇਂ .NET ’ਤੇ ਜਾਂਦਾ ਹੈ।} other {ਕੀ ਇੱਥੇ ਦੀਆਂ # Windows Forms ਐਪਾਂ ਨੂੰ macOS ਅਤੇ Linux ’ਤੇ ਵੀ ਚੱਲਣਾ ਚਾਹੀਦਾ ਹੈ? ਇਸ ਲਈ ਪੁਰਾਣੇ .NET ਵਾਲੀਆਂ ਨਵੇਂ ’ਤੇ ਜਾਂਦੀਆਂ ਹਨ।}}</target>
+        <note>The same banner where an app is for an older .NET than can run there, .NET Framework among them.</note>
+      </trans-unit>
+      <trans-unit id="FormsBannerTip">
+        <source>Later you find this in the Tools menu: {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਾਅਦ ਵਿੱਚ ਇਹ ਤੁਹਾਨੂੰ ਟੂਲ ਮੀਨੂ ਵਿੱਚ ਮਿਲੇਗਾ: {action}</target>
+        <note>The tip of the banner that asks whether a solution's Windows Forms apps are to run on macOS and Linux too. {action} is that action's title, which stays there whatever is answered.</note>
+      </trans-unit>
+      <trans-unit id="FormsShowChanges">
+        <source>Show What Changes…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਬਦਲੇਗਾ, ਦਿਖਾਓ…</target>
+        <note>A link of the banner over a solution's Windows Forms apps: opens the look at what would change for them to run on macOS and Linux too, which writes nothing.</note>
+      </trans-unit>
+      <trans-unit id="FormsLater">
+        <source>Remind Me Later</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਾਅਦ ਵਿੱਚ ਯਾਦ ਕਰਾਓ</target>
+        <note>A link of the banner over a solution's Windows Forms apps: it asks again as the solution is opened a week later.</note>
+      </trans-unit>
+      <trans-unit id="FormsNo">
+        <source>No</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ</target>
+        <note>A link of the banner over a solution's Windows Forms apps, its question whether they are to run on macOS and Linux too: not asked again for this solution.</note>
+      </trans-unit>
+      <trans-unit id="FormsAfterUpgrade">
+        <source>What macOS and Linux need is shown next, once the projects have built.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ਅਤੇ Linux ਨੂੰ ਜੋ ਚਾਹੀਦਾ ਹੈ, ਉਹ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਹੋਣ ਤੋਂ ਬਾਅਦ ਅੱਗੇ ਦਿਖਾਇਆ ਜਾਵੇਗਾ।</target>
+        <note>After the sentences on what an upgrade to a newer .NET comes to, where it was begun to have Windows Forms apps run on macOS and Linux too: a second look follows it.</note>
+      </trans-unit>
       <trans-unit id="FormsMake">
         <source>Change</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਦਲੋ</target>

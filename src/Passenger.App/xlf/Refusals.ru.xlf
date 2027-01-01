@@ -1972,6 +1972,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Возвращать окна инструментов к расположению по умолчанию из «Что нового» может только пользователь: попросите его об этом</target>
         <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
       </trans-unit>
+      <trans-unit id="FormsAnswerIsThePersons">
+        <source>Only the person answers whether the solution's Windows Forms apps are to run on macOS and Linux too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Только пользователь решает, должны ли приложения Windows Forms из решения работать и в macOS и Linux</target>
+        <note>An agent's input into Passenger's window pressed an answer of the banner that asks this once for each solution.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Перезапускать Passenger для обновления может только пользователь, так как это закроет его окна и завершит всё, что там выполняется: попросите пользователя сделать это через уведомление об обновлении в строке состояния</target>
