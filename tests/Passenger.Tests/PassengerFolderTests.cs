@@ -76,6 +76,8 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
         Flow.StepApart<PassengerFolderTests>("team files stay where they are while git cannot say which it tracks", t => t.Team_files_stay_where_they_are_while_git_cannot_say_which_it_tracks());
         Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
+        Flow.StepApart<PassengerFolderTests>("a repositorys settings in a merge conflict stay as Git left them and apply once it is resolved",
+            t => t.A_repositorys_settings_in_a_merge_conflict_stay_as_Git_left_them_and_apply_once_it_is_resolved());
         Flow.StepApart<PassengerFolderTests>("a value of the repositorys that does not read leaves the persons own of exactly that member or entry",
             t => t.A_value_of_the_repositorys_that_does_not_read_leaves_the_persons_own_of_exactly_that_member_or_entry());
         Flow.StepApart<PassengerFolderTests>("this repository in Settings shows the persons settings as the dialog has them now where the repository sets none",
@@ -244,6 +246,39 @@ public sealed class PassengerFolderTests : IDisposable
             Ui.Settle();
             Assert.True(window.Actions.WhyNot(AppActions.ToggleSolutionAnalysis, window.Actions.Context())?.English.Contains("sets solutionWideAnalysis", StringComparison.Ordinal) != true,
                 "Once its folder was closed, toggling solution-wide analysis was still refused for the repository's settings, which stayed in force with no folder open");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The repository's settings.json with Git's conflict markers in it (#4243): neither the folder's open nor a change of a setting
+    /// under This repository moves or writes it, the window says why it does not apply, and resolved, it applies with that change over it.</summary>
+    private void A_repositorys_settings_in_a_merge_conflict_stay_as_Git_left_them_and_apply_once_it_is_resolved()
+    {
+        TestGit.Init(folder);
+        const string Conflict = "{\n  \"version\": 1,\n<<<<<<< HEAD\n  \"reformatOnSave\": true\n=======\n  \"solutionWideAnalysis\": false\n>>>>>>> theirs\n}\n";
+        string file = TestFolders.Write(Kept, RepositorySettings.FileName, Conflict);
+        MainWindow window = Keeping(folder);
+        try
+        {
+            string why = StateWords.Unread(Words.Verbatim(RepositorySettings.FileName), StateWords.InConflict).Shown;
+            Ui.WaitFor(() => window.Status?.Contains(why, StringComparison.Ordinal) == true, () => $"why the repository's settings don't apply said: {window.Status}");
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.Repository;
+            dialog.Change(s => s with { OptimizeImportsOnSave = true });
+            dialog.Ok();
+            Ui.Hold(TimeSpan.FromSeconds(1), "a state file is written half a second after its change, and this one must not be");
+            Assert.Equal(Conflict, Ui.Shared(file));
+            Assert.Equal([file], Directory.GetFiles(Kept, RepositorySettings.FileName + "*").Where(f => !f.EndsWith(".lock", StringComparison.Ordinal)));
+            Assert.False(window.Settings.ReformatOnSave, "One side of the conflict was applied");
+
+            File.WriteAllText(file, "{\n  \"version\": 1,\n  \"reformatOnSave\": true,\n  \"solutionWideAnalysis\": false\n}\n");
+            Ui.WaitFor(() => window.Settings is { ReformatOnSave: true, SolutionWideAnalysis: false, OptimizeImportsOnSave: true },
+                () => $"the settings resolved in force without the folder opened again: {window.Status}");
+            Ui.WaitFor(() => Ui.Shared(file) is var held && held.Contains("optimizeImportsOnSave", StringComparison.Ordinal) && held.Contains("solutionWideAnalysis", StringComparison.Ordinal),
+                () => $"the change made meanwhile written over the file resolved, which holds\n{Ui.Shared(file)}");
         }
         finally
         {

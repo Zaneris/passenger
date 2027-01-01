@@ -74,6 +74,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>Whether the file is read as <see cref="KeptUnwritten"/> reads it and never written, for a window keeping no
     /// state: what it sets is held in memory alone.</summary>
     private readonly bool unwritten;
+    private readonly bool repositorys;
     private readonly object writing;
     private readonly object gate = new();
     private T? value;
@@ -105,9 +106,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// <summary>A document at a path; <paramref name="formerly"/> is the file an older build kept the same value in, read
     /// while this one does not exist yet and left where it is; <paramref name="paths"/>, how the file keeps paths;
     /// <paramref name="gone"/>, whether its folder is gone, asked of <paramref name="paths"/> where they are given;
-    /// <paramref name="unwritten"/>, to write nothing where it is.</summary>
-    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null, Func<bool>? gone = null, bool unwritten = false)
+    /// <paramref name="unwritten"/>, to write nothing where it is; <paramref name="repositorys"/>, a repository's own file (<see cref="Leaves"/>).</summary>
+    internal StateDocument(string path, string? formerly = null, KeptPaths? paths = null, Func<bool>? gone = null, bool unwritten = false, bool repositorys = false)
     {
+        this.repositorys = repositorys;
         this.unwritten = unwritten;
         readOnly = unwritten;
         Path = path;
@@ -384,10 +386,22 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         catch (Exception error) when (StateFile.DoesNotRead(error))
         {
+            if (file == Path && Leaves())
+            {
+                StateFile.Unread(file, error);
+                return null;
+            }
             readOnly |= !StateFile.SetAside(file, error, StateWords.DefaultsStand) && file == Path;
             return null;
         }
     }
+
+    /// <summary>Whether the file, which does not read, is left where it is and nothing written over it until it reads: a repository's own,
+    /// or one in a folder's .passenger Git left a merge conflict in, which is resolved there.</summary>
+    private bool Leaves() => repositorys || (gone is not null && StateFile.InConflict(Path));
+
+    /// <summary>A write refused by a file that is left as it is (<see cref="Leaves"/>), its change waiting until the file reads.</summary>
+    private sealed class LeftUnread() : IOException("it does not read, and is left as it is");
 
     /// <summary>Read a current snapshot straight from UTF-8. Upgrades, other encodings, values needing recovery and a file
     /// keeping its paths from a folder's top (<paramref name="paths"/>) go through the ordinary reader, from the same bytes
@@ -499,6 +513,12 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                 }
                 return true;
             }
+            catch (LeftUnread) when (heldFor is not null)
+            {
+                StateFile.Log($"{Path} did not read as Passenger ended, and is left as it is: a change of this side's is lost");
+                Landed();
+                return true;
+            }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 Failed(change, error, flushing);
@@ -588,7 +608,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     }
 
     /// <summary>The file as it is now, brought up to this build's version, with the version it was written at: an empty
-    /// one when there is none, and null when it did not read and could not be set aside.</summary>
+    /// one when there is none, and null when it did not read and could not be set aside; <see cref="LeftUnread"/> where it is left as it is.</summary>
     private (JsonObject Document, int Version)? OnDisk()
     {
         if (!File.Exists(Path))
@@ -602,6 +622,11 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         }
         catch (Exception error) when (StateFile.DoesNotRead(error))
         {
+            if (Leaves())
+            {
+                StateFile.Unread(Path, error);
+                throw new LeftUnread();
+            }
             if (StateFile.SetAside(Path, error, StateWords.InForceWritten))
             {
                 return ([], 0);
@@ -824,11 +849,12 @@ internal static class StateFile
         }
     }
 
-    /// <summary>A file read again that does not read, logged and said, once for each way it does not: the values in
+    /// <summary>A file that does not read and stays where it is, logged and said, once for each way it does not: the values in
     /// force stand until it reads.</summary>
     public static void Unread(string file, Exception reason)
     {
-        Words said = StateWords.Unread(Words.Verbatim(Path.GetFileName(file)), Why(reason));
+        Words why = InConflict(file) ? StateWords.InConflict : Why(reason);
+        Words said = StateWords.Unread(Words.Verbatim(Path.GetFileName(file)), why);
         lock (Unsaid)
         {
             (Words? Passed, Words? Unread) last = LastSaid.GetValueOrDefault(file);
@@ -838,8 +864,21 @@ internal static class StateFile
             }
             LastSaid[file] = (last.Passed, said);
         }
-        Log($"{file} does not read as it is read again ({Why(reason).English}): the values in force stand");
+        Log($"{file} does not read ({why.English}): the values in force stand");
         Tell(file, said, file);
+    }
+
+    /// <summary>Whether a file holds a merge conflict as Git leaves one, its markers among its lines; false where it can't be read.</summary>
+    public static bool InConflict(string file)
+    {
+        try
+        {
+            return File.ReadLines(file).Any(line => line.StartsWith("<<<<<<< ", StringComparison.Ordinal));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A file read whole: what is said next of its not reading is news again.</summary>

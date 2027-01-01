@@ -38,7 +38,7 @@ public sealed class RepositorySettings : IDisposable
         this.where = where;
         Writes = writes;
         File = Path.Join(Top, PassengerFolder.Name, FileName);
-        document = new StateDocument<RepositorySettingsState>(File, gone: () => where.Gone, unwritten: !writes);
+        document = new StateDocument<RepositorySettingsState>(File, gone: () => where.Gone, unwritten: !writes, repositorys: true);
         followed = new(document, "Repository settings");
         followed.Changed += (_, e) => Changed?.Invoke(this, e);
     }

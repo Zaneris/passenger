@@ -20,7 +20,12 @@
       <trans-unit id="Unread">
         <source>{file} does not read ({why}): the values in force stand until it reads</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕਦੀ ({why}): ਇਸ ਦੇ ਪੜ੍ਹੇ ਜਾਣ ਤੱਕ ਲਾਗੂ ਮੁੱਲ ਬਣੇ ਰਹਿੰਦੇ ਹਨ</target>
-        <note>The status bar where a state file read again does not read; {why} is the JSON reader's words.</note>
+        <note>The status bar where a state file does not read and is left as it is; {why} is the JSON reader's words, or InConflict's.</note>
+      </trans-unit>
+      <trans-unit id="InConflict">
+        <source>Git left a merge conflict in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਨੇ ਇਸ ਵਿੱਚ ਮਰਜ ਦਾ ਟਕਰਾਅ ਛੱਡਿਆ ਹੈ</target>
+        <note>Why a file of a folder's .passenger does not read, {why} in Unread: it holds conflict markers.</note>
       </trans-unit>
       <trans-unit id="Passed">
         <source>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</source>

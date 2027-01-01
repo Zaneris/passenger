@@ -26,7 +26,11 @@
   </data>
   <data name="Unread" xml:space="preserve">
     <value>{file} does not read ({why}): the values in force stand until it reads</value>
-    <comment>The status bar where a state file read again does not read; {why} is the JSON reader's words.</comment>
+    <comment>The status bar where a state file does not read and is left as it is; {why} is the JSON reader's words, or InConflict's.</comment>
+  </data>
+  <data name="InConflict" xml:space="preserve">
+    <value>Git left a merge conflict in it</value>
+    <comment>Why a file of a folder's .passenger does not read, {why} in Unread: it holds conflict markers.</comment>
   </data>
   <data name="Passed" xml:space="preserve">
     <value>{file}'s {values}: {count, plural, one {its default stands} other {their defaults stand}}</value>
