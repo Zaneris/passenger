@@ -70,10 +70,10 @@ public partial class MainWindow
     /// <summary>Local History: the file's own, then what its place adds.</summary>
     private static MenuEntry LocalHistoryOf(params string?[] more) => new(null, "Local History", Items([A.ShowLocalHistory, .. more]));
 
-    /// <summary>Git, where the path lies in the folder's repository: a file's differences, or a folder's history alone; its place
+    /// <summary>Git, where the path lies in a repository, the folder's own or another it holds: a file's differences, or a folder's history alone; its place
     /// adds what it has <paramref name="first"/>, beside Show History and beside Rollback.</summary>
     private IEnumerable<MenuEntry> GitOf(string path, bool file = true, string[]? first = null, string[]? history = null, string[]? rollback = null) =>
-        session.Vcs.Repository?.IsInside(path) != true ? [] :
+        session.VcsFor(path).Repository?.IsInside(path) != true ? [] :
         [
             new(null, "Git", Items(
             [

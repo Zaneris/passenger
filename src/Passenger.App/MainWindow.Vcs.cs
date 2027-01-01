@@ -1196,7 +1196,7 @@ public partial class MainWindow
         Add(AppActions.Unstash, ActionTitles.Unstash, context => ObserveGit(ShowUnstashAsync()), new("Git", 1, 1));
         actions!.Add(new IdeAction(AppActions.Annotate, ActionTitles.Annotate, ActionGroups.Git, context => ObserveGit(ToggleAnnotationsAsync(context.File!)))
         {
-            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : Refusals.NeedsFile(context)),
+            WhyNot = context => WhyNoRepository(context, context.File?.Path) ?? Refusals.NeedsFile(context),
             Menus = [new MenuPlace("Git", 2, 1)],
             IsChecked = context => context.File is { } file && session.VcsFor(file.Path).IsAnnotated(file),
         });
@@ -1205,13 +1205,13 @@ public partial class MainWindow
             ? RollingBackAsync(diff.RollBackAtCaretAsync)
             : RollbackLinesAsync()))
         {
-            WhyNot = context => DiffWithKeys(context) is { } diff ? diff.WhyNotRollBack : NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : Refusals.NeedsFile(context)),
+            WhyNot = context => DiffWithKeys(context) is { } diff ? diff.WhyNotRollBack : WhyNoRepository(context, context.File?.Path) ?? Refusals.NeedsFile(context),
             Menus = [new MenuPlace("Git", 2, 2)],
         });
         // Whole files: those chosen where the keys are, else the one shown.
         actions.Add(new IdeAction(AppActions.Rollback, ActionTitles.Rollback, ActionGroups.Git, context => IdeErrors.Observe(RollbackAsync(ChangesAt(context))))
         {
-            WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : WhyNotRollback(context)),
+            WhyNot = context => WhyNoRepository(context, ChangesAt(context).FirstOrDefault()?.Path ?? Target(context, fileOnly: true)) ?? WhyNotRollback(context),
             Menus = [new MenuPlace("Git", 2, 12)],
         });
         // In a diff, the changes at its carets; in the Commit window, the files chosen there.
@@ -1324,11 +1324,16 @@ public partial class MainWindow
         void Add(string id, Words title, Action<ActionContext> run, MenuPlace menu, bool onFile = false, bool remote = false, Func<Words?>? whyNot = null) =>
             actions!.Add(new IdeAction(id, title, ActionGroups.Git, run)
             {
-                WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository
-                    : onFile ? Refusals.NeedsFile(context) : remote ? session.Vcs.WhyNotRemote : whyNot?.Invoke()),
+                WhyNot = context => onFile ? WhyNoRepository(context, context.File?.Path) ?? Refusals.NeedsFile(context)
+                    : NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository : remote ? session.Vcs.WhyNotRemote : whyNot?.Invoke()),
                 Menus = [menu],
             });
     }
+
+    /// <summary>Why an action on a file has no Git to ask: no folder is open, or the repository the file is in is none, the folder's own
+    /// or another it holds (<see cref="ProjectSession.VcsFor"/>); for no file, where the folder holds none at all.</summary>
+    private Words? WhyNoRepository(ActionContext context, string? path) => NeedsFolder(context)
+        ?? (path is null ? session.Repositories.Count == 0 ? session.Vcs.NoRepository : null : session.VcsFor(path) is { Repository: null } none ? none.NoRepository : null);
 
     private static Words NoDiff => VcsWords.NoDiffHasKeys;
 

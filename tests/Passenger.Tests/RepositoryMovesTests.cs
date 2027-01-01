@@ -25,6 +25,8 @@ public sealed class RepositoryMovesTests : IDisposable
             t => t.A_file_moved_to_another_repository_is_gone_in_the_first_and_new_in_the_other_and_Undo_leaves_both_as_they_were());
         Flow.StepApart<RepositoryMovesTests>("a move in a submodule a worktree and a repository within the folders own is in their index",
             t => t.A_move_in_a_submodule_a_worktree_and_a_repository_within_the_folders_own_is_in_their_index());
+        Flow.StepApart<RepositoryMovesTests>("an action on a file asks the repository it is in and is greyed for a file of none",
+            t => t.An_action_on_a_file_asks_the_repository_it_is_in_and_is_greyed_for_a_file_of_none());
     }
 
     private void A_file_renamed_in_any_repository_of_the_folder_is_a_rename_there_and_is_committed_as_one()
@@ -123,6 +125,53 @@ public sealed class RepositoryMovesTests : IDisposable
         window.Close();
         TestFolders.Delete(Path.GetDirectoryName(library)!);
     }
+
+    /// <summary>The folder itself in no repository (#4124): a changed file of either it holds is annotated, compared and rolled back, its lines
+    /// and whole, and a file of none greys each action, saying why.</summary>
+    private void An_action_on_a_file_asks_the_repository_it_is_in_and_is_greyed_for_a_file_of_none()
+    {
+        string[] asked = [AppActions.Annotate, AppActions.RollbackLines, AppActions.Rollback, AppActions.ShowDiff, AppActions.NextChange, AppActions.PreviousChange];
+        string[] repositories = [Repository("one"), Repository("two")];
+        foreach (string repository in repositories)
+        {
+            File.WriteAllText(Path.Combine(repository, "Order.cs"), Changed);
+        }
+        string loose = Path.Combine(folder, "Loose.cs");
+        File.WriteAllText(loose, Text);
+        MainWindow window = Opened(2);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        foreach (string repository in repositories)
+        {
+            string file = Path.Combine(repository, "Order.cs");
+            window.OpenFile(file);
+            window.EditorArea.CodeEditor.Focus();
+            VcsController git = window.Session.VcsFor(file);
+            Ui.WaitFor(() => git.Changes.Count == 1 && window.EditorArea.Active!.ChangeMarks.Count == 1, $"the change of {repository} listed and marked");
+            Assert.Equal([], asked.Where(id => window.Actions.WhyNot(id, window.Actions.Context()) is not null));
+            Assert.Equal(Refusals.TrackedNotIgnored, window.Actions.WhyNot(AppActions.GoToIgnoringLine, window.Actions.Context()));
+
+            Assert.True(window.Perform(AppActions.Annotate), $"Annotate did not run: {window.Status}");
+            Ui.WaitFor(() => git.BlameOf(window.EditorArea.Active!) is { Count: > 0 }, () => $"the file blamed: {window.Status}");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "int amount");
+            Assert.True(window.Perform(AppActions.RollbackLines), $"Rollback Lines did not run: {window.Status}");
+            Ui.WaitFor(() => window.EditorArea.CodeEditor.Document.Snapshot.ToString() == Text, () => $"the line rolled back: {window.Status}");
+            window.EditorArea.SaveAll();
+            Ui.WaitFor(() => File.ReadAllText(file) == Text && git.Changes.Count == 0, "the file saved as it was");
+
+            File.WriteAllText(file, Changed);
+            Ui.WaitFor(() => window.EditorArea.CodeEditor.Document.Snapshot.ToString() == Changed && git.Changes.Count == 1, "the change made again");
+            Assert.True(window.Perform(AppActions.Rollback), $"Rollback did not run: {window.Status}");
+            Ui.WaitFor(() => File.ReadAllText(file) == Text, () => $"the file rolled back: {window.Status}");
+        }
+
+        window.OpenFile(loose);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+        Assert.Equal([], asked.Where(id => window.Actions.WhyNot(id, window.Actions.Context()) != Refusals.NoRepository));
+        window.Close();
+    }
+
+    private const string Changed = "class Order\n{\n    int count;\n    int amount;\n    int weight;\n}\n";
 
     private const string Text = "class Order\n{\n    int count;\n    int price;\n    int weight;\n}\n";
 
