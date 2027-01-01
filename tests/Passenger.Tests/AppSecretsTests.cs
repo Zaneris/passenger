@@ -64,6 +64,7 @@ public sealed class AppSecretsTests
     {
         Assert.Equal($"\"{ContainerSecrets.Masked}\"", AppSecrets.Value("Password", $"\"{Kept}\"", Masking));
         Assert.Equal($"\"{ContainerSecrets.Masked}\"", AppSecrets.Value("Settings.ApiKey", $"\"{Kept}\"", Masking));
+        Assert.Equal($"\"{ContainerSecrets.Masked}\"", AppSecrets.Value("Token", $"\"{new string('k', 300)}…", Masking));
         Assert.Equal("False", AppSecrets.Value("RevealPassword", "False", Masking));
         Assert.Equal("\"\"", AppSecrets.Value("Password", "\"\"", Masking));
         Assert.DoesNotContain(Kept, AppSecrets.Value("Text", $"\"{Connection}\"", Masking), StringComparison.Ordinal);

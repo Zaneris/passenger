@@ -49,9 +49,9 @@ public static class AppSecrets
         return new ToldTree(AppTree.Flat(elements, held) with { Bases = tree.Bases }, secret);
     }
 
-    /// <summary>A property's value masked: whole where it is text and the property's name is a secret's.</summary>
+    /// <summary>A property's value masked: whole where it is text and the property's name is a secret's, one cut short, which has no quote at its end, too.</summary>
     public static string Value(string name, string value, Func<string, string> masking) =>
-        value is ['"', _, .., '"'] && ContainerSecrets.Secret(name[(name.LastIndexOf('.') + 1)..]) ? $"\"{ContainerSecrets.Masked}\"" : masking(value);
+        value is ['"', _, _, ..] && ContainerSecrets.Secret(name[(name.LastIndexOf('.') + 1)..]) ? $"\"{ContainerSecrets.Masked}\"" : masking(value);
 
     /// <summary>The elements of a tree a person sees that show a secret, but for a window's own title, which its picture
     /// leaves out.</summary>
