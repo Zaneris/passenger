@@ -2304,9 +2304,61 @@ public sealed partial class Git
         string[] commit = [.. signing.Before, "commit", "-F", file.Path, .. amend ? new[] { "--amend" } : [], .. signing.After];
         // --only with no paths amends the message alone, leaving out what else the index holds (an IDE rename, a git add).
         return merging ? await RunAsync(Root, commit, environment: signing.Environment, asker: asker)
-            : relative.Length > 0 ? await PutBackAsync(await OnFilesAsync([.. commit, "--only"], relative, asker, signing.Environment), relative, before)
+            : relative.Length > 0 ? await WholeAsync()
             : await RunAsync(Root, [.. commit, .. amend ? new[] { "--only" } : []], environment: signing.Environment, asker: asker);
+
+        async Task<GitResult> WholeAsync()
+        {
+            GitResult committed = await PutBackAsync(await OnFilesAsync([.. commit, "--only"], relative, asker, signing.Environment), relative, before);
+            return committed.Succeeded ? await HooksFollowedAsync(committed, before, relative, new Dictionary<string, (string Mode, string Blob)?>()) : committed;
+        }
     }
+
+    /// <summary>Once a commit is made, git's index holds what a hook made of it (a formatter that stages its result), as after
+    /// git commit's own: the hook wrote in the commit's index, not the real one. A file whose entry is what the commit was
+    /// given takes what was committed: one committed whole, one in <paramref name="given"/> (as named in the index), and any other
+    /// by the last commit before it (<paramref name="before"/>, the index against that; null where there was none). One holding
+    /// more keeps it beside.</summary>
+    private async Task<GitResult> HooksFollowedAsync(GitResult committed, IReadOnlyDictionary<string, StagedEntry>? before, IReadOnlyCollection<string> whole,
+        IReadOnlyDictionary<string, (string Mode, string Blob)?> given)
+    {
+        (GitResult listed, Dictionary<string, StagedEntry> after) = await StagedAsync();
+        if (!listed.Succeeded || after.Count == 0)
+        {
+            return committed;
+        }
+        bool composed = await ComposesAsync();
+        HashSet<string> taken = [.. whole.Select(r => GitForm(r, composed))];
+        StringBuilder follows = new();
+        foreach ((string name, StagedEntry entry) in after)
+        {
+            (string Mode, string Blob) was = taken.Contains(name) ? entry.Index
+                : given.TryGetValue(name, out (string Mode, string Blob)? put) ? put ?? None
+                : before is null ? None : before.TryGetValue(name, out StagedEntry? then) ? then.Head : entry.Index;
+            if (Same(was, entry.Head))
+            {
+                continue;
+            }
+            if (Same(was, entry.Index))
+            {
+                follows.Append(CultureInfo.InvariantCulture, $"{entry.Head.Mode} {entry.Head.Blob}\t{name}\0");
+            }
+            else if (was.Mode.StartsWith("100", StringComparison.Ordinal) && entry.Head.Mode.StartsWith("100", StringComparison.Ordinal) && entry.Index.Mode.StartsWith("100", StringComparison.Ordinal)
+                && await BytesAsync(Root, ["cat-file", "blob", was.Blob]) is { } first && await BytesAsync(Root, ["cat-file", "blob", entry.Index.Blob]) is { } held
+                && await BytesAsync(Root, ["cat-file", "blob", entry.Head.Blob]) is { } made
+                && await BackgroundWork.Run(() => PartialCommit.Restaged(first, held, made)) is { } kept && await BlobAsync(kept, null) is { Ran.Succeeded: true, Read: { } blob })
+            {
+                follows.Append(CultureInfo.InvariantCulture, $"{entry.Index.Mode} {blob.Trim()}\t{name}\0");
+            }
+        }
+        GitResult followed = follows.Length == 0 ? Done : await RunAsync(Root, ["update-index", "-z", "--index-info"], follows.ToString());
+        return followed.Succeeded ? committed : committed with { Output = committed.Output + "\n" + followed.Message };
+
+        static bool Same((string Mode, string Blob) one, (string Mode, string Blob) other) => one == other || one.Mode == None.Mode && other.Mode == None.Mode;
+    }
+
+    /// <summary>A file's entry where git has none, as its lists of changes write it.</summary>
+    private static (string Mode, string Blob) None => ("000000", new string('0', 40));
 
     /// <summary>Stages files whole, as git add does: each as the disk has it now, one gone taken out of the index (a rename's
     /// old name among them).</summary>
@@ -2664,10 +2716,17 @@ public sealed partial class Git
             return entries;
         }
         bool composed = contents.Count > 0 && await ComposesAsync();
-        (GitResult listed, Dictionary<string, StagedEntry> staged) = contents.Count > 0 ? await StagedAsync() : (Done, []);
-        if (!listed.Succeeded)
+        (GitResult listed, Dictionary<string, StagedEntry> staged) = await StagedAsync();
+        // Before the first commit there is none to list against.
+        if (!listed.Succeeded && contents.Count > 0)
         {
             return listed;
+        }
+        bool named = taken.Any(t => !Ascii.IsValid(Relative(t))) && await ComposesAsync();
+        Dictionary<string, (string Mode, string Blob)?> given = [];
+        for (int i = 0; i < taken.Length; i++)
+        {
+            given[GitForm(Relative(taken[i]), named)] = held[i];
         }
         StringBuilder restaged = new();
         HashSet<string> left = new(PathNames.Comparer);
@@ -2691,6 +2750,7 @@ public sealed partial class Git
             {
                 return updated;
             }
+            given[name] = (entry[..6], blob.Read!.Trim());
             string from = partial[path].From is { } moved ? GitForm(Relative(moved), composed) : name;
             switch (await RestagedAsync(name, from, (entry[..6], blob.Read!.Trim()), staged, partial[path], disk))
             {
@@ -2720,6 +2780,7 @@ public sealed partial class Git
             {
                 return committed with { Output = committed.Output + "\n" + indexed.Message };
             }
+            return await HooksFollowedAsync(committed, listed.Succeeded ? staged : null, [], given);
         }
         return committed;
     });

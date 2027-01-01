@@ -44,6 +44,7 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("an edit after selecting changes is refused without changing the index", t => t.An_edit_after_selecting_changes_is_refused_without_changing_the_index());
         Flow.StepApart<PartialCommitTests>("a hook rejecting a partial commit keeps the index and working file", t => t.A_hook_rejecting_a_partial_commit_keeps_the_index_and_working_file());
         Flow.StepApart<PartialCommitTests>("a hook rejecting a commit of whole files keeps what the index staged of them", t => t.A_hook_rejecting_a_commit_of_whole_files_keeps_what_the_index_staged_of_them());
+        Flow.StepApart<PartialCommitTests>("the index holds what a hook made of a commit", t => t.The_index_holds_what_a_hook_made_of_a_commit_and_keeps_what_was_staged_beside_it());
         Flow.StepApart<PartialCommitTests>("partial commits keep CRLF and the files encoding (false)", t => t.Partial_commits_keep_CRLF_and_the_files_encoding(false));
         Flow.StepApart<PartialCommitTests>("partial commits keep CRLF and the files encoding (true)", t => t.Partial_commits_keep_CRLF_and_the_files_encoding(true));
         Flow.StepApart<PartialCommitTests>("rollback of the chosen files is refused while a file goes in only in part", t => t.Rollback_of_the_chosen_files_is_refused_while_a_file_goes_in_only_in_part());
@@ -666,6 +667,74 @@ public sealed class PartialCommitTests : IDisposable
                 $"The refused commit did not leave the index as it was: it holds\n{TestGit.Run(folder, "show", ":Notes.txt")}");
             Assert.Equal("New.txt\n", TestGit.Run(folder, "ls-files", "--others", "--exclude-standard"));
             Assert.Equal(After, File.ReadAllText(PathOf("Notes.txt")));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A pre-commit hook that rewrites what is committed and adds a file of its own, both staged, leaves git's index
+    /// holding what was committed, for a file committed whole, as staged and in part; what was staged beside the part, and
+    /// of a file left out, stays staged (#4219).</summary>
+    private void The_index_holds_what_a_hook_made_of_a_commit_and_keeps_what_was_staged_beside_it()
+    {
+        const string Lines = "one\ntwo\nthree\nfour\nfive\nsix\nseven\n";
+        string[] names = ["Whole.txt", "Staged.txt", "Part.txt", "Left.txt"];
+        foreach (string name in names)
+        {
+            File.WriteAllText(PathOf(name), Lines);
+        }
+        TestGit.Run(folder, "add", "-A");
+        TestGit.Run(folder, "commit", "-q", "-m", "Before the hook");
+        string hook = PathOf(".git/hooks/pre-commit");
+        // As a formatter: "messy" written "neat" in each file the commit changes, in its index and on disk, and a count kept.
+        File.WriteAllText(hook, """
+            #!/bin/sh
+            for file in $(git diff --cached --name-only --diff-filter=M)
+            do
+                made=$(git show ":$file" | sed 's/messy/neat/' | git hash-object -w --stdin)
+                git update-index --cacheinfo "100644,$made,$file"
+                sed 's/messy/neat/' "$file" > formatted.tmp && mv formatted.tmp "$file"
+            done
+            echo commit >> Count.log
+            git add Count.log
+
+            """.ReplaceLineEndings("\n"));
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        File.WriteAllText(PathOf("Whole.txt"), Lines.Replace("one", "messy one"));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            Commit("Whole from the disk", null, "Whole.txt");
+            Assert.Equal(string.Empty, TestGit.Run(folder, "status", "--porcelain"));
+
+            File.WriteAllText(PathOf("Whole.txt"), Lines.Replace("two", "messy two"));
+            File.WriteAllText(PathOf("Staged.txt"), Lines.Replace("one", "messy one"));
+            File.WriteAllText(PathOf("Left.txt"), Lines.Replace("one", "messy one"));
+            File.WriteAllText(PathOf("Part.txt"), Lines.Replace("seven", "SEVEN"));
+            TestGit.Run(folder, "add", "Staged.txt", "Left.txt", "Part.txt");
+            string changed = Lines.Replace("one", "messy one").Replace("seven", "SEVEN");
+            File.WriteAllText(PathOf("Part.txt"), changed);
+            FileDiff diff = FileDiff.Compare(Lines, TextSnapshot.From(changed));
+            Commit("One of each", new PartialCommit(diff, [diff.Hunks[0]]), "Whole.txt", "Staged.txt", "Part.txt");
+            Assert.Equal(Lines.Replace("one", "neat one"), TestGit.Run(folder, "show", "HEAD:Part.txt"));
+            Assert.Equal("Left.txt\nPart.txt\n", TestGit.Run(folder, "diff", "--cached", "--name-only"));
+            Assert.Equal(Lines.Replace("one", "neat one").Replace("seven", "SEVEN"), TestGit.Run(folder, "show", ":Part.txt"));
+            Assert.Equal(Lines.Replace("one", "messy one"), TestGit.Run(folder, "show", ":Left.txt"));
+            Assert.Equal(string.Empty, TestGit.Run(folder, "diff", "--name-only"));
+
+            void Commit(string message, PartialCommit? part, params string[] files)
+            {
+                Task read = window.Vcs.RefreshAsync();
+                Ui.Landed(() => read.IsCompleted && files.All(name => window.Vcs.Changes.Any(c => c.Name == name)), "the changes");
+                CommitResult result = Ui.Landed(window.Vcs.CommitAsync([.. window.Vcs.Changes.Where(c => files.Contains(c.Name))], message, false, false,
+                    partial: part is null ? null : new Dictionary<string, PartialCommit> { [PathOf("Part.txt")] = part }), "the commit");
+                Assert.True(result.Succeeded, result.Commit.Message);
+            }
         }
         finally
         {
