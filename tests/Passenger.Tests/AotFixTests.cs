@@ -53,14 +53,18 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
         WebApplication app = builder.Build();
         app.MapGet("/orders/{id}", (int id) => Results.Ok(new Order(id, 3)));
         app.MapPost("/orders", (Order order) => new[] { order, order });
+        app.MapPut("/found", Task<Found?> () => Task.FromResult<Found?>(new("Ada")));
         await app.StartAsync();
         using HttpClient client = new() { BaseAddress = new Uri(app.Urls.First()) };
         Console.WriteLine(await client.GetStringAsync("/orders/4"));
         using HttpResponseMessage answer = await client.PostAsync("/orders", new StringContent("{\"id\":1,\"total\":2}", System.Text.Encoding.UTF8, "application/json"));
         Console.WriteLine(await answer.Content.ReadAsStringAsync());
+        using HttpResponseMessage found = await client.PutAsync("/found", null);
+        Console.WriteLine(await found.Content.ReadAsStringAsync());
         await app.StopAsync();
 
         public record Order(int Id, decimal Total);
+        public record Found(string What);
 
         """;
 
@@ -147,7 +151,7 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
         string given = Wordings.EndpointJson("AppJsonContext").Said.Shown;
         OpenDocument shop = window.EditorArea.Active!;
         string[] Untold() => [.. window.CSharpService!.For(shop)!.Diagnostics.Where(d => d.Source == "Passenger.Aot").Select(d => editor.Document.Snapshot.GetLineText(d.Range.Start.Line)[d.Range.Start.Character..d.Range.End.Character])];
-        Ui.WaitFor(() => Untold().SequenceEqual(["MapGet", "MapPost"]), () => $"both endpoints told to fail, not [{string.Join(", ", Untold())}]", TimeSpan.FromMinutes(1));
+        Ui.WaitFor(() => Untold().SequenceEqual(["MapGet", "MapPost", "MapPut"]), () => $"each endpoint told to fail, not [{string.Join(", ", Untold())}]", TimeSpan.FromMinutes(1));
         Ui.PlaceAfter(editor, "app.MapG");
         editor.Focus();
         Ui.WaitFor(() =>
@@ -163,6 +167,8 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
         string context = File.ReadAllText(apps.PathOf("Shop/AppJsonContext.cs"));
         Assert.Contains("typeof(Order))", context, StringComparison.Ordinal);
         Assert.Contains("typeof(Order[]))", context, StringComparison.Ordinal);
+        // Given by a Task of one that may be null, which no typeof says.
+        Assert.Contains("typeof(Found))", context, StringComparison.Ordinal);
     }
 
     /// <summary>The app as it was first written, run without AOT, against the one its fixes made, published with it.</summary>

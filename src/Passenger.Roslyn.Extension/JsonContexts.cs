@@ -295,7 +295,7 @@ internal sealed class JsonContexts
 
     private AttributeListSyntax Telling(SyntaxGenerator write, (ITypeSymbol Type, string? Name) added)
     {
-        List<AttributeArgumentSyntax> arguments = [SyntaxFactory.AttributeArgument(SyntaxFactory.TypeOfExpression(JsonCall.Named(write, added.Type)))];
+        List<AttributeArgumentSyntax> arguments = [SyntaxFactory.AttributeArgument(JsonCall.TypeOf(write, added.Type))];
         if (added.Name is { } name)
         {
             arguments.Add(SyntaxFactory.AttributeArgument(SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(name)))

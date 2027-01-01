@@ -25,6 +25,10 @@ public sealed class AotFixesTests
         ("JsonSerializer.Deserialize<Person>(text)", "JsonSerializer.Deserialize(text, AppJsonContext.Default.Person)", "AppJsonContext: Person"),
         ("JsonSerializer.Serialize(new[] { ada })", "JsonSerializer.Serialize(new[] { ada }, AppJsonContext.Default.PersonArray)", "AppJsonContext: Person[]"),
         ("JsonSerializer.Deserialize<Dictionary<string, List<int?>>>(text)", "JsonSerializer.Deserialize(text, AppJsonContext.Default.DictionaryStringListNullableInt32)", "AppJsonContext: Dictionary<string, List<int?>>"),
+        // No typeof takes a class that may be null as one, but as part of another type.
+        ("JsonSerializer.Deserialize<Person?>(text)", "JsonSerializer.Deserialize(text, AppJsonContext.Default.Person)", "AppJsonContext: Person"),
+        ("JsonSerializer.Deserialize<List<Person?>?>(text)", "JsonSerializer.Deserialize(text, AppJsonContext.Default.ListPerson)", "AppJsonContext: List<Person?>"),
+        ("JsonSerializer.Deserialize<Person?[]?>(text)", "JsonSerializer.Deserialize(text, AppJsonContext.Default.PersonArray)", "AppJsonContext: Person?[]"),
         ("JsonSerializer.Serialize(ada, typeof(Person))", "JsonSerializer.Serialize(ada, typeof(Person), AppJsonContext.Default)", "AppJsonContext: Person"),
         ("JsonSerializer.Serialize(options: null, value: ada)", "JsonSerializer.Serialize(value: ada, jsonTypeInfo: AppJsonContext.Default.Person)", "AppJsonContext: Person"),
         ("JsonSerializer.SerializeAsync(held, ada, cancellationToken: default)", "JsonSerializer.SerializeAsync(held, ada, AppJsonContext.Default.Person, cancellationToken: default)", "AppJsonContext: Person"),
@@ -129,15 +133,21 @@ public sealed class AotFixesTests
         }
     }, row => row.Name);
 
-    /// <summary>Options others can see: in the project each use of them is looked for, beyond it none can be.</summary>
+    /// <summary>Options others can see: in the project each use of them is looked for, beyond it none can be, as where the project lets
+    /// another have its internals.</summary>
     [Fact]
     public Task Options_others_can_see_get_a_context_only_where_no_other_project_does() => Cases.EachAsync(
-        ((string Kept, bool Offered)[])[("internal static readonly", true), ("public static readonly", false)], async row =>
+        ((string Kept, bool Befriended, bool Offered)[])[("internal static readonly", false, true), ("public static readonly", false, false), ("internal static readonly", true, false), ("protected internal static readonly", true, false),
+            ("private static readonly", true, true)], async row =>
     {
         const string Call = "JsonSerializer.Serialize(ada, Pretty)";
         using AdhocWorkspace workspace = Workspace(Code.Replace("CALL", Call, StringComparison.Ordinal).Replace("private static readonly", row.Kept, StringComparison.Ordinal), out DocumentId till);
+        if (row.Befriended)
+        {
+            workspace.AddDocument(till.ProjectId, "Friends.cs", SourceText.From("[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Shop.Tests\")]\n"));
+        }
         Assert.Equal(row.Offered, await FixedAsync(workspace.CurrentSolution, till, Call, "IL2026", new JsonFixes()) is not null);
-    }, row => row.Kept);
+    }, row => $"{row.Kept}{(row.Befriended ? ", the project's internals shared" : "")}");
 
     [Fact]
     public Task A_context_of_the_projects_own_is_told_of_the_type_it_lacks() => Cases.AllAsync(

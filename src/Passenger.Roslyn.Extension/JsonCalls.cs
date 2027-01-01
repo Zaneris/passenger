@@ -225,17 +225,16 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
     private static IReadOnlyList<ITypeSymbol>? Sharing(Compilation compilation, ISymbol options, BaseObjectCreationExpressionSyntax making, SyntaxNode scope, CancellationToken cancel)
     {
         bool isPrivate = options is ILocalSymbol || options.DeclaredAccessibility == Accessibility.Private;
-        for (ISymbol? at = options; !isPrivate && at is not null and not INamespaceSymbol; at = at.ContainingSymbol)
+        // Another project may have what no keyword keeps in this one, and one this project names may have its internals.
+        bool isOwn = isPrivate, isInternal = false;
+        for (ISymbol? at = options; !isOwn && at is not null and not INamespaceSymbol; at = at.ContainingSymbol)
         {
-            // Another project may have what no keyword keeps in this one.
-            if (at.DeclaredAccessibility is Accessibility.Internal or Accessibility.Private or Accessibility.ProtectedAndInternal)
-            {
-                break;
-            }
-            if (at.ContainingSymbol is null or INamespaceSymbol)
-            {
-                return null;
-            }
+            isOwn = at.DeclaredAccessibility == Accessibility.Private;
+            isInternal |= at.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedAndInternal;
+        }
+        if (!isOwn && (!isInternal || compilation.Assembly.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.InternalsVisibleToAttribute")))
+        {
+            return null;
         }
         IEnumerable<SyntaxNode> places = options is ILocalSymbol ? [scope]
             : isPrivate ? options.ContainingType.DeclaringSyntaxReferences.Select(part => part.GetSyntax(cancel)) : compilation.SyntaxTrees.Select(tree => tree.GetRoot(cancel));
@@ -358,7 +357,7 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
                 SyntaxFactory.TypeArgumentList([type]))));
         }
         InvocationExpressionSyntax info = SyntaxFactory.InvocationExpression(Member(asked, "GetTypeInfo"),
-            SyntaxFactory.ArgumentList([SyntaxFactory.Argument(SyntaxFactory.TypeOfExpression(type))]));
+            SyntaxFactory.ArgumentList([SyntaxFactory.Argument(TypeOf(write, Type))]));
         return SyntaxFactory.CastExpression(Named(write, InfoOf!.Construct(Type)), info);
     }
 
@@ -392,6 +391,10 @@ internal sealed record JsonCall(InvocationExpressionSyntax Call, ITypeSymbol Typ
     /// <summary>A type as code names it, with the using it needs.</summary>
     public static TypeSyntax Named(SyntaxGenerator write, ITypeSymbol type) =>
         (TypeSyntax)write.TypeExpression(type).WithAdditionalAnnotations(Simplifier.AddImportsAnnotation, Simplifier.Annotation);
+
+    /// <summary>The typeof of a type, which C# takes of a reference type only without the '?' of one that may be null.</summary>
+    public static TypeOfExpressionSyntax TypeOf(SyntaxGenerator write, ITypeSymbol type) =>
+        SyntaxFactory.TypeOfExpression(Named(write, type.IsReferenceType ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) : type));
 
     private static ExpressionSyntax Member(ExpressionSyntax of, string name) =>
         SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, of, SyntaxFactory.IdentifierName(name));
