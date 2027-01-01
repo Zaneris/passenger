@@ -49,7 +49,7 @@ Data and property breakpoints belong to one debugging session and are never writ
   with its own `expressions`, then lets the program go on. It takes `limit` snapshots in a debugging session (`100` when
   left out, from 1 to 10,000), its later hits passing by.
 - An exception breakpoint's `type` is its full name, or `Any exception`. `scenarios` lists where it stops, as
-  `breakpoint_set` takes them: `thrownInUserCode`, `thrownInExternalCode`, `handledInUserCode`, `handledInExternalCode`,
+  `debug_breakpoint` takes them: `thrownInUserCode`, `thrownInExternalCode`, `handledInUserCode`, `handledInExternalCode`,
   `unhandled`; left out, a type's stops in all of them. `Any exception` passes over the exceptions a test framework
   throws to end a test without failing it (MSTest's `Assert.Inconclusive`, NUnit's `Assert.Inconclusive`, `Assert.Ignore`
   and `Assert.Pass`, xUnit's `Assert.Skip`, TUnit's `Skip.Test`), stopping at a failed assertion as at any exception a
@@ -72,7 +72,7 @@ was held only while the debugger read, which each snapshot says.
 The Debug window's Snapshots tab (Run | Snapshots) lists the folder's snapshots, the newest first, through its debugging
 sessions and after them; Enter or a double click shows one in Frames and Variables as a past stop, its values as they were
 then. An agent
-sets one with `breakpoint_set`'s `snapshot` and reads them with `debug_state` of `snapshots`.
+sets one with `debug_breakpoint`'s `snapshot` and reads them with `debug_state` of `snapshots`.
 
 ## Recorded calls
 
@@ -206,7 +206,7 @@ line shown in the editor as it offers a live line's (one alone stepped into at o
 line that called the method shown (the live stop for one running still), and Run to Cursor (and Force Run to Cursor) to
 the next moment recorded ahead at the caret's line, the live stop where the caret is at it, greyed saying so where none
 is; all running nothing. Set Next Statement greys there, only the live stop taking it, as an agent's
-`debug_set_next_statement` is refused, and Resume Program goes on from the live stop, saying so; each button's tip says
+`debug_step`'s jump is refused, and Resume Program goes on from the live stop, saying so; each button's tip says
 what it does from a past moment, Step Back's and Step Forward's what a step passes, and the Back to Live Stop link over
 Variables names its keys, Show Execution Point's, which show the live stop again from a past moment. A key pressed as a
 step through the recording goes on means what it would once that step has shown where it went. The keys are Passenger's

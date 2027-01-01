@@ -27,11 +27,11 @@ public sealed partial class PassengerTools
 
     // Settings
 
-    [McpServerTool(Name = McpTools.Settings, Title = "The IDE's settings", ReadOnly = true), Description(
-        "Every setting the Settings dialog has, by its settings.json name (editorFontSize, theme...), with its value, kind, " +
-        "choices, range and what the folder's .editorconfig files set over it; kept is false for an --mcp Passenger's own, kept " +
-        "nowhere (it opens on the settings.json of the folder PASSENGER_SETTINGS names).")]
-    public Task<SettingsInfo> GetSettings(CancellationToken cancel = default) => OnUi(cancel, async () =>
+    /// <summary>Whether what Settings shows a setting by, its row's label, holds a word.</summary>
+    private static bool LabelsSetting(string member, string word) =>
+        Declared.All.Any(s => s.Member == member && s.Row?.Label.English.Contains(word, StringComparison.OrdinalIgnoreCase) == true);
+
+    private Task<SettingsInfo> GetSettings(string? query, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         // Looked at every 50 ms: the .editorconfig files are those the folder's walk lists.
         await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
@@ -47,9 +47,9 @@ public sealed partial class PassengerTools
         {
             IReadOnlyList<string> installed = await font.InstalledAsync();
             fonts[font.Property] = (font.Offered, installed.Count == 0 ? null
-                : AgentAnswers.More(installed.Count, "installed family", "settings_set takes any by its name, and refuses one not installed here", "installed families"));
+                : AgentAnswers.More(installed.Count, "installed family", "ide_set takes any by its name, and refuses one not installed here", "installed families"));
         }
-        return new SettingsInfo(window.SettingsKept, [.. SettingProperties.Select(p =>
+        return new SettingsInfo(window.SettingsKept, [.. SettingProperties.Where(p => string.IsNullOrWhiteSpace(query) || p.Key.Contains(query, StringComparison.OrdinalIgnoreCase) || LabelsSetting(p.Value.Name, query)).Select(p =>
         {
             Type type = Nullable.GetUnderlyingType(p.Value.PropertyType) ?? p.Value.PropertyType;
             (double Min, double Max)? range = SettingRange(p.Key, p.Value);
@@ -67,8 +67,8 @@ public sealed partial class PassengerTools
         })]);
     });
 
-    [McpServerTool(Name = McpTools.SettingsSet, Title = "Change settings", Destructive = true), Description(
-        "Changes settings: changes maps each name settings lists to a JSON value of its kind " +
+    [McpServerTool(Name = McpTools.IdeSet, Title = "Change settings", Destructive = true), Description(
+        "Changes settings: changes maps each name ide_find of settings lists to a JSON value of its kind " +
         "({\"editorFontSize\": 15, \"theme\": \"Dark\"}): a number brought into its range, text (null for none), a choice by " +
         "name, an object's members to change. Anything Settings lacks or refuses is refused, changing nothing. On a person's window the " +
         "change is theirs, kept; Enable MCP server, agentFolders and each setting naming a program Passenger runs or a server it asks are theirs alone. Returns each as it was and is now.")]
@@ -78,7 +78,7 @@ public sealed partial class PassengerTools
     {
         if (changes is not { Count: > 0 })
         {
-            throw new ArgumentException("Name at least one setting to change, with its new value; settings lists them");
+            throw new ArgumentException("Name at least one setting to change, with its new value; ide_find of settings lists them");
         }
         // A theme is taken from its source first, as choosing it in Settings takes it, so the change below wears it at once.
         AppSettings first = window.Settings;
@@ -240,7 +240,7 @@ public sealed partial class PassengerTools
 
     // Find in Files
 
-    [McpServerTool(Name = McpTools.FindInFiles, Title = "Find in Files", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeFindText, Title = "Find in Files", ReadOnly = true), Description(
         "Every match of text in the folder's files: an open file as the editor has it, every " +
         "other text file on disk (binary and very large files left out, and build output, dependencies and version control " +
         "unless the directory scope is inside one), each with its line's text, at most limit (1000; capped says so); stopped names the files a regex ran too long in. scope: solution (the default; project or directory given alone takes its own), project (project, a .shproj too), " +
@@ -270,12 +270,31 @@ public sealed partial class PassengerTools
         };
     });
 
-    [McpServerTool(Name = McpTools.ReplaceInFiles, Title = "Replace in Files", Destructive = true), Description(
-        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as " +
-        "one Undo step: an open file's saved; a closed one's in its own encoding (UTF-8 where that cannot hold the " +
-        "replacement, as the answer says). A regex's replacement takes its groups ($1, ${name}) and \\n, \\t, \\\\ for a line break, a tab, a backslash; " +
-        "every line break is written as the file's own. Returns how many matches in " +
-        "which files, and each file left as it was with why.")]
+    [McpServerTool(Name = McpTools.CodeEdit, Title = "Edit a file, or replace everywhere", Destructive = true), Description(
+        "Replaces text in one file (path) as the editor does: oldText exactly as the file has it (case, spaces and indentation; lines " +
+        "joined by \n), found once (every time with all), becomes newText (empty deletes it), kept by Local " +
+        "History. Returns where it changed and those lines as they are now, numbered as code_read's. Text not " +
+        "there, or there more than once without all, changes nothing and says so. A new file is written on disk; a symbol's " +
+        "every use, renamed (code_rename).\n" +
+        "With everywhere, and no path, every match of oldText code_find_text finds by the same matchCase, wholeWords, regex, scope, project, " +
+        "directory, recursive and mask, as one Undo step: a closed file's in its own encoding (UTF-8 where that cannot hold newText, as the " +
+        "answer says). A regex's newText takes its groups ($1, ${name}) and \\n, \\t, \\\\ for a line break, a tab, a backslash; every line " +
+        "break is written as the file's own. Returns how many matches in which files, and each file left as it was with why.")]
+    public Task<string> CodeEdit(string oldText, string newText, string? path = null, bool all = false, bool everywhere = false, bool matchCase = false, bool wholeWords = false,
+        bool regex = false, string? scope = null, string? project = null, string? directory = null, bool recursive = true, string? mask = null, CancellationToken cancel = default)
+    {
+        string kind = Chosen(McpTools.CodeEdit, nameof(everywhere), everywhere ? "true" : "false", ["true", "false"],
+            new Taken(nameof(path), path is not null, ["false"]), new Taken(nameof(all), all, ["false"]), new Taken(nameof(matchCase), matchCase, ["true"]),
+            new Taken(nameof(wholeWords), wholeWords, ["true"]), new Taken(nameof(regex), regex, ["true"]), new Taken(nameof(scope), scope is not null, ["true"]),
+            new Taken(nameof(project), project is not null, ["true"]), new Taken(nameof(directory), directory is not null, ["true"]), new Taken(nameof(recursive), !recursive, ["true"]),
+            new Taken(nameof(mask), mask is not null, ["true"]));
+        return kind == "true" ? ReplaceInFiles(oldText, newText, matchCase, wholeWords, regex, scope, project, directory, recursive, mask, cancel)
+            : Edit(path ?? throw new ArgumentException($"{McpTools.CodeEdit} needs path, the file to change, or everywhere true"), oldText, newText, all, cancel);
+    }
+
+    /// <summary>Whether a call of code_edit replaces in files wherever its text is found.</summary>
+    internal static bool ReplacesEverywhere(IEnumerable<(string Name, JsonElement Value)> arguments) => arguments.Any(a => a is { Name: "everywhere", Value.ValueKind: JsonValueKind.True });
+
     public Task<string> ReplaceInFiles(string text, string replacement, bool matchCase = false, bool wholeWords = false, bool regex = false,
         string? scope = null,
         string? project = null,
@@ -331,12 +350,6 @@ public sealed partial class PassengerTools
         return said.Count == 0 ? replaced : $"{replaced}; {string.Join("; ", said)}";
     });
 
-    [McpServerTool(Name = McpTools.Edit, Title = "Edit a file", Destructive = true), Description(
-        "Replaces text in one file as the editor does: oldText exactly as the file has it (case, spaces and indentation; lines " +
-        "joined by \\n), found once (every time with all), becomes newText (empty deletes it), kept by Local " +
-        "History. Returns where it changed and those lines as they are now, numbered as editor_text's. Text not " +
-        "there, or there more than once without all, changes nothing and says so. A new file is written on disk; a symbol's " +
-        "every use, renamed.")]
     public Task<string> Edit(
         string path,
         string oldText,
@@ -365,7 +378,7 @@ public sealed partial class PassengerTools
         }
         if (found.Count == 0)
         {
-            throw new InvalidOperationException($"{name} has no \"{Shorter(oldText)}\" as written (case, spaces and line breaks included), so nothing changed; editor_text shows the file as the editor has it");
+            throw new InvalidOperationException($"{name} has no \"{Shorter(oldText)}\" as written (case, spaces and line breaks included), so nothing changed; code_read shows the file as the editor has it");
         }
         if (found.Count > 1 && !all)
         {
@@ -507,10 +520,10 @@ public sealed partial class PassengerTools
 
     // Local History
 
-    [McpServerTool(Name = McpTools.LocalHistory, Title = "Local History", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.HistoryList, Title = "Local History", ReadOnly = true), Description(
         "The Local History of a file or folder (the open folder by default), 5 days of activity: each " +
         "change set that touched it, newest first (at most 100), with its number, time, title and files (at most 10). With set, what was there before it, which " +
-        "local_history_revert puts back: a file's text (exists false where there was none), or the folder's files that differ " +
+        "history_revert puts back: a file's text (exists false where there was none), or the folder's files that differ " +
         "now; for Not saved, the unsaved text itself.")]
     public Task<LocalHistoryInfo> LocalHistoryOf(string? path = null, long? set = null, int? from = null, CancellationToken cancel = default) =>
         OnUi(cancel, async () =>
@@ -537,17 +550,17 @@ public sealed partial class PassengerTools
             int kept = AgentAnswers.Fitting(newest, Size, Room(new LocalHistoryInfo(Relative(full), []) { Off = off }));
             return new LocalHistoryInfo(Relative(full), [.. newest.Take(kept)])
             {
-                More = kept == rows.Count ? null : AgentAnswers.More(rows.Count - kept, "change set", "local_history of a file or folder within lists its own"),
+                More = kept == rows.Count ? null : AgentAnswers.More(rows.Count - kept, "change set", "history_list of a file or folder within lists its own"),
                 Off = off,
             };
         }
         HistoryRow row = rows.FirstOrDefault(r => r.Set == chosen)
-            ?? throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"No change set {chosen} is in the history of {Relative(full)}; local_history lists those there are"));
+            ?? throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"No change set {chosen} is in the history of {Relative(full)}; history_list lists those there are"));
         if (isFolder)
         {
             IReadOnlyList<HistoryDifference> since = await BackgroundWork.Run(() => HistoryRows.Since(events, known, chosen, full), cancel);
             (IReadOnlyList<HistoryDifference> differing, string? more) = AgentAnswers.Listed(since, AgentAnswers.MostFiles, "file",
-                string.Create(CultureInfo.InvariantCulture, $"local_history of a folder within, with set {chosen}, lists its own"));
+                string.Create(CultureInfo.InvariantCulture, $"history_list of a folder within, with set {chosen}, lists its own"));
             return new LocalHistoryInfo(Relative(full), [Row(row)])
             {
                 Files = [.. differing.Select(f => new VcsChange(Relative(f.Path), f.Kind.ToString().ToLowerInvariant(), null))],
@@ -577,19 +590,19 @@ public sealed partial class PassengerTools
 
         HistoryRowInfo Row(HistoryRow r)
         {
-            (IReadOnlyList<string> files, string? more) = AgentAnswers.Listed(r.Files, MostRowFiles, "file", "local_history of a folder within names its own");
+            (IReadOnlyList<string> files, string? more) = AgentAnswers.Listed(r.Files, MostRowFiles, "file", "history_list of a folder within names its own");
             return new(r.Set, Moments.Said(r.Time, MomentParts.DayAndClockSeconds),
                 r.Title.English, r.IsLabel, [.. files.Select(Relative)]) { More = more };
         }
     });
 
-    /// <summary>How many change sets local_history lists, the newest.</summary>
+    /// <summary>How many change sets history_list lists, the newest.</summary>
     private const int MostHistoryRows = 100;
 
-    /// <summary>How many files local_history names for each change set.</summary>
+    /// <summary>How many files history_list names for each change set.</summary>
     private const int MostRowFiles = 10;
 
-    [McpServerTool(Name = McpTools.LocalHistoryRevert, Title = "Revert to a Local History version", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.HistoryRevert, Title = "Revert to a Local History version", Destructive = true), Description(
         "Puts a file or folder back as it was before Local History's change set set: " +
         "an open file's text as one Undo step, saved; a closed one's bytes; a file that did not exist then deleted. The " +
         "revert is kept in the history too.")]
@@ -608,9 +621,9 @@ public sealed partial class PassengerTools
         return history.KeepsNew ? reverted : $"{reverted}. {MainWindow.LocalHistoryOff.English}, the revert too";
     });
 
-    [McpServerTool(Name = McpTools.LocalHistoryLabel, Title = "Put a Local History label", Destructive = false), Description(
-        "Puts a label across the folder's Local History now: a point local_history lists by its name, to go " +
-        "back to with local_history_revert.")]
+    [McpServerTool(Name = McpTools.HistoryLabel, Title = "Put a Local History label", Destructive = false), Description(
+        "Puts a label across the folder's Local History now: a point history_list lists by its name, to go " +
+        "back to with history_revert.")]
     public Task<string> LocalHistoryLabel(string name, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         (History.LocalHistory history, _) = HistoryOf(null);
@@ -627,8 +640,8 @@ public sealed partial class PassengerTools
         // Looked at every 50 ms: Local History's queue, drained off the UI thread, raises nothing as it empties.
         await Until(() => !history.IsRecording, HistoryLimit, cancel);
         return !history.IsRecording ? $"Label {label} put"
-            : history.WaitsForAnother ? $"Label {label} waits for another Passenger on the same state, which holds Local History: it is kept once that one lets go, and local_history lists it then"
-            : $"Label {label} is still being kept: local_history lists it once it is";
+            : history.WaitsForAnother ? $"Label {label} waits for another Passenger on the same state, which holds Local History: it is kept once that one lets go, and history_list lists it then"
+            : $"Label {label} is still being kept: history_list lists it once it is";
     });
 
     /// <summary>The open folder's Local History and a path in the folder an agent named (the folder itself when none).</summary>
@@ -708,7 +721,7 @@ public sealed partial class PassengerTools
             f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(Told([[], [], [], [], [], [], []])));
         int leftOut = left.Sum();
         string? more = leftOut == 0 ? null : AgentAnswers.More(leftOut, "finding",
-            $"{LeftOut(left)}; diagnostics with severity, project or a folder's path lists fewer at once, with a file's path that file's own");
+            $"{LeftOut(left)}; code_problems with severity, project or a folder's path lists fewer at once, with a file's path that file's own");
         string? looking = Session.AotReadiness.IsSettled ? null : "The apps for native AOT are still being looked through since the last build, so nativeAot is as of the one before";
         string[] said = [.. new[] { more, without, unanalysed, looking }.OfType<string>()];
         return Told(kept) with { More = said.Length == 0 ? null : string.Join(". ", said) };
@@ -739,17 +752,17 @@ public sealed partial class PassengerTools
     /// answer holds it; every tab has its place, so none is left out unsaid.</summary>
     public static readonly IReadOnlyDictionary<ToolWindows.ProblemsTab, (string Tool, string? List)> ProblemsTold = new Dictionary<ToolWindows.ProblemsTab, (string, string?)>
     {
-        [ToolWindows.ProblemsTab.File] = (McpTools.Diagnostics, null),
-        [ToolWindows.ProblemsTab.Inspection] = (McpTools.Diagnostics, null),
-        [ToolWindows.ProblemsTab.Toolset] = (McpTools.Diagnostics, nameof(ProblemsInfo.Toolset)),
-        [ToolWindows.ProblemsTab.Build] = (McpTools.Diagnostics, nameof(ProblemsInfo.Build)),
-        [ToolWindows.ProblemsTab.Solution] = (McpTools.Diagnostics, nameof(ProblemsInfo.Solution)),
-        [ToolWindows.ProblemsTab.Aot] = (McpTools.Diagnostics, nameof(ProblemsInfo.NativeAot)),
-        [ToolWindows.ProblemsTab.Containers] = (McpTools.Diagnostics, nameof(ProblemsInfo.Containers)),
-        [ToolWindows.ProblemsTab.Godot] = (McpTools.Diagnostics, nameof(ProblemsInfo.Godot)),
-        [ToolWindows.ProblemsTab.Upgrade] = (McpTools.Diagnostics, nameof(ProblemsInfo.Upgrade)),
-        [ToolWindows.ProblemsTab.Bindings] = (McpTools.AppBindingErrors, null),
-        [ToolWindows.ProblemsTab.HotReload] = (McpTools.HotReload, null),
+        [ToolWindows.ProblemsTab.File] = (McpTools.CodeProblems, null),
+        [ToolWindows.ProblemsTab.Inspection] = (McpTools.CodeProblems, null),
+        [ToolWindows.ProblemsTab.Toolset] = (McpTools.CodeProblems, nameof(ProblemsInfo.Toolset)),
+        [ToolWindows.ProblemsTab.Build] = (McpTools.CodeProblems, nameof(ProblemsInfo.Build)),
+        [ToolWindows.ProblemsTab.Solution] = (McpTools.CodeProblems, nameof(ProblemsInfo.Solution)),
+        [ToolWindows.ProblemsTab.Aot] = (McpTools.CodeProblems, nameof(ProblemsInfo.NativeAot)),
+        [ToolWindows.ProblemsTab.Containers] = (McpTools.CodeProblems, nameof(ProblemsInfo.Containers)),
+        [ToolWindows.ProblemsTab.Godot] = (McpTools.CodeProblems, nameof(ProblemsInfo.Godot)),
+        [ToolWindows.ProblemsTab.Upgrade] = (McpTools.CodeProblems, nameof(ProblemsInfo.Upgrade)),
+        [ToolWindows.ProblemsTab.Bindings] = (McpTools.CodeProblems, "bindings"),
+        [ToolWindows.ProblemsTab.HotReload] = (McpTools.RunHotReload, null),
         [ToolWindows.ProblemsTab.Breakpoints] = (McpTools.DebugState, null),
     };
 
@@ -792,7 +805,7 @@ public sealed record SettingInfo(string Name, JsonElement Value, string Kind, IR
     /// rather than the setting: "./.editorconfig sets max_line_length = 120 for *.gd".</summary>
     public IReadOnlyList<string>? EditorConfig { get; init; }
 
-    /// <summary>What the repository's own settings file sets it to, the value in force there, which settings_set doesn't
+    /// <summary>What the repository's own settings file sets it to, the value in force there, which ide_set doesn't
     /// change: "./.passenger/settings.json sets reformatOnSave = true".</summary>
     public string? Repository { get; init; }
 }

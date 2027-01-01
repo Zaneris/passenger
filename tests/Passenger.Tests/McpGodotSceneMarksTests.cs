@@ -30,16 +30,16 @@ public sealed class McpGodotSceneMarksTests : McpRig
             TestFolders.Write(folder, "main.tscn", Scene);
             Dictionary<string, string?> homes = new() { [GodotUserFolders.HomeVariable] = folder + "-home" };
             await using McpClient client = await Start(["--mcp", folder], environment: homes, languageServer: false);
-            string first = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "main.tscn" }));
+            string first = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "main.tscn" }));
             Assert.True(first == "[]", $"The agent was told the scene it had not yet changed was not checked or was broken: {first}");
 
-            await Call(client, McpTools.Edit, new() { ["path"] = "main.tscn", ["oldText"] = "parent=\"Hud\"", ["newText"] = "parent=\"Gone\"" });
-            string marked = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "main.tscn" }));
+            await Call(client, McpTools.CodeEdit, new() { ["path"] = "main.tscn", ["oldText"] = "parent=\"Hud\"", ["newText"] = "parent=\"Gone\"" });
+            string marked = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "main.tscn" }));
             Assert.True(marked.Contains("No node 'Gone' is in the scene, so Godot leaves Score out", StringComparison.Ordinal),
                 $"The agent was told the scene it had just broken was as before: {marked}");
 
-            await Call(client, McpTools.Edit, new() { ["path"] = "main.tscn", ["oldText"] = "parent=\"Gone\"", ["newText"] = "parent=\"Hud\"" });
-            string mended = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "main.tscn" }));
+            await Call(client, McpTools.CodeEdit, new() { ["path"] = "main.tscn", ["oldText"] = "parent=\"Gone\"", ["newText"] = "parent=\"Hud\"" });
+            string mended = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "main.tscn" }));
             Assert.True(mended == "[]", $"The agent was told the scene it had just mended was still broken: {mended}");
         }
         finally

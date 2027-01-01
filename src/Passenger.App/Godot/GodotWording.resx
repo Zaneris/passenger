@@ -1373,8 +1373,8 @@
     <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</comment>
   </data>
   <data name="PausedBeforeScene" xml:space="preserve">
-    <value>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_continue</value>
-    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_continue is an agent's tool.</comment>
+    <value>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_step continue</value>
+    <comment>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_step continue is an agent's tool.</comment>
   </data>
   <data name="NoSceneOpened" xml:space="preserve">
     <value>{game} has opened no scene in the {while} since it connected, and Passenger's helper comes into the game beside one</value>

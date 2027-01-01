@@ -58,25 +58,25 @@ public sealed partial class PassengerTools
     private static InvalidOperationException Lacks(Served served, string command, string instead) =>
         new($"{served.Language} files have no {command} in Passenger, so {Path.GetFileName(served.Document.Path)} has none: {instead}");
 
-    private const string MSBuildHas = "definition goes to where a property, item, target, import or SDK is defined, symbol_info says a property's "
-        + "value and where it was set, outline gives its elements, and diagnostics its evaluation's problems";
+    private const string MSBuildHas = "code_definition goes to where a property, item, target, import or SDK is defined, code_symbol says a property's "
+        + "value and where it was set, code_outline gives its elements, and code_problems its evaluation's problems";
 
-    private const string ShaderHas = "definition goes to a uniform, varying, function, struct or constant, an include's too, and from an #include to "
-        + "its file; symbol_info says what a built-in, mode, hint or declaration is; usages lists a uniform's uses, the scenes and C# naming it; "
-        + "outline gives its declarations; diagnostics Godot's compiler's errors";
+    private const string ShaderHas = "code_definition goes to a uniform, varying, function, struct or constant, an include's too, and from an #include to "
+        + "its file; code_symbol says what a built-in, mode, hint or declaration is; code_usages lists a uniform's uses, the scenes and C# naming it; "
+        + "code_outline gives its declarations; code_problems Godot's compiler's errors";
 
-    private const string ShaderLabHas = "definition goes from a property's use to its Properties line; usages lists its uses in the shader and the "
-        + "files it includes; symbol_info says how a command is written; outline gives its blocks; diagnostics its marks";
+    private const string ShaderLabHas = "code_definition goes from a property's use to its Properties line; code_usages lists its uses in the shader and the "
+        + "files it includes; code_symbol says how a command is written; code_outline gives its blocks; code_problems its marks";
 
-    private const string FeatureHas = "definition goes from a step to its step definition and from a header to its hooks; usages lists a step's "
-        + "definition's steps; rename renames a step; code_actions defines a missing step; format lays the file out; outline gives its scenarios";
+    private const string FeatureHas = "code_definition goes from a step to its step definition and from a header to its hooks; code_usages lists a step's "
+        + "definition's steps; code_rename renames a step; code_fixes defines a missing step; code_refactor reformat lays the file out; code_outline gives its scenarios";
 
-    private const string ConfigHas = "symbol_info says what an .editorconfig's key, value or section, a .gitattributes' attribute or value, or a "
-        + ".gitignore's line does; definition goes from an .editorconfig section to the files its glob matches and from a diagnostic's key to its "
-        + "page; diagnostics gives its marks";
+    private const string ConfigHas = "code_symbol says what an .editorconfig's key, value or section, a .gitattributes' attribute or value, or a "
+        + ".gitignore's line does; code_definition goes from an .editorconfig section to the files its glob matches and from a diagnostic's key to its "
+        + "page; code_problems gives its marks";
 
-    private const string GodotHas = "definition goes from a res:// path or ExtResource to its file, from a node path to its node, and from a "
-        + "connection's method or signal to its code; rename renames a node's name in its scenes and the code's GetNode paths; outline gives its nodes";
+    private const string GodotHas = "code_definition goes from a res:// path or ExtResource to its file, from a node path to its node, and from a "
+        + "connection's method or signal to its code; code_rename renames a node's name in its scenes and the code's GetNode paths; code_outline gives its nodes";
 
     /// <summary>The file opened as the editor would, with the service that answers for it once that can: a XAML file's
     /// project read, the C# server's workspace loaded. A file no service reads is refused at once, saying which do.</summary>
@@ -510,7 +510,7 @@ public sealed partial class PassengerTools
         return $"Applied '{fix.Title.English}' to {Relative(document.Path)}";
     }
 
-    /// <summary>One of XAML's fixes or refactorings at a place, as code_actions lists it and apply_code_action makes it.</summary>
+    /// <summary>One of XAML's fixes or refactorings at a place, as code_fixes lists it and code_apply_fix makes it.</summary>
     private sealed record XamlAction(string Title, string Kind, IReadOnlyList<string> Choices, object Made);
 
     /// <summary>What Show Fixes and Refactorings offers at a place of a XAML file: a running app's binding fixes, the fixes of the

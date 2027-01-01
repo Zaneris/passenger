@@ -256,7 +256,7 @@ public partial class MainWindow
         buildRun.ShowProblems();
     }
 
-    /// <summary>Passenger's own fixes of the Migrations window, where Show Fixes and Refactorings and an agent's code_actions find
+    /// <summary>Passenger's own fixes of the Migrations window, where Show Fixes and Refactorings and an agent's code_fixes find
     /// them: on a context's declaration, Add Migration… when its model has changes no migration covers; there and on the
     /// startup project's file, the fixes of what keeps dotnet ef from working (the choosers' aside, which are the window's).</summary>
     private IReadOnlyList<CSharp.EditorFix> MigrationFixes(Workspace.OpenDocument file, int offset)
@@ -481,7 +481,7 @@ public partial class MainWindow
     }
 
     /// <summary>The Migrations window as an agent reads it: the context and its migrations, then what keeps dotnet ef from
-    /// working with the titles of its fixes and where code_actions finds them.</summary>
+    /// working with the titles of its fixes and where code_fixes finds them.</summary>
     private string MigrationsShown(MigrationsController controller)
     {
         List<string> lines = [];
@@ -502,7 +502,7 @@ public partial class MainWindow
         lines.AddRange(controller.SetsApart.Select(apart => $"~ {apart.English}"));
         IEnumerable<EfGap> gaps = controller.Gaps.Concat(controller.Notices).Concat(controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, ActionTitles.AddMigration)], Blocks: false)));
-        string where = controller.Startup is { } startup ? $"{Mcp.McpTools.CodeActions} on {Path.GetFileName(startup.Path)}:1:1" : Mcp.McpTools.CodeActions;
+        string where = controller.Startup is { } startup ? $"{Mcp.McpTools.CodeFixes} on {Path.GetFileName(startup.Path)}:1:1" : Mcp.McpTools.CodeFixes;
         foreach (EfGap gap in gaps.Concat(controller.Missing).DistinctBy(g => g.Said))
         {
             string[] titles = [.. gap.Fixes.Where(f => !f.WindowsAlone && f.Kind != EfFixKind.ScriptPlain)

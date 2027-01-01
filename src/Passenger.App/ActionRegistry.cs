@@ -6,7 +6,7 @@ using Passenger.Editor;
 namespace Passenger.App;
 
 /// <summary>A window's actions, each added once by the feature it belongs to, and the keymap that binds them: what every
-/// list of actions reads (Find Action, the menus, Settings' keymap, an agent's ide_actions) and what every way of running
+/// list of actions reads (Find Action, the menus, Settings' keymap, an agent's ide_find) and what every way of running
 /// one goes through (its keys, a menu item, Find Action, ide_action). An action whose work is under way starts nothing
 /// more, however it is asked for, and says what is under way.</summary>
 public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> keymap, ActionWork work)

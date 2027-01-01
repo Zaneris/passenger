@@ -7,7 +7,7 @@ namespace Passenger.App;
 /// <summary>The Unity Editor as an agent's acts reach it outside Play mode (<see cref="Mcp.PassengerTools.EngineEditor"/>): the
 /// editor on the folder's Unity project connected through Passenger's package, or why none is (an agent's own Passenger no
 /// editor of its own links to, the package not in the project or older than one that takes them, no editor open), and none
-/// while it plays, whose scenes the app_ tools reach then.</summary>
+/// while it plays, whose scenes the ui_ tools reach then.</summary>
 public partial class MainWindow
 {
     /// <summary>The first link version of Passenger's Unity package that takes an agent's edits.</summary>

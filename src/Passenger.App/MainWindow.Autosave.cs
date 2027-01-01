@@ -178,7 +178,7 @@ public partial class MainWindow
     private async Task SaveExplicitly(bool all)
     {
         using Working underWay = work.Unseen(all ? AppActions.SaveAll : AppActions.Save);
-        // An agent's ide_action saves too, whose C# waits for its hot_reload.
+        // An agent's ide_action saves too, whose C# waits for its run_hot_reload.
         bool persons = !AgentActs;
         OpenDocument? pressed = all ? null : Editors.Active?.Saves;
         if (pressed is not null)

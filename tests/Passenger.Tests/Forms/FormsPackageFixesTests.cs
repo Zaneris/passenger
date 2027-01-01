@@ -38,15 +38,15 @@ public sealed class FormsPackageFixesTests : McpRig
             """);
         await Restore.RunAsync(Path.Combine(folder, "App.csproj"));
         await using McpClient client = await Start(["--mcp", folder]);
-        JsonElement[] told = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" })).EnumerateArray()];
+        JsonElement[] told = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = "Program.cs" })).EnumerateArray()];
         Assert.Contains(told, each => each.GetProperty("code").GetString() == "PWF1001" && each.GetProperty("line").GetInt32() == 10);
 
         Dictionary<string, object?> place = new() { ["path"] = "Program.cs", ["line"] = 10, ["column"] = 9 };
         string title = XDocument.Load(Path.Combine(Debuggees.Root, "src", "Passenger.WindowsForms.Fixes", "Titles.resx")).Root!.Elements("data")
             .Single(each => each.Attribute("name")?.Value == "Statement").Element("value")!.Value;
-        string[] offered = [.. (await Call(client, McpTools.CodeActions, place)).EnumerateArray().Select(each => each.GetString()!)];
+        string[] offered = [.. (await Call(client, McpTools.CodeFixes, place)).EnumerateArray().Select(each => each.GetString()!)];
         Assert.Contains(offered, each => each.StartsWith(title, StringComparison.Ordinal));
-        await Call(client, McpTools.ApplyCodeAction, new(place) { ["title"] = title });
+        await Call(client, McpTools.CodeApplyFix, new(place) { ["title"] = title });
         Assert.Contains("if (OperatingSystem.IsWindows())", File.ReadAllText(program), StringComparison.Ordinal);
     }
 }

@@ -283,8 +283,9 @@ public partial class MainWindow
         CancellationToken cancel)
     {
         UiThread.Check();
-        Words does = Mcp.ToolsInWords.Does(tool) ?? Words.Verbatim(tool);
-        IReadOnlyList<AskedRow> asked = [.. arguments.Select(a => AskedRow.Of(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), Mcp.ArgumentsInWords.Lines(tool, a.Name, a.Value)))];
+        Words does = Mcp.ToolsInWords.Does(Mcp.ToolsInWords.Work(tool, arguments)) ?? Words.Verbatim(tool);
+        string? said = Mcp.ToolsInWords.KindOf(tool, arguments)?.Name;
+        IReadOnlyList<AskedRow> asked = [.. arguments.Where(a => a.Name != said).Select(a => AskedRow.Of(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), Mcp.ArgumentsInWords.Lines(tool, a.Name, a.Value)))];
         return AllowAgentAsync(agent, key, ownWindows ? $"{tool} in Passenger's windows" : tool, McpWords.WaitsToAllow(agent, does),
             new AgentToolDialog(agent, does, ownWindows, asked, !ownWindows && KeepsAllowedTools), cancel);
     }
@@ -296,7 +297,7 @@ public partial class MainWindow
     internal Task<Admission> AllowAgentEveryToolAsync(Words agent, string key, IEnumerable<string> tools, CancellationToken cancel)
     {
         UiThread.Check();
-        Words listed = Plural.Listed([.. tools.Select(t => Mcp.ToolsInWords.Does(t) ?? Words.Verbatim(t)).OrderBy(t => t.Shown, Collation.Shown)]).Capitalized();
+        Words listed = Plural.Listed([.. tools.SelectMany(t => Mcp.ToolsInWords.AllOf(t)).OrderBy(t => t.Shown, Collation.Shown)]).Capitalized();
         return AllowAgentAsync(agent, key, "every tool", McpWords.WaitsToAllowEveryTool(agent), new AgentToolDialog(agent, listed, KeepsAllowedTools), cancel);
     }
 
@@ -435,7 +436,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Why an agent's input through the inspector (app_click, app_key, app_type and app_scroll on app ide) may not
+    /// <summary>Why an agent's input through the inspector (ui_use on app ide) may not
     /// reach one of Passenger's own top levels, else null: a question Passenger asks the person on an agent's behalf, the
     /// question whether to trust a folder, one whose answer only the person gives (<see cref="ConfirmDialog.PersonsAlone"/>),
     /// or Settings, where the person alone says what agents may do; a popup or dialog of any is it. The process's, as the
@@ -447,7 +448,7 @@ public partial class MainWindow
         {
             if (at is Settings.SettingsDialog)
             {
-                return "Settings is the person's alone: no agent's input reaches it (settings_set changes what an agent may)";
+                return "Settings is the person's alone: no agent's input reaches it (ide_set changes what an agent may)";
             }
             if (at is WorkspaceTrustDialog)
             {
@@ -482,16 +483,17 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>An agent's call of <paramref name="tool"/>, which changes something, began: the status bar says what it does.</summary>
-    internal void AgentWorkStarted(string tool)
+    /// <summary>An agent's call, which changes something, began its <paramref name="work"/> (<see cref="Mcp.ToolsInWords.Work"/>): the
+    /// status bar says what it does.</summary>
+    internal void AgentWorkStarted(string work)
     {
-        agentWork.Add(tool);
+        agentWork.Add(work);
         ShowAgents();
     }
 
-    internal void AgentWorkEnded(string tool)
+    internal void AgentWorkEnded(string work)
     {
-        agentWork.Remove(tool);
+        agentWork.Remove(work);
         ShowAgents();
     }
 

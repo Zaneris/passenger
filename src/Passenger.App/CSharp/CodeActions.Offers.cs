@@ -103,7 +103,7 @@ internal sealed record OffersAsked(OpenDocument File, Selection At)
 }
 
 /// <summary>What is offered at a place, found one way for all that shows it: Show Fixes and Refactorings' list, the mark at
-/// the caret's line (<see cref="FixMarks"/>), a problem's card (<see cref="QuickInfo"/>), and an agent's code_actions, which
+/// the caret's line (<see cref="FixMarks"/>), a problem's card (<see cref="QuickInfo"/>), and an agent's code_fixes, which
 /// takes the server's part of it.</summary>
 internal sealed partial class CodeActions
 {

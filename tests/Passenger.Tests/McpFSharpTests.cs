@@ -26,29 +26,29 @@ public sealed class McpFSharpTests : McpRig
         Dictionary<string, string?> environment = new() { [RuntimeVariables.Root] = string.Empty, [ChildProcesses.OwnRootVariable] = Dotnet.Root() };
         await using McpClient client = await Start(["--mcp", folder], environment: environment, languageServer: false);
         JsonElement error = default;
-        await Until(async () => (error = (await Call(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("App", "Program.fs") })).EnumerateArray()
+        await Until(async () => (error = (await Call(client, McpTools.CodeProblems, new() { ["path"] = Path.Combine("App", "Program.fs") })).EnumerateArray()
             .FirstOrDefault(found => found.GetProperty("severity").GetString() == "error")).ValueKind == JsonValueKind.Object, "the type error in Program.fs");
         Assert.Equal(6, error.GetProperty("line").GetInt32());
         Assert.Contains("'string'", error.GetProperty("message").GetString(), StringComparison.Ordinal);
 
-        JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = Path.Combine("App", "Program.fs"), ["line"] = 4, ["column"] = 20 });
+        JsonElement declared = await Call(client, McpTools.CodeDefinition, new() { ["path"] = Path.Combine("App", "Program.fs"), ["line"] = 4, ["column"] = 20 });
         JsonElement place = Assert.Single(declared.EnumerateArray());
         Assert.Equal((Path.Combine("Lib", "Pricing.fs"), 6, 9), (place.GetProperty("path").GetString(), place.GetProperty("line").GetInt32(), place.GetProperty("column").GetInt32()));
 
         // An edit is answered as it stands, by the server's own word that it is done with it, not once a wait for it is given up.
-        await Call(client, McpTools.Edit, new() { ["path"] = Path.Combine("App", "Program.fs"), ["oldText"] = "let broken: int = \"text\"", ["newText"] = "let mended = 1\nlet worse: bool = \"text\"" });
-        JsonElement[] edited = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("App", "Program.fs") })).EnumerateArray()];
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = Path.Combine("App", "Program.fs"), ["oldText"] = "let broken: int = \"text\"", ["newText"] = "let mended = 1\nlet worse: bool = \"text\"" });
+        JsonElement[] edited = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = Path.Combine("App", "Program.fs") })).EnumerateArray()];
         Assert.Equal([7], edited.Where(found => found.GetProperty("severity").GetString() == "error").Select(found => found.GetProperty("line").GetInt32()));
         Assert.DoesNotContain(edited, found => found.GetProperty("line").GetInt32() == 1);
 
-        CallToolResult unloaded = await Result(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("Broken", "Tool.fs") });
+        CallToolResult unloaded = await Result(client, McpTools.CodeProblems, new() { ["path"] = Path.Combine("Broken", "Tool.fs") });
         Assert.True(unloaded.IsError == true && Text(unloaded).Contains("The F# language server could not load Broken", StringComparison.Ordinal)
             && Text(unloaded).Contains("so it checks none of its files, Tool.fs among them", StringComparison.Ordinal),
             $"diagnostics of a file of a project FsAutoComplete could not load answered: {Text(unloaded)}");
 
         // A file no project compiles is answered for as that, not as one still being checked; a script needs no project.
         TestFolders.Write(folder, "App/Loose.fs", FSharpShop.Loose);
-        JsonElement none = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("App", "Loose.fs") })).EnumerateArray());
+        JsonElement none = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["path"] = Path.Combine("App", "Loose.fs") })).EnumerateArray());
         Assert.Equal(("info", WebWords.CompiledByNoProject("Loose.fs").English), (none.GetProperty("severity").GetString(), none.GetProperty("message").GetString()));
         TestFolders.Write(folder, "App/Script.fsx", "let bad: int = \"text\"\n");
         int[] script = await Errors(Path.Combine("App", "Script.fsx"));
@@ -59,7 +59,7 @@ public sealed class McpFSharpTests : McpRig
         int[] joined = await Errors(Path.Combine("App", "Loose.fs"));
         Assert.Equal([3], joined);
 
-        async Task<int[]> Errors(string path) => [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = path })).EnumerateArray()
+        async Task<int[]> Errors(string path) => [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = path })).EnumerateArray()
             .Where(found => found.GetProperty("severity").GetString() == "error").Select(found => found.GetProperty("line").GetInt32())];
     }
 }

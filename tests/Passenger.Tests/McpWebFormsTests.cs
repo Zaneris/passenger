@@ -42,28 +42,28 @@ public sealed class McpWebFormsTests : McpRig
             TestFolders.Write(folder, "Orders.aspx.cs", Code);
             await using McpClient client = await Start(["--mcp", folder]);
 
-            string declared = Text(await Call(client, McpTools.Definition, At("Pay_Click")));
+            string declared = Text(await Call(client, McpTools.CodeDefinition, At("Pay_Click")));
             Assert.True(declared.Contains("Orders.aspx.cs", StringComparison.Ordinal) && declared.Contains("\"line\":7", StringComparison.Ordinal), $"The event's method was to be found in the code: {declared}");
-            declared = Text(await Call(client, McpTools.Definition, At("Total")));
+            declared = Text(await Call(client, McpTools.CodeDefinition, At("Total")));
             Assert.True(declared.Contains("Orders.aspx.cs", StringComparison.Ordinal) && declared.Contains("\"line\":11", StringComparison.Ordinal), $"The page's C# was to lead to the code: {declared}");
 
             string used = Text(await Call(client, McpTools.CodeUsages, At("Pay_Click")));
             Assert.True(used.Contains("Orders.aspx\"", StringComparison.Ordinal), $"The event was to be among its method's uses: {used}");
 
             string title = PageWords.CreateHandlerFix(name: "SendAll", file: "Orders.aspx.cs").English;
-            Assert.Contains("SendAll", Text(await Call(client, McpTools.CodeActions, At("SendAll"))), StringComparison.Ordinal);
-            await Call(client, McpTools.ApplyCodeAction, new(At("SendAll")) { ["title"] = title });
+            Assert.Contains("SendAll", Text(await Call(client, McpTools.CodeFixes, At("SendAll"))), StringComparison.Ordinal);
+            await Call(client, McpTools.CodeApplyFix, new(At("SendAll")) { ["title"] = title });
             Assert.Contains("protected void SendAll(object sender, EventArgs e)", File.ReadAllText(code), StringComparison.Ordinal);
 
             // C#'s own fix, whose namespace a page imports in its own way.
             TestFolders.Write(folder, "Made.aspx", "<%@ Page Language=\"C#\" %>\n<%= new MemoryStream().Length %>\n");
             Dictionary<string, object?> made = new() { ["path"] = "Made.aspx", ["line"] = 2, ["column"] = 10 };
-            string offered = Text(await Call(client, McpTools.CodeActions, made));
+            string offered = Text(await Call(client, McpTools.CodeFixes, made));
             Assert.Contains("using System.IO;", offered, StringComparison.Ordinal);
-            await Call(client, McpTools.ApplyCodeAction, new(made) { ["title"] = "using System.IO;" });
+            await Call(client, McpTools.CodeApplyFix, new(made) { ["title"] = "using System.IO;" });
             Assert.StartsWith("<%@ Page Language=\"C#\" %>\n<%@ Import Namespace=\"System.IO\" %>\n<%= new", File.ReadAllText(Path.Combine(folder, "Made.aspx")), StringComparison.Ordinal);
 
-            await Call(client, McpTools.Rename, new(At("Total")) { ["newName"] = "Sum" });
+            await Call(client, McpTools.CodeRename, new(At("Total")) { ["newName"] = "Sum" });
             Assert.Contains("<%= Sum() %>", File.ReadAllText(page), StringComparison.Ordinal);
             Assert.Contains("protected int Sum()", File.ReadAllText(code), StringComparison.Ordinal);
 
@@ -71,7 +71,7 @@ public sealed class McpWebFormsTests : McpRig
             TestFolders.Write(folder, "Late.aspx", Late);
             TestFolders.Write(folder, "Late.aspx.cs", "using System.Web.UI.WebControls;\n\nnamespace Shop\n{\n    public partial class LatePage : System.Web.UI.Page\n    {\n        protected Label Made;\n        protected PlaceHolder Holder;\n\n"
                 + "        protected void Page_Init() { Made = new Label { ID = \"Made\" }; Holder.Controls.Add(Made); }\n    }\n}\n");
-            string marked = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Late.aspx" }));
+            string marked = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Late.aspx" }));
             Assert.True(marked.Contains("'Gone'", StringComparison.Ordinal) && marked.Split("\"severity\"").Length == 2, $"Only Gone, which nothing declares, is a mistake in the page: {marked}");
         }
         finally

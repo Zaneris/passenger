@@ -22,9 +22,9 @@ namespace Passenger.App.Mcp;
 /// windows.</summary>
 public sealed partial class PassengerTools
 {
-    // McpHost's instructions say once what every app_ tool's app and window take; app_tree's description, the query's syntax.
+    // McpHost's instructions say once what every ui_ tool's app and window take; ui_tree's description, the query's syntax.
 
-    /// <summary>An app_ tool's work, on the UI thread as every tool's is, with no wait for the folder's projects: looking at
+    /// <summary>A ui_ tool's work, on the UI thread as every tool's is, with no wait for the folder's projects: looking at
     /// an app that runs, or using it, asks nothing of them. What the app refuses names its elements by their words, masked.</summary>
     private Task<T> OnApp<T>(CancellationToken cancel, Func<Task<T>> work) => OnUi(cancel, async () =>
     {
@@ -41,20 +41,16 @@ public sealed partial class PassengerTools
     /// <summary>How an app's words are masked in this call, the secrets known read once for all of them.</summary>
     private Func<string, string> Masking() => global::Passenger.App.Containers.ContainerSecrets.Masking(Session.Folder);
 
-    /// <summary>An app's tree as an agent is told it (<see cref="AppSecrets.Told"/>): what every app_ tool reads.</summary>
+    /// <summary>An app's tree as an agent is told it (<see cref="AppSecrets.Told"/>): what every ui_ tool reads.</summary>
     private async Task<ToldTree> ToldAsync(LiveApp live, IReadOnlyList<string> properties, Func<string, string> masking) =>
         AppSecrets.Told(await live.AgentTreeAsync(properties), masking);
 
-    /// <summary>An app_ tool's app naming Passenger's own windows, every one of this process's.</summary>
+    /// <summary>A ui_ tool's app naming Passenger's own windows, every one of this process's.</summary>
     internal const string OwnWindows = "ide";
 
     /// <summary>How long a tool waits for an app launched a moment ago to show its UI.</summary>
     private static readonly TimeSpan AppUiLimit = TimeSpan.FromSeconds(60);
 
-    [McpServerTool(Name = McpTools.AppScreenshot, Title = "A picture of the app", ReadOnly = true), Description(
-        "A PNG of an app window (its popups drawn over it) as the app draws it, off-screen too (a Godot game's whole window, none of a headless one); or of " +
-        "control's part of it, or an area (x, y, width, height in its units). At the window's scaling up to 1600 pixels a side, " +
-        "or scale pixels a unit (8 at most). Its text maps its pixels to the window's units, which app_click takes.")]
     public Task<CallToolResult> AppScreenshot(
         string? app = null,
         string? window = null,
@@ -166,9 +162,9 @@ public sealed partial class PassengerTools
         editor.FindAncestorOfType<EditorGroup>()?.Active?.FilePath is { } file && Reaches(PathNames.Canonical(file), changes: false);
 
     private static InvalidOperationException NoPlace(string view) =>
-        new($"{view} shows a secret, or may, and where it is drawn in the picture isn't known, so there is no picture: {McpTools.AppTree} tells what is there, masked");
+        new($"{view} shows a secret, or may, and where it is drawn in the picture isn't known, so there is no picture: {McpTools.UiTree} tells what is there, masked");
 
-    [McpServerTool(Name = McpTools.AppTree, Title = "The app's visual tree", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.UiTree, Title = "The app's visual tree", ReadOnly = true), Description(
         "The app (app: run, debug, profile, a debugged program's or AppHost service's name, or ide; by default the one running, waited " +
         "for as it starts), its framework and process, then its visual tree, a " +
         "level a line, a window's line with its [scaling] in pixels a unit, [active] and a popup's [owner]; depth 0 lists the " +
@@ -238,7 +234,7 @@ public sealed partial class PassengerTools
         return $"{heading}\n" + AppQuery.Write(roots, depth, templates, hidden, windows) + (unplaced is null ? string.Empty : $"\n(Where its nodes are drawn is unknown: {unplaced})");
     });
 
-    [McpServerTool(Name = McpTools.AppDetails, Title = "An element's properties and styles", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.UiElement, Title = "An element's properties and styles", ReadOnly = true), Description(
         "One element (control): its type, classes and " +
         "pseudo-classes, XAML place (or why none), templated parent and layout; each property not at its default (every one with defaults) " +
         "whose name contains properties, with its " +
@@ -311,11 +307,49 @@ public sealed partial class PassengerTools
         return place.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{file}:{place.Line}:{place.Column}") : file;
     }
 
-    [McpServerTool(Name = McpTools.AppClick, Title = "Click in the app", Destructive = true), Description(
-        "Clicks as a mouse would (button left, right or middle; count 2 a double click, 0 only rests the pointer, saying " +
-        "the tip or card that opens): at control's centre (or x,y from its top left), or x,y in the window, " +
-        "neither bringing it forward nor moving the real pointer, holding modifiers. One hidden, disabled, " +
-        "out of view or covered is refused, saying which. Says what took the click, what it shows now and what has the focus.")]
+    [McpServerTool(Name = McpTools.UiUse, Title = "Use the app's UI", Destructive = true), Description(
+        "Uses an app as a person does, neither bringing it forward nor moving the real pointer, and says what it shows then and what has the focus. action:\n" +
+        "click: control's centre (or x,y from its top left), or x,y in the window, with button (left, right, middle) and modifiers held; count 2 a double " +
+        "click, 0 only rests the pointer, saying the tip or card that opens. One hidden, disabled, out of view or covered is refused, saying which.\n" +
+        "type: text, a key at a time (a newline Enter, a tab Tab), into control, given the focus first (a text box at its end), else what has " +
+        "it; with replace, Select All first. With property, sets that property of a Godot game's node (control) to text.\n" +
+        "key: keys, chords split by spaces, a chord's joined by + (\"Enter\", \"Tab Tab Space\", \"ctrl+A Delete\"), by Avalonia's names (Escape, " +
+        "PageDown, F5, A, D1 or 1) or as a US keyboard types them; modifiers ctrl, shift, alt, cmd, primary (Cmd on macOS and iOS, else Ctrl).\n" +
+        "scroll: the wheel over control or x,y, dy notches down (3 by default), dx right, negative up or left.\n" +
+        "With app ide, Passenger itself: its editor types at the caret ide_open put it at, leaving the file unsaved.")]
+    public Task<string> UiUse(
+        string action,
+        string? app = null,
+        string? control = null,
+        string? text = null,
+        string? keys = null,
+        double? x = null,
+        double? y = null,
+        double? dy = null,
+        double? dx = null,
+        string? button = null,
+        int? count = null,
+        IReadOnlyList<string>? modifiers = null,
+        bool replace = false,
+        string? property = null,
+        string? window = null,
+        CancellationToken cancel = default)
+    {
+        Taken[] given =
+        [
+            new(nameof(text), text is not null, ["type"]), new(nameof(keys), keys is not null, ["key"]), new(nameof(x), x is not null, ["click", "scroll"]), new(nameof(y), y is not null, ["click", "scroll"]),
+            new(nameof(dy), dy is not null, ["scroll"]), new(nameof(dx), dx is not null, ["scroll"]), new(nameof(button), button is not null, ["click"]), new(nameof(count), count is not null, ["click"]),
+            new(nameof(modifiers), modifiers is not null, ["click", "scroll"]), new(nameof(replace), replace, ["type"]), new(nameof(property), property is not null, ["type"]),
+        ];
+        return Chosen(McpTools.UiUse, nameof(action), action, ["click", "type", "key", "scroll"], given) switch
+        {
+            "click" => AppClick(app, control, x, y, window, button ?? "left", count ?? 1, modifiers, cancel),
+            "type" => AppType(Needed(text, McpTools.UiUse, "type", nameof(text)), app, control, replace, window, property, cancel),
+            "key" => AppKey(Needed(keys, McpTools.UiUse, "key", nameof(keys)), app, control, window, cancel),
+            _ => AppScroll(app, control, dy, dx, x, y, window, modifiers, cancel),
+        };
+    }
+
     public Task<string> AppClick(
         string? app = null,
         string? control = null,
@@ -379,11 +413,6 @@ public sealed partial class PassengerTools
         _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",
     };
 
-    [McpServerTool(Name = McpTools.AppType, Title = "Type into the app", Destructive = true), Description(
-        "Types text as a keyboard would, a key at a time (a newline Enter, a tab Tab): into control, given the focus first (a " +
-        "text box at its end), else into what has the focus; with replace, Select All first. Says what it shows now. With app " +
-        "ide, Passenger's editor types at the caret open put it at, leaving the file unsaved. With property, sets that property " +
-        "of a Godot game's node (control) to text, as the Live Visual Tree's are typed.")]
     public Task<string> AppType(
         string text,
         string? app = null,
@@ -412,12 +441,6 @@ public sealed partial class PassengerTools
             (_, done) => $"Typed {Plural.Of(text.Length, "character")} into {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}", cancel);
     });
 
-    [McpServerTool(Name = McpTools.AppKey, Title = "Press keys in the app", Destructive = true), Description(
-        "Presses keys as a keyboard would, chords split by spaces, a chord's keys joined by + (\"Enter\", \"Tab Tab Space\", " +
-        "\"ctrl+A Delete\", \"primary+S\"), into control, given the focus first, else what has it. Keys by Avalonia's names, " +
-        "which WPF shares (Escape, Back, PageDown, F5, A, D1 or 1), or as a US keyboard types them (/, ?); modifiers ctrl, " +
-        "shift, alt, cmd (meta), primary (the command key of the app's system: Cmd on macOS and iOS, Ctrl elsewhere). Key " +
-        "bindings and commands run; a printable key nothing takes types its character.")]
     public Task<string> AppKey(
         string keys,
         string? app = null,
@@ -436,10 +459,6 @@ public sealed partial class PassengerTools
                 (_, done) => $"Pressed {keys.Trim()} in {done.TargetName ?? "the window, nothing having the focus"}{Said(done)}", cancel);
     });
 
-    [McpServerTool(Name = McpTools.AppScroll, Title = "Scroll in the app", Destructive = true), Description(
-        "Turns the mouse wheel over control's centre or at x,y in the window, as a person scrolls: dy notches down, dx right, " +
-        "negative up or left (3 down by default), holding modifiers. Says where the scroll viewer under it " +
-        "is now.")]
     public Task<string> AppScroll(
         string? app = null,
         string? control = null,
@@ -513,10 +532,6 @@ public sealed partial class PassengerTools
         ? string.Empty
         : string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(notches):0.#} {Plural.Noun(Math.Abs(notches), "notch", "notches")} {(notches < 0 ? back : ahead)}");
 
-    [McpServerTool(Name = McpTools.AppBindingErrors, Title = "The app's failed bindings", ReadOnly = true), Description(
-        "The failed bindings of the apps Run and Debug started last and an AppHost's services (or app's), each once: control, property, path, the " +
-        "framework's message (with the nearest members when the source lacks the one named), XAML place and count. An ended " +
-        "app's stay until the next of its kind starts; past an app's first 1000, a last entry of level Untold counts the rest.")]
     public Task<IReadOnlyList<AppBindingError>> AppBindingErrors(string? app = null, CancellationToken cancel = default) => OnApp<IReadOnlyList<AppBindingError>>(cancel, async () =>
     {
         IEnumerable<LiveApp> apps = app switch
@@ -530,7 +545,7 @@ public sealed partial class PassengerTools
         List<LiveApp> chosen = [.. apps];
         if (chosen.Count == 0)
         {
-            throw new InvalidOperationException(Session.Game is { } game ? $"{game.Name} is a Godot game, which has no bindings: app_tree and app_details read its nodes"
+            throw new InvalidOperationException(Session.Game is { } game ? $"{game.Name} is a Godot game, which has no bindings: ui_tree and ui_element read its nodes"
                 : "No Avalonia, WPF, WinUI, Windows Forms or MAUI app has been run or debugged in this folder; run or debug_start one");
         }
         Dictionary<string, Task<BindingErrors.FailureFile>> files = new(StringComparer.Ordinal);
@@ -560,7 +575,7 @@ public sealed partial class PassengerTools
             null => Running(),
             "run" => RunApp() ?? throw new InvalidOperationException(Runs(RunningKind.Run)
                 ? $"What Run started is not {Inspectable}, or Hot Reload runs it"
-                : "Run has started no Avalonia, WPF, WinUI, Windows Forms or MAUI app; run starts one"),
+                : "Run has started no Avalonia, WPF, WinUI, Windows Forms or MAUI app; run_start starts one"),
             "debug" => DebugApp() ?? throw new InvalidOperationException(Runs(RunningKind.Debug)
                 ? $"What is being debugged is not {Inspectable}"
                 : "Debug has started no Avalonia, WPF, WinUI, Windows Forms or MAUI app; debug_start starts one"),
@@ -569,7 +584,7 @@ public sealed partial class PassengerTools
         };
         if (Session.Debug.SessionOf(chosen) is { State: DebugState.Paused })
         {
-            throw new InvalidOperationException($"{chosen.Name} is paused in the debugger, and its UI answers nothing until it runs: debug_continue");
+            throw new InvalidOperationException($"{chosen.Name} is paused in the debugger, and its UI answers nothing until it runs: debug_step continue");
         }
         await When(() => chosen.State != LiveAppState.Waiting, AppUiLimit, cancel, On(h => chosen.StateChanged += h, h => chosen.StateChanged -= h));
         if (chosen is { State: LiveAppState.Connected, Device: not null })
@@ -887,7 +902,7 @@ public sealed partial class PassengerTools
         await StopReadAsync(debugged, cancel);
         (string? reason, string? location) = await StoppedAtAsync(debugged);
         return $"that paused the program{(reason is { } why ? $" ({why})" : string.Empty)}{(location is { } at ? $" at {at}" : string.Empty)} before it was done: "
-            + "debug_state shows where, debug_continue lets it go on";
+            + "debug_state shows where, debug_step continue lets it go on";
     }
 
     /// <summary>The element an input went to as the agent named it, or the window.</summary>
@@ -913,7 +928,7 @@ public sealed partial class PassengerTools
 public sealed record AppBindingError(string App, string Level, string Control, string Property, string Path, string Message, string? Place, int Count,
     IReadOnlyList<string> Nearest);
 
-/// <summary>An element as app_details reads it, as the Live Visual Tree's details show it: what it is, where its XAML is (path:line:column)
+/// <summary>An element as ui_element reads it, as the Live Visual Tree's details show it: what it is, where its XAML is (path:line:column)
 /// or why none (a Godot node's script), the template it is a part of, its layout (none for a Godot node), its properties with their
 /// sources (a Godot node's, their categories) and its styles with why each applies or not.</summary>
 public sealed record AppElementDetails(string Element, string Type, string FullType, string? Name, IReadOnlyList<string> Classes, IReadOnlyList<string> PseudoClasses,
@@ -923,7 +938,7 @@ public sealed record AppElementDetails(string Element, string Type, string FullT
     public string? Ran { get; init; }
 }
 
-/// <summary>A Godot game's script members as app_details' members reads them: for each node read, the node, its script
+/// <summary>A Godot game's script members as ui_element' members reads them: for each node read, the node, its script
 /// (its file and class) and each member its code declares that the node holds, by its line, with its value as the code's
 /// hints say it.</summary>
 public sealed record AppScriptMembers(string App, IReadOnlyList<AppNodeMembers> Nodes);

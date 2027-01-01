@@ -34,7 +34,7 @@ public sealed class SystemEndTests(RestoredFolders folders) : McpRig(folders), I
         {
             await TypeAsync(client, "Plan.txt", "typed ");
             await Until(() => Kept().Contains("\"unsaved\"", StringComparison.Ordinal), "what was typed to be kept while Passenger runs");
-            Assert.Empty((await Call(client, McpTools.LocalHistory, new() { ["path"] = "Plan.txt" })).GetProperty("rows").EnumerateArray());
+            Assert.Empty((await Call(client, McpTools.HistoryList, new() { ["path"] = "Plan.txt" })).GetProperty("rows").EnumerateArray());
             ChildProcesses.Kill(passenger);
             await Until(() => !DotnetProcesses.Runs(passenger), "the Passenger killed to go");
         }
@@ -102,8 +102,8 @@ public sealed class SystemEndTests(RestoredFolders folders) : McpRig(folders), I
 
     private async Task TypeAsync(McpClient client, string file, string text)
     {
-        await Call(client, McpTools.Open, new() { ["path"] = file, ["line"] = 1, ["column"] = 1 });
-        await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["text"] = text });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = file, ["line"] = 1, ["column"] = 1 });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["text"] = text });
     }
 
     /// <summary>The next Passenger on the same state lists a file's text never saved among its versions, and says so over the
@@ -112,12 +112,12 @@ public sealed class SystemEndTests(RestoredFolders folders) : McpRig(folders), I
     {
         Process next = StartPassenger(["--mcp", Folder], languageServer: false);
         await using McpClient client = await Connect(next, ["--mcp", Folder]);
-        await Call(client, McpTools.Open, new() { ["path"] = file, ["line"] = 1, ["column"] = 1 });
-        JsonElement[] rows = [.. (await Call(client, McpTools.LocalHistory, new() { ["path"] = file })).GetProperty("rows").EnumerateArray()];
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = file, ["line"] = 1, ["column"] = 1 });
+        JsonElement[] rows = [.. (await Call(client, McpTools.HistoryList, new() { ["path"] = file })).GetProperty("rows").EnumerateArray()];
         Assert.True(rows.Length > 0, $"The next start lists nothing of what was typed in {file} as the last one ended");
-        JsonElement kept = await Call(client, McpTools.LocalHistory, new() { ["path"] = file, ["set"] = rows[0].GetProperty("set").GetInt64() });
+        JsonElement kept = await Call(client, McpTools.HistoryList, new() { ["path"] = file, ["set"] = rows[0].GetProperty("set").GetInt64() });
         Assert.Equal(typed, kept.GetProperty("text").GetString());
-        await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "#PutUnsavedBackLink" });
+        await Call(client, McpTools.UiElement, new() { ["app"] = "ide", ["control"] = "#PutUnsavedBackLink" });
     }
 
     private async Task A_persons_window_running_a_program()
@@ -142,8 +142,8 @@ public sealed class SystemEndTests(RestoredFolders folders) : McpRig(folders), I
         Write("Plan.txt", "plan\n");
         Process passenger = StartPassenger(["--mcp", Folder], languageServer: false);
         await using McpClient client = await Connect(passenger, ["--mcp", Folder]);
-        await Call(client, McpTools.Open, new() { ["path"] = "Plan.txt", ["line"] = 1, ["column"] = 1 });
-        await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["text"] = "typed " });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "Plan.txt", ["line"] = 1, ["column"] = 1 });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["text"] = "typed " });
         string plan = Path.Combine(Folder, "Plan.txt");
         Assert.Equal("plan\n", File.ReadAllText(plan));
 

@@ -2310,7 +2310,7 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">La cobertura no se mide durante la depuración: un host de pruebas depurado ejecuta su código tal como se compiló, para los puntos de interrupción y Recarga activa</target>
-        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
+        <note>test_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
@@ -2800,22 +2800,22 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">Habilitar servidor MCP lo cambia la persona en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
+        <note>An agent's ide_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
         <source>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">Las carpetas a las que se unen los agentes sin preguntar las cambia la persona, mediante la pregunta de la ventana y en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of the folders agents join without asking the person.</note>
+        <note>An agent's ide_set of the folders agents join without asking the person.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryIsThePersons">
         <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
         <target state="translated" state-qualifier="leveraged-mt">Mantener el historial local lo cambia la persona en Configuración, nunca un agente: desactivado, no se guarda nada de lo que sobrescriben los cambios de un agente para restaurarlo</target>
-        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+        <note>An agent's ide_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="RecentSolutionsAreThePersons">
         <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
         <target state="translated" state-qualifier="leveraged-mt">Recordar las soluciones recientes lo cambia la persona en Configuración, nunca un agente: desactivado, se vacía la lista de lo que ha abierto</target>
-        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+        <note>An agent's ide_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
@@ -2830,22 +2830,22 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">Buscar actualizaciones lo cambia la persona en Configuración, nunca un agente: desactivado, Passenger no se entera de ninguna versión más reciente, ni siquiera de una versión de seguridad</target>
-        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+        <note>An agent's ide_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
       <trans-unit id="PreviewsAreThePersons">
         <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
         <target state="translated" state-qualifier="leveraged-mt">Recibir versiones preliminares lo cambia la persona en Configuración, nunca un agente: decide si se instalan versiones de Passenger sin terminar</target>
-        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+        <note>An agent's ide_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
       </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} designa un programa que Passenger ejecuta, o código que carga: lo establece la persona en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
       </trans-unit>
       <trans-unit id="SettingNamesServers">
         <source>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} decide a qué servidores envía solicitudes este equipo: lo establece la persona en Configuración, nunca un agente</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
         <source>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</source>
@@ -3248,9 +3248,9 @@ Las bases de datos que designan sus archivos</target>
         <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
-        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the ui_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} actúa en las escenas del editor de Unity fuera del modo Play, y el editor en {project} está en modo Play: las herramientas app_ llegan a sus escenas hasta que se detenga</target>
-        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's ui_ tools reach then: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>

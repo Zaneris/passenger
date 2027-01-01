@@ -6,7 +6,7 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>A solution's shared project through an agent's own Passenger (<c>--mcp</c>): workspace lists it with the
-/// projects importing it, and find_in_files' project scope takes it by name, searching the files its items file names.</summary>
+/// projects importing it, and code_find_text' project scope takes it by name, searching the files its items file names.</summary>
 [Collection(Beside.Name)]
 public sealed class McpSharedProjectTests : McpRig
 {
@@ -18,11 +18,11 @@ public sealed class McpSharedProjectTests : McpRig
         ShprojTests.Write(folder);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string listed = string.Empty;
-        await Waiting.UntilAsync(async () => (listed = Shared(await Call(client, McpTools.Workspace))) == "Shop.Shared at Shop.Shared/Shop.Shared.shproj shared by Shop.Api, Shop.Web",
+        await Waiting.UntilAsync(async () => (listed = Shared(await Call(client, McpTools.IdeWorkspace))) == "Shop.Shared at Shop.Shared/Shop.Shared.shproj shared by Shop.Api, Shop.Web",
             TimeSpan.FromSeconds(60), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.Equal("Shop.Shared at Shop.Shared/Shop.Shared.shproj shared by Shop.Api, Shop.Web", listed);
 
-        JsonElement found = await Call(client, McpTools.FindInFiles, new() { ["text"] = "namespace", ["scope"] = "project", ["project"] = "Shop.Shared" });
+        JsonElement found = await Call(client, McpTools.CodeFindText, new() { ["text"] = "namespace", ["scope"] = "project", ["project"] = "Shop.Shared" });
         Assert.Equal(["Shop.Shared/Greeting.cs", "Shop.Shared/Models/Order.cs"],
             found.GetProperty("matches").EnumerateArray().Select(m => m.GetProperty("path").GetString()!.Replace('\\', '/')).Order(StringComparer.Ordinal));
     }

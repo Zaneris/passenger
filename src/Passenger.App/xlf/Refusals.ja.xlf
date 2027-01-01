@@ -2310,7 +2310,7 @@ Git 構成が指定するプログラム
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">デバッグ中はカバレッジを計測しません: デバッグ中のテスト ホストは、ブレークポイントとホット リロードのためにビルドしたとおりのコードを実行します</target>
-        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
+        <note>test_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
@@ -2800,22 +2800,22 @@ Git 構成が指定するプログラム
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">[MCP サーバーを有効にする] を設定で変更するのはユーザーのみで、エージェントは変更しません</target>
-        <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
+        <note>An agent's ide_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
         <source>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">エージェントが確認なしで参加するフォルダーを変更するのはユーザーのみで、ウィンドウの確認と設定で行い、エージェントは変更しません</target>
-        <note>An agent's settings_set of the folders agents join without asking the person.</note>
+        <note>An agent's ide_set of the folders agents join without asking the person.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryIsThePersons">
         <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
         <target state="translated" state-qualifier="leveraged-mt">[ローカル履歴を保持する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、エージェントの変更が上書きした内容は元に戻せるように保持されません</target>
-        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+        <note>An agent's ide_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="RecentSolutionsAreThePersons">
         <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
         <target state="translated" state-qualifier="leveraged-mt">[最近使用したソリューションを保持する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、開いたものの一覧が消去されます</target>
-        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+        <note>An agent's ide_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
@@ -2830,22 +2830,22 @@ Git 構成が指定するプログラム
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">[更新を確認する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、Passenger は新しいリリースを知ることができず、セキュリティ リリースも同様です</target>
-        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+        <note>An agent's ide_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
       <trans-unit id="PreviewsAreThePersons">
         <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
         <target state="translated" state-qualifier="leveraged-mt">[プレビュー リリースを受け取る] を設定で変更するのはユーザーのみで、エージェントは変更しません: 完成前の Passenger をインストールするかどうかを決める設定です</target>
-        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+        <note>An agent's ide_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
       </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} は Passenger が実行するプログラム、または読み込むコードを指定します: 設定するのはユーザーのみで、エージェントは設定しません</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
       </trans-unit>
       <trans-unit id="SettingNamesServers">
         <source>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} はこのマシンがリクエストを送るサーバーを決めます: 設定するのはユーザーのみで、エージェントは設定しません</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
         <source>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</source>
@@ -3248,9 +3248,9 @@ Git 構成が指定するプログラム
         <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
-        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the ui_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} は再生モード外の Unity エディターのシーンで動作しますが、{project} のエディターは再生中です: 停止するまでは app_ ツールがそのシーンに届きます</target>
-        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's ui_ tools reach then: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>

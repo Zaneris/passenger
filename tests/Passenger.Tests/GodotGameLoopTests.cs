@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// its frame, the debugger not breaking in, the frame count and the game's own output stopping there; Next Frame runs one
 /// frame, and Resume lets it go on. The game is a project of GDScript alone at 20 frames a second, run headless with the
 /// run's user folders: it draws no window, so a click at a point is given through Passenger's helper in the game, as an
-/// agent's app_click gives it, and Godot picks there by what it reads without drawing (a control's rectangle, a 3D node's
+/// agent's ui_use gives it, and Godot picks there by what it reads without drawing (a control's rectangle, a 3D node's
 /// collision shape; a 3D mesh alone it cannot). Without a Godot 4 each test skips saying why. Held to frames, so run alone.</summary>
 [Collection(Alone.Name)]
 public sealed class GodotGameLoopTests : IClassFixture<GodotGameLoopTests.Game>

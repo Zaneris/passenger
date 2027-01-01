@@ -11,7 +11,7 @@ namespace Passenger.App.Mcp;
 public sealed partial class PassengerTools
 {
     // A container's log is this tool's with container: a tool of its own cost every session's list more.
-    [McpServerTool(Name = McpTools.Containers, Title = "The container engine", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.ContainerList, Title = "The container engine", ReadOnly = true), Description(
         "The container engine (Docker, Podman or WSL Containers) in use: its status (with what to do when it cannot serve), its Compose " +
         "projects with their services, and every container with its state, health, ports and image. With container (its name " +
         "or id, a Compose project or project/service with every service's lines), its log instead: the last tail lines, or " +
@@ -61,9 +61,18 @@ public sealed partial class PassengerTools
         return await BackgroundWork.Unheld(() => Task.FromResult(EndOf(masking(log), AgentAnswers.LogHolds)), cancel);
     });
 
-    [McpServerTool(Name = McpTools.ContainerExec, Title = "Run a command in a container", Destructive = true), Description(
-        "Runs a shell command line (sh -c) in a running container (its name or id) and answers its exit code and output.")]
-    public Task<ContainerExec> ContainerExec(string container, string command, int waitSeconds = 30, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    // An AppHost resource's commands are this tool's too: a parameter costs every session's tool list less than a tool.
+    [McpServerTool(Name = McpTools.ContainerAct, Title = "Act on a container", Destructive = true), Description(
+        "action start, stop, restart or remove, as the Containers window's buttons, on a container (its name or id), a Compose " +
+        "project (remove takes it down, its volumes kept) or a project/service; never a volume or image. exec runs command, a shell command " +
+        "line (sh -c), in a running container for at most waitSeconds (30 by default), and answers its exit code and output. Given an Aspire " +
+        "resource (its target), action is one of its commands, run as the Aspire window does.")]
+    public async Task<object> ContainerAct(string container, string action, string? command = null, int? waitSeconds = null, CancellationToken cancel = default) =>
+        action == "exec" ? await ContainerExec(container, Needed(command, McpTools.ContainerAct, "exec", nameof(command)), waitSeconds ?? 30, cancel)
+            : command is null && waitSeconds is null ? await ContainerAction(container, action, cancel)
+            : throw new ArgumentException($"{McpTools.ContainerAct} takes command and waitSeconds with action exec alone");
+
+    private Task<ContainerExec> ContainerExec(string container, string command, int waitSeconds, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         ContainerRow row = await NamedContainer(container, cancel);
         if (row.Container is not { } one)
@@ -88,13 +97,7 @@ public sealed partial class PassengerTools
         return new ContainerExec(exitCode, kept, wrong) { More = left + leftWrong == 0 ? null : AgentAnswers.More(left + leftWrong, "line", AgentAnswers.RunAgain) };
     }
 
-    // An AppHost resource's commands are this tool's too: a parameter costs every session's tool list less than a tool.
-    [McpServerTool(Name = McpTools.ContainerAction, Title = "Start, stop, restart or remove a container", Destructive = true), Description(
-        "As the Containers window's buttons, action start, stop, restart or remove on a container (its name or id), a Compose " +
-        "project (remove takes it down, its volumes kept) or a project/service; never a volume or image. Given an Aspire " +
-        "resource (its target), action is one of its commands, run as the Aspire window does.")]
-    public Task<string> ContainerAction(string container, string action,
-        CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<string> ContainerAction(string container, string action, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         if (await AspireCommandOfAsync(container, action, cancel) is ({ } appHost, { } resource, { } command))
         {
@@ -103,7 +106,7 @@ public sealed partial class PassengerTools
         }
         if (!ContainerCommands.AgentActions.Contains(action))
         {
-            throw new ArgumentException($"{action} is not an action: start, stop, restart or remove");
+            throw new ArgumentException($"{action} is not an action: start, stop, restart, remove or exec");
         }
         ContainerRow row = await NamedContainer(container, cancel);
         string id = action switch
@@ -129,7 +132,7 @@ public sealed partial class PassengerTools
         {
             throw new InvalidOperationException(problem.English);
         }
-        return ContainerRow.Named(snapshot, name) ?? throw new ArgumentException($"No container, Compose project or project/service is named {name}: containers lists them");
+        return ContainerRow.Named(snapshot, name) ?? throw new ArgumentException($"No container, Compose project or project/service is named {name}: container_list lists them");
     }
 
     /// <summary>The engine's state and, when it can serve, what it holds, read off the window's thread; an answer of the

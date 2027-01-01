@@ -226,7 +226,7 @@ public sealed class PartialCommitTests : IDisposable
         }
     }
 
-    /// <summary>An agent's vcs_commit naming no file commits every change but Other.txt, held back in the Commit window, and
+    /// <summary>An agent's git_commit naming no file commits every change but Other.txt, held back in the Commit window, and
     /// its answer says it left Other.txt out.</summary>
     private void An_agents_commit_that_names_no_file_leaves_out_a_file_held_back_and_says_so()
     {
@@ -442,7 +442,7 @@ public sealed class PartialCommitTests : IDisposable
     }
 
     /// <summary>A change staged and then taken back out of the working tree, beside the line a partial commit of chosen
-    /// changes takes (an agent's vcs_commit's lines), stays staged once the commit is made, with the change committed taken
+    /// changes takes (an agent's git_commit's lines), stays staged once the commit is made, with the change committed taken
     /// in, as another staged file does; the change left out stays in the working tree alone.</summary>
     private void A_change_only_staged_stays_staged_through_a_commit_of_another_change_of_its_file()
     {

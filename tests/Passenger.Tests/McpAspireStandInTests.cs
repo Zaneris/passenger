@@ -156,27 +156,27 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             environment: engineStands ? new() { ["PATH"] = engine + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH") } : null);
         string host = PathNames.Canonical(project.ProjectFile);
 
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray()
             .Any(item => item.GetString() == StandInAppHost.Configuration), TimeSpan.FromMinutes(2), Cancel),
             $"The stand-in AppHost's Aspire configuration was not found.{Said()}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = StandInAppHost.Configuration });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = StandInAppHost.Configuration });
         string output = ran.GetProperty("output").GetString()!;
         Assert.True(output.Contains("The stand-in AppHost is up", StringComparison.Ordinal),
             $"An agent's run of the AppHost answered with a console that is not the AppHost's, so it reads nothing of its start: {ran}");
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run of the stand-in AppHost answered: {ran}");
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.GetProperty("aspireApps").EnumerateArray().Any(app => PathNames.Same(app.GetProperty("appHostPath").GetString()!, host)
             && app.GetProperty("resources").EnumerateArray().Any(listed => listed.GetProperty("name").GetString() == "api-owned-instance")),
             $"run of the stand-in AppHost answered before the AppHost was up with its resource: {workspace}{Said()}");
 
-        JsonElement app = Assert.Single((await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray());
+        JsonElement app = Assert.Single((await Call(client, McpTools.IdeWorkspace)).GetProperty("aspireApps").EnumerateArray());
         Assert.Equal("run", app.GetProperty("how").GetString());
         JsonElement listed = Assert.Single(app.GetProperty("resources").EnumerateArray());
         Assert.Equal(["resource-restart", "passenger-ping", "passenger-seed"], listed.GetProperty("commands").EnumerateArray().Select(c => c.GetString()));
         string target = listed.GetProperty("target").GetString()!;
 
-        Assert.Equal("api-owned-instance: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = "api", ["action"] = "restart" })));
-        Assert.Equal("api-owned-instance: passenger-ping Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = target, ["action"] = "passenger-ping" })));
+        Assert.Equal("api-owned-instance: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = "api", ["action"] = "restart" })));
+        Assert.Equal("api-owned-instance: passenger-ping Succeeded", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = target, ["action"] = "passenger-ping" })));
         Assert.Equal(["resource-restart", "passenger-ping"], resources.Commands.Select(command => command.CommandName));
         Assert.All(resources.Commands, command => Assert.Equal("api-owned-instance", command.ResourceName));
 
@@ -185,8 +185,8 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             ("start", "resource-start is not enabled now"),
             ("passenger-seed", "asks for input the person gives")])
         {
-            CallToolResult refused = await Result(client, McpTools.ContainerAction, new() { ["container"] = target, ["action"] = action });
-            Assert.True(refused.IsError == true && Text(refused).Contains(why, StringComparison.Ordinal), $"container_action {action} on the resource answered: {Text(refused)}");
+            CallToolResult refused = await Result(client, McpTools.ContainerAct, new() { ["container"] = target, ["action"] = action });
+            Assert.True(refused.IsError == true && Text(refused).Contains(why, StringComparison.Ordinal), $"container_act {action} on the resource answered: {Text(refused)}");
         }
         Assert.Equal(2, resources.Commands.Length);
 
@@ -194,10 +194,10 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Passenger.App.Aspire.Protocol.Resource cache = new() { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "Running" };
         cache.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "resource-restart", DisplayName = "Restart", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled });
         resources.PushResource(cache);
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("aspireApps").EnumerateArray()
             .Any(a => a.GetProperty("resources").EnumerateArray().Any(resource => resource.GetProperty("name").GetString() == "cache")),
             TimeSpan.FromSeconds(30), Cancel), $"workspace never listed the cache the AppHost added.{Said()}");
-        JsonElement cacheRan = await Call(client, McpTools.Run, new() { ["resource"] = "cache", ["waitSeconds"] = 10 });
+        JsonElement cacheRan = await Call(client, McpTools.RunStart, new() { ["resource"] = "cache", ["waitSeconds"] = 10 });
         string status = cacheRan.GetProperty("status").GetString()!;
         Assert.True(cacheRan.GetProperty("stillRunning").GetBoolean() && status.StartsWith($"cache of {StandInAppHost.Configuration} is up\nResources of {StandInAppHost.Configuration}:\n", StringComparison.Ordinal)
             && status.Contains("\n  api-owned-instance: Running", StringComparison.Ordinal) && status.Contains("\n  cache: Running", StringComparison.Ordinal), $"run of the cache answered: {cacheRan}");
@@ -208,30 +208,30 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         {
             foreach (string action in (string[])["restart", "remove"])
             {
-                CallToolResult both = await Result(client, McpTools.ContainerAction, new() { ["container"] = "cache", ["action"] = action });
+                CallToolResult both = await Result(client, McpTools.ContainerAct, new() { ["container"] = "cache", ["action"] = action });
                 Assert.True(both.IsError == true && Text(both).Contains(Cache, StringComparison.Ordinal) && Text(both).Contains($"{host}::cache", StringComparison.Ordinal),
-                    $"container_action {action} on a name a container and a resource have answered: {Text(both)}");
+                    $"container_act {action} on a name a container and a resource have answered: {Text(both)}");
             }
             Assert.Equal(2, resources.Commands.Length);
             Assert.DoesNotContain(File.ReadAllLines(Path.Combine(engine, "calls")), call => call is "restart" or "rm");
-            await Result(client, McpTools.ContainerAction, new() { ["container"] = Cache, ["action"] = "restart" });
+            await Result(client, McpTools.ContainerAct, new() { ["container"] = Cache, ["action"] = "restart" });
             Assert.Contains("restart", File.ReadAllLines(Path.Combine(engine, "calls")));
             Assert.Equal(2, resources.Commands.Length);
-            Assert.Equal("cache: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = $"{host}::cache", ["action"] = "restart" })));
+            Assert.Equal("cache: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAct, new() { ["container"] = $"{host}::cache", ["action"] = "restart" })));
             // A Compose project's name is told apart by its services.
             resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "shop", DisplayName = "shop", Uid = "shop", ResourceType = "Container", State = "Running" });
             string shared = string.Empty;
-            Assert.True(await Waiting.UntilAsync(async () => (shared = Text(await Result(client, McpTools.ContainerAction, new() { ["container"] = "shop", ["action"] = "restart" })))
+            Assert.True(await Waiting.UntilAsync(async () => (shared = Text(await Result(client, McpTools.ContainerAct, new() { ["container"] = "shop", ["action"] = "restart" })))
                 .Contains($"{host}::shop", StringComparison.Ordinal) && shared.Contains("shop/web", StringComparison.Ordinal), TimeSpan.FromSeconds(30)),
-                $"container_action on a name a Compose project and a resource have answered: {shared}");
+                $"container_act on a name a Compose project and a resource have answered: {shared}");
             File.WriteAllText(Path.Combine(engine, "state"), "down");
         }
 
         resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "RuntimeUnhealthy" });
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("aspireApps").EnumerateArray()
             .Any(a => a.GetProperty("resources").EnumerateArray().Any(r => r.GetProperty("name").GetString() == "cache" && r.GetProperty("state").GetString() == "RuntimeUnhealthy")),
             TimeSpan.FromSeconds(30), Cancel), $"workspace never listed cache as RuntimeUnhealthy.{Said()}");
-        CallToolResult unhealthy = await Result(client, McpTools.Run, new() { ["resource"] = "cache", ["waitSeconds"] = 20 });
+        CallToolResult unhealthy = await Result(client, McpTools.RunStart, new() { ["resource"] = "cache", ["waitSeconds"] = 20 });
         Assert.True(unhealthy.IsError == true && Text(unhealthy).Contains($"cache of {StandInAppHost.Configuration} failed: RuntimeUnhealthy\n", StringComparison.Ordinal),
             $"run of a cache that cannot start, which the Aspire window shows failed, answered as if it might yet come up: {Text(unhealthy)}");
 
@@ -239,14 +239,14 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         JsonElement dropped = default;
         Assert.True(await Waiting.UntilAsync(async () =>
         {
-            dropped = await Call(client, McpTools.Workspace);
+            dropped = await Call(client, McpTools.IdeWorkspace);
             return dropped.GetProperty("aspireApps").EnumerateArray().Any(a => a.GetProperty("state").GetString() != "Running");
         }, TimeSpan.FromSeconds(30), Cancel), $"The agent was not told the AppHost's connection ended: {dropped}");
         JsonElement ended = Assert.Single(dropped.GetProperty("aspireApps").EnumerateArray());
         Assert.True(ended.GetProperty("state").GetString()!.Contains("failed", StringComparison.Ordinal), $"The agent was not told why: {ended}");
         Assert.Equal(0, ended.GetProperty("resources").GetArrayLength());
         Assert.Contains(dropped.GetProperty("runConfigurations").EnumerateArray(), item => item.GetString() == StandInAppHost.Configuration);
-        Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
         Assert.Empty(resources.Errors);
     }
 
@@ -272,7 +272,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         foreach (Dictionary<string, object?> asked in (Dictionary<string, object?>[])[new() { ["appHost"] = host, ["limit"] = 1 }, new() { ["resource"] = api, ["limit"] = 1 }])
         {
             int before = dashboard.Requests.Length;
-            JsonElement answer = await Call(client, McpTools.Telemetry, asked);
+            JsonElement answer = await Call(client, McpTools.RunTelemetry, asked);
             JsonElement log = Assert.Single(answer.GetProperty("logs").EnumerateArray());
             Assert.Equal("api-owned-instance", log.GetProperty("resourceName").GetString());
             Assert.Equal("42", log.GetProperty("attributes").GetProperty("code.line.number").GetString());
@@ -312,7 +312,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             {
                 asked["traceId"] = traceId;
             }
-            CallToolResult answer = await Result(client, McpTools.Telemetry, asked);
+            CallToolResult answer = await Result(client, McpTools.RunTelemetry, asked);
             if (empty)
             {
                 Assert.True(answer.IsError != true, $"{said}: {Text(answer)}");
@@ -331,13 +331,13 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
 
         // An answer from the dashboard that cannot be read is the dashboard's to say, in the Telemetry view's words.
         dashboard.Answer = _ => (200, "text/plain", "not telemetry");
-        CallToolResult unread = await Result(client, McpTools.Telemetry, new() { ["appHost"] = host, ["limit"] = 1 });
+        CallToolResult unread = await Result(client, McpTools.RunTelemetry, new() { ["appHost"] = host, ["limit"] = 1 });
         Assert.True(unread.IsError == true && Text(unread).Contains("dashboard's logs and traces could not be read", StringComparison.Ordinal)
             && !Text(unread).Contains(Passenger.App.Mcp.PassengerTools.Faulted, StringComparison.Ordinal), $"A dashboard's unreadable answer: {Text(unread)}");
 
         int beforeTrace = dashboard.Requests.Length;
         dashboard.Answer = _ => (200, "application/json", AspireDashboardHost.Wrapped(Spans));
-        JsonElement traceAnswer = await Call(client, McpTools.Telemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = TraceId });
+        JsonElement traceAnswer = await Call(client, McpTools.RunTelemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = TraceId });
         JsonElement trace = Assert.Single(traceAnswer.GetProperty("traces").EnumerateArray());
         Assert.Equal(TraceId, trace.GetProperty("traceId").GetString());
         Assert.Equal(2, trace.GetProperty("spans").GetArrayLength());
@@ -345,7 +345,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         File.Delete(env);
         string askedTrace = Assert.Single(dashboard.Requests.Skip(beforeTrace)).PathAndQuery;
         Assert.True(askedTrace.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && askedTrace.EndsWith("&resource=api", StringComparison.Ordinal), askedTrace);
-        Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
         Assert.Empty(resources.Errors);
     }
 
@@ -362,14 +362,14 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
         string host = PathNames.Canonical(project.ProjectFile);
         await Running(client, host);
-        CallToolResult refused = await Result(client, McpTools.Telemetry, new() { ["appHost"] = host });
+        CallToolResult refused = await Result(client, McpTools.RunTelemetry, new() { ["appHost"] = host });
         Assert.True(refused.IsError == true && Text(refused).Contains("loopback", StringComparison.Ordinal), $"{elsewhere}: {Text(refused)}");
         Assert.DoesNotContain(File.ReadAllText(project.DashboardKeyFile), Text(refused), StringComparison.Ordinal);
         Assert.Empty(dashboard.Requests);
-        Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
         Assert.Empty(resources.Errors);
         JsonElement connections = default;
-        Assert.True(await Waiting.UntilAsync(async () => !(connections = await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => !(connections = await Call(client, McpTools.DatabaseRead)).GetProperty("connections").EnumerateArray()
             .Any(c => c.GetProperty("name").GetString() == "orders"), TimeSpan.FromSeconds(30), Cancel), $"The stopped replicas' database is still a connection: {connections}");
     }
 
@@ -388,10 +388,10 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         await project.ServeAsync(resources);
         await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
         string host = PathNames.Canonical(project.ProjectFile);
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray()
             .Any(item => item.GetString() == StandInAppHost.Configuration), TimeSpan.FromMinutes(2), Cancel),
             $"The stand-in AppHost's Aspire configuration was not found.{Said()}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = StandInAppHost.Configuration });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = StandInAppHost.Configuration });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run of the stand-in AppHost answered: {ran}");
         (string first, string second) = ("aaaaaaaa", "bbbbbbbb");
         ConcurrentBag<System.Net.WebSockets.ClientWebSocket> sockets = [];
@@ -414,12 +414,12 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
                 }
             };
             JsonElement[] listed = [];
-            Assert.True(await Waiting.UntilAsync(async () => (listed = Replicas(await Call(client, McpTools.Workspace))).Length == 2, TimeSpan.FromSeconds(30), Cancel),
+            Assert.True(await Waiting.UntilAsync(async () => (listed = Replicas(await Call(client, McpTools.IdeWorkspace))).Length == 2, TimeSpan.FromSeconds(30), Cancel),
                 $"workspace never listed both replicas running: {string.Join(", ", listed)}{Said()}");
             // The database the AppHost gives its replicas is a connection while they run, gone once they stop.
-            Assert.Contains((await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray(),
+            Assert.Contains((await Call(client, McpTools.DatabaseRead)).GetProperty("connections").EnumerateArray(),
                 c => c.GetProperty("name").GetString() == "orders" && c.GetProperty("found").GetString()!.Contains("running service", StringComparison.Ordinal));
-            await Call(client, McpTools.BreakpointSet, new() { ["path"] = $"{StandInAppHost.Api}/Program.cs", ["line"] = project.ApiLoop });
+            await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = $"{StandInAppHost.Api}/Program.cs", ["line"] = project.ApiLoop });
 
             JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["resource"] = $"{host}::apiservice-{second}", ["waitSeconds"] = 60, ["record"] = true });
             int restarted = await Assert.Single(restarts);
@@ -432,15 +432,15 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
                 $"debug_start with record of the replica its AppHost starts held answered {stop}, where its program records from its start");
             Assert.Equal(("resource-restart", $"apiservice-{second}"), Assert.Single(resources.Commands, command => command.CommandName != "resource-stop") is { } asked
                 ? (asked.CommandName, asked.ResourceName) : default);
-            Assert.True(await Waiting.UntilAsync(async () => (listed = Replicas(await Call(client, McpTools.Workspace))).Length == 2
+            Assert.True(await Waiting.UntilAsync(async () => (listed = Replicas(await Call(client, McpTools.IdeWorkspace))).Length == 2
                 && SessionOf(listed, second) == $"{StandInAppHost.Name}: apiservice-{second}", TimeSpan.FromSeconds(30), Cancel),
                 $"workspace did not name the second replica's own session on its resource: {string.Join(", ", listed)}");
             Assert.True(SessionOf(listed, first) is null, $"workspace named a session on the first replica, which nothing debugs: {string.Join(", ", listed)}");
             // Its runtime answers no session's start while the debugger holds it, so its metrics are refused rather than waited for.
-            CallToolResult metrics = await Result(client, McpTools.Telemetry, new() { ["kind"] = "metrics", ["resource"] = $"{host}::apiservice-{second}" });
+            CallToolResult metrics = await Result(client, McpTools.RunTelemetry, new() { ["kind"] = "metrics", ["resource"] = $"{host}::apiservice-{second}" });
             Assert.True(metrics.IsError == true && Text(metrics).Contains(Passenger.App.Refusals.PausedInDebugger("apiservice", "metrics").English, StringComparison.Ordinal),
                 $"telemetry's metrics of the replica paused in the debugger answered: {Text(metrics)}");
-            Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
+            Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
             Assert.Empty(resources.Errors);
         }
         finally
@@ -551,7 +551,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             },
         });
         // The push reaches the IDE in its own time: until then web is starting with no program, which telemetry refuses.
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("aspireApps").EnumerateArray()
             .SelectMany(app => app.GetProperty("resources").EnumerateArray())
             .Any(listed => listed.GetProperty("name").GetString() == "web" && listed.GetProperty("state").GetString() == "Running"), TimeSpan.FromMinutes(1), Cancel),
             $"The IDE never heard that web runs its program.{Said()}");
@@ -595,7 +595,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             List<string> waited = [];
             if (!await Waiting.UntilAsync(async () =>
             {
-                CallToolResult answer = await Result(client, McpTools.Telemetry, new() { ["kind"] = "metrics", ["resource"] = "web" });
+                CallToolResult answer = await Result(client, McpTools.RunTelemetry, new() { ["kind"] = "metrics", ["resource"] = "web" });
                 if (answer.IsError == true)
                 {
                     Assert.Fail($"telemetry failed: {Text(answer)}\n{await WebSaidAsync()}{Said()}");
@@ -637,7 +637,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         // How far web had come: the requests it was sent and answered, its program and what the agent's Passenger logged of it, its console.
         async Task<string> WebSaidAsync()
         {
-            CallToolResult console = await Result(client, McpTools.Output, new() { ["resource"] = "web", ["lines"] = 40 });
+            CallToolResult console = await Result(client, McpTools.RunOutput, new() { ["resource"] = "web", ["lines"] = 40 });
             string stopped = asking.IsFaulted ? $" (the requests stopped: {asking.Exception!.InnerException!.Message})" : string.Empty;
             string log = Path.Combine(OwnState, "logs", "passenger.log");
             string logged = string.Empty;
@@ -659,20 +659,20 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
     /// up: its Passenger lists it with its resource from the stand-in resource service, running, as the answer comes.</summary>
     private async Task Running(McpClient client, string host, string resource = "api-owned-instance")
     {
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray()
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray()
             .Any(item => item.GetString() == StandInAppHost.Configuration), TimeSpan.FromMinutes(2), Cancel),
             $"The stand-in AppHost's Aspire configuration was not found.{Said()}");
         JsonElement ran;
         try
         {
-            ran = await Call(client, McpTools.Run, new() { ["configuration"] = StandInAppHost.Configuration });
+            ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = StandInAppHost.Configuration });
         }
         catch (Xunit.Sdk.XunitException failed)
         {
             throw new Xunit.Sdk.XunitException(failed.Message + Project.StartSaid(), failed);
         }
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run of the stand-in AppHost answered: {ran}");
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.GetProperty("aspireApps").EnumerateArray().Any(app => PathNames.Same(app.GetProperty("appHostPath").GetString()!, host)
             && app.GetProperty("resources").EnumerateArray().Any(listed => listed.GetProperty("name").GetString() == resource)),
             $"run of the stand-in AppHost answered before the AppHost was up with its resource: {workspace}{Said()}");

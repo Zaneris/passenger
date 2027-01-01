@@ -156,6 +156,10 @@
     <value>End line</value>
     <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the line a selection ends on.</comment>
   </data>
+  <data name="Everywhere" xml:space="preserve">
+    <value>Every match in the files</value>
+    <comment>In the question about an agent's call of code_edit: the name of its flag that replaces a text wherever Find in Files finds it, rather than in one file.</comment>
+  </data>
   <data name="Exception" xml:space="preserve">
     <value>Exception</value>
     <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an exception's type.</comment>

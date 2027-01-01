@@ -330,7 +330,7 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     /// checked for null, a value type's, one a launch profile gives and one a file the code adds gives (logger.json) are not.
     /// Its fix sets it in appsettings.json, or for a secret's name (masked as typed) in user secrets (on macOS and Linux the
     /// person's alone), giving the project a UserSecretsId first, each one undo step leaving no folder it made; the warning goes
-    /// once the key is given. An agent's code_actions lists the same fix first and apply_code_action makes it with the value given as name.</summary>
+    /// once the key is given. An agent's code_fixes lists the same fix first and code_apply_fix makes it with the value given as name.</summary>
     private void A_key_nothing_gives_is_warned_of_and_its_fixes_set_it_in_appsettings_or_user_secrets()
     {
         string settings = project.PathOf("Shop/appsettings.json");

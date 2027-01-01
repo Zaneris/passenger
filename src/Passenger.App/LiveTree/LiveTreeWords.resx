@@ -437,8 +437,8 @@
     <comment>The Live Visual Tree window: Select Element turned off in a game.</comment>
   </data>
   <data name="PickHeadless" xml:space="preserve">
-    <value>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</value>
-    <comment>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</comment>
+    <value>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</value>
+    <comment>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</comment>
   </data>
   <data name="PickInWindow" xml:space="preserve">
     <value>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</value>

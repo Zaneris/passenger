@@ -2431,7 +2431,7 @@ public sealed partial class DatabaseTests
                 // The agent's edit, in a call of its own, adds a server beside the person's connections.
                 ExecutionContext.Run(ExecutionContext.Capture()!, _ =>
                 {
-                    Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, Passenger.App.Mcp.McpTools.Edit, "Edit", "a test's agent", "the test", traced: false);
+                    Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, Passenger.App.Mcp.McpTools.CodeEdit, "Edit", "a test's agent", "the test", traced: false);
                     try
                     {
                         Ui.Await(tools.Edit("appsettings.json", "\"Shop\":\"Data Source=shop.db\",",

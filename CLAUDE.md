@@ -17,7 +17,7 @@ tick it when it lands. A new feature is the best Passenger can make it, never a 
 follow Rider's.
 
 **Consistency is key.** Each thing is done one way, IDE-wide: what several places share is one mechanism, declared once,
-held by a rule test, never written again per place. Look for it before making anything (`find_symbol`, the area's notes).
+held by a rule test, never written again per place. Look for it before making anything (`code_find_symbol`, the area's notes).
 
 ## Commands
 
@@ -34,7 +34,7 @@ The rest is in `just --list` and `tools/CLAUDE.md`. Everything builds under `art
 committed with its change.
 
 **Use Passenger on itself.** `.mcp.json` starts its MCP server over this repository (a clone of the main checkout's last
-Debug build, which a landing in a worktree never rebuilds). Ask Roslyn with `diagnostics`, `find_symbol`, `outline` and
+Debug build, which a landing in a worktree never rebuilds). Ask Roslyn with `diagnostics`, `code_find_symbol`, `outline` and
 `code_usages`. Lines and columns count from 1. Anything it gets wrong is a Passenger bug.
 
 **Look at UI changes** with a headless screenshot at `--scale 2`, dark and light, before calling them done.

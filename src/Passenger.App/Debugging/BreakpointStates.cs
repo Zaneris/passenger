@@ -10,7 +10,7 @@ namespace Passenger.App.Debugging;
 public readonly record struct BreakpointLook(LineMark Mark, Words? Why, IReadOnlyList<Words> Said);
 
 /// <summary>A breakpoint's state, its mark and its words, the same wherever they are (the gutter and its hover, the Breakpoints
-/// window, Problems, an agent's breakpoint_set and debug_state): off, muted, set while nothing is debugged (where a C# line runs no code, the line it
+/// window, Problems, an agent's debug_breakpoint and debug_state): off, muted, set while nothing is debugged (where a C# line runs no code, the line it
 /// moves to), bound, moved to the nearest line with code, pending until a module holding its code loads, or not bound and
 /// why, the debugger's words saying how to put it right; then the condition, hit count and message it carries, what it
 /// captures as a snapshot point, and whether it is temporary or waits for another.</summary>

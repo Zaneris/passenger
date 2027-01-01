@@ -472,7 +472,7 @@ public sealed class NetFrameworkTests
             {
                 // The system's own, which Windows gives to nobody.
                 const int system = 4;
-                Task<DebugSnapshot> asked = new PassengerTools(window).DebugAttach(system);
+                Task<DebugSnapshot> asked = new PassengerTools(window).DebugStart(processId: system);
                 Ui.WaitFor(() => asked.IsCompleted, "an agent's attach to the system's own process to be answered");
                 Assert.Equal(Refusals.Unattached(DotnetProcesses.ProcessNumbered("4"), DotnetProcesses.NeedsAdministrator).English, asked.Exception?.GetBaseException().Message);
             });

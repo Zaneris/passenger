@@ -397,7 +397,7 @@ public partial class MainWindow
     internal bool HotReloadWatched => session.Debug.HotReload is null && !session.Debug.IsDebugging && session.Debug.Running.Count == 0 && buildRun.WatchesHotReload;
 
     /// <summary>Apply Hot Reload Changes to what is debugged or run with Hot Reload through the debugger, under the action's
-    /// work, as the window's action and an agent's hot_reload run it (<see cref="DebugController.ApplyAllAsync"/>), each
+    /// work, as the window's action and an agent's run_hot_reload run it (<see cref="DebugController.ApplyAllAsync"/>), each
     /// restart made as <paramref name="restart"/> says; null when one is under way already.</summary>
     internal async Task<HotReloadApplied?> ApplyHotReloadAsync(HotReloadRestart restart)
     {

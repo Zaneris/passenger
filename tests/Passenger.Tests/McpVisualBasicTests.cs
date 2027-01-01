@@ -27,12 +27,12 @@ public sealed class McpVisualBasicTests : McpRig
         TestFolders.Write(folder, "App/Program.vb", VisualBasicShop.Program.Replace("    End Sub", "        Dim broken As Date = 42\n    End Sub", StringComparison.Ordinal));
         await using McpClient client = await Start(["--mcp", folder]);
         JsonElement error = default;
-        await Until(async () => (error = (await Call(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("App", "Program.vb") })).EnumerateArray()
+        await Until(async () => (error = (await Call(client, McpTools.CodeProblems, new() { ["path"] = Path.Combine("App", "Program.vb") })).EnumerateArray()
             .FirstOrDefault(found => found.GetProperty("severity").GetString() == "error")).ValueKind == JsonValueKind.Object, "the type error in Program.vb");
         Assert.Equal(8, error.GetProperty("line").GetInt32());
         Assert.Contains("'Date'", error.GetProperty("message").GetString(), StringComparison.Ordinal);
 
-        JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = Path.Combine("App", "Program.vb"), ["line"] = 6, ["column"] = 40 });
+        JsonElement declared = await Call(client, McpTools.CodeDefinition, new() { ["path"] = Path.Combine("App", "Program.vb"), ["line"] = 6, ["column"] = 40 });
         JsonElement place = Assert.Single(declared.EnumerateArray());
         Assert.Equal((Path.Combine("Shop", "Pricing.vb"), 2, 28), (place.GetProperty("path").GetString(), place.GetProperty("line").GetInt32(), place.GetProperty("column").GetInt32()));
     }
@@ -59,17 +59,17 @@ public sealed class McpVisualBasicTests : McpRig
             """);
         string program = Path.Combine("App", "Program.vb");
         await using McpClient client = await Start(["--mcp", folder]);
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = program, ["line"] = 7 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = program, ["line"] = 7 });
         JsonElement stopped = await Call(client, McpTools.DebugStart);
         Assert.True(stopped.GetProperty("location").GetString()!.StartsWith($"{program}:7:", StringComparison.Ordinal) && Local(stopped, "total") == "0",
             $"The program did not stop before its first call: {stopped}");
 
-        await Call(client, McpTools.Edit, new() { ["path"] = Path.Combine("Shop", "Pricing.vb"), ["oldText"] = "Return sum", ["newText"] = "Return sum + 10" });
-        JsonElement applied = await Call(client, McpTools.HotReload);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = Path.Combine("Shop", "Pricing.vb"), ["oldText"] = "Return sum", ["newText"] = "Return sum + 10" });
+        JsonElement applied = await Call(client, McpTools.RunHotReload);
         Assert.True(applied.GetProperty("result").GetString() == "applied" && applied.GetProperty("methods").GetInt32() == 1
             && applied.GetProperty("files").EnumerateArray().Select(f => f.GetString()).SequenceEqual([Path.Combine("Shop", "Pricing.vb")]) && !applied.GetProperty("restartNeeded").GetBoolean(),
             $"The edit to Total's body was not applied: {applied}");
-        Assert.Equal("13", Local(await Call(client, McpTools.DebugContinue), "total"));
-        await Call(client, McpTools.Stop);
+        Assert.Equal("13", Local(await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue" }), "total"));
+        await Call(client, McpTools.RunStop);
     }
 }

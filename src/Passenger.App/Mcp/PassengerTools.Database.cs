@@ -17,11 +17,11 @@ public sealed partial class PassengerTools
     /// <summary>The most rows a query answers.</summary>
     private const int MostRows = 1000;
 
-    [McpServerTool(Name = McpTools.Database, Title = "DB Deck's databases", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.DatabaseRead, Title = "DB Deck's databases", ReadOnly = true), Description(
         "DB Deck's connections, read-only. Alone: each connection with its kind, database and where it was found. " +
         "With connection (its name): its databases and each schema's tables, views and routines, and the folder's files DuckDB reads by the paths a query names; with table too ([schema.]name, a routine's or a file's), " +
         "its columns, keys, indexes and triggers, and a view's, routine's or trigger's definition; with sql, a query's rows (at most rows; MongoDB's in its shell's words, db.orders.find({…})), " +
-        "any statement but a read refused. database reads another database of the connection's server.")]
+        "any statement but a read refused. database_read reads another database of the connection's server.")]
     public Task<object> Database(string? connection = null, string? database = null, string? table = null, string? sql = null, int rows = 100,
         CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
@@ -57,7 +57,7 @@ public sealed partial class PassengerTools
         DatabaseSource named = ConnectionNames.By(sources, connection) switch
         {
             [var only] => only,
-            [] => throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.Database} with no connection lists them, each by a name of its own"),
+            [] => throw new InvalidOperationException($"No connection {connection} in DB Deck: {McpTools.DatabaseRead} with no connection lists them, each by a name of its own"),
             var several => throw new InvalidOperationException($"Several connections of DB Deck are named {connection}: {string.Join("; ", several.Select(s => Masked(s.Named.English)))}. Give one of these names whole"),
         };
         TellMarksGone(controller, [named]);

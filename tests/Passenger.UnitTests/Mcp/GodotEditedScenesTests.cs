@@ -3,7 +3,7 @@ using Passenger.App.Mcp;
 
 namespace Passenger.UnitTests.Mcp;
 
-/// <summary>What engine_editor's read tells an agent of the scene Godot's editor edits: whether it is saved where its Godot
+/// <summary>What engine_edit's read tells an agent of the scene Godot's editor edits: whether it is saved where its Godot
 /// says, and that it does not say where a Godot before 4.7 gives no word; its nodes with what their file stores, its
 /// connections as source signal → target method, and its selection.</summary>
 public class GodotEditedScenesTests

@@ -42,7 +42,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         file is null ? [] : [.. EditorFixes?.Invoke(file, offset) ?? [], .. context.Languages.Fixes(file, offset)];
 
     /// <summary>Passenger's own fixes at an offset of a file (<see cref="OwnFixes"/>) once each language's reading of it is
-    /// up to its text, and a C# member's pulls into the interfaces lacking it: what an agent's code_actions lists of what
+    /// up to its text, and a C# member's pulls into the interfaces lacking it: what an agent's code_fixes lists of what
     /// Show Fixes and Refactorings does.</summary>
     internal async Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset)
     {

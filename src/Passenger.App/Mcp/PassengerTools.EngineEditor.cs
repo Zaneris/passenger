@@ -15,7 +15,7 @@ namespace Passenger.App.Mcp;
 /// Godot's are selected in and played there, debugged here, and Unity's saved.</summary>
 public sealed partial class PassengerTools
 {
-    /// <summary>engine_editor's actions that change no scene, which never ask the person (<see cref="ConnectedTool"/>).</summary>
+    /// <summary>engine_edit's actions that change no scene, which never ask the person (<see cref="ConnectedTool"/>).</summary>
     internal static readonly IReadOnlySet<string> EngineEditorReads = new HashSet<string>(StringComparer.Ordinal) { "open", "read", "select" };
 
     private static readonly string[] UnityEditorActions = ["open", "read", "save", "set", "add", "add_component", "move", "remove"];
@@ -26,7 +26,7 @@ public sealed partial class PassengerTools
     /// <summary>How long a game played in the editor has to come in, built here first.</summary>
     private static TimeSpan GodotPlayLimit => Waits.Of(TimeSpan.FromMinutes(5));
 
-    [McpServerTool(Name = McpTools.EngineEditor, Title = "Act in Godot's or Unity's editor"), Description(
+    [McpServerTool(Name = McpTools.EngineEdit, Title = "Act in Godot's or Unity's editor"), Description(
         "Acts in the person's Godot editor or Unity Editor (outside Play mode) through Passenger's plugin, on the folder's project " +
         "(where it holds both, the one scene is in). scene, where given, is opened first (in Unity never over unsaved changes); " +
         "each change is one step of the editor's Undo, in the file only once the scene is saved; open, read and select never ask. " +
@@ -36,7 +36,7 @@ public sealed partial class PassengerTools
         "properties: path, type, value), set (object's properties), add (object, of type: in Godot a class, script class or res:// " +
         "scene, in Unity a .prefab or component types joined by commas; with properties), move (object under to, else its parent, " +
         "at index), remove (object, or in Unity its component type). In Godot also select (object), play (scene, else the main " +
-        "one: played there, debugged here, the app_ tools reaching it) and connect (object's signal to method on to); in Unity " +
+        "one: played there, debugged here, the ui_ tools reaching it) and connect (object's signal to method on to); in Unity " +
         "save and add_component (type to object, with properties). Values: in Godot as a .tscn writes them (true, Vector2(4, 8), " +
         "res://icon.svg); in Unity by Component.path (Transform.m_LocalPosition, Type[1] for a second), as read gives them (3, [1, " +
         "2, 3], an enum's name, a path for a reference, null).")]
@@ -157,6 +157,6 @@ public sealed partial class PassengerTools
         // Held at its start for the debugger, it is either attached to or let go saying why.
         await When(() => played.Debugged is not null || played.Undebugged is not null, AppUiLimit, cancel, On(h => played.DebuggedChanged += h, h => played.DebuggedChanged -= h));
         string debugged = played.Debugged is not null ? ", debugged here" : played.Undebugged is { } why ? $", undebugged: {why}" : ", the debugger yet to attach";
-        return $"{played.Name} plays in Godot's editor{debugged}; the app_ tools reach it as app {played.Name}, and stop ends it";
+        return $"{played.Name} plays in Godot's editor{debugged}; the ui_ tools reach it as app {played.Name}, and run_stop ends it";
     }
 }

@@ -1703,9 +1703,9 @@
         <note>Why a running Godot game could not answer the Live Visual Tree or an agent: {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="PausedBeforeScene">
-        <source>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_continue</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game}, ilk sahnesini açmadan önce hata ayıklayıcıda duraklatıldı ve sahne ağacı çalışana kadar hiçbir şey yanıtlamaz: debug_continue</target>
-        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_continue is an agent's tool.</note>
+        <source>{game} is paused in the debugger before it opened its first scene, and its scene tree answers nothing until it runs: debug_step continue</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game}, ilk sahnesini açmadan önce hata ayıklayıcıda duraklatıldı ve sahne ağacı çalışana kadar hiçbir şey yanıtlamaz: debug_step continue</target>
+        <note>Why a running Godot game could not answer the Live Visual Tree or an agent: debug_step continue is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="NoSceneOpened">
         <source>{game} has opened no scene in the {while} since it connected, and Passenger's helper comes into the game beside one</source>

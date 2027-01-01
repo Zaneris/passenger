@@ -87,7 +87,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
     /// <c>{x:Static p:Resources.…}</c>: Thanks alone is warned of, in the XAML and the code-behind's C#; Welcome's card says
     /// its neutral and French values; Go to Declaration offers the property and each language's entry; completion offers the
     /// keys with their neutral text; the fix asks the French value and adds the entry, one Undo taking it out again. An
-    /// agent's diagnostics, code_actions, apply_code_action and definition say and do the same.</summary>
+    /// agent's diagnostics, code_fixes, code_apply_fix and definition say and do the same.</summary>
     private void A_generated_resource_class_s_strings_in_xaml_have_their_languages_and_a_missing_one_is_added(string dialect)
     {
         SharedProject app = App(dialect);

@@ -295,7 +295,7 @@ def sweep_project(entry, clone_folder, relative, run_folder, godot, environment,
     passenger = Passenger(project, environment["passenger"])
     passenger.fresh()
     began = time.monotonic()
-    step = passenger.call("workspace", {})
+    step = passenger.call("ide_workspace", {})
     result["times"]["first answer"] = round(time.monotonic() - began, 1)
     result["workspace"] = step["answer"][:4000]
     files = files_of(project)
@@ -306,7 +306,7 @@ def sweep_project(entry, clone_folder, relative, run_folder, godot, environment,
     for done, path in enumerate(files):
         if done and done % 50 == 0:
             log(f"{name}: {done} of {len(files)} files read, {round(time.monotonic() - diagnostics_began)} s")
-        step = passenger.call("diagnostics", {"path": path})
+        step = passenger.call("code_problems", {"path": path})
         kind = "project.godot" if os.path.basename(path) == "project.godot" else os.path.splitext(path)[1]
         by_kind.setdefault(kind, []).append(step["seconds"])
         try:
@@ -324,17 +324,17 @@ def sweep_project(entry, clone_folder, relative, run_folder, godot, environment,
 
     if not skip_run:
         log(f"{name}: run")
-        for tool, arguments in (("run", {"waitSeconds": 90}), ("app_tree", {"depth": 1}), ("stop", {})):
+        for tool, arguments in (("run", {"waitSeconds": 90}), ("ui_tree", {"depth": 1}), ("stop", {})):
             result["steps"].append(passenger.call(tool, arguments))
         stop = main_script(project)
         result["breakpoint"] = stop
         log(f"{name}: debug{f' at {stop[0]}:{stop[1]}' if stop and stop[1] else ''}")
         if stop and stop[1]:
-            result["steps"].append(passenger.call("breakpoint_set", {"path": stop[0], "line": stop[1]}))
+            result["steps"].append(passenger.call("debug_breakpoint", {"path": stop[0], "line": stop[1]}))
         result["steps"].append(passenger.call("debug_start", {"waitSeconds": 90}))
-        result["steps"].append(passenger.call("stop", {}))
+        result["steps"].append(passenger.call("run_stop", {}))
         if stop and stop[1]:
-            result["steps"].append(passenger.call("breakpoint_set", {"path": stop[0], "line": stop[1], "remove": True}))
+            result["steps"].append(passenger.call("debug_breakpoint", {"path": stop[0], "line": stop[1], "remove": True}))
     passenger.stop()
     result["times"]["passenger"] = round(time.monotonic() - began, 1)
     result["files changed"] = changed(before, snapshot(project))

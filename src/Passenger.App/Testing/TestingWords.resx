@@ -202,7 +202,7 @@
   </data>
   <data name="ListedOnceRun" xml:space="preserve">
     <value>The tests of {names} are listed once they run: their framework finds them by convention, and their code names none</value>
-    <comment>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's tests_list then; Run All Tests is offered beside it.</comment>
+    <comment>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's test_list then; Run All Tests is offered beside it.</comment>
   </data>
   <data name="NoTestsYet" xml:space="preserve">
     <value>No tests in the test projects yet</value>

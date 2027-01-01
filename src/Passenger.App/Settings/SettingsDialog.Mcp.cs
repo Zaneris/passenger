@@ -132,7 +132,7 @@ public sealed partial class SettingsDialog
         AllowedTools.Set([], [.. allowedApplied.Allowed.OrderBy(key => ToolShown(key)?.Shown ?? key, Collation.Shown)], ToolShown);
 
     /// <summary>A tool's row as the person reads it, which the rows sort by; null for a tool Passenger no longer has.</summary>
-    private static Words? ToolShown(string key) => key == McpTools.RequestFullAccess ? SettingsWords.EveryTool : ToolsInWords.Does(key)?.Capitalized();
+    private static Words? ToolShown(string key) => key == McpTools.IdeFullAccess ? SettingsWords.EveryTool : ToolsInWords.Does(key)?.Capitalized();
 
     /// <summary>Whether a tool allowed always was taken off the table since it was last applied.</summary>
     private bool AllowedWaiting => allowedTools is not null && allowedApplied.Allowed.Except(AllowedTools.Names, StringComparer.Ordinal).Any();

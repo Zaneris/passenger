@@ -29,14 +29,26 @@ public sealed partial class PassengerTools
     /// <summary>How far around an element its picture reaches, in units, so what is beside it is seen.</summary>
     private const double Around = 12;
 
-    [McpServerTool(Name = McpTools.UiShow, Title = "How a file looks", ReadOnly = true), Description(
-        "Shows how a file looks as it stands: a XAML page, a Windows Forms form (any of its files), HTML, Markdown, Mermaid, " +
-        "an SVG, image, font, class diagram (.cd), solution (its projects) or database (its file or connection); or one of Passenger's tool " +
-        "windows by name (git, problems, database), shown or not, moving nothing. A picture, and in words each element's name, type, text, " +
-        "place and line, what is cut off, covered, short of room or faint, or the mistake that keeps it from being drawn. element: one part, " +
-        "by name, text or control's query. theme: light, dark. size: phone, tablet, 800x600. language: fr. picture false: words alone.")]
-    public Task<CallToolResult> UiShow(string path, string? element = null, string? theme = null, string? size = null, double? scale = null, string? language = null,
-        bool picture = true, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    [McpServerTool(Name = McpTools.UiShow, Title = "How a file or an app looks", ReadOnly = true), Description(
+        "Shows how a file (path) looks as it stands, or an app that runs.\n" +
+        "path: a XAML page, a Windows Forms form (any of its files), HTML, Markdown, Mermaid, an SVG, image, font, class diagram (.cd), Godot scene (words alone), solution (its projects) " +
+        "or database (its file or connection); or one of Passenger's tool windows by name (git, problems, database), shown or not, moving nothing. " +
+        "A picture, and in words each element's name, type, text, place and line, what is cut off, covered, short of room or faint, or the mistake that " +
+        "keeps it from being drawn. theme: light, dark. size: phone, tablet, 800x600. language: fr. picture false: words alone.\n" +
+        "With no path, a window of app (as ui_tree takes it), its popups drawn over it, as the app draws it, off-screen too (a Godot game's whole window, " +
+        "none of a headless one), or an area of it (x, y, width, height in its units); its text maps the picture's pixels to the window's units, which ui_use takes.\n" +
+        "element: one part, by name, text or control's query. scale: pixels a unit, by default up to 1600 pixels a side.")]
+    public Task<CallToolResult> UiShow(string? path = null, string? element = null, string? theme = null, string? size = null, double? scale = null, string? language = null,
+        bool picture = true, string? app = null, string? window = null, int? x = null, int? y = null, int? width = null, int? height = null, CancellationToken cancel = default)
+    {
+        string of = Chosen(McpTools.UiShow, nameof(path), path is null ? "app" : "path", ["path", "app"],
+            new Taken(nameof(theme), theme is not null, ["path"]), new Taken(nameof(size), size is not null, ["path"]), new Taken(nameof(language), language is not null, ["path"]),
+            new Taken(nameof(picture), !picture, ["path"]), new Taken(nameof(app), app is not null, ["app"]), new Taken(nameof(window), window is not null, ["app"]),
+            new Taken(nameof(x), x is not null, ["app"]), new Taken(nameof(y), y is not null, ["app"]), new Taken(nameof(width), width is not null, ["app"]), new Taken(nameof(height), height is not null, ["app"]));
+        return of == "app" ? AppScreenshot(app, window, element, scale, x, y, width, height, cancel) : FileShown(path!, element, theme, size, scale, language, picture, cancel);
+    }
+
+    private Task<CallToolResult> FileShown(string path, string? element, string? theme, string? size, double? scale, string? language, bool picture, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         ShownAs how = new(ThemeAsked(theme), SizeAsked(size), scale is null or (>= 0.25 and <= 4) ? scale ?? 2 : throw new ArgumentException("scale is pixels a unit, from 0.25 to 4"), LanguageAsked(language));
         return await ShownAnswerAsync(await DrawnAsync(path, how, cancel), element, scale, picture, string.Empty, cancel);
@@ -111,7 +123,7 @@ public sealed partial class PassengerTools
         }
         if (!there)
         {
-            throw new FileNotFoundException($"No file is at {Relative(full)}: find_in_files finds where a text is", full);
+            throw new FileNotFoundException($"No file is at {Relative(full)}: code_find_text finds where a text is", full);
         }
         // An agent's own file tools write to disk and ask at once: what is open takes it first.
         foreach (OpenDocument open in Editors.Documents.Where(d => PathNames.Same(d.Path, full) || FormFiles.ReadFor(full, d.Path)).ToList())
@@ -154,7 +166,7 @@ public sealed partial class PassengerTools
     {
         if (Beside)
         {
-            throw new InvalidOperationException($"Settings opens in no person's window for an agent: {McpTools.Settings} reads what it holds");
+            throw new InvalidOperationException($"Settings opens in no person's window for an agent: {McpTools.IdeFind} reads what it holds");
         }
         Avalonia.Controls.Window? front = DialogOpen();
         if (front is not (null or Settings.SettingsDialog))
@@ -272,11 +284,11 @@ public sealed partial class PassengerTools
             {
                 secrets.Add(part.Box);
             }
-            return part with { Text = text, Look = part.Look with { Words = words.Length == 0 ? null : words } };
+            return part with { Text = text, State = part.State is { } state ? masking(state) : null, Look = part.Look with { Words = words.Length == 0 ? null : words } };
         })], secrets);
     }
 
-    /// <summary>The part a name or a query (as app_tree's) finds, by its place in the list.</summary>
+    /// <summary>The part a name or a query (as ui_tree's) finds, by its place in the list.</summary>
     private int PartNamed(IReadOnlyList<ShownPart> parts, string query, string file)
     {
         List<int> named = [.. Enumerable.Range(0, parts.Count).Where(i => string.Equals(parts[i].Name, query.TrimStart('#'), StringComparison.Ordinal))];

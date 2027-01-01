@@ -168,9 +168,9 @@ public sealed class AgentAnswersTests : IDisposable
     {
         IReadOnlyList<ListedChange> gathered = AgentAnswers.Gathered(
             [.. Enumerable.Range(0, 5_000).Select(i => new FileChange(At($"folder{i % 20}", $"file{i}.cs"), ChangeKind.Modified))], [], root);
-        (IReadOnlyList<ListedChange> kept, string? more) = AgentAnswers.Listed(gathered, AgentAnswers.MostFiles, "change", "vcs_status with a folder's path lists its own");
+        (IReadOnlyList<ListedChange> kept, string? more) = AgentAnswers.Listed(gathered, AgentAnswers.MostFiles, "change", "git_status with a folder's path lists its own");
         Assert.Equal(gathered.Take(AgentAnswers.MostFiles), kept);
-        Assert.Equal("4,800 more changes left out: vcs_status with a folder's path lists its own", more);
+        Assert.Equal("4,800 more changes left out: git_status with a folder's path lists its own", more);
         (IReadOnlyList<ListedChange> all, string? none) = AgentAnswers.Listed(gathered.Take(AgentAnswers.MostFiles).ToList(), AgentAnswers.MostFiles, "change", "never said");
         Assert.True(all.Count == AgentAnswers.MostFiles && none is null, $"A list that fits was cut, saying: {none}");
     }
@@ -178,9 +178,9 @@ public sealed class AgentAnswersTests : IDisposable
     private void Five_thousand_files_named_in_a_sentence_are_held_to_the_first_ones_saying_how_many_more_and_how_to_read_them()
     {
         string[] names = [.. Enumerable.Range(0, 5_000).Select(i => $"many/file-with-a-longish-name-{i}.txt")];
-        string said = AgentAnswers.Named(names, "file", "local_history of a folder within names those there");
+        string said = AgentAnswers.Named(names, "file", "history_list of a folder within names those there");
         Assert.True(said.Length < 5_000 && said.StartsWith("many/file-with-a-longish-name-0.txt, many/file-with-a-longish-name-1.txt, ", StringComparison.Ordinal)
-            && said.EndsWith($"many/file-with-a-longish-name-{AgentAnswers.MostNamed - 1}.txt; 4,900 more files left out: local_history of a folder within names those there", StringComparison.Ordinal),
+            && said.EndsWith($"many/file-with-a-longish-name-{AgentAnswers.MostNamed - 1}.txt; 4,900 more files left out: history_list of a folder within names those there", StringComparison.Ordinal),
             $"5,000 files were named in {said.Length:N0} characters: {said[..Math.Min(said.Length, 300)]}…{said[^Math.Min(said.Length, 200)..]}");
         Assert.Equal("a.txt, b.txt", AgentAnswers.Named(["a.txt", "b.txt"], "file", "never said"));
     }

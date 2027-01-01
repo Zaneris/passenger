@@ -144,11 +144,11 @@ public sealed class ProjectTelemetryTests : McpRig
                 $"the request's trace, with web's request to itself, its log's span chosen ({view.Telemetry.TracesStatus})", TimeSpan.FromMinutes(1));
 
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-            Task<JsonElement> logs = Waiting.Apart(() => Call(client, McpTools.Telemetry, new() { ["limit"] = 50 }));
+            Task<JsonElement> logs = Waiting.Apart(() => Call(client, McpTools.RunTelemetry, new() { ["limit"] = 50 }));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             JsonElement read = Await(logs, "the agent's telemetry of the project run, the only run there is");
             Assert.Contains(read.GetProperty("logs").EnumerateArray(), item => item.GetProperty("message").GetString()?.Contains("Passenger order 42", StringComparison.Ordinal) == true);
-            JsonElement named = Await(Waiting.Apart(() => Call(client, McpTools.Telemetry, new() { ["resource"] = "shop-web", ["kind"] = "traces", ["traceId"] = log.TraceId })),
+            JsonElement named = Await(Waiting.Apart(() => Call(client, McpTools.RunTelemetry, new() { ["resource"] = "shop-web", ["kind"] = "traces", ["traceId"] = log.TraceId })),
                 "the agent's telemetry of the request's trace, by the name its records go by");
             Assert.True(Assert.Single(named.GetProperty("traces").EnumerateArray()).GetProperty("spans").GetArrayLength() >= 3, named.ToString());
         }
@@ -364,10 +364,10 @@ public sealed class ProjectTelemetryTests : McpRig
         try
         {
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-            Task<JsonElement> looked = Waiting.Apart(() => Call(client, McpTools.Workspace));
+            Task<JsonElement> looked = Waiting.Apart(() => Call(client, McpTools.IdeWorkspace));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             Await(looked, "the agent's look at the workspace");
-            JsonElement ran = Asked(window, client, McpTools.Run, new() { ["telemetry"] = true, ["waitSeconds"] = 120 });
+            JsonElement ran = Asked(window, client, McpTools.RunStart, new() { ["telemetry"] = true, ["waitSeconds"] = 120 });
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The agent's run with telemetry answered: {ran}");
             Assert.True(window.Configurations.Single(c => c.Name == Name).Telemetry,
                 "An agent's run with telemetry left its configuration collecting nothing, so its next run and telemetry have no logs");

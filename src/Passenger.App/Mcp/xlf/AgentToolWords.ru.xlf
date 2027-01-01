@@ -5,32 +5,32 @@
       <trans-unit id="AppClick">
         <source>click in the app</source>
         <target state="translated" state-qualifier="leveraged-mt">щёлкнуть в приложении</target>
-        <note>What an agent's tool app_click does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: clicks a control of an app it runs, or of Passenger's own windows.</note>
+        <note>What an agent's tool ui_use does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: clicks a control of an app it runs, or of Passenger's own windows.</note>
       </trans-unit>
       <trans-unit id="AppKey">
         <source>press keys in the app</source>
         <target state="translated" state-qualifier="leveraged-mt">нажать клавиши в приложении</target>
-        <note>What an agent's tool app_key does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: presses keys in an app it runs.</note>
+        <note>What an agent's tool ui_use does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: presses keys in an app it runs.</note>
       </trans-unit>
       <trans-unit id="AppScroll">
         <source>scroll in the app</source>
         <target state="translated" state-qualifier="leveraged-mt">прокрутить содержимое приложения</target>
-        <note>What an agent's tool app_scroll does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: turns the mouse wheel over an app it runs.</note>
+        <note>What an agent's tool ui_use does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: turns the mouse wheel over an app it runs.</note>
       </trans-unit>
       <trans-unit id="AppType">
         <source>type into the app</source>
         <target state="translated" state-qualifier="leveraged-mt">ввести текст в приложении</target>
-        <note>What an agent's tool app_type does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: types text into an app it runs.</note>
+        <note>What an agent's tool ui_use does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: types text into an app it runs.</note>
       </trans-unit>
       <trans-unit id="ApplyCodeAction">
         <source>apply a fix or refactoring</source>
         <target state="translated" state-qualifier="leveraged-mt">применить исправление или рефакторинг</target>
-        <note>What an agent's tool apply_code_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: applies one of Show Fixes and Refactorings' fixes.</note>
+        <note>What an agent's tool code_apply_fix does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: applies one of Show Fixes and Refactorings' fixes.</note>
       </trans-unit>
       <trans-unit id="BreakpointSet">
         <source>set or remove a breakpoint</source>
         <target state="translated" state-qualifier="leveraged-mt">поставить или удалить точку останова</target>
-        <note>What an agent's tool breakpoint_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sets, changes or removes a breakpoint.</note>
+        <note>What an agent's tool debug_breakpoint does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sets, changes or removes a breakpoint.</note>
       </trans-unit>
       <trans-unit id="Build">
         <source>build or publish</source>
@@ -40,22 +40,22 @@
       <trans-unit id="ContainerAction">
         <source>manage a container</source>
         <target state="translated" state-qualifier="leveraged-mt">управлять контейнером</target>
-        <note>What an agent's tool container_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: starts, stops, restarts or removes a container, as the Containers window's buttons do.</note>
+        <note>What an agent's tool container_act does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: starts, stops, restarts or removes a container, as the Containers window's buttons do.</note>
       </trans-unit>
       <trans-unit id="ContainerExec">
         <source>run a command in a container</source>
         <target state="translated" state-qualifier="leveraged-mt">выполнить команду в контейнере</target>
-        <note>What an agent's tool container_exec does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs a shell command in a running container.</note>
+        <note>What an agent's tool container_act does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs a shell command in a running container.</note>
       </trans-unit>
       <trans-unit id="DebugAttach">
         <source>attach the debugger to a running program</source>
         <target state="translated" state-qualifier="leveraged-mt">подключить отладчик к запущенной программе</target>
-        <note>What an agent's tool debug_attach does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Attach to Process.</note>
+        <note>What an agent's tool debug_start with attach does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Attach to Process.</note>
       </trans-unit>
       <trans-unit id="DebugContinue">
         <source>resume the debugged program</source>
         <target state="translated" state-qualifier="leveraged-mt">продолжить выполнение отлаживаемой программы</target>
-        <note>What an agent's tool debug_continue does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: lets the paused program go on.</note>
+        <note>What an agent's tool debug_step continue does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: lets the paused program go on.</note>
       </trans-unit>
       <trans-unit id="DebugEvaluate">
         <source>evaluate an expression in the debugged program</source>
@@ -65,17 +65,17 @@
       <trans-unit id="DebugInput">
         <source>type into the debugged program</source>
         <target state="translated" state-qualifier="leveraged-mt">ввести текст в отлаживаемую программу</target>
-        <note>What an agent's tool debug_input does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sends a line to the debugged program's console.</note>
+        <note>What an agent's tool run_input does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sends a line to the debugged program's console.</note>
       </trans-unit>
       <trans-unit id="DebugPause">
         <source>pause the debugged program</source>
         <target state="translated" state-qualifier="leveraged-mt">приостановить отлаживаемую программу</target>
-        <note>What an agent's tool debug_pause does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Pause.</note>
+        <note>What an agent's tool debug_step pause does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Pause.</note>
       </trans-unit>
       <trans-unit id="DebugSetNextStatement">
         <source>set the next statement to run</source>
         <target state="translated" state-qualifier="leveraged-mt">перенести точку выполнения</target>
-        <note>What an agent's tool debug_set_next_statement does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Set Next Statement.</note>
+        <note>What an agent's tool debug_step jump does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Set Next Statement.</note>
       </trans-unit>
       <trans-unit id="DebugStart">
         <source>debug a run configuration</source>
@@ -95,17 +95,22 @@
       <trans-unit id="EngineEditor">
         <source>work in Godot's or Unity's editor</source>
         <target state="translated" state-qualifier="leveraged-mt">работать в редакторе Godot или Unity</target>
-        <note>What an agent's tool engine_editor does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes or plays the scene open in the person's Godot editor or Unity Editor.</note>
+        <note>What an agent's tool engine_edit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes or plays the scene open in the person's Godot editor or Unity Editor.</note>
       </trans-unit>
       <trans-unit id="Format">
         <source>reformat a file</source>
         <target state="translated" state-qualifier="leveraged-mt">отформатировать файл</target>
         <note>What an agent's tool format does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Reformat Code.</note>
       </trans-unit>
+      <trans-unit id="GitAct">
+        <source>check out branches, stash changes and resolve conflicts</source>
+        <target state="translated" state-qualifier="leveraged-mt">переключать ветки, откладывать изменения и разрешать конфликты</target>
+        <note>What an agent's tool git_act does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings lists the tools always allowed.</note>
+      </trans-unit>
       <trans-unit id="HotReload">
         <source>apply Hot Reload changes</source>
         <target state="translated" state-qualifier="leveraged-mt">применить изменения горячей перезагрузкой</target>
-        <note>What an agent's tool hot_reload does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Apply Hot Reload Changes.</note>
+        <note>What an agent's tool run_hot_reload does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Apply Hot Reload Changes.</note>
       </trans-unit>
       <trans-unit id="IdeAction">
         <source>run one of Passenger's actions</source>
@@ -115,12 +120,12 @@
       <trans-unit id="LocalHistoryLabel">
         <source>put a Local History label</source>
         <target state="translated" state-qualifier="leveraged-mt">поставить метку в локальной истории</target>
-        <note>What an agent's tool local_history_label does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Put Label.</note>
+        <note>What an agent's tool history_label does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Put Label.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryRevert">
         <source>revert to a Local History version</source>
         <target state="translated" state-qualifier="leveraged-mt">вернуть версию из локальной истории</target>
-        <note>What an agent's tool local_history_revert does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: puts a file or folder back as Local History kept it.</note>
+        <note>What an agent's tool history_revert does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: puts a file or folder back as Local History kept it.</note>
       </trans-unit>
       <trans-unit id="NugetInstall">
         <source>change a project's packages</source>
@@ -150,12 +155,12 @@
       <trans-unit id="ReplaceInFiles">
         <source>replace text in files</source>
         <target state="translated" state-qualifier="leveraged-mt">заменить текст в файлах</target>
-        <note>What an agent's tool replace_in_files does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Replace in Files' Replace All.</note>
+        <note>What an agent's tool code_edit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Replace in Files' Replace All.</note>
       </trans-unit>
       <trans-unit id="RequestFullAccess">
         <source>ask for every tool</source>
         <target state="translated" state-qualifier="leveraged-mt">запросить доступ ко всем инструментам</target>
-        <note>What an agent's tool request_full_access does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: asks the person to allow every tool at once.</note>
+        <note>What an agent's tool ide_full_access does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: asks the person to allow every tool at once.</note>
       </trans-unit>
       <trans-unit id="Run">
         <source>start a run configuration</source>
@@ -165,12 +170,12 @@
       <trans-unit id="SaveAll">
         <source>save every file</source>
         <target state="translated" state-qualifier="leveraged-mt">сохранить все файлы</target>
-        <note>What an agent's tool save_all does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Save All.</note>
+        <note>What an agent's tool code_save_all does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Save All.</note>
       </trans-unit>
       <trans-unit id="SettingsSet">
         <source>change settings</source>
         <target state="translated" state-qualifier="leveraged-mt">изменить настройки</target>
-        <note>What an agent's tool settings_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes settings as the Settings dialog's OK does.</note>
+        <note>What an agent's tool ide_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes settings as the Settings dialog's OK does.</note>
       </trans-unit>
       <trans-unit id="Stop">
         <source>stop what runs</source>
@@ -185,32 +190,37 @@
       <trans-unit id="TestsRun">
         <source>run tests</source>
         <target state="translated" state-qualifier="leveraged-mt">запустить тесты</target>
-        <note>What an agent's tool tests_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs unit tests.</note>
+        <note>What an agent's tool test_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs unit tests.</note>
       </trans-unit>
       <trans-unit id="UiDesign">
         <source>change a form's design</source>
         <target state="translated" state-qualifier="leveraged-mt">изменить макет формы</target>
         <note>What an agent's tool ui_design does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: adds, moves and sets controls of a Windows Forms form.</note>
       </trans-unit>
+      <trans-unit id="UiUse">
+        <source>use an app's windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">пользоваться окнами приложения</target>
+        <note>What an agent's tool ui_use does (it clicks, types, presses keys and scrolls), written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings lists the tools always allowed.</note>
+      </trans-unit>
       <trans-unit id="VcsCheckout">
         <source>check out a branch</source>
         <target state="translated" state-qualifier="leveraged-mt">переключиться на ветку</target>
-        <note>What an agent's tool vcs_checkout does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's checkout.</note>
+        <note>What an agent's tool git_act does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's checkout.</note>
       </trans-unit>
       <trans-unit id="VcsCommit">
         <source>commit changes</source>
         <target state="translated" state-qualifier="leveraged-mt">закоммитить изменения</target>
-        <note>What an agent's tool vcs_commit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's commit.</note>
+        <note>What an agent's tool git_commit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's commit.</note>
       </trans-unit>
       <trans-unit id="VcsResolve">
         <source>resolve a conflict</source>
         <target state="translated" state-qualifier="leveraged-mt">разрешить конфликт</target>
-        <note>What an agent's tool vcs_resolve does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: resolves a file Git has in conflict.</note>
+        <note>What an agent's tool git_act does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: resolves a file Git has in conflict.</note>
       </trans-unit>
       <trans-unit id="VcsStash">
         <source>stash or unstash changes</source>
         <target state="translated" state-qualifier="leveraged-mt">отложить изменения или вернуть отложенные</target>
-        <note>What an agent's tool vcs_stash does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's stash.</note>
+        <note>What an agent's tool git_act does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's stash.</note>
       </trans-unit>
     </body>
   </file>

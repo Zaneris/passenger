@@ -103,22 +103,22 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(CallsEach, Json(await Held(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Much.Used", ["within"] = last }, whole: true)).GetArrayLength());
 
         // A text found thousands of times, a thousand of them asked for.
-        JsonElement found = Json(await Held(client, McpTools.FindInFiles, new() { ["text"] = "Much.Used(", ["limit"] = 1000 }));
+        JsonElement found = Json(await Held(client, McpTools.CodeFindText, new() { ["text"] = "Much.Used(", ["limit"] = 1000 }));
         string foundMore = found.GetProperty("more").GetString()!;
         Assert.True(found.GetProperty("capped").GetBoolean() && found.GetProperty("matches").GetArrayLength() + Number(foundMore) == found.GetProperty("count").GetInt32(),
-            $"find_in_files of {Uses:N0} matches listed {found.GetProperty("matches").GetArrayLength()} of {found.GetProperty("count")}, saying: {foundMore}");
-        await Names(client, McpTools.FindInFiles, foundMore, "directory", "mask", "text");
+            $"code_find_text of {Uses:N0} matches listed {found.GetProperty("matches").GetArrayLength()} of {found.GetProperty("count")}, saying: {foundMore}");
+        await Names(client, McpTools.CodeFindText, foundMore, "directory", "mask", "text");
 
         // Thousands of methods a name matches, more asked for than an answer holds.
-        await LeftOut(client, McpTools.FindSymbol, await Held(client, McpTools.FindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000 }), null, "kind", "within", "query");
-        Assert.Equal(CallsEach, Json(await Held(client, McpTools.FindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000, ["within"] = last }, whole: true)).GetArrayLength());
+        await LeftOut(client, McpTools.CodeFindSymbol, await Held(client, McpTools.CodeFindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000 }), null, "kind", "within", "query");
+        Assert.Equal(CallsEach, Json(await Held(client, McpTools.CodeFindSymbol, new() { ["query"] = "M", ["kind"] = "method", ["limit"] = 10_000, ["within"] = last }, whole: true)).GetArrayLength());
 
         // Code clones in more groups than the extension lists at once, every group read in turns from where the last said to.
         List<string> twins = [];
         int turns = 0;
         for (int group = 1; group > 0; turns++)
         {
-            CallToolResult clones = await Held(client, McpTools.Clones, new() { ["tokens"] = 8, ["from"] = group });
+            CallToolResult clones = await Held(client, McpTools.CodeDuplicates, new() { ["tokens"] = 8, ["from"] = group });
             int earlier = twins.Count;
             twins.AddRange(Json(clones).EnumerateArray().Select(g => g.GetProperty("clones").EnumerateArray().Select(c => c.GetProperty("member").GetString()!.Split('.')[^1])
                 .Distinct().ToArray() is [string one] && g.GetProperty("clones").GetArrayLength() == TwinCopies ? one : g.ToString()));
@@ -126,7 +126,7 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
             group = cut.Length == 0 ? 0 : Given(cut, "from");
             if (group > 0)
             {
-                await Names(client, McpTools.Clones, cut, "from", "tokens", "within");
+                await Names(client, McpTools.CodeDuplicates, cut, "from", "tokens", "within");
             }
             Assert.True(twins.Count > earlier && (cut.Length == 0 || (group == twins.Count + 1 && twins.Count + Number(cut) == methods.Length)),
                 $"clones from group {earlier + 1} listed {twins.Count - earlier} of the {methods.Length} groups, saying: {cut}");
@@ -142,40 +142,40 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         await using McpClient client = await Start(["--mcp", Folder]);
 
         // A file of thousands of members and warnings: its findings, its outline and its text, each read on from where it stopped.
-        CallToolResult findings = await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs" });
-        await LeftOut(client, McpTools.Diagnostics, findings, null, "severity", "from");
+        CallToolResult findings = await Held(client, McpTools.CodeProblems, new() { ["path"] = "Big.cs" });
+        await LeftOut(client, McpTools.CodeProblems, findings, null, "severity", "from");
         string findingsMore = ((TextContentBlock)findings.Content[^1]).Text;
         string severity = Regex.Match(findingsMore, @"\bseverity (\w+)").Groups[1].Value;
-        JsonElement nextFindings = Json(await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs", ["severity"] = severity, ["from"] = Given(findingsMore, "from") }));
+        JsonElement nextFindings = Json(await Held(client, McpTools.CodeProblems, new() { ["path"] = "Big.cs", ["severity"] = severity, ["from"] = Given(findingsMore, "from") }));
         Assert.Equal(Given(findingsMore, "from"), nextFindings[0].GetProperty("line").GetInt32());
-        string outline = Text(await Held(client, McpTools.Outline, new() { ["path"] = "Big.cs" }));
+        string outline = Text(await Held(client, McpTools.CodeOutline, new() { ["path"] = "Big.cs" }));
         int outlineFrom = Given(LastLine(outline), "from");
         Assert.True(outlineFrom > 1 && Number(LastLine(outline)) > 0, $"outline of {BigMembers:N0} members ended: {outline[^Math.Min(300, outline.Length)..]}");
-        string next = Text(await Held(client, McpTools.Outline, new() { ["path"] = "Big.cs", ["from"] = outlineFrom }));
+        string next = Text(await Held(client, McpTools.CodeOutline, new() { ["path"] = "Big.cs", ["from"] = outlineFrom }));
         Assert.True(Numbers(next.Split('\n')[0]).Contains(outlineFrom), $"outline from {outlineFrom} began: {next.Split('\n')[0]}");
-        string text = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "Big.cs" }));
+        string text = Text(await Held(client, McpTools.CodeRead, new() { ["path"] = "Big.cs" }));
         int textFrom = Given(LastLine(text), "from");
         Assert.True(textFrom > 1 && textFrom - 1 + Number(LastLine(text)) == File.ReadAllText(Path.Combine(Folder, "Big.cs")).Split('\n').Length,
-            $"editor_text of {BigMembers * 4:N0} lines ended: {text[^Math.Min(300, text.Length)..]}");
-        string read = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "Big.cs", ["from"] = textFrom }));
+            $"code_read of {BigMembers * 4:N0} lines ended: {text[^Math.Min(300, text.Length)..]}");
+        string read = Text(await Held(client, McpTools.CodeRead, new() { ["path"] = "Big.cs", ["from"] = textFrom }));
         Assert.StartsWith($"{textFrom.ToString(CultureInfo.InvariantCulture),6}\t", read, StringComparison.Ordinal);
 
         // A build of thousands of warnings, and the Problems window's lists of them.
-        JsonElement built = Json(await Held(client, McpTools.Build, new()));
+        JsonElement built = Json(await Held(client, McpTools.ProjectBuild, new()));
         Assert.True(built.GetProperty("warnings").GetInt32() >= BigMembers && built.GetProperty("problems").GetArrayLength() + Number(built.GetProperty("more").GetString()!) == built.GetProperty("warnings").GetInt32(),
             $"A build of {built.GetProperty("warnings")} warnings listed {built.GetProperty("problems").GetArrayLength()}, saying: {built.GetProperty("more")}");
-        await Names(client, McpTools.Diagnostics, built.GetProperty("more").GetString()!, "path", "project", "severity");
-        Assert.True(Json(await Held(client, McpTools.Diagnostics, new())).TryGetProperty("more", out _), "Problems' lists of thousands of warnings said nothing left out");
+        await Names(client, McpTools.CodeProblems, built.GetProperty("more").GetString()!, "path", "project", "severity");
+        Assert.True(Json(await Held(client, McpTools.CodeProblems, new())).TryGetProperty("more", out _), "Problems' lists of thousands of warnings said nothing left out");
 
         // A file's text before a change, read on from where it stopped.
-        await Call(client, McpTools.Edit, new() { ["path"] = "Big.cs", ["oldText"] = "static void B0()", ["newText"] = "static void First()" });
-        long set = (await Call(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs" })).GetProperty("rows")[0].GetProperty("set").GetInt64();
-        JsonElement before = Json(await Held(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs", ["set"] = set }));
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "Big.cs", ["oldText"] = "static void B0()", ["newText"] = "static void First()" });
+        long set = (await Call(client, McpTools.HistoryList, new() { ["path"] = "Big.cs" })).GetProperty("rows")[0].GetProperty("set").GetInt64();
+        JsonElement before = Json(await Held(client, McpTools.HistoryList, new() { ["path"] = "Big.cs", ["set"] = set }));
         string beforeMore = before.GetProperty("more").GetString()!;
         int from = Given(beforeMore, "from");
         Assert.True(from > 1 && Number(beforeMore) > 0 && before.GetProperty("text").GetString()!.Contains("static void B0()", StringComparison.Ordinal),
-            $"local_history of Big.cs before set {set} said: {before.GetProperty("more")}");
-        JsonElement rest = Json(await Held(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs", ["set"] = set, ["from"] = from }));
+            $"history_list of Big.cs before set {set} said: {before.GetProperty("more")}");
+        JsonElement rest = Json(await Held(client, McpTools.HistoryList, new() { ["path"] = "Big.cs", ["set"] = set, ["from"] = from }));
         Assert.StartsWith(File.ReadAllLines(Path.Combine(Folder, "Big.cs"))[from - 1], rest.GetProperty("text").GetString()!, StringComparison.Ordinal);
     }
 
@@ -184,28 +184,28 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         // A long history, a commit of a thousand files, and a thousand tests, in a folder of their own.
         string tests = await ManyTestsAsync();
         await using McpClient other = await Start(["--mcp", tests], languageServer: false);
-        CallToolResult log = await Held(other, McpTools.VcsLog, new() { ["count"] = 500 });
-        await LeftOut(other, McpTools.VcsLog, log, 500, "before", "path");
+        CallToolResult log = await Held(other, McpTools.GitStatus, new() { ["what"] = "log", ["count"] = 500 });
+        await LeftOut(other, McpTools.GitStatus, log, 500, "before", "path");
         string[] first = Subjects(log);
         Match readOn = Regex.Match(((TextContentBlock)log.Content[1]).Text, @"\bbefore ([0-9a-f]+)\b");
         Assert.True(readOn.Success && readOn.Groups[1].Value == Json(log)[first.Length - 1].GetProperty("hash").GetString(),
-            $"vcs_log cut short named no before of its last commit to read on from: {((TextContentBlock)log.Content[1]).Text}");
-        string[] after = Subjects(await Held(other, McpTools.VcsLog, new() { ["count"] = 500, ["before"] = readOn.Groups[1].Value }));
+            $"git_status cut short named no before of its last commit to read on from: {((TextContentBlock)log.Content[1]).Text}");
+        string[] after = Subjects(await Held(other, McpTools.GitStatus, new() { ["what"] = "log", ["count"] = 500, ["before"] = readOn.Groups[1].Value }));
         Assert.True(after.Length > 0 && Number(after[0]) == Number(first[^1]) - 1,
-            $"vcs_log before the last of {first.Length} commits ({first[^1]}) went on from {(after.Length > 0 ? after[0] : "none")}");
-        CallToolResult elsewhere = await Result(other, McpTools.VcsLog, new() { ["path"] = "Many", ["before"] = readOn.Groups[1].Value });
+            $"git_status before the last of {first.Length} commits ({first[^1]}) went on from {(after.Length > 0 ? after[0] : "none")}");
+        CallToolResult elsewhere = await Result(other, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = "Many", ["before"] = readOn.Groups[1].Value });
         Assert.True(elsewhere.IsError == true && Text(elsewhere).Contains(readOn.Groups[1].Value, StringComparison.Ordinal),
-            $"vcs_log of a folder before a commit that is none of its history's answered: {Text(elsewhere)[..Math.Min(400, Text(elsewhere).Length)]}");
-        JsonElement commit = Assert.Single(Json(await Held(other, McpTools.VcsLog, new() { ["path"] = "Many" }, whole: true)).EnumerateArray());
+            $"git_status of a folder before a commit that is none of its history's answered: {Text(elsewhere)[..Math.Min(400, Text(elsewhere).Length)]}");
+        JsonElement commit = Assert.Single(Json(await Held(other, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = "Many" }, whole: true)).EnumerateArray());
         Assert.True(commit.GetProperty("changes").GetArrayLength() + Number(commit.GetProperty("more").GetString()!) == ManyFiles,
-            $"vcs_log of a folder whose commit added {ManyFiles} files answered: {Text(commit)[..Math.Min(600, Text(commit).Length)]}");
-        await LeftOut(other, McpTools.TestsList, await Held(other, McpTools.TestsList, new() { ["limit"] = 5000 }), ManyTests, "filter", "state");
+            $"git_status of a folder whose commit added {ManyFiles} files answered: {Text(commit)[..Math.Min(600, Text(commit).Length)]}");
+        await LeftOut(other, McpTools.TestList, await Held(other, McpTools.TestList, new() { ["limit"] = 5000 }), ManyTests, "filter", "state");
 
         // The IDE's actions, every one, within the limit, or saying how query narrows them.
-        CallToolResult actions = await Held(other, McpTools.IdeActions, new());
+        CallToolResult actions = await Held(other, McpTools.IdeFind, new());
         if (actions.Content.Count > 1)
         {
-            await LeftOut(other, McpTools.IdeActions, actions, null, "query");
+            await LeftOut(other, McpTools.IdeFind, actions, null, "query");
         }
 
         // Each commit's subject, as the history writes them.
@@ -235,12 +235,12 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         int column = 1;
         for (int reads = 1; ; reads++)
         {
-            string text = Text(await Held(client, McpTools.EditorText, new() { ["path"] = "long.txt", ["from"] = 1, ["column"] = column }));
+            string text = Text(await Held(client, McpTools.CodeRead, new() { ["path"] = "long.txt", ["from"] = 1, ["column"] = column }));
             Assert.StartsWith("     1\t", text, StringComparison.Ordinal);
             string cut = LastLine(text);
             if (!Regex.IsMatch(cut, @"\bcolumn \d"))
             {
-                Assert.True(text.EndsWith("\n     2\tafter\n     3\t", StringComparison.Ordinal), $"editor_text of long.txt from column {column} ended: {text[^Math.Min(300, text.Length)..]}");
+                Assert.True(text.EndsWith("\n     2\tafter\n     3\t", StringComparison.Ordinal), $"code_read of long.txt from column {column} ended: {text[^Math.Min(300, text.Length)..]}");
                 read.Append(text[7..^"\n     2\tafter\n     3\t".Length]);
                 break;
             }
@@ -248,10 +248,10 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
             int next = Given(cut, "column");
             // How much of the line is left, of how much, and the two lines after it.
             Assert.True(next == column + piece.Length && Given(cut, "from") == 1 && new[] { line.Length - next + 1, line.Length, 2 }.All(Numbers(cut).Contains),
-                $"editor_text of long.txt from column {column} showed {piece.Length:N0} characters, saying: {cut}");
+                $"code_read of long.txt from column {column} showed {piece.Length:N0} characters, saying: {cut}");
             read.Append(piece);
             column = next;
-            Assert.True(reads < 10, $"editor_text read long.txt's line on {reads} times, reaching column {column} of {line.Length:N0}");
+            Assert.True(reads < 10, $"code_read read long.txt's line on {reads} times, reaching column {column} of {line.Length:N0}");
         }
         Assert.True(read.ToString() == line, $"The pieces of long.txt's line read on by column made {read.Length:N0} characters other than its {line.Length:N0}");
     }
@@ -264,7 +264,7 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         const int Routes = RouteFiles * RoutesEach;
 
         // Every project it can named, the first whole, and the first routes, each list given its share of the room.
-        JsonElement workspace = Json(await Held(client, McpTools.Workspace, new() { ["routes"] = true }));
+        JsonElement workspace = Json(await Held(client, McpTools.IdeWorkspace, new() { ["routes"] = true }));
         JsonElement[] projects = [.. workspace.GetProperty("projects").EnumerateArray()];
         int whole = projects.Count(p => p.TryGetProperty("targetFrameworks", out _));
         string more = workspace.GetProperty("more").GetString()!;
@@ -272,16 +272,16 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         // The projects named alone, those left out and the routes left out, each said where there are any.
         Assert.True(routes > 0 && Numbers(more).SequenceEqual(new[] { projects.Length - whole, Projects - projects.Length, Routes - routes }.Where(count => count > 0)),
             $"workspace of {Projects} projects and {Routes:N0} routes listed {projects.Length} projects ({whole} whole) and {routes} routes, saying: {more}");
-        await Names(client, McpTools.Workspace, more, "within");
+        await Names(client, McpTools.IdeWorkspace, more, "within");
 
         // Within a project's folder that project whole, and within a file of routes all of its routes and no project.
         string lastNamed = projects[^1].GetProperty("path").GetString()!;
-        JsonElement program = Json(await Held(client, McpTools.Workspace, new() { ["within"] = Path.GetDirectoryName(lastNamed) }, whole: true));
+        JsonElement program = Json(await Held(client, McpTools.IdeWorkspace, new() { ["within"] = Path.GetDirectoryName(lastNamed) }, whole: true));
         JsonElement only = Assert.Single(program.GetProperty("projects").EnumerateArray());
         Assert.True(only.GetProperty("path").GetString() == lastNamed && only.GetProperty("targetFrameworks").GetArrayLength() == 1 && !program.TryGetProperty("more", out _),
             $"workspace within {Path.GetDirectoryName(lastNamed)} answered: {program}");
         string file = Path.Combine("Web", "Routes", $"R{RouteFiles - 1}.cs");
-        JsonElement routesOf = Json(await Held(client, McpTools.Workspace, new() { ["routes"] = true, ["within"] = file }, whole: true));
+        JsonElement routesOf = Json(await Held(client, McpTools.IdeWorkspace, new() { ["routes"] = true, ["within"] = file }, whole: true));
         Assert.True(routesOf.GetProperty("projects").GetArrayLength() == 0 && routesOf.GetProperty("routes").GetArrayLength() == RoutesEach
             && routesOf.GetProperty("routes").EnumerateArray().All(r => r.GetProperty("path").GetString() == file),
             $"workspace's routes within {file} answered {routesOf.GetProperty("projects").GetArrayLength()} projects and {routesOf.GetProperty("routes").GetArrayLength()} routes, not its {RoutesEach}");
@@ -295,12 +295,12 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         string tool = Path.Combine("Tools", "Tool7");
         string opened = Path.Combine(tool, "Program.cs");
         string web = Path.Combine("Web", "Program.cs");
-        await Held(client, McpTools.Open, new() { ["path"] = web });
-        JsonElement open = Json(await Held(client, McpTools.Open, new() { ["path"] = opened }));
+        await Held(client, McpTools.IdeOpen, new() { ["path"] = web });
+        JsonElement open = Json(await Held(client, McpTools.IdeOpen, new() { ["path"] = opened }));
         Assert.True(open.TryGetProperty("more", out _), $"open's answer of a solution of {WidePrograms + 1} programs said nothing it left out: {open.ToString()[..400]}");
 
         // Every project it can named and the first run configurations, each list given its share of the room, the open files whole.
-        JsonElement workspace = Json(await Held(client, McpTools.Workspace, new()));
+        JsonElement workspace = Json(await Held(client, McpTools.IdeWorkspace, new()));
         string more = workspace.GetProperty("more").GetString()!;
         JsonElement[] projects = [.. workspace.GetProperty("projects").EnumerateArray()];
         int whole = projects.Count(p => p.TryGetProperty("targetFrameworks", out _));
@@ -309,16 +309,16 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(configurations > 0 && Numbers(more).SequenceEqual(new[] { projects.Length - whole, WidePrograms + 1 - projects.Length, configured - configurations }.Where(count => count > 0))
             && files.Order().SequenceEqual(new[] { opened, web }.Order()),
             $"workspace of {WidePrograms + 1} programs and {configured:N0} run configurations listed {projects.Length} projects ({whole} whole), {configurations} run configurations and the open files {string.Join(", ", files)}, saying: {more}");
-        await Names(client, McpTools.Workspace, more, "within");
+        await Names(client, McpTools.IdeWorkspace, more, "within");
 
         // Within a program's folder that program, its run configurations and its open file whole, and within its project file the program and its run configurations.
-        JsonElement within = Json(await Held(client, McpTools.Workspace, new() { ["within"] = tool }, whole: true));
+        JsonElement within = Json(await Held(client, McpTools.IdeWorkspace, new() { ["within"] = tool }, whole: true));
         Assert.True(Assert.Single(within.GetProperty("projects").EnumerateArray()).GetProperty("name").GetString() == "Tool7"
             && within.GetProperty("runConfigurations").EnumerateArray().Select(c => c.GetString()).Order().SequenceEqual(Profiles.Select(p => $"Tool7: {p}").Order())
             && within.GetProperty("openFiles").EnumerateArray().Select(f => f.GetString()).SequenceEqual([opened]) && !within.TryGetProperty("more", out _),
             $"workspace within {tool} answered: {within}");
         string project = Path.Combine(tool, "Tool7.csproj");
-        JsonElement ofProject = Json(await Held(client, McpTools.Workspace, new() { ["within"] = project }, whole: true));
+        JsonElement ofProject = Json(await Held(client, McpTools.IdeWorkspace, new() { ["within"] = project }, whole: true));
         Assert.True(ofProject.GetProperty("projects").GetArrayLength() == 1 && ofProject.GetProperty("runConfigurations").GetArrayLength() == Profiles.Length
             && ofProject.GetProperty("openFiles").GetArrayLength() == 0, $"workspace within {project} answered: {ofProject}");
     }

@@ -23,16 +23,52 @@ public sealed partial class PassengerTools
 {
     // Version control
 
-    [McpServerTool(Name = McpTools.VcsStatus, Title = "Changed files", ReadOnly = true), Description(
-        "The branch (its upstream, and the commits it is ahead and behind as last fetched) and the files changed since the last commit, " +
+    [McpServerTool(Name = McpTools.GitStatus, Title = "Changes, history and stashes", ReadOnly = true), Description(
+        "what: changes, by default, log or stashes (the newest first, by index and commit).\n" +
+        "changes: the branch (its upstream, and the commits it is ahead and behind as last fetched) and the files changed since the last commit, " +
         "a folder of untracked files as one entry with how many it holds (files); at most 200, more saying the rest; branches lists the branches and tags too. " +
         "Where Git is stopped for conflicts, conflicts says what is under way, which branches yours and theirs are (in a rebase yours is " +
         "the branch being rebased) and whether each side modified or deleted each file. underWay names a merge, rebase, cherry-pick or " +
-        "revert still " +
-        "in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where vcs_commit commits " +
-        "and amends. staged and held say how much of a change git's index holds (what vcs_commit takes of it) and the Commit window holds back (left out): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff (its own repository's, named where another): the editor's " +
-        "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.")]
-    public Task<object> VcsStatus(string? path = null, bool branches = false, CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
+        "revert still in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where git_commit commits " +
+        "and amends. staged and held say how much of a change git's index holds (what git_commit takes of it) and the Commit window holds back (left out): part or whole. " +
+        "With path, a folder's changes alone, or a file's since the last commit as a unified diff (its own repository's, named where another): the editor's " +
+        "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.\n" +
+        "log: the newest commits (count, 20 by default, at most 500) of every branch, or of branch (or a tag), with their branches and tags and a signed one's " +
+        "signature, and with files those each changed. With path, those from HEAD (or branch) that changed that file (through renames) or " +
+        "folder, each with what it did there; with startLine and endLine, those lines. before, a commit listed, reads on from it.")]
+    public async Task<object> GitStatus(string what = "changes", string? path = null, bool branches = false, int? count = null, int? startLine = null, int? endLine = null,
+        string? before = null, string? branch = null, bool files = false, CancellationToken cancel = default) =>
+        Chosen(McpTools.GitStatus, nameof(what), what, ["changes", "log", "stashes"],
+            new Taken(nameof(path), path is not null, ["changes", "log"]), new Taken(nameof(branches), branches, ["changes"]), new Taken(nameof(count), count is not null, ["log"]),
+            new Taken(nameof(startLine), startLine is not null, ["log"]), new Taken(nameof(endLine), endLine is not null, ["log"]), new Taken(nameof(before), before is not null, ["log"]),
+            new Taken(nameof(branch), branch is not null, ["log"]), new Taken(nameof(files), files, ["log"])) switch
+        {
+            "log" => await VcsLog(count ?? 20, path, startLine, endLine, before, branch, files, cancel),
+            "stashes" => await VcsStash("list", string.Empty, 0, null, cancel),
+            _ => await VcsStatus(path, branches, cancel),
+        };
+
+    [McpServerTool(Name = McpTools.GitAct, Title = "Check out, stash or resolve", Destructive = true), Description(
+        "action:\ncheckout a branch (with create, a new one from the head), open files taking what is on disk after; changes: bring (uncommitted changes go " +
+        "along, as git carries them) or stash (put away first, new files too).\n" +
+        "stash every uncommitted change, new files too, under message, open files saved first; pop or apply the stash index (the newest by default), or " +
+        "commit's wherever it now is (pop drops it after); drop throws it away. Each answers the stashes there are then.\n" +
+        "resolve a file in conflict (git_status lists them): take yours or theirs, that side's version whole (a side that deleted it deletes it), or give " +
+        "text, the merged file to write. Once none is left, git_commit finishes a merge, cherry-pick or revert, and the Continue Rebase action " +
+        "(ide_action) a rebase.")]
+    public async Task<object> GitAct(string action, string? branch = null, bool create = false, string? changes = null, string? message = null, int? index = null,
+        string? commit = null, string? path = null, string? take = null, string? text = null, CancellationToken cancel = default) =>
+        Chosen(McpTools.GitAct, nameof(action), action, ["checkout", "stash", "pop", "apply", "drop", "resolve"],
+            new Taken(nameof(branch), branch is not null, ["checkout"]), new Taken(nameof(create), create, ["checkout"]), new Taken(nameof(changes), changes is not null, ["checkout"]),
+            new Taken(nameof(message), message is not null, ["stash"]), new Taken(nameof(index), index is not null, ["pop", "apply", "drop"]), new Taken(nameof(commit), commit is not null, ["pop", "apply", "drop"]),
+            new Taken(nameof(path), path is not null, ["resolve"]), new Taken(nameof(take), take is not null, ["resolve"]), new Taken(nameof(text), text is not null, ["resolve"])) switch
+        {
+            "checkout" => await VcsCheckout(Needed(branch, McpTools.GitAct, "checkout", nameof(branch)), create, changes ?? "bring", cancel),
+            "resolve" => await VcsResolve(Needed(path, McpTools.GitAct, "resolve", nameof(path)), take, text, cancel),
+            string stash => await VcsStash(stash == "stash" ? "push" : stash, message ?? string.Empty, index ?? 0, commit, cancel),
+        };
+
+    private Task<object> VcsStatus(string? path, bool branches, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         if (path is null)
         {
@@ -76,7 +112,7 @@ public sealed partial class PassengerTools
         }
     }
 
-    /// <summary>vcs_status's changes in a folder of the repository, or all of them: a folder of untracked files as one entry,
+    /// <summary>git_status's changes in a folder of the repository, or all of them: a folder of untracked files as one entry,
     /// at most <see cref="AgentAnswers.MostFiles"/>, then how many more there are.</summary>
     private async Task<VcsStatus> VcsChangesAsync(VcsController vcs, Git repository, string? folder, bool branches)
     {
@@ -87,7 +123,7 @@ public sealed partial class PassengerTools
         VcsConflicts? conflicts = vcs.Conflicts.Count == 0 ? null : new VcsConflicts(sides.Description.English, sides.Yours, sides.Theirs,
             [.. vcs.Conflicts.Select(c => new VcsConflict(Relative(c.Path), sides.YoursHas(c) ? "modified" : "deleted", sides.TheirsHas(c) ? "modified" : "deleted"))]);
         (IReadOnlyList<ListedChange> listed, string? more) = AgentAnswers.Listed(AgentAnswers.Gathered(changes, untracked, scope), AgentAnswers.MostFiles,
-            "change", "vcs_status with a folder's path lists its own");
+            "change", "git_status with a folder's path lists its own");
         await Session.HeldBack.ReadAgainAsync();
         Dictionary<FileChange, string> held = [];
         foreach (ListedChange c in listed.Where(c => c.Files is null))
@@ -105,7 +141,7 @@ public sealed partial class PassengerTools
             }
         }
         (IReadOnlyList<BranchInfo> named, string? moreNamed) = branches
-            ? AgentAnswers.Listed(BranchLists.Ordered((await repository.RecentBranchesAsync()).Branches, window.BranchFavorites), AgentAnswers.MostFiles, "branch", "vcs_log takes any by its name") : ([], null);
+            ? AgentAnswers.Listed(BranchLists.Ordered((await repository.RecentBranchesAsync()).Branches, window.BranchFavorites), AgentAnswers.MostFiles, "branch", "git_status takes any by its name") : ([], null);
         return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
         {
             Repository = vcs == Session.Vcs ? null : repository.Root,
@@ -131,12 +167,7 @@ public sealed partial class PassengerTools
         vcs.Repository is not { } repository || Session.HeldBack.Of(repository, change) is null
             ? Task.FromResult<HeldNow?>(null) : Session.HeldBack.NowAsync(vcs, change, vcs.Merge.CommitsWhole);
 
-    [McpServerTool(Name = McpTools.VcsResolve, Title = "Resolve a conflict", Destructive = true), Description(
-        "Resolves a file in conflict (vcs_status lists them) as the Conflicts dialog does: take yours or theirs, that side's " +
-        "version whole (a side that deleted it deletes it), or give text, the merged file to write; then marks it resolved. " +
-        "Once none is left, vcs_commit finishes a merge, cherry-pick or revert, and the Continue Rebase action (ide_action) a " +
-        "rebase.")]
-    public Task<string> VcsResolve(string path, string? take = null, string? text = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<string> VcsResolve(string path, string? take, string? text, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         VcsController vcs = Session.Vcs;
         await vcs.Opened;
@@ -144,7 +175,7 @@ public sealed partial class PassengerTools
         string full = Resolve(path);
         if (vcs.Conflicts.FirstOrDefault(c => c.Path == full) is not { } conflict)
         {
-            await RefuseElsewhereAsync(full, McpTools.VcsResolve);
+            await RefuseElsewhereAsync(full, McpTools.GitAct);
             throw new ArgumentException(vcs.Conflicts.Count == 0 ? "No file is in conflict" : $"{Relative(full)} is not in conflict; {string.Join(", ", vcs.Conflicts.Select(c => Relative(c.Path)))} are");
         }
         VcsOutcome done = (take, text) switch
@@ -161,7 +192,7 @@ public sealed partial class PassengerTools
         return left == 0 ? $"{Relative(full)} resolved; no conflicts are left" : $"{Relative(full)} resolved; {Plural.Of(left, "file")} {Plural.Agreeing(left, "is", "are")} still in conflict";
     });
 
-    /// <summary>vcs_status of a file: its changes since its repository's last commit, as that was read just before, the
+    /// <summary>git_status of a file: its changes since its repository's last commit, as that was read just before, the
     /// repository named where it is not the open folder's.</summary>
     private async Task<string> VcsDiffAsync(VcsController vcs, Git repository, string full, CancellationToken cancel)
     {
@@ -217,9 +248,9 @@ public sealed partial class PassengerTools
         }
     }
 
-    [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.GitCommit, Title = "Commit", Destructive = true), Description(
         "Commits the paths given (a folder's, every change under it, new files too), else all changes but the unversioned and those held back (saved first), each staged file as the index holds it, with message; amend changes the " +
-        "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status given " +
+        "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as git_status given " +
         "its path numbers its diff now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
         "stage true stages the paths and lines given instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
         "longer see a moved file as moved once committed with its edits, the moves go first in their own commit with that message. " +
@@ -247,11 +278,11 @@ public sealed partial class PassengerTools
                 chosen.Add(file);
                 continue;
             }
-            // A folder's path is every change under it, as vcs_status lists them there, its new files among them.
+            // A folder's path is every change under it, as git_status lists them there, its new files among them.
             FileChange[] under = [.. vcs.Changes.Where(c => PathNames.IsUnder(c.Path, full) || c.From is { } from && PathNames.IsUnder(from, full))];
             if (under.Length == 0)
             {
-                await RefuseElsewhereAsync(full, McpTools.VcsCommit);
+                await RefuseElsewhereAsync(full, McpTools.GitCommit);
                 throw new ArgumentException($"{Relative(full)} has no changes to commit");
             }
             chosen.AddRange(under.Where(c => c.Uncommittable is null));
@@ -269,7 +300,7 @@ public sealed partial class PassengerTools
             string full = Resolve(given);
             if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, full)) is not { } change)
             {
-                await RefuseElsewhereAsync(full, McpTools.VcsCommit);
+                await RefuseElsewhereAsync(full, McpTools.GitCommit);
                 throw new ArgumentException($"{Relative(full)} has no changes to commit");
             }
             if (change.Uncommittable is { } uncommittable)
@@ -355,7 +386,7 @@ public sealed partial class PassengerTools
         };
     });
 
-    /// <summary>vcs_commit's stage: the files named staged or unstaged whole, and the lines named of each file, each one command
+    /// <summary>git_commit's stage: the files named staged or unstaged whole, and the lines named of each file, each one command
     /// of Undo in the window, said as the window says it.</summary>
     private async Task<string> StagedForAgentAsync(VcsController vcs, IReadOnlyList<FileChange> whole, IReadOnlyDictionary<FileChange, PartialCommit> parts, bool stage)
     {
@@ -382,7 +413,7 @@ public sealed partial class PassengerTools
         static string Done(VcsOutcome outcome) => outcome.Succeeded ? outcome.Message : throw new InvalidOperationException(outcome.Message);
     }
 
-    /// <summary>The changes of a file that vcs_commit's lines touch, as the Commit window's partial commit chooses them, of
+    /// <summary>The changes of a file that git_commit's lines touch, as the Commit window's partial commit chooses them, of
     /// the file's text as the editor holds it (saved before the commit). Refused, saying why, where the file's changes cannot go in apart or the lines touch none of them.</summary>
     private async Task<PartialCommit> ChosenChangesAsync(VcsController vcs, FileChange change, string ranges)
     {
@@ -394,17 +425,12 @@ public sealed partial class PassengerTools
         }
         FileDiff diff = await vcs.WorkingDiffAsync(change.Path);
         (IReadOnlyList<DiffHunk> hunks, string? why) = PartialCommit.Touched(diff, ranges);
-        return why is not null ? throw new ArgumentException($"{name}: {why} (vcs_status {name} shows them)")
+        return why is not null ? throw new ArgumentException($"{name}: {why} (git_status {name} shows them)")
             : new PartialCommit(diff, hunks, change.From);
     }
 
-    [McpServerTool(Name = McpTools.VcsLog, Title = "The history", ReadOnly = true), Description(
-        "The newest commits (count of them, at most 500) of every branch, or of branch (or a tag), with their branches and tags and a signed one's signature, " +
-        "and with files the files each changed. With a path, the commits from HEAD (or branch) " +
-        "that changed that file (followed through renames) or folder, each with what it did there; with startLine and endLine " +
-        "too, those that changed those lines. before, a commit listed, reads on from it.")]
-    public Task<ModelContextProtocol.Protocol.CallToolResult> VcsLog(int count = 20, string? path = null, int? startLine = null, int? endLine = null,
-        string? before = null, string? branch = null, bool files = false, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<ModelContextProtocol.Protocol.CallToolResult> VcsLog(int count, string? path, int? startLine, int? endLine,
+        string? before, string? branch, bool files, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         await Session.Vcs.Opened;
         string? full = path is null ? null : Resolve(path);
@@ -413,7 +439,7 @@ public sealed partial class PassengerTools
             ? (Session.Vcs, Session.Vcs.Repository ?? throw new InvalidOperationException(Session.Vcs.NoRepository.English)) : Holding(found, full);
         if (count < 1)
         {
-            throw new ArgumentException($"count is {Numbers.Said(count)}: vcs_log lists 1 or more", nameof(count));
+            throw new ArgumentException($"count is {Numbers.Said(count)}: git_status lists 1 or more", nameof(count));
         }
         int most = Math.Min(count, 500);
         (int, int)? lines = (startLine, endLine) switch
@@ -428,7 +454,7 @@ public sealed partial class PassengerTools
         }
         IReadOnlyList<string>? revisions = branch is null ? null : [(await RefNamedAsync(repository, branch)).Ref.FullName];
         string? after = before is null ? null : await repository.CommitNamedAsync(before)
-            ?? throw new ArgumentException($"before names {before}, which is no commit here: it takes the hash of a commit vcs_log listed", nameof(before));
+            ?? throw new ArgumentException($"before names {before}, which is no commit here: it takes the hash of a commit git_status listed", nameof(before));
         IReadOnlyDictionary<string, CommitSignature?> signatures;
         if (full is null)
         {
@@ -447,7 +473,7 @@ public sealed partial class PassengerTools
             && (Editors.Find(full) is { HoldsText: true } open ? open.Text.Snapshot : Passenger.App.Editors.EditorArea.Read(full)) is { } text
             && lastAsked >= text.LineCount)
         {
-            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} has {Plural.Of(text.LineCount, "line")}, as editor_text numbers them: endLine {lastAsked + 1} is past its end"), nameof(endLine));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"{Relative(full)} has {Plural.Of(text.LineCount, "line")}, as code_read numbers them: endLine {lastAsked + 1} is past its end"), nameof(endLine));
         }
         // Read now, so a rename made a moment ago is followed to where the last commit has the file.
         await vcs.RefreshAsync();
@@ -475,7 +501,7 @@ public sealed partial class PassengerTools
                     return [.. read.Skip(at + 1).Take(most)];
                 }
             }
-            throw new ArgumentException($"{before} is no commit of the history vcs_log lists{(path is null ? string.Empty : $" of {path}{(lines is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" lines {startLine} to {endLine}"))}")}", nameof(before));
+            throw new ArgumentException($"{before} is no commit of the history git_status lists{(path is null ? string.Empty : $" of {path}{(lines is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" lines {startLine} to {endLine}"))}")}", nameof(before));
         }
 
         static string ReadOn(VcsCommit last) => $"before {last.Hash} reads on";
@@ -483,7 +509,7 @@ public sealed partial class PassengerTools
         VcsCommit Commit(CommitInfo commit, IReadOnlyList<FileChange>? changes)
         {
             (IReadOnlyList<FileChange> listed, string? more) = changes is null ? ([], null)
-                : AgentAnswers.Listed(changes, MostCommitFiles, "file", "vcs_log with a path within lists its own");
+                : AgentAnswers.Listed(changes, MostCommitFiles, "file", "git_status with a path within lists its own");
             return new(commit.Short, commit.Subject, commit.Author,
                 Moments.Said(commit.Time),
                 commit.Refs,
@@ -504,15 +530,12 @@ public sealed partial class PassengerTools
     }
 
     private static InvalidOperationException NoBranch(string name, IReadOnlyList<BranchInfo> all, string then = "") =>
-        new($"No branch {name} is here{then}; the local branches are {AgentAnswers.Named([.. all.Where(b => b.Kind == RefKind.Local).Select(b => b.Name)], "branch", "vcs_status with branches lists them")}");
+        new($"No branch {name} is here{then}; the local branches are {AgentAnswers.Named([.. all.Where(b => b.Kind == RefKind.Local).Select(b => b.Name)], "branch", "git_status with branches lists them")}");
 
-    /// <summary>How many of a commit's files vcs_log names.</summary>
+    /// <summary>How many of a commit's files git_status names.</summary>
     private const int MostCommitFiles = 20;
 
-    [McpServerTool(Name = McpTools.VcsCheckout, Title = "Check out a branch", Destructive = true), Description(
-        "Checks out a branch (with create, a new one from the head); open files take what is on disk after. " +
-        "changes: bring (uncommitted changes go along, as git carries them) or stash (put away first, new files too; vcs_stash pops them).")]
-    public Task<string> VcsCheckout(string branch, bool create = false, string changes = "bring", CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<string> VcsCheckout(string branch, bool create, string changes, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         if (changes is not ("bring" or "stash"))
         {
@@ -553,21 +576,8 @@ public sealed partial class PassengerTools
         return stashed is null ? $"On {vcs.Branch}" : $"On {vcs.Branch}; the changes were stashed as stash@{{0}} ({stashed.Message})";
     });
 
-    [McpServerTool(Name = McpTools.VcsStash, Title = "Stash or unstash changes", Destructive = true), Description(
-        "Stash Changes and Unstash Changes. action: list (the stashes, newest first, by index and commit), push (every " +
-        "uncommitted change, new files too, put away under message, open files saved first), pop or apply (stash index's " +
-        "changes back, or commit's wherever it now is; pop drops it after), drop (throw it away).")]
-    public Task<IReadOnlyList<StashSummary>> VcsStash(string action = "list", string message = "", int index = 0, string? commit = null,
-        CancellationToken cancel = default) => OnUi<IReadOnlyList<StashSummary>>(cancel, async () =>
+    private Task<IReadOnlyList<StashSummary>> VcsStash(string action, string message, int index, string? commit, CancellationToken cancel) => OnUi<IReadOnlyList<StashSummary>>(cancel, async () =>
     {
-        if (action is not ("list" or "push" or "pop" or "apply" or "drop"))
-        {
-            throw new ArgumentException($"No stash action '{action}'; there are list, push, pop, apply and drop", nameof(action));
-        }
-        if (action == "list" && message.Length > 0)
-        {
-            throw new ArgumentException("A message names the stash push puts away: give action push, as list (the default) stashes nothing", nameof(message));
-        }
         VcsController vcs = Session.Vcs;
         await vcs.Opened;
         if (vcs.Repository is null)
@@ -602,7 +612,7 @@ public sealed partial class PassengerTools
                 "push" => await vcs.StashAsync(message),
                 "pop" or "apply" => await vcs.UnstashAsync(stash!, action == "pop"),
                 "drop" => await window.DropStashAsync(stash!, vcs),
-                _ => throw new ArgumentException($"No stash action '{action}'; there are list, push, pop, apply and drop", nameof(action)),
+                _ => throw new UnreachableException($"No stash action is {action}"),
             };
             if (done.Problem is { } failed)
             {
@@ -1022,7 +1032,7 @@ public sealed partial class PassengerTools
     public const string MemoryWithoutSeconds = "A memory snapshot is read from the program as it runs, once seconds have passed; "
         + "without seconds the profile lasts until the program ends, when there is no heap to read: give seconds with memory";
 
-    [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.RunProfile, Title = "Profile a configuration", Destructive = true), Description(
         "Profiles a configuration from its start until it ends or for seconds (then the snapshot; it runs on " +
         "until stop). Returns hot spots by own time, the folder's lines by time, the busiest thread's hot path, the async operations and " +
         "what each awaited, and for an Avalonia app its frames and the controls heaviest to lay out, with their XAML lines. With attach, " +
@@ -1164,7 +1174,7 @@ public sealed partial class PassengerTools
             Async = AsyncOf(),
             // A program Profile started that said it needs a terminal, as the Profiler window offers one.
             NeedsTerminal = Builds.RunNeed is { Profiled: true } need && !attach
-                ? $"{need.Said.English}: {McpTools.Profile} with terminal true profiles it in a Terminal tab" : null,
+                ? $"{need.Said.English}: {McpTools.RunProfile} with terminal true profiles it in a Terminal tab" : null,
         };
 
         ProfileFrame Frame(string method, int total, int self) =>
@@ -1252,7 +1262,7 @@ public sealed partial class PassengerTools
             [] when there.Count > 0 => throw new InvalidOperationException($"No program in {container} can be profiled: {there[0].WhyNot?.English}"),
             [] => throw new InvalidOperationException($"No .NET program runs in a container named {container}; debug_state of processes lists those there are"),
             _ => throw new InvalidOperationException($"{Numbers.Said(reachable.Count)} .NET programs run in {container} ({string.Join(", ", reachable.Select(p => p.Program))}): "
-                + "attach the debugger to the one to profile (debug_attach), then profile with attach alone"),
+                + "attach the debugger to the one to profile (debug_start with attach), then run_profile with attach alone"),
         };
     }
 
@@ -1492,7 +1502,7 @@ public sealed partial class PassengerTools
         }
         string printed = string.Join('\n', screen.TextOf(Math.Max(from, screen.FirstLine), screen.ScreenTop + screen.CursorRow)).TrimEnd();
         return ended || !shell.IsRunning ? (printed, true)
-            : ($"{printed}\nStill running after {Durations.Said(limit)}: {McpTools.Output} of terminal shows what it prints from here, and the next {McpTools.TerminalRun}'s line goes to it", false);
+            : ($"{printed}\nStill running after {Durations.Said(limit)}: {McpTools.RunOutput} of terminal shows what it prints from here, and the next {McpTools.TerminalRun}'s line goes to it", false);
     }
 
     /// <summary>The shell of the agents' own (<see cref="ToolWindows.TerminalPanel.AgentShell"/>) at its first prompt, one
@@ -1553,7 +1563,7 @@ public sealed partial class PassengerTools
     }
 }
 
-/// <summary>A branch or tag as vcs_status lists one: its name, what it is (local, remote, tag), what a local one tracks, whether that is
+/// <summary>A branch or tag as git_status lists one: its name, what it is (local, remote, tag), what a local one tracks, whether that is
 /// gone from its remote, and the other worktree's folder that has it checked out.</summary>
 public sealed record VcsBranch(string Name, string Kind, bool? Current = null, string? Upstream = null, bool? UpstreamGone = null, string? Worktree = null);
 
@@ -1603,7 +1613,7 @@ public sealed record VcsChange(string Path, string Kind, string? From, string? U
     public string? Held { get; init; }
 }
 
-/// <summary>A commit as vcs_log lists it; with a path, what it did there.</summary>
+/// <summary>A commit as git_status lists it; with a path, what it did there.</summary>
 public sealed record VcsCommit(string Hash, string Subject, string Author, string Date, IReadOnlyList<string> Refs, IReadOnlyList<VcsChange>? Changes = null)
 {
     /// <summary>How many more of its files there were left out, and how to read them.</summary>
@@ -1825,5 +1835,5 @@ public sealed record PackageChange(string Package, string? Version, string Proje
     public string? Unknown { get; init; }
 }
 
-/// <summary>A stash as the vcs_stash tool lists it: its place, its commit (short), what it says and when it was made.</summary>
+/// <summary>A stash as the git_act tool lists it: its place, its commit (short), what it says and when it was made.</summary>
 public sealed record StashSummary(int Index, string Commit, string Message, DateTimeOffset Time);

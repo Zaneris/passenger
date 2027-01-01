@@ -22,16 +22,15 @@ public sealed class AgentArgumentsTests
     /// <summary>An argument of each tool that asks whose value is no plain one.</summary>
     private static readonly Dictionary<(string Tool, string Parameter), string> Given = new()
     {
-        [(McpTools.AppClick, "modifiers")] = """["shift", "alt"]""",
-        [(McpTools.AppScroll, "modifiers")] = """["shift"]""",
-        [(McpTools.BreakpointSet, "scenarios")] = """["unhandled"]""",
-        [(McpTools.BreakpointSet, "capture")] = """["order.Total", "count"]""",
+        [(McpTools.UiUse, "modifiers")] = """["shift", "alt"]""",
+        [(McpTools.DebugBreakpoint, "scenarios")] = """["unhandled"]""",
+        [(McpTools.DebugBreakpoint, "capture")] = """["order.Total", "count"]""",
         [(McpTools.UiDesign, "changes")] = Changes,
-        [(McpTools.EngineEditor, "properties")] = """{"position": {"x": 3, "y": 4}, "visible": false, "text": "Say \"hi\""}""",
-        [(McpTools.SettingsSet, "changes")] = """{"editorFontSize": 15, "terminalShell": null}""",
-        [(McpTools.Refactor, "options")] = """{"name": "Total", "parameters": [{"from": "a", "name": "b"}, {"type": "int", "name": "c", "callValue": "0"}]}""",
-        [(McpTools.VcsCommit, "paths")] = """["Till.cs", "Shop/Sale.cs"]""",
-        [(McpTools.VcsCommit, "lines")] = """{"Till.cs": "3-5"}""",
+        [(McpTools.EngineEdit, "properties")] = """{"position": {"x": 3, "y": 4}, "visible": false, "text": "Say \"hi\""}""",
+        [(McpTools.IdeSet, "changes")] = """{"editorFontSize": 15, "terminalShell": null}""",
+        [(McpTools.CodeRefactor, "options")] = """{"name": "Total", "parameters": [{"from": "a", "name": "b"}, {"type": "int", "name": "c", "callValue": "0"}]}""",
+        [(McpTools.GitCommit, "paths")] = """["Till.cs", "Shop/Sale.cs"]""",
+        [(McpTools.GitCommit, "lines")] = """{"Till.cs": "3-5"}""",
     };
 
     /// <summary>What the question shows wrong of a tool's arguments that are no plain values, one without an example here
@@ -71,18 +70,18 @@ public sealed class AgentArgumentsTests
         // Some agents send a list as its text.
         Assert.Equal(lines.Select(l => l.English), ArgumentsInWords.Lines(McpTools.UiDesign, "changes", JsonSerializer.SerializeToElement(Changes)).Select(l => l.English));
 
-        Words size = Assert.Single(ArgumentsInWords.Lines(McpTools.SettingsSet, "changes", JsonDocument.Parse("""{"editorFontSize": 15}""").RootElement));
+        Words size = Assert.Single(ArgumentsInWords.Lines(McpTools.IdeSet, "changes", JsonDocument.Parse("""{"editorFontSize": 15}""").RootElement));
         Assert.Contains(Declared.Every.First(s => s.MemberPath == "editorFontSize").Row!.Label.English, size.English, StringComparison.Ordinal);
 
         // A file is named whole, and each parameter of a signature stands on a line of its own, under the command's own name.
-        Words file = Assert.Single(ArgumentsInWords.Lines(McpTools.VcsCommit, "lines", JsonDocument.Parse("""{"Shop.Core/Till.cs": "3-5"}""").RootElement));
+        Words file = Assert.Single(ArgumentsInWords.Lines(McpTools.GitCommit, "lines", JsonDocument.Parse("""{"Shop.Core/Till.cs": "3-5"}""").RootElement));
         Assert.Equal(AgentArgumentWords.NamedValue(name: "Shop.Core/Till.cs", value: "3-5").English, file.English);
-        IReadOnlyList<Words> options = ArgumentsInWords.Lines(McpTools.Refactor, "options", JsonDocument.Parse(Given[(McpTools.Refactor, "options")]).RootElement);
+        IReadOnlyList<Words> options = ArgumentsInWords.Lines(McpTools.CodeRefactor, "options", JsonDocument.Parse(Given[(McpTools.CodeRefactor, "options")]).RootElement);
         Assert.Equal(3, options.Count);
         Assert.All(options.Skip(1), parameter => Assert.StartsWith(AssistWords.Parameters.English, parameter.English, StringComparison.Ordinal));
         Assert.True(options[1].English.Contains(AgentArgumentWords.OldName.English, StringComparison.Ordinal) && options[2].English.Contains(AssistWords.ValuePassedByEveryCall.English, StringComparison.Ordinal),
             $"A signature's parameters are told as: {string.Join(" | ", options.Select(o => o.English))}");
-        Words kind = Assert.Single(ArgumentsInWords.Lines(McpTools.Refactor, "kind", JsonSerializer.SerializeToElement("change_signature")));
+        Words kind = Assert.Single(ArgumentsInWords.Lines(McpTools.CodeRefactor, "kind", JsonSerializer.SerializeToElement("change_signature")));
         Assert.Equal(ActionTitles.ChangeSignature.TrimmedEnd('…').English, kind.English);
 
         static string Line(string control, params Words[] done) => AgentArgumentWords.DesignLine(control: control, changes: Words.Joined(", ", done)).English;

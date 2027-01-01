@@ -286,7 +286,7 @@ public sealed partial class PassengerTools
         lines.Add("Calls by reflection, from Razor components, generated code, Visual Basic and F# are not followed");
     }
 
-    /// <summary>A test as tests_run's filter takes it, in each type that runs it, a nested one after a plus sign; a
+    /// <summary>A test as test_run's filter takes it, in each type that runs it, a nested one after a plus sign; a
     /// constructor or a field of its class as that of every test there.</summary>
     private static string TestNamed(ReachedMember test)
     {

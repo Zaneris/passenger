@@ -126,6 +126,29 @@ public sealed class McpShowFilesTests(RestoredFolders folders) : McpRig(folders)
         Assert.True(Regex.IsMatch(tables, @"\bOrders Table \d") && Regex.IsMatch(tables, @"\bCustomerId Column ""INTEGER") && tables.Contains("Orders(CustomerId) -> Customers(Id)", StringComparison.Ordinal),
             $"A database's tables are told as: {tables}");
 
+        // A Godot scene, which nothing here draws, is told by its text: its nodes under one another, what each has and what it connects.
+        TestFolders.Write(Folder, "levels/till.tscn", """
+            [gd_scene load_steps=2 format=3]
+
+            [ext_resource type="Script" path="res://till.gd" id="1"]
+
+            [node name="Till" type="Node2D"]
+            script = ExtResource("1")
+
+            [node name="Coin" type="Sprite2D" parent="."]
+            position = Vector2(12, 30)
+            metadata/connection = "Server=db;User Id=shop;Password=hunter2secret"
+
+            [node name="Clock" type="Timer" parent="Coin"]
+
+            [connection signal="timeout" from="Coin/Clock" to="." method="_on_clock"]
+            """);
+        CallToolResult scene = await Result(client, McpTools.UiShow, new() { ["path"] = "levels/till.tscn" });
+        string nodes = Text(scene);
+        Assert.True(scene.IsError != true && !scene.Content.OfType<ImageContentBlock>().Any() && Regex.IsMatch(nodes, @"\nTill Node2D :5 \[script res://till\.gd\]\n  Coin Sprite2D :8 \[position = Vector2\(12, 30\)[^\n]*\]\n    Clock Timer :12\n")
+            && nodes.Contains("Coin/Clock.timeout -> Till._on_clock", StringComparison.Ordinal), $"A Godot scene is told as: {nodes}");
+        Assert.DoesNotContain("hunter2secret", nodes, StringComparison.Ordinal);
+
         CallToolResult code = await Result(client, McpTools.UiShow, new() { ["path"] = "Helper.cs" });
         Assert.True(code.IsError == true && !code.Content.OfType<ImageContentBlock>().Any(), $"A file that isn't drawn is answered: {Text(code)}");
         CallToolResult sized = await Result(client, McpTools.UiShow, new() { ["path"] = "Shop.cd", ["size"] = "phone" });

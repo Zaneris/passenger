@@ -37,6 +37,11 @@ public partial class MainWindow
         new(path => Languages.Language.ForPath(path) is { } language && (language == Languages.Language.Markdown || language == Languages.Language.Mermaid),
             async (path, how, cancel) => await ShownMarkdown.DrawAsync(path, await TextDrawnAsync(path, cancel), Editors.Root(), how, cancel)) { Themed = true, Sized = true },
         new(path => Languages.Language.ForPath(path) == Languages.Language.Html, DrawHtmlAsync) { Themed = true, Sized = true, Spoken = true },
+        new(ShownScene.Is, async (path, _, cancel) =>
+        {
+            string text = await TextDrawnAsync(path, cancel);
+            return await BackgroundWork.Run(() => ShownScene.OfText(path, text), cancel);
+        }),
         new(ClassDiagramFile.Is, DrawClassesAsync) { Themed = true, AsksCode = true },
         new(Passenger.Workspace.WorkspaceModel.IsSolution, DrawProjectsAsync) { Themed = true, AsksCode = true },
     ];
@@ -182,7 +187,7 @@ public partial class MainWindow
 
     [VerbatimWords(ShownViews.AgentsWords)]
     private static InvalidOperationException NotDesigned(string name) =>
-        new($"{name} is of no Windows Forms form, which alone is changed in a design: {Mcp.McpTools.Edit} changes a page's text, and {Mcp.McpTools.UiShow} shows it");
+        new($"{name} is of no Windows Forms form, which alone is changed in a design: {Mcp.McpTools.CodeEdit} changes a page's text, and {Mcp.McpTools.UiShow} shows it");
 
     /// <summary>A .cd's types and their lines, as the code has them now.</summary>
     private async Task<ShownPicture> DrawClassesAsync(string path, ShownAs how, CancellationToken cancel)

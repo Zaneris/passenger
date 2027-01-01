@@ -182,6 +182,11 @@
         <target state="translated" state-qualifier="leveraged-mt">अंतिम पंक्ति</target>
         <note>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the line a selection ends on.</note>
       </trans-unit>
+      <trans-unit id="Everywhere">
+        <source>Every match in the files</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ाइलों का हर मिलान</target>
+        <note>In the question about an agent's call of code_edit: the name of its flag that replaces a text wherever Find in Files finds it, rather than in one file.</note>
+      </trans-unit>
       <trans-unit id="Exception">
         <source>Exception</source>
         <target state="translated" state-qualifier="leveraged-mt">अपवाद</target>

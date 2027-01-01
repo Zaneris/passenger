@@ -40,12 +40,12 @@ public sealed class McpVisualStudioProjectsTests : McpRig
             // Its folder's name as the answer writes it, between whichever slashes.
             Assert.All(theirs, project => Assert.True(used.Contains($"\"path\":\"{project.Name}", StringComparison.Ordinal), $"{project.Name} has no help, as it didn't load: {used}"));
 
-            string built = Text(await Call(client, McpTools.Build, new()));
+            string built = Text(await Call(client, McpTools.ProjectBuild, new()));
             Assert.True(built.Contains("\"succeeded\":true", StringComparison.Ordinal), $"The solution isn't built for what only Visual Studio packages: {built}");
             Assert.All((string[])["Addin", "Ext", "Points", "Lib"], name => Assert.True(File.Exists(Path.Combine(folder, name, "bin", "Debug", name + ".dll")), $"{name}'s code wasn't built: {built}"));
 
             // Read as JSON writes them, an apostrophe among them.
-            string listed = Text(await Call(client, McpTools.Diagnostics, new()));
+            string listed = Text(await Call(client, McpTools.CodeProblems, new()));
             foreach (Words said in (Words[])[ProjectWords.OfficeAddInUnmade("Addin"), ProjectWords.ExtensionUnmade("Ext"), ProjectWords.SharePointUnmade("Points"), ProjectWords.SetupUnbuilt("Setup")])
             {
                 Assert.Equal(1, Times(built, said.English));

@@ -49,27 +49,27 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
         {
             Flow.Step("a run and a build wait behind the terminal", () =>
             {
-                Typed(McpTools.Run, new() { ["configuration"] = InRunWindow, ["waitSeconds"] = 60 });
+                Typed(McpTools.RunStart, new() { ["configuration"] = InRunWindow, ["waitSeconds"] = 60 });
                 Assert.False(window.DockHost.IsShown(ToolWindowIds.Run), "An agent's run took the place of the terminal typed in");
-                Typed(McpTools.Build, []);
+                Typed(McpTools.ProjectBuild, []);
             });
             Flow.Step("so does a program debugged as it stops steps and ends", () =>
             {
-                Typed(McpTools.BreakpointSet, new() { ["path"] = code, ["line"] = 2 });
+                Typed(McpTools.DebugBreakpoint, new() { ["path"] = code, ["line"] = 2 });
                 CallToolResult stopped = Typed(McpTools.DebugStart, new() { ["waitSeconds"] = 60 });
                 Assert.Contains("Program.cs:2", Text(stopped), StringComparison.Ordinal);
                 Typed(McpTools.DebugStep, []);
-                Typed(McpTools.DebugContinue, new() { ["waitSeconds"] = 60 });
+                Typed(McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 60 });
                 Assert.False(window.DockHost.IsShown(ToolWindowIds.Debug), "An agent's debugging took the place of the terminal typed in");
             });
             Flow.Step("a program and a command an agent runs in the terminal come as tabs behind the persons", () =>
             {
-                Typed(McpTools.Run, new() { ["configuration"] = InTerminal, ["waitSeconds"] = 60 });
+                Typed(McpTools.RunStart, new() { ["configuration"] = InTerminal, ["waitSeconds"] = 60 });
                 Typed(McpTools.TerminalRun, new() { ["command"] = "echo done" });
                 // In the program's ended tab too, which its next run leaves as it stands.
                 StepTo(tab => tab.HasEnded, "the ended program's tab");
                 TerminalSession ended = window.TerminalPanel.Active!;
-                Await(Waiting.Apart(() => Call(client, McpTools.Run, new() { ["configuration"] = InTerminal, ["waitSeconds"] = 60 })), "the program run again");
+                Await(Waiting.Apart(() => Call(client, McpTools.RunStart, new() { ["configuration"] = InTerminal, ["waitSeconds"] = 60 })), "the program run again");
                 Assert.True(window.TerminalPanel.Active == ended && window.TerminalPanel.View.IsFocused, "An agent's run took the place of the ended program's tab the keys are in");
                 StepTo(tab => tab.Session == shell, "the person's shell");
                 // The agent's runs chose theirs.
@@ -77,11 +77,11 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
             });
             Flow.Step("a test run waits behind it and a diff comes as a tab behind the code or not at all", () =>
             {
-                Assert.Contains("Tests passed: 1", Text(Typed(McpTools.TestsRun, [])), StringComparison.Ordinal);
+                Assert.Contains("Tests passed: 1", Text(Typed(McpTools.TestRun, [])), StringComparison.Ordinal);
                 window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Tab });
                 Typed(McpTools.IdeAction, new() { ["action"] = AppActions.ShowDiff });
                 WaitFor(() => window.EditorArea.Diffs.Any(), "the diff an agent opens as a tab");
-                Typed(McpTools.VcsStatus, []);
+                Typed(McpTools.GitStatus, []);
                 window.EditorArea.Close(window.EditorArea.Diffs.Single());
                 // One in a window would take the keys, so it is refused as any that asks.
                 window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Window });
@@ -101,10 +101,10 @@ public sealed class McpKeysTests : McpRig, IClassFixture<RestoredFolders>
             {
                 window.EditorArea.CodeEditor.Focus();
                 Ui.Run(window, EditorActions.TextEnd);
-                Typed(McpTools.BreakpointSet, new() { ["path"] = code, ["line"] = 2 }, inCode: true);
+                Typed(McpTools.DebugBreakpoint, new() { ["path"] = code, ["line"] = 2 }, inCode: true);
                 Assert.Contains("Program.cs:2", Text(Typed(McpTools.DebugStart, new() { ["waitSeconds"] = 60 }, inCode: true)), StringComparison.Ordinal);
-                Typed(McpTools.Open, new() { ["path"] = code, ["line"] = 1 }, inCode: true);
-                Typed(McpTools.Stop, [], inCode: true);
+                Typed(McpTools.IdeOpen, new() { ["path"] = code, ["line"] = 1 }, inCode: true);
+                Typed(McpTools.RunStop, [], inCode: true);
             });
             Flow.Step("a program an agent started that the person steps on shows its stop in front", () =>
             {

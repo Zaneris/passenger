@@ -533,9 +533,9 @@
         <note>The Live Visual Tree window: Select Element turned off in a game.</note>
       </trans-unit>
       <trans-unit id="PickHeadless">
-        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Selecionar Elemento: {game} é executado em modo headless, sem janela em que clicar: um clique que um agente dá em um ponto (app_click) escolhe entre os {among, select, in3D {nós 3D dele (em um jogo que não desenha nada, só os que têm uma forma de colisão)} other {nós 2D e controles dele}} ali</target>
-        <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
+        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Selecionar Elemento: {game} é executado em modo headless, sem janela em que clicar: um clique que um agente dá em um ponto (ui_use) escolhe entre os {among, select, in3D {nós 3D dele (em um jogo que não desenha nada, só os que têm uma forma de colisão)} other {nós 2D e controles dele}} ali</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>

@@ -41,7 +41,7 @@ public readonly record struct GoToPlace(string Path, int Line = 0, int Column = 
     }
 }
 
-/// <summary>The one order of every Go to list (Go to File, Go to Symbol, Go to Everything, an agent's find_symbol): a name
+/// <summary>The one order of every Go to list (Go to File, Go to Symbol, Go to Everything, an agent's code_find_symbol): a name
 /// typed whole first, in its own letter case before another; then the person's own code before generated code, and that
 /// before a package's; then how well the query names it (<see cref="FuzzyMatch"/>: its start, its humps, anywhere in it,
 /// its letters in order, a shorter name or path first). Higher ranks first; an entry the query names none of these ways

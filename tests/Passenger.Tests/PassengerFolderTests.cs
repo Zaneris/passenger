@@ -445,7 +445,7 @@ public sealed class PassengerFolderTests : IDisposable
         MainWindow persons = Keeping(folder);
         Ui.Landed(() => persons.CommitView.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "One.cs"), "One.cs, changed, in the Commit window");
         persons.CommitView.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "One.cs").IsChosen = false;
-        persons.Session.State!.AgentTools.Set(new Passenger.App.Mcp.AgentToolsAllowedState { Allowed = [Passenger.App.Mcp.McpTools.Edit] });
+        persons.Session.State!.AgentTools.Set(new Passenger.App.Mcp.AgentToolsAllowedState { Allowed = [Passenger.App.Mcp.McpTools.CodeEdit] });
         Ui.Settle();
         persons.Close();
         Assert.True(File.ReadAllText(Path.Combine(Kept, ProjectState.CommitFile)).Contains("One.cs", StringComparison.Ordinal) && !File.Exists(Path.Combine(StatePlace, ProjectState.CommitFile)),
@@ -455,10 +455,25 @@ public sealed class PassengerFolderTests : IDisposable
             "The tools the person allowed agents are not kept in the state folder alone, so a folder could bring its own leave");
 
         // One allowed always while the tool acting in an engine's editor was Godot's alone stands under its name now.
-        File.WriteAllText(allowed, new JsonObject { ["version"] = 1, ["allowed"] = new JsonArray("godot_editor", Passenger.App.Mcp.McpTools.Edit) }.ToJsonString());
+        File.WriteAllText(allowed, new JsonObject { ["version"] = 1, ["allowed"] = new JsonArray("godot_editor", Passenger.App.Mcp.McpTools.CodeEdit) }.ToJsonString());
         MainWindow again = Keeping(folder);
-        Assert.Equal([Passenger.App.Mcp.McpTools.EngineEditor, Passenger.App.Mcp.McpTools.Edit], again.Session.State!.AgentTools.Value.Allowed);
+        Assert.Equal([Passenger.App.Mcp.McpTools.EngineEdit, Passenger.App.Mcp.McpTools.CodeEdit], again.Session.State!.AgentTools.Value.Allowed);
         again.Close();
+
+        // Those allowed under the names before go with their tools, and one doing the work of several only for what each did.
+        foreach ((string[] before, string[] after) in ((string[], string[])[])
+        [
+            (["vcs_commit", Passenger.App.Mcp.McpTools.TerminalRun, "request_full_access"], [Passenger.App.Mcp.McpTools.GitCommit, Passenger.App.Mcp.McpTools.IdeFullAccess, Passenger.App.Mcp.McpTools.TerminalRun]),
+            (["edit", Passenger.App.Mcp.McpTools.DebugStart, "app_click", "app_click ide"], [Passenger.App.Mcp.McpTools.CodeEdit, Passenger.App.Mcp.McpTools.DebugStart, $"{Passenger.App.Mcp.McpTools.UiUse} click", $"{Passenger.App.Mcp.McpTools.UiUse} click ide"]),
+            (["replace_in_files", "debug_attach", "container_exec", "vcs_stash", "format"],
+                [$"{Passenger.App.Mcp.McpTools.CodeEdit} everywhere", $"{Passenger.App.Mcp.McpTools.DebugStart} attach", $"{Passenger.App.Mcp.McpTools.ContainerAct} exec", $"{Passenger.App.Mcp.McpTools.GitAct} stash", $"{Passenger.App.Mcp.McpTools.CodeRefactor} reformat"]),
+        ])
+        {
+            File.WriteAllText(allowed, new JsonObject { ["version"] = 1, ["allowed"] = new JsonArray([.. before.Select(name => (JsonNode?)JsonValue.Create(name))]) }.ToJsonString());
+            MainWindow kept = Keeping(folder);
+            Assert.Equal(after.Order(StringComparer.Ordinal), kept.Session.State!.AgentTools.Value.Allowed.Order(StringComparer.Ordinal));
+            kept.Close();
+        }
 
         MainWindow agents = new() { Width = 1200, Height = 800, StateFolder = settings };
         agents.Show();

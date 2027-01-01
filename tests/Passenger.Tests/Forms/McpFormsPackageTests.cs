@@ -60,39 +60,39 @@ public sealed class McpFormsPackageTests : McpRig
             """, TestContext.Current.CancellationToken);
         await using McpClient client = await Start(["--mcp", folder]);
 
-        CallToolResult refused = await Result(client, McpTools.Run, new() { ["hotReload"] = true });
+        CallToolResult refused = await Result(client, McpTools.RunStart, new() { ["hotReload"] = true });
         Assert.True(refused.IsError == true && Text(refused).Contains(FormsPackage.Id, StringComparison.Ordinal), $"Run of an app without the package names no package: {Text(refused)}");
         await Call(client, McpTools.NugetInstall, new() { ["id"] = FormsPackage.Id, ["version"] = version, ["project"] = "App" });
         Assert.Contains("<EnableWindowsTargeting>true</EnableWindowsTargeting>", await File.ReadAllTextAsync(library, TestContext.Current.CancellationToken), StringComparison.Ordinal);
         string given = await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["hotReload"] = true, ["waitSeconds"] = 3600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["hotReload"] = true, ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app did not come up where nobody sees it: {ran}");
         string shown = await Pressed(client);
         Assert.Contains("\"Pressed\"", shown, StringComparison.Ordinal);
         Assert.Contains("\"from the library\"", shown, StringComparison.Ordinal);
 
         // Two calls the package answers in place of .NET's: an edited method's go there too.
-        await Call(client, McpTools.Edit, new() { ["path"] = "App/Program.cs", ["oldText"] = "=> \"Pressed\";", ["newText"] = "=> $\"Now {Environment.NewLine.Length} {System.IO.Path.GetFileName(@\"C:\\Data\\list.txt\")}\";" });
-        JsonElement reloaded = await Call(client, McpTools.HotReload);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "App/Program.cs", ["oldText"] = "=> \"Pressed\";", ["newText"] = "=> $\"Now {Environment.NewLine.Length} {System.IO.Path.GetFileName(@\"C:\\Data\\list.txt\")}\";" });
+        JsonElement reloaded = await Call(client, McpTools.RunHotReload);
         Assert.True(reloaded.GetProperty("result").GetString() == "applied", $"The edit was not applied to the app: {reloaded}");
         Assert.Contains("\"Now 2 list.txt\"", await Pressed(client), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
 
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "App/Program.cs", ["line"] = 20 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "App/Program.cs", ["line"] = 20 });
         await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
-        await Result(client, McpTools.AppClick, new() { ["control"] = "#press" });
+        await Result(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#press" });
         // The click may be answered before the program has come to the line.
         string state = string.Empty;
         await Waiting.UntilAsync(async () => (state = Text(await Call(client, McpTools.DebugState))).Contains("Said", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
         Assert.True(state.Contains("Said", StringComparison.Ordinal), $"The click did not stop the program in the method it calls: {state}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         Assert.Equal(given, await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken));
     }
 
     /// <summary>What the app's window shows once its button was pressed.</summary>
     private async Task<string> Pressed(McpClient client)
     {
-        await Call(client, McpTools.AppClick, new() { ["control"] = "#press" });
-        return Text(await Call(client, McpTools.AppTree));
+        await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#press" });
+        return Text(await Call(client, McpTools.UiTree));
     }
 }

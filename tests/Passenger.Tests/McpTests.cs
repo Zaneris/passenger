@@ -85,7 +85,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             ("an agents push the remote refuses is an error naming the refusal and the commit stays made", t => t.An_agents_push_the_remote_refuses_is_an_error_naming_the_refusal_and_the_commit_stays_made()));
     }
 
-    /// <summary>An agent's settings and actions as one flow: settings naming each choice and settings_set refusing what
+    /// <summary>An agent's settings and actions as one flow: settings naming each choice and ide_set refusing what
     /// Settings refuses, an action that reads before it asks answering once it asks and one that works saying what it
     /// came to, actions narrowed by a query and one there is not or the person's own refused, the keymap's modifiers
     /// and the system's command key, and tools with nothing to act on saying why.</summary>
@@ -120,9 +120,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>With no git on the PATH, a folder's repository is never taken for none: the Version control menu says "Git is
     /// not installed" in place of its items, a notice the keys and the pointer pass over, where Create Git Repository…
-    /// would be, the status bar saying why and how to install it; vcs_status answers that git is not installed, and
-    /// ide_actions that Create Git Repository cannot run for it. On Windows, given a PATH made before a per-user install,
-    /// Passenger finds git where the person's own Path names it: vcs_status answers, and its terminal runs git by name.</summary>
+    /// would be, the status bar saying why and how to install it; git_status answers that git is not installed, and
+    /// ide_find that Create Git Repository cannot run for it. On Windows, given a PATH made before a per-user install,
+    /// Passenger finds git where the person's own Path names it: git_status answers, and its terminal runs git by name.</summary>
     [Fact]
     public async Task With_no_git_on_the_path_a_repository_is_said_to_need_git_in_the_version_control_menu_never_taken_for_none_and_on_Windows_one_the_persons_own_Path_names_is_found()
     {
@@ -137,25 +137,25 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         await using (McpClient client = await Start(["--mcp", repository], languageServer: false,
             environment: new() { ["PATH"] = OperatingSystem.IsMacOS() ? "/bin" : bare, ["TERM"] = "dumb" }))
         {
-            CallToolResult status = await Result(client, McpTools.VcsStatus);
+            CallToolResult status = await Result(client, McpTools.GitStatus);
             Assert.True(status.IsError == true && Text(status).Contains("git is not installed", StringComparison.Ordinal),
-                $"vcs_status over a repository with no git on the PATH answered, rather than that git is not installed: {Text(status)}");
+                $"git_status over a repository with no git on the PATH answered, rather than that git is not installed: {Text(status)}");
 
-            await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#BranchButton" });
+            await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "#BranchButton" });
             Dictionary<string, object?> items = new() { ["app"] = "ide", ["filter"] = "MenuItem" };
             string menu = string.Empty;
-            await Waiting.UntilAsync(async () => (menu = Text(await Call(client, McpTools.AppTree, items))).StartsWith("MenuItem", StringComparison.Ordinal),
+            await Waiting.UntilAsync(async () => (menu = Text(await Call(client, McpTools.UiTree, items))).StartsWith("MenuItem", StringComparison.Ordinal),
                 TimeSpan.FromSeconds(10), Cancel, TimeSpan.FromMilliseconds(200));
             string notice = $"MenuItem.{StyleClasses.MenuNotice} \"Git is not installed\"";
             Assert.True(menu.Split('\n').Any(line => line.StartsWith(notice, StringComparison.Ordinal) && line.Contains("[disabled]", StringComparison.Ordinal))
                 && !menu.Contains("Create Git Repository", StringComparison.Ordinal),
                 $"The Version control menu over a repository with no git on the PATH holds, rather than the notice that Git is not installed: {menu}");
-            string bar = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["control"] = "#StatusText" }));
+            string bar = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["control"] = "#StatusText" }));
             Assert.True(bar.Contains("git is not installed", StringComparison.Ordinal),
                 $"The status bar, once the Version control menu said Git is not installed, does not say why: {bar}");
-            string[] creating = [.. (await Call(client, McpTools.IdeActions, new() { ["query"] = AppActions.CreateRepository })).EnumerateArray().Select(a => a.GetString()!)];
+            string[] creating = [.. (await Call(client, McpTools.IdeFind, new() { ["query"] = AppActions.CreateRepository })).EnumerateArray().Select(a => a.GetString()!)];
             Assert.True(creating.Any(a => a.StartsWith($"{AppActions.CreateRepository}:", StringComparison.Ordinal) && a.Contains("cannot run: git is not installed", StringComparison.Ordinal)),
-                $"ide_actions, over a repository with no git on the PATH, offers Create Git Repository rather than that git is not installed: {string.Join("; ", creating)}");
+                $"ide_find, over a repository with no git on the PATH, offers Create Git Repository rather than that git is not installed: {string.Join("; ", creating)}");
         }
         if (!OperatingSystem.IsWindows())
         {
@@ -166,9 +166,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string git = Programs.Command("git") ?? throw new InvalidOperationException("No git on the test's PATH to stand on the person's own Path");
         await using McpClient persons = await Start(["--mcp", repository], languageServer: false,
             environment: new() { ["PATH"] = Environment.SystemDirectory, [UserEnvironment.PathNowVariable] = $"{Environment.SystemDirectory};{Path.GetDirectoryName(git)}" });
-        CallToolResult found = await Result(persons, McpTools.VcsStatus);
-        Assert.True(found.IsError != true, $"vcs_status, with git on the person's own Path beyond the PATH Passenger was given, answered: {Text(found)}");
-        Assert.Equal("main", (await Call(persons, McpTools.VcsStatus)).GetProperty("branch").GetString());
+        CallToolResult found = await Result(persons, McpTools.GitStatus);
+        Assert.True(found.IsError != true, $"git_status, with git on the person's own Path beyond the PATH Passenger was given, answered: {Text(found)}");
+        Assert.Equal("main", (await Call(persons, McpTools.GitStatus)).GetProperty("branch").GetString());
         string answer = (await Call(persons, McpTools.TerminalRun, new() { ["command"] = "git --version" })).GetString()!;
         Assert.True(answer.Contains("git version", StringComparison.Ordinal),
             $"The terminal's shell, started by a Passenger that found git on the person's own Path, did not run git by name:\n{answer}");
@@ -188,10 +188,10 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string project = DiskSpelled.Write(folder);
         string spelled = folder.ToLowerInvariant();
         await using McpClient client = await Start(["--mcp", spelled], spelled, new() { ["PWD"] = spelled }, languageServer: false);
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.GetProperty("folder").GetString() == folder && workspace.GetProperty("solution").GetString() == Path.Combine(folder, "Shop.slnx"),
             $"Started on {spelled}, Passenger answered the workspace: {workspace}");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The build ended: {built}");
         DiskSpelled.Check(spelled, folder, project);
     }
@@ -209,17 +209,17 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             "using Xunit;\n\nnamespace Sums;\n\npublic class SumTests\n{\n    [Fact]\n    public void Two_and_two_make_four() => Assert.Equal(4, 2 + 2);\n\n"
             + "    [Fact]\n    public void Three_and_three_make_six() => Assert.Equal(6, 3 + 3);\n}\n");
         await using McpClient client = await Start(["--mcp", tests], languageServer: false);
-        Assert.Equal(2, (await Call(client, McpTools.TestsList)).GetArrayLength());
-        JsonElement test = Assert.Single((await Call(client, McpTools.TestsList, new() { ["filter"] = "two_make_four" })).EnumerateArray());
+        Assert.Equal(2, (await Call(client, McpTools.TestList)).GetArrayLength());
+        JsonElement test = Assert.Single((await Call(client, McpTools.TestList, new() { ["filter"] = "two_make_four" })).EnumerateArray());
         Assert.Equal(("Sums.SumTests.Two_and_two_make_four", "notRun", "SumTests.cs:8"),
             (test.GetProperty("test").GetString(), test.GetProperty("state").GetString(), test.GetProperty("location").GetString()));
-        Assert.Equal(1, (await Call(client, McpTools.TestsList, new() { ["limit"] = 1 })).GetArrayLength());
-        Assert.Equal(0, (await Call(client, McpTools.TestsList, new() { ["state"] = "failed" })).GetArrayLength());
-        JsonElement notRun = await Call(client, McpTools.TestsList, new() { ["state"] = test.GetProperty("state").GetString() });
+        Assert.Equal(1, (await Call(client, McpTools.TestList, new() { ["limit"] = 1 })).GetArrayLength());
+        Assert.Equal(0, (await Call(client, McpTools.TestList, new() { ["state"] = "failed" })).GetArrayLength());
+        JsonElement notRun = await Call(client, McpTools.TestList, new() { ["state"] = test.GetProperty("state").GetString() });
         Assert.True(notRun.GetArrayLength() == 2 && notRun.EnumerateArray().All(t => t.GetProperty("state").GetString() == "notRun"),
-            $"tests_list asked for the state it says the tests are in answered: {notRun}");
-        CallToolResult wrong = await Result(client, McpTools.TestsList, new() { ["state"] = "broken" });
-        Assert.True(wrong.IsError == true && Text(wrong).Contains("there are passed, failed, skipped and notRun", StringComparison.Ordinal), $"tests_list in no state answered: {Text(wrong)}");
+            $"test_list asked for the state it says the tests are in answered: {notRun}");
+        CallToolResult wrong = await Result(client, McpTools.TestList, new() { ["state"] = "broken" });
+        Assert.True(wrong.IsError == true && Text(wrong).Contains("there are passed, failed, skipped and notRun", StringComparison.Ordinal), $"test_list in no state answered: {Text(wrong)}");
     }
 
 
@@ -232,7 +232,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     {
         string folder = PathNames.Canonical(await TakeFolderAsync());
         await using McpClient client = await Start(["--mcp", folder]);
-        string answered = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 })).GetString()!;
+        string answered = (await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 })).GetString()!;
         Assert.StartsWith("int Helper.Twice(int value)", answered, StringComparison.Ordinal);
 
         string logged = Path.Combine(OwnState, "logs", "passenger.log");
@@ -257,12 +257,12 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// takes, before the tool runs.</summary>
     private async Task An_agents_call_with_a_parameter_its_tool_lacks_or_misses_hears_which_and_what_the_tool_takes(McpClient client)
     {
-        CallToolResult named = await Result(client, McpTools.FindSymbol, new() { ["name"] = "Language" });
-        Assert.True(named.IsError == true && Text(named) == "find_symbol has no parameter name, and needs query. Its parameters: query (string, required), kind (string), "
-            + "limit (integer), exact (boolean), within (string)", $"find_symbol given name for query answered: {Text(named)}");
-        CallToolResult typed = await Result(client, McpTools.EditorText, new() { ["path"] = "Program.cs", ["from"] = "first" });
-        Assert.True(typed.IsError == true && Text(typed).StartsWith("editor_text takes an integer as from, not \"first\". Its parameters: path (string, required), from (integer)", StringComparison.Ordinal),
-            $"editor_text given a word for a line answered: {Text(typed)}");
+        CallToolResult named = await Result(client, McpTools.CodeFindSymbol, new() { ["name"] = "Language" });
+        Assert.True(named.IsError == true && Text(named) == "code_find_symbol has no parameter name, and needs query. Its parameters: query (string, required), kind (string), "
+            + "limit (integer), exact (boolean), within (string)", $"code_find_symbol given name for query answered: {Text(named)}");
+        CallToolResult typed = await Result(client, McpTools.CodeRead, new() { ["path"] = "Program.cs", ["from"] = "first" });
+        Assert.True(typed.IsError == true && Text(typed).StartsWith("code_read takes an integer as from, not \"first\". Its parameters: path (string, required), from (integer)", StringComparison.Ordinal),
+            $"code_read given a word for a line answered: {Text(typed)}");
     }
 
 
@@ -271,19 +271,19 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// would; each a tool does refused, naming that tool, so an agent has one way to do it.</summary>
     private async Task An_agent_lists_every_action_the_ide_declares_and_one_it_runs_says_why_when_it_cannot(McpClient client)
     {
-        CallToolResult all = await Result(client, McpTools.IdeActions);
+        CallToolResult all = await Result(client, McpTools.IdeFind);
         using JsonDocument first = JsonDocument.Parse(all.Content.OfType<TextContentBlock>().First().Text);
         List<string> listed = [.. first.RootElement.EnumerateArray().Select(a => a.GetString()!)];
         // Cut short, the answer names the groups of those it left out, which an agent reads on through.
         if (all.Content.Skip(1).OfType<TextContentBlock>().FirstOrDefault()?.Text is { } more)
         {
             Assert.True(more.Contains("more action", StringComparison.Ordinal) && more.Contains("they are of the group", StringComparison.Ordinal),
-                $"ide_actions cut short said of what it left out: {more}");
+                $"ide_find cut short said of what it left out: {more}");
             foreach (Match group in Regex.Matches(more, "\"([^\"]+)\""))
             {
                 // A group read on is listed whole, with those of it the first answer listed before it was cut.
                 HashSet<string> had = [.. listed.Select(Id)];
-                listed.AddRange([.. (await Call(client, McpTools.IdeActions, new() { ["query"] = group.Groups[1].Value })).EnumerateArray().Select(a => a.GetString()!)
+                listed.AddRange([.. (await Call(client, McpTools.IdeFind, new() { ["query"] = group.Groups[1].Value })).EnumerateArray().Select(a => a.GetString()!)
                     .Where(line => line.Contains($" [{group.Groups[1].Value}]", StringComparison.Ordinal) && !had.Contains(Id(line)))]);
             }
         }
@@ -291,7 +291,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string[] declared = [.. typeof(AppActions).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetRawConstantValue()!)];
         string[] missing = [.. declared.Where(id => !ids.Contains(id) && !McpTools.Covered.ContainsKey(id))];
-        Assert.True(missing.Length == 0, $"ide_actions leaves out {string.Join(", ", missing)}, read on through the groups it named: {Text(all).Length:N0} characters, its last words {Text(all)[^Math.Min(300, Text(all).Length)..]}");
+        Assert.True(missing.Length == 0, $"ide_find leaves out {string.Join(", ", missing)}, read on through the groups it named: {Text(all).Length:N0} characters, its last words {Text(all)[^Math.Min(300, Text(all).Length)..]}");
 
         // The rule: an action a tool does is the tool's alone, left out of the list and refused naming the tool.
         string[] tools = [.. (await client.ListToolsAsync(cancellationToken: Cancel)).Select(t => t.Name)];
@@ -299,7 +299,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.DoesNotContain(McpTools.Covered.Keys, ids.Contains);
 
         // Each of Problems' tabs is read by an agent somewhere: a list of diagnostics its description names, or another tool.
-        string diagnostics = (await client.ListToolsAsync(cancellationToken: Cancel)).Single(t => t.Name == McpTools.Diagnostics).Description;
+        string diagnostics = (await client.ListToolsAsync(cancellationToken: Cancel)).Single(t => t.Name == McpTools.CodeProblems).Description;
         string[] unread = [.. Enum.GetValues<Passenger.App.ToolWindows.ProblemsTab>().Where(tab => !PassengerTools.ProblemsTold.TryGetValue(tab, out (string Tool, string? List) told)
             || !tools.Contains(told.Tool) || (told.List is { } list && !diagnostics.Contains(JsonNamingPolicy.CamelCase.ConvertName(list), StringComparison.Ordinal))).Select(tab => tab.ToString())];
         Assert.True(unread.Length == 0, $"No tool is said to answer what Problems lists under {string.Join(", ", unread)}: an agent told nothing takes it that there is nothing");
@@ -340,13 +340,13 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         File.WriteAllText(Path.Combine(program, "app.cs"), "#!/usr/bin/env dotnet\n#:property PublishAot=false\n#:include helper.cs\nConsole.WriteLine(Helper.Greet());\n");
         File.WriteAllText(Path.Combine(program, "helper.cs"), "static class Helper\n{\n    public static string Greet() => \"Hello from helper.cs\";\n}\n");
         await using McpClient client = await Start(["--mcp", program], languageServer: false);
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(project.GetProperty("path").GetString() == "app.cs" && project.GetProperty("outputType").GetString() == "Exe",
             $"The folder's program is not a project of its own: {workspace}");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The program did not build: {built}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 60 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 60 });
         Assert.True(ran.GetProperty("output").GetString()?.Contains("Hello from helper.cs\n", StringComparison.Ordinal) == true, $"The program's run did not print its greeting: {ran}");
     }
 
@@ -357,17 +357,17 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     private async Task An_agents_run_refused_for_anything_but_its_own_failed_build_names_no_build_errors(McpClient client)
     {
         Write("Program.cs", "int count = \"three\";\nConsole.WriteLine(count);\n");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         JsonElement error = built.GetProperty("problems").EnumerateArray().FirstOrDefault(p => p.GetProperty("severity").GetString() == "error");
         Assert.True(!built.GetProperty("succeeded").GetBoolean() && error.ValueKind == JsonValueKind.Object, $"The build of a string given to an int did not fail with an error: {built}");
         string code = error.GetProperty("code").GetString()!;
 
-        CallToolResult jobs = await Result(client, McpTools.Run, new() { ["configuration"] = "Sum: Jobs" });
+        CallToolResult jobs = await Result(client, McpTools.RunStart, new() { ["configuration"] = "Sum: Jobs" });
         Assert.True(jobs.IsError == true && Text(jobs).Contains("Passenger does not know the RetryFailed command", StringComparison.Ordinal),
             $"The run of a profile Passenger does not run was answered: {Text(jobs)}");
         Assert.False(Text(jobs).Contains(code, StringComparison.Ordinal), $"A run refused before any build named the last build's errors: {Text(jobs)}");
 
-        CallToolResult sum = await Result(client, McpTools.Run, new() { ["configuration"] = "Sum" });
+        CallToolResult sum = await Result(client, McpTools.RunStart, new() { ["configuration"] = "Sum" });
         Assert.True(sum.IsError == true && Text(sum).Contains($"{code} ", StringComparison.Ordinal) && Text(sum).Contains("Program.cs:1:", StringComparison.Ordinal),
             $"A run refused for its own build's failure did not name that build's error: {Text(sum)}");
     }
@@ -377,19 +377,19 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// or why it did not.</summary>
     private async Task An_agent_publishes_a_project_and_is_told_the_folder_it_landed_in_or_why_not(McpClient client)
     {
-        JsonElement published = await Call(client, McpTools.Build, new() { ["publish"] = "Sum" });
+        JsonElement published = await Call(client, McpTools.ProjectBuild, new() { ["publish"] = "Sum" });
         Assert.True(published.GetProperty("succeeded").GetBoolean(), $"The publish ended: {published}");
         string landed = published.GetProperty("folder").GetString() ?? string.Empty;
         Assert.True(File.Exists(Path.Combine(landed, "Sum.dll")), $"The publish says it landed in {landed}, which holds no Sum.dll");
         Assert.StartsWith("Published Sum to ", published.GetProperty("outcome").GetString(), StringComparison.Ordinal);
 
-        JsonElement missing = await Call(client, McpTools.Build, new() { ["publish"] = "Sum", ["profile"] = "Nightly" });
+        JsonElement missing = await Call(client, McpTools.ProjectBuild, new() { ["publish"] = "Sum", ["profile"] = "Nightly" });
         Assert.False(missing.GetProperty("succeeded").GetBoolean(), $"A publish with no such profile ended: {missing}");
         Assert.Contains("has no publish profile Nightly", missing.GetProperty("outcome").GetString(), StringComparison.Ordinal);
     }
 
 
-    /// <summary>Git's tools on a repository, a merge stopped for a conflict among them: the agent finds it in vcs_status (what
+    /// <summary>Git's tools on a repository, a merge stopped for a conflict among them: the agent finds it in git_status (what
     /// is under way, each side's branch, what each did to the file), resolves it with theirs, and its commit finishes the
     /// merge; and a command in the IDE's terminal.</summary>
     private async Task An_agent_reads_and_commits_changes_resolves_a_merges_conflict_and_runs_a_command_in_the_ides_terminal()
@@ -403,30 +403,30 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             File.WriteAllText(Path.Combine(repository, "New.txt"), "new\n");
 
             await using McpClient client = await Start(["--mcp", repository], languageServer: false);
-            JsonElement status = await Call(client, McpTools.VcsStatus);
+            JsonElement status = await Call(client, McpTools.GitStatus);
             Assert.Equal("main", status.GetProperty("branch").GetString());
             Assert.Equal(["Notes.txt modified", "New.txt unversioned"], status.GetProperty("changes").EnumerateArray()
                 .Select(c => $"{c.GetProperty("path").GetString()} {c.GetProperty("kind").GetString()}").Order(StringComparer.Ordinal).Reverse());
-            string diff = (await Call(client, McpTools.VcsStatus, new() { ["path"] = "Notes.txt" })).GetString()!;
+            string diff = (await Call(client, McpTools.GitStatus, new() { ["path"] = "Notes.txt" })).GetString()!;
             Assert.Contains("-two\n+2\n", diff, StringComparison.Ordinal);
 
             // With no paths, every change but the new file goes in.
-            Assert.EndsWith(" Two as a number", (await Call(client, McpTools.VcsCommit, new() { ["message"] = "Two as a number" })).GetString(), StringComparison.Ordinal);
-            JsonElement log = await Call(client, McpTools.VcsLog, new() { ["count"] = 5 });
+            Assert.EndsWith(" Two as a number", (await Call(client, McpTools.GitCommit, new() { ["message"] = "Two as a number" })).GetString(), StringComparison.Ordinal);
+            JsonElement log = await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["count"] = 5 });
             Assert.Equal(["Two as a number", "First"], log.EnumerateArray().Select(c => c.GetProperty("subject").GetString()));
-            Assert.Equal(["New.txt"], (await Call(client, McpTools.VcsStatus)).GetProperty("changes").EnumerateArray().Select(c => c.GetProperty("path").GetString()));
+            Assert.Equal(["New.txt"], (await Call(client, McpTools.GitStatus)).GetProperty("changes").EnumerateArray().Select(c => c.GetProperty("path").GetString()));
 
-            JsonElement stashed = Assert.Single((await Call(client, McpTools.VcsStash, new() { ["action"] = "push", ["message"] = "the new file" })).EnumerateArray());
+            JsonElement stashed = Assert.Single((await Call(client, McpTools.GitAct, new() { ["action"] = "stash", ["message"] = "the new file" })).EnumerateArray());
             Assert.EndsWith("the new file", stashed.GetProperty("message").GetString(), StringComparison.Ordinal);
             Assert.False(File.Exists(Path.Combine(repository, "New.txt")), "Stash Changes left the new file in place");
-            Assert.Empty((await Call(client, McpTools.VcsStash, new() { ["action"] = "pop", ["index"] = 0 })).EnumerateArray());
+            Assert.Empty((await Call(client, McpTools.GitAct, new() { ["action"] = "pop", ["index"] = 0 })).EnumerateArray());
             Assert.Equal("new\n", File.ReadAllText(Path.Combine(repository, "New.txt")));
 
             // A branch an agent names is a name, never one of git's options: git switch --orphan=x would empty the tree.
-            CallToolResult orphan = await Result(client, McpTools.VcsCheckout, new() { ["branch"] = "--orphan=x" });
-            Assert.True(orphan.IsError, "vcs_checkout took the branch --orphan=x for an option, and checked out an empty branch");
+            CallToolResult orphan = await Result(client, McpTools.GitAct, new() { ["action"] = "checkout", ["branch"] = "--orphan=x" });
+            Assert.True(orphan.IsError, "git_act took the branch --orphan=x for an option, and checked out an empty branch");
             Assert.True(File.Exists(Path.Combine(repository, "Notes.txt")), "Checking out the branch --orphan=x emptied the working tree");
-            Assert.Equal("main", (await Call(client, McpTools.VcsStatus)).GetProperty("branch").GetString());
+            Assert.Equal("main", (await Call(client, McpTools.GitStatus)).GetProperty("branch").GetString());
 
             string notes = Path.Combine(repository, "Notes.txt");
             await TestGit.RunAsync(repository, "switch", "-q", "-c", "feature");
@@ -436,38 +436,38 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             await TestGit.RunAsync(repository, "switch", "-q", "main");
 
             // One branch's commits, or a tag's, each with its files where asked; and the branches themselves.
-            string[] mains = [.. (await Call(client, McpTools.VcsLog, new() { ["branch"] = "main" })).EnumerateArray().Select(c => c.GetProperty("subject").GetString()!)];
+            string[] mains = [.. (await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["branch"] = "main" })).EnumerateArray().Select(c => c.GetProperty("subject").GetString()!)];
             Assert.DoesNotContain("Two in capitals", mains);
-            JsonElement capitals = (await Call(client, McpTools.VcsLog, new() { ["branch"] = "capitals", ["files"] = true, ["count"] = 1 })).EnumerateArray().Single();
+            JsonElement capitals = (await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["branch"] = "capitals", ["files"] = true, ["count"] = 1 })).EnumerateArray().Single();
             Assert.Equal(("Two in capitals", "Notes.txt"), (capitals.GetProperty("subject").GetString(), capitals.GetProperty("changes").EnumerateArray().Single().GetProperty("path").GetString()));
-            Assert.True((await Result(client, McpTools.VcsLog, new() { ["branch"] = "no-such" })).IsError, "vcs_log of a branch there is not was answered with commits");
-            Assert.Equal(["main local", "feature local", "capitals tag"], (await Call(client, McpTools.VcsStatus, new() { ["branches"] = true })).GetProperty("branches").EnumerateArray()
+            Assert.True((await Result(client, McpTools.GitStatus, new() { ["what"] = "log", ["branch"] = "no-such" })).IsError, "git_status of a branch there is not was answered with commits");
+            Assert.Equal(["main local", "feature local", "capitals tag"], (await Call(client, McpTools.GitStatus, new() { ["branches"] = true })).GetProperty("branches").EnumerateArray()
                 .Select(b => $"{b.GetProperty("name").GetString()} {b.GetProperty("kind").GetString()}"));
 
             // A tag, as a remote's branch, is checked out as the window checks one out, where git switch refuses its name.
-            await Call(client, McpTools.VcsCheckout, new() { ["branch"] = "capitals", ["changes"] = "stash" });
+            await Call(client, McpTools.GitAct, new() { ["action"] = "checkout", ["branch"] = "capitals", ["changes"] = "stash" });
             Assert.Equal((await TestGit.RunAsync(repository, "rev-parse", "feature")).Trim(), (await TestGit.RunAsync(repository, "rev-parse", "HEAD")).Trim());
-            await Call(client, McpTools.VcsCheckout, new() { ["branch"] = "main" });
-            if ((await Call(client, McpTools.VcsStash)).GetArrayLength() > 0)
+            await Call(client, McpTools.GitAct, new() { ["action"] = "checkout", ["branch"] = "main" });
+            if ((await Call(client, McpTools.GitStatus, new() { ["what"] = "stashes" })).GetArrayLength() > 0)
             {
-                await Call(client, McpTools.VcsStash, new() { ["action"] = "pop", ["index"] = 0 });
+                await Call(client, McpTools.GitAct, new() { ["action"] = "pop", ["index"] = 0 });
             }
             File.WriteAllText(notes, "one\nII\nthree\n");
             await TestGit.RunAsync(repository, "commit", "-q", "-am", "Two in Roman");
             ChildResult merging = await ChildProcesses.RunAsync(ChildProcesses.Command("git", ["merge", "feature"], repository), limit: TimeSpan.FromMinutes(1), cancel: Cancel);
             Assert.False(merging.Succeeded, $"The merge was to stop for its conflict: {merging.Output}");
-            JsonElement conflicts = (await Call(client, McpTools.VcsStatus)).GetProperty("conflicts");
+            JsonElement conflicts = (await Call(client, McpTools.GitStatus)).GetProperty("conflicts");
             Assert.Equal("Merging branch feature into branch main", conflicts.GetProperty("operation").GetString());
             Assert.Equal(("main", "feature"), (conflicts.GetProperty("yours").GetString(), conflicts.GetProperty("theirs").GetString()));
             JsonElement conflicted = Assert.Single(conflicts.GetProperty("files").EnumerateArray());
             Assert.Equal(("Notes.txt", "modified", "modified"), (conflicted.GetProperty("path").GetString(), conflicted.GetProperty("yours").GetString(), conflicted.GetProperty("theirs").GetString()));
-            CallToolResult early = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Half a merge" });
+            CallToolResult early = await Result(client, McpTools.GitCommit, new() { ["message"] = "Half a merge" });
             Assert.True(early.IsError == true, "A commit was made with a file still in conflict");
-            Assert.Equal("Notes.txt resolved; no conflicts are left", (await Call(client, McpTools.VcsResolve, new() { ["path"] = "Notes.txt", ["take"] = "theirs" })).GetString());
+            Assert.Equal("Notes.txt resolved; no conflicts are left", (await Call(client, McpTools.GitAct, new() { ["action"] = "resolve", ["path"] = "Notes.txt", ["take"] = "theirs" })).GetString());
             Assert.Equal("one\nTWO\nthree\n", File.ReadAllText(notes));
-            JsonElement resolved = await Call(client, McpTools.VcsStatus);
-            Assert.True(!resolved.TryGetProperty("conflicts", out JsonElement left) || left.ValueKind == JsonValueKind.Null, $"vcs_status still lists conflicts: {left}");
-            await Call(client, McpTools.VcsCommit, new() { ["message"] = "Merge feature" });
+            JsonElement resolved = await Call(client, McpTools.GitStatus);
+            Assert.True(!resolved.TryGetProperty("conflicts", out JsonElement left) || left.ValueKind == JsonValueKind.Null, $"git_status still lists conflicts: {left}");
+            await Call(client, McpTools.GitCommit, new() { ["message"] = "Merge feature" });
             Assert.Equal(3, (await TestGit.RunAsync(repository, "rev-list", "--parents", "-n", "1", "HEAD")).Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
             Assert.Equal("one\nTWO\nthree\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
 
@@ -476,7 +476,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             string answer = (await Call(client, McpTools.TerminalRun, new() { ["command"] = command })).GetString()!;
             Assert.Contains("42", answer, StringComparison.Ordinal);
             Assert.Contains("Notes.txt", answer, StringComparison.Ordinal);
-            string screen = (await Call(client, McpTools.Output, new() { ["of"] = "terminal" })).GetString()!;
+            string screen = (await Call(client, McpTools.RunOutput, new() { ["of"] = "terminal" })).GetString()!;
             Assert.True(screen.Contains("42", StringComparison.Ordinal), $"output of terminal did not show what the command printed:\n{screen}");
             if (OperatingSystem.IsWindows())
             {
@@ -492,7 +492,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
                 string counted = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"seq 1 {beyond}", ["waitSeconds"] = 60 })).GetString()!;
                 Assert.True(counted.Length <= AgentAnswers.MostCharacters && counted.Contains(AgentAnswers.RunAgain, StringComparison.Ordinal) && counted.Contains($"\n{beyond - 1}\n{beyond}", StringComparison.Ordinal),
                     $"terminal_run of a command printing {beyond} lines answered {counted.Length} characters, beginning {counted[..200]} and ending {counted[^60..]}");
-                string scrolled = (await Call(client, McpTools.Output, new() { ["of"] = "terminal", ["lines"] = beyond })).GetString()!;
+                string scrolled = (await Call(client, McpTools.RunOutput, new() { ["of"] = "terminal", ["lines"] = beyond })).GetString()!;
                 Assert.True(scrolled.Length <= AgentAnswers.MostCharacters && scrolled.Contains(AgentAnswers.ConsoleHolds, StringComparison.Ordinal) && scrolled.Contains($"\n{beyond - 1}\n{beyond}", StringComparison.Ordinal),
                     $"output of a terminal holding {beyond} lines answered {scrolled.Length} characters, beginning {scrolled[..200]} and ending {scrolled[^60..]}");
                 string past = (await Call(client, McpTools.TerminalRun, new() { ["command"] = "echo one; echo two" })).GetString()!;
@@ -515,7 +515,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         {
             string work = await RepositoryAsync(root, refusing: true);
             await using McpClient client = await Start(["--mcp", work], languageServer: false);
-            CallToolResult refused = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Two as a number", ["push"] = true });
+            CallToolResult refused = await Result(client, McpTools.GitCommit, new() { ["message"] = "Two as a number", ["push"] = true });
             string said = Text(refused);
             Assert.True(refused.IsError == true, $"A push the remote refused was answered as done: {said}");
             Assert.Contains("pre-receive hook declined", said, StringComparison.Ordinal);
@@ -544,55 +544,55 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         // F24, which nothing binds, so each chord is read and pressed and nothing runs.
         foreach (string chord in new[] { "ctrl+shift+F24", "Control+Option+F24", "cmd+opt+F24", "command+alt+F24", "meta+win+F24", "SUPER+primary+F24", "cmdorctrl+F24" })
         {
-            CallToolResult pressed = await Result(client, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = chord });
-            Assert.True(pressed.IsError != true, $"app_key {chord} was refused: {Text(pressed)}");
+            CallToolResult pressed = await Result(client, McpTools.UiUse, new() { ["action"] = "key", ["app"] = "ide", ["keys"] = chord });
+            Assert.True(pressed.IsError != true, $"ui_use {chord} was refused: {Text(pressed)}");
         }
-        CallToolResult refused = await Result(client, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = "hyper+F24" });
+        CallToolResult refused = await Result(client, McpTools.UiUse, new() { ["action"] = "key", ["app"] = "ide", ["keys"] = "hyper+F24" });
         Assert.True(refused.IsError == true && Text(refused).Contains("No modifier 'hyper': there are ctrl, shift, alt, cmd (meta) and primary", StringComparison.Ordinal),
-            $"app_key with a modifier of no name answered: {Text(refused)}");
+            $"ui_use with a modifier of no name answered: {Text(refused)}");
 
         Dictionary<string, object?> findAction = new() { ["app"] = "ide", ["filter"] = "ActionPopup" };
-        string before = Text(await Call(client, McpTools.AppTree, findAction));
+        string before = Text(await Call(client, McpTools.UiTree, findAction));
         Assert.StartsWith("Nothing in Passenger matches ActionPopup", before, StringComparison.Ordinal);
-        string opened = Text(await Call(client, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = "primary+shift+A" }));
+        string opened = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["app"] = "ide", ["keys"] = "primary+shift+A" }));
         string found = before;
-        Assert.True(await Waiting.UntilAsync(async () => !(found = Text(await Call(client, McpTools.AppTree, findAction))).StartsWith("Nothing in", StringComparison.Ordinal),
+        Assert.True(await Waiting.UntilAsync(async () => !(found = Text(await Call(client, McpTools.UiTree, findAction))).StartsWith("Nothing in", StringComparison.Ordinal),
             TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(100)),
             $"primary+shift+A, the keymap's Find Action with {(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")} as primary, did not open it ({opened}): {found}");
         Assert.Contains("ActionPopup", found, StringComparison.Ordinal);
 
-        string typed = Text(await Call(client, McpTools.AppType, new() { ["app"] = "ide", ["text"] = "Settings" }));
+        string typed = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["app"] = "ide", ["text"] = "Settings" }));
         Assert.True(typed.Contains("it shows \"Settings\"", StringComparison.Ordinal), $"Typing into Find Action's search did not reach it: {typed}");
-        string replaced = Text(await Call(client, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = "primary+A G" }));
+        string replaced = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["app"] = "ide", ["keys"] = "primary+A G" }));
         Assert.True(replaced.Contains("it shows \"g\"", StringComparison.Ordinal),
             $"primary+A, {(CommandKey.IsCmd ? "Cmd" : "Ctrl")}+A, did not select Find Action's search for G to replace, as the system's own Select All does: {replaced}");
     }
 
 
-    /// <summary>settings names what an agent may give a choosing setting, and settings_set takes one and refuses as Settings
+    /// <summary>settings names what an agent may give a choosing setting, and ide_set takes one and refuses as Settings
     /// does, nothing changed: the editor's and the window's fonts (saying how many installed families it left out), the
     /// Ctrl keys Vim mode may give the keymap (saying what each does on either side), the window's language by its tags, and
     /// a theme by its source and name; a tag or theme it lists none of refused naming those it lists, a code colour scheme
-    /// kept before settings_set answers, the carried Cubicle taken and one of the themes repository's fetched and kept.</summary>
+    /// kept before ide_set answers, the carried Cubicle taken and one of the themes repository's fetched and kept.</summary>
     private async Task Settings_names_each_choice_an_agent_may_give_and_settings_set_takes_one_refusing_what_settings_refuses()
     {
         string folder = TestFolders.Create("mcp-settings-");
         DeleteAtEnd(folder);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         async Task<JsonElement> ListedAsync(string name) =>
-            (await Call(client, McpTools.Settings)).GetProperty("settings").EnumerateArray().Single(s => s.GetProperty("name").GetString() == name);
+            (await Call(client, McpTools.IdeFind, new() { ["what"] = "settings" })).GetProperty("settings").EnumerateArray().Single(s => s.GetProperty("name").GetString() == name);
 
         JsonElement listed = await ListedAsync("editorFontFamily");
         string[] fonts = [.. listed.GetProperty("choices").EnumerateArray().Select(c => c.GetString()!)];
         Assert.True(fonts.Length == 1 && fonts[0] == CodeFonts.Carried, $"settings listed the editor's fonts as: {listed.GetRawText()}");
         Assert.True(!listed.TryGetProperty("note", out JsonElement codeNote) || codeNote.ValueKind == JsonValueKind.Null
-            || codeNote.GetString()!.Contains("installed famil", StringComparison.Ordinal) && codeNote.GetString()!.Contains("settings_set takes any by its name", StringComparison.Ordinal),
+            || codeNote.GetString()!.Contains("installed famil", StringComparison.Ordinal) && codeNote.GetString()!.Contains("ide_set takes any by its name", StringComparison.Ordinal),
             $"settings said of the installed code fonts it left out: {listed.GetRawText()}");
-        CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["editorFontFamily"] = "Passenger Missing Font" } });
+        CallToolResult refused = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["editorFontFamily"] = "Passenger Missing Font" } });
         Assert.True(refused.IsError == true && Text(refused).Contains($"Font family Passenger Missing Font ({PlacePath.Of("Settings", "Editor").English}) is not a font installed on this computer", StringComparison.Ordinal),
-            $"settings_set of a font family not installed answered: {Text(refused)}");
+            $"ide_set of a font family not installed answered: {Text(refused)}");
         string font = fonts[0];
-        JsonElement changed = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["editorFontFamily"] = font } })).EnumerateArray());
+        JsonElement changed = Assert.Single((await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["editorFontFamily"] = font } })).EnumerateArray());
         Assert.Equal(font, changed.GetProperty("after").GetString());
 
         JsonElement window = await ListedAsync("windowFontFamily");
@@ -601,10 +601,10 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(!window.TryGetProperty("note", out JsonElement windowNote) || windowNote.ValueKind == JsonValueKind.Null
             || windowNote.GetString()!.Contains("installed famil", StringComparison.Ordinal),
             $"settings said of the installed families it left out: {window.GetRawText()}");
-        CallToolResult missing = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["windowFontFamily"] = "Passenger Missing Font" } });
+        CallToolResult missing = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["windowFontFamily"] = "Passenger Missing Font" } });
         Assert.True(missing.IsError == true && Text(missing).Contains($"Font family Passenger Missing Font ({PlacePath.Of("Settings", "Appearance").English}) is not a font installed on this computer", StringComparison.Ordinal),
-            $"settings_set of a window font not installed answered: {Text(missing)}");
-        JsonElement system = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["windowFontFamily"] = WindowFontNames.SystemUi } })).EnumerateArray());
+            $"ide_set of a window font not installed answered: {Text(missing)}");
+        JsonElement system = Assert.Single((await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["windowFontFamily"] = WindowFontNames.SystemUi } })).EnumerateArray());
         Assert.Equal(WindowFontNames.SystemUi, system.GetProperty("after").GetString());
 
         JsonElement vimKeys = await ListedAsync("vimKeysToKeymap");
@@ -613,29 +613,29 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(vimKeys.GetProperty("note").GetString()!.Contains("<C-v> (Vim mode: Visual block mode; keymap: ", StringComparison.Ordinal),
             $"settings said nothing of what each Ctrl key does on either side: {vimKeys.GetRawText()}");
         string notGiven = Enumerable.Range('a', 26).Select(letter => $"<C-{(char)letter}>").First(key => !VimKeysSetting.Keys.Contains(key));
-        CallToolResult noKey = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = $"<C-v> {notGiven}" } });
+        CallToolResult noKey = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = $"<C-v> {notGiven}" } });
         Assert.True(noKey.IsError == true && Text(noKey).Contains($"Vim mode's Ctrl keys ({PlacePath.Of("Settings", "Editor", "Typing").English}) has no key {notGiven}", StringComparison.Ordinal),
-            $"settings_set of a Ctrl key Vim mode does not give answered: {Text(noKey)}");
-        JsonElement given = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = "<C-o> <C-v>" } })).EnumerateArray());
+            $"ide_set of a Ctrl key Vim mode does not give answered: {Text(noKey)}");
+        JsonElement given = Assert.Single((await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = "<C-o> <C-v>" } })).EnumerateArray());
         Assert.True((given.GetProperty("before").GetString(), given.GetProperty("after").GetString()) == ("", "<C-o> <C-v>")
             && (!given.TryGetProperty("note", out JsonElement note) || note.ValueKind == JsonValueKind.Null),
-            $"settings_set giving the keymap Ctrl+O and Ctrl+V answered: {given.GetRawText()}");
+            $"ide_set giving the keymap Ctrl+O and Ctrl+V answered: {given.GetRawText()}");
         Assert.Equal("<C-o> <C-v>", (await ListedAsync("vimKeysToKeymap")).GetProperty("value").GetString());
 
         JsonElement language = await ListedAsync("displayLanguage");
         Assert.True(language.GetProperty("choices").EnumerateArray().Select(c => c.GetString()).SequenceEqual(LanguageSetting.Values.OfType<string>())
             && language.GetProperty("note").GetString()!.Contains("null follows the system's languages", StringComparison.Ordinal),
             $"settings listed the window's language, which Settings chooses from a list, as: {language.GetRawText()}");
-        CallToolResult noLanguage = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["displayLanguage"] = "xx" } });
+        CallToolResult noLanguage = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["displayLanguage"] = "xx" } });
         Assert.True(noLanguage.IsError == true && Text(noLanguage).Contains($"Language ({PlacePath.Of("Settings", "General").English}) has no language xx: its languages are {Plural.Listed([.. LanguageSetting.Values.OfType<string>()])}", StringComparison.Ordinal),
-            $"settings_set of a language Passenger does not carry answered: {Text(noLanguage)}");
+            $"ide_set of a language Passenger does not carry answered: {Text(noLanguage)}");
 
         foreach (string name in (string[])["Slat", "Cubicle"])
         {
             Dictionary<string, object> unlisted = new() { ["source"] = ThemeSource.RepositoryName, ["name"] = name };
-            CallToolResult notListed = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["look"] = unlisted } });
+            CallToolResult notListed = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["look"] = unlisted } });
             Assert.True(notListed.IsError == true && Text(notListed).Contains($"{ThemeSource.RepositoryName} lists no theme named {name}; it lists Bonbon, Harbour, ", StringComparison.Ordinal)
-                && Text(notListed).Contains(", Slate and Sorbet; nothing changed", StringComparison.Ordinal), $"settings_set of {name}, a theme the themes repository does not list, answered: {Text(notListed)}");
+                && Text(notListed).Contains(", Slate and Sorbet; nothing changed", StringComparison.Ordinal), $"ide_set of {name}, a theme the themes repository does not list, answered: {Text(notListed)}");
         }
         JsonElement look = await ListedAsync("look");
         Assert.True(look.GetProperty("value").ValueKind == JsonValueKind.Null, $"A theme refused was set all the same: {look.GetRawText()}");
@@ -645,17 +645,17 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             $"settings said of the theme: {look.GetRawText()}");
 
         Dictionary<string, object> reef = new() { ["source"] = ThemeSource.RepositoryName, ["name"] = ThemeSource.FormerScheme };
-        JsonElement schemed = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["colourScheme"] = reef } })).EnumerateArray());
+        JsonElement schemed = Assert.Single((await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["colourScheme"] = reef } })).EnumerateArray());
         Assert.Equal(ThemeSource.FormerScheme, schemed.GetProperty("after").GetProperty("name").GetString());
         string scheme = Path.Combine(OwnState, Path.GetRelativePath(Passenger.App.State.StateStore.DefaultRoot, KeptThemes.PathOf(ThemeSource.Repository, true, ThemeSource.FormerScheme)));
-        Assert.True(File.Exists(scheme), $"settings_set answered before {ThemeSource.FormerScheme} was fetched from the themes repository and kept as {scheme}");
+        Assert.True(File.Exists(scheme), $"ide_set answered before {ThemeSource.FormerScheme} was fetched from the themes repository and kept as {scheme}");
 
         // The theme Passenger carries, by the source the note names.
         Dictionary<string, object> cubicle = new() { ["source"] = ThemeSource.BuiltIn.Name, ["name"] = "Cubicle" };
-        JsonElement carried = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["look"] = cubicle } })).EnumerateArray());
+        JsonElement carried = Assert.Single((await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["look"] = cubicle } })).EnumerateArray());
         Assert.Equal((ThemeSource.BuiltIn.Name, "Cubicle"), (carried.GetProperty("after").GetProperty("source").GetString(), carried.GetProperty("after").GetProperty("name").GetString()));
         Dictionary<string, object> orbit = new() { ["source"] = ThemeSource.RepositoryName, ["name"] = "Orbit" };
-        JsonElement orbited = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["look"] = orbit } })).EnumerateArray());
+        JsonElement orbited = Assert.Single((await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["look"] = orbit } })).EnumerateArray());
         Assert.Equal("Orbit", orbited.GetProperty("after").GetProperty("name").GetString());
         // Kept in the agent's Passenger's own state, as KeptThemes keeps one in the run's.
         string kept = Path.Combine(OwnState, Path.GetRelativePath(Passenger.App.State.StateStore.DefaultRoot, KeptThemes.PathOf(ThemeSource.Repository, false, "Orbit")));
@@ -677,7 +677,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         TestFolders.Write(repository, "Indented.cs", "class Indented\n{\n    int one;\n}\n");
         await TestGit.InitAsync(repository);
         await using McpClient client = await Start(["--mcp", repository], languageServer: false);
-        await Call(client, McpTools.VcsStatus);
+        await Call(client, McpTools.GitStatus);
 
         CallToolResult signing = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.CommitSigning });
         Assert.True(signing.IsError == true && Text(signing).Contains("which nobody is at this IDE to answer: it was closed unanswered", StringComparison.Ordinal),
@@ -685,7 +685,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(await Waiting.UntilAsync(async () => AppTreeWindows.Of(await WindowsAsync(client, "ide")).Count == 1, TimeSpan.FromSeconds(10), Cancel),
             $"Commit Signing's dialog was left open: {await WindowsAsync(client, "ide")}");
 
-        await Call(client, McpTools.Open, new() { ["path"] = "Indented.cs" });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "Indented.cs" });
         string converted = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ConvertIndentationToTabs }));
         Assert.True(converted.StartsWith("Converted the indentation of 1 line of Indented.cs to tabs", StringComparison.Ordinal),
             $"Convert Indentation to Tabs answered: {converted}");
@@ -702,7 +702,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
 
-    /// <summary>Checks tools with nothing to act on and narrowed/refused ide_actions on one session over a plain folder.</summary>
+    /// <summary>Checks tools with nothing to act on and narrowed/refused ide_find on one session over a plain folder.</summary>
     private async Task An_agents_tools_with_nothing_to_act_on_and_narrowed_ide_actions()
     {
         string folder = TestFolders.Create("mcp-nothing-");
@@ -716,77 +716,77 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>In a folder with no project, no repository and nothing running, an agent's tools say why they have nothing to
-    /// act on, never an empty answer it reads as nothing found or a clean file: output, stop, hot_reload and telemetry what
-    /// starts a program, vcs_stash that the folder is in no repository, build that there is nothing to build (never MSB1003),
-    /// diagnostics that no check reads Markdown, editor_text, edit and diagnostics of a file not there how a new one is made
-    /// (of a folder, that it is one), and find_symbol of a kind or limit it has not which it takes.</summary>
+    /// act on, never an empty answer it reads as nothing found or a clean file: output, stop, run_hot_reload and telemetry what
+    /// starts a program, git_act that the folder is in no repository, build that there is nothing to build (never MSB1003),
+    /// diagnostics that no check reads Markdown, code_read, edit and diagnostics of a file not there how a new one is made
+    /// (of a folder, that it is one), and code_find_symbol of a kind or limit it has not which it takes.</summary>
     private async Task An_agents_tools_with_nothing_to_act_on_say_why_and_what_would_give_them_something(McpClient client)
     {
 
-        Assert.StartsWith("Run has started nothing yet", (await Call(client, McpTools.Output, new() { ["of"] = "run" })).GetString(), StringComparison.Ordinal);
-        Assert.StartsWith("Nothing has been debugged yet", (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString(), StringComparison.Ordinal);
-        string stopped = (await Call(client, McpTools.Stop)).GetString()!;
+        Assert.StartsWith("Run has started nothing yet", (await Call(client, McpTools.RunOutput, new() { ["of"] = "run" })).GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing has been debugged yet", (await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" })).GetString(), StringComparison.Ordinal);
+        string stopped = (await Call(client, McpTools.RunStop)).GetString()!;
         Assert.True(stopped.StartsWith("Nothing is running, so nothing was stopped", StringComparison.Ordinal), $"stop with nothing running answered: {stopped}");
 
-        CallToolResult reloaded = await Result(client, McpTools.HotReload);
-        Assert.True(reloaded.IsError == true && Text(reloaded).Contains($"({McpTools.Run} with hotReload true, or {McpTools.DebugStart}, starts one it applies to)", StringComparison.Ordinal),
-            $"hot_reload with nothing running answered: {Text(reloaded)}");
-        CallToolResult telemetry = await Result(client, McpTools.Telemetry);
-        Assert.True(telemetry.IsError == true && Text(telemetry).Contains($"Nothing runs whose logs and traces a dashboard collects: {McpTools.Run} with telemetry true", StringComparison.Ordinal),
+        CallToolResult reloaded = await Result(client, McpTools.RunHotReload);
+        Assert.True(reloaded.IsError == true && Text(reloaded).Contains($"({McpTools.RunStart} with hotReload true, or {McpTools.DebugStart}, starts one it applies to)", StringComparison.Ordinal),
+            $"run_hot_reload with nothing running answered: {Text(reloaded)}");
+        CallToolResult telemetry = await Result(client, McpTools.RunTelemetry);
+        Assert.True(telemetry.IsError == true && Text(telemetry).Contains($"Nothing runs whose logs and traces a dashboard collects: {McpTools.RunStart} with telemetry true", StringComparison.Ordinal),
             $"telemetry with nothing running answered: {Text(telemetry)}");
 
-        CallToolResult stashes = await Result(client, McpTools.VcsStash);
+        CallToolResult stashes = await Result(client, McpTools.GitStatus, new() { ["what"] = "stashes" });
         Assert.True(stashes.IsError == true && Text(stashes).Contains("not in a Git repository", StringComparison.Ordinal),
-            $"vcs_stash outside a repository answered: {Text(stashes)}");
+            $"git_act outside a repository answered: {Text(stashes)}");
 
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("outcome").GetString() == Refusals.NothingToBuild.English && built.GetProperty("errors").GetInt32() == 0,
             $"A build of a folder with no solution or project answered: {built}");
 
-        CallToolResult unread = await Result(client, McpTools.Diagnostics, new() { ["path"] = "Notes.md" });
-        Assert.True(unread.IsError == true && Text(unread).Contains("No check of Passenger's reads Markdown files such as Notes.md: diagnostics answers C#", StringComparison.Ordinal),
+        CallToolResult unread = await Result(client, McpTools.CodeProblems, new() { ["path"] = "Notes.md" });
+        Assert.True(unread.IsError == true && Text(unread).Contains($"No check of Passenger's reads Markdown files such as Notes.md: {McpTools.CodeProblems} answers C#", StringComparison.Ordinal),
             $"diagnostics of a file no check reads answered: {Text(unread)}");
-        Assert.Empty((await Call(client, McpTools.Diagnostics, new() { ["path"] = ".editorconfig" })).EnumerateArray());
+        Assert.Empty((await Call(client, McpTools.CodeProblems, new() { ["path"] = ".editorconfig" })).EnumerateArray());
 
         foreach ((string tool, Dictionary<string, object?> arguments) in new (string, Dictionary<string, object?>)[]
         {
-            (McpTools.EditorText, new() { ["path"] = "Missing.cs" }),
-            (McpTools.Edit, new() { ["path"] = "Missing.cs", ["oldText"] = "a", ["newText"] = "b" }),
-            (McpTools.Diagnostics, new() { ["path"] = "Missing.cs" }),
+            (McpTools.CodeRead, new() { ["path"] = "Missing.cs" }),
+            (McpTools.CodeEdit, new() { ["path"] = "Missing.cs", ["oldText"] = "a", ["newText"] = "b" }),
+            (McpTools.CodeProblems, new() { ["path"] = "Missing.cs" }),
         })
         {
             CallToolResult refused = await Result(client, tool, arguments);
             Assert.True(refused.IsError == true && Text(refused).Contains("No file is at Missing.cs: a new file is written on disk, then edited", StringComparison.Ordinal),
                 $"{tool} of a file not there answered: {Text(refused)}");
         }
-        CallToolResult folderAsked = await Result(client, McpTools.EditorText, new() { ["path"] = "docs" });
+        CallToolResult folderAsked = await Result(client, McpTools.CodeRead, new() { ["path"] = "docs" });
         Assert.True(folderAsked.IsError == true && Text(folderAsked).Contains("docs is a folder, not a file", StringComparison.Ordinal),
-            $"editor_text of a folder answered: {Text(folderAsked)}");
+            $"code_read of a folder answered: {Text(folderAsked)}");
 
-        CallToolResult kind = await Result(client, McpTools.FindSymbol, new() { ["query"] = "Order", ["kind"] = "klass" });
+        CallToolResult kind = await Result(client, McpTools.CodeFindSymbol, new() { ["query"] = "Order", ["kind"] = "klass" });
         Assert.True(kind.IsError == true && Text(kind).Contains("No kind 'klass'; Go to Symbol's kinds are", StringComparison.Ordinal) && Text(kind).Contains("class", StringComparison.Ordinal),
-            $"find_symbol of the kind klass answered: {Text(kind)}");
-        CallToolResult none = await Result(client, McpTools.FindSymbol, new() { ["query"] = "Order", ["limit"] = 0 });
-        Assert.True(none.IsError == true && Text(none).Contains("limit is 0: find_symbol lists 1 or more", StringComparison.Ordinal),
-            $"find_symbol with limit 0 answered: {Text(none)}");
+            $"code_find_symbol of the kind klass answered: {Text(kind)}");
+        CallToolResult none = await Result(client, McpTools.CodeFindSymbol, new() { ["query"] = "Order", ["limit"] = 0 });
+        Assert.True(none.IsError == true && Text(none).Contains("limit is 0: code_find_symbol lists 1 or more", StringComparison.Ordinal),
+            $"code_find_symbol with limit 0 answered: {Text(none)}");
     }
 
 
-    /// <summary>An agent's ide_actions with a query lists only the actions whose id, name or group holds it, where the whole
+    /// <summary>An agent's ide_find with a query lists only the actions whose id, name or group holds it, where the whole
     /// list runs to hundreds of lines and tens of kilobytes; its ide_action of an action Passenger has not is refused naming
-    /// ide_actions; and its own Passenger, which nobody is at, refuses its ide_action of an install, a change of the person's
+    /// ide_find; and its own Passenger, which nobody is at, refuses its ide_action of an install, a change of the person's
     /// shell PATH or passenger-ide command, Restart to Update or Report a Problem in the words a person's window refuses an
     /// agent's, never taking them as the window's own.</summary>
     private async Task An_agents_ide_actions_narrow_by_its_query_and_ide_action_refuses_one_there_is_not_and_the_persons_own(McpClient client)
     {
-        string[] all = [.. (await Call(client, McpTools.IdeActions)).EnumerateArray().Select(a => a.GetString()!)];
-        string[] rebasing = [.. (await Call(client, McpTools.IdeActions, new() { ["query"] = "rebase" })).EnumerateArray().Select(a => a.GetString()!)];
+        string[] all = [.. (await Call(client, McpTools.IdeFind)).EnumerateArray().Select(a => a.GetString()!)];
+        string[] rebasing = [.. (await Call(client, McpTools.IdeFind, new() { ["query"] = "rebase" })).EnumerateArray().Select(a => a.GetString()!)];
         Assert.True(rebasing.Length < all.Length && rebasing.Any(a => a.StartsWith($"{AppActions.ContinueRebase}:", StringComparison.Ordinal))
             && rebasing.All(a => a.Contains("rebase", StringComparison.OrdinalIgnoreCase)),
-            $"ide_actions with the query rebase listed {rebasing.Length} of {all.Length}: {string.Join("; ", rebasing.Take(5))}");
+            $"ide_find with the query rebase listed {rebasing.Length} of {all.Length}: {string.Join("; ", rebasing.Take(5))}");
 
         CallToolResult unknown = await Result(client, McpTools.IdeAction, new() { ["action"] = "app.no.such" });
-        Assert.True(unknown.IsError == true && Text(unknown).Contains("No action is called app.no.such: ide_actions lists them", StringComparison.Ordinal),
+        Assert.True(unknown.IsError == true && Text(unknown).Contains("No action is called app.no.such: ide_find lists them", StringComparison.Ordinal),
             $"ide_action of an action there is not answered: {Text(unknown)}");
 
         foreach ((string action, string why) in ((string, string)[])[(AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.TakeOutDotnetLines, Refusals.AgentTakesOutLines.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
@@ -894,7 +894,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string log = Path.Combine(OwnState, "logs", "passenger.log");
         await using (McpClient client = await Start(["--mcp", repository], languageServer: false, environment: environment))
         {
-            await Call(client, McpTools.VcsStatus);
+            await Call(client, McpTools.GitStatus);
             string said = string.Empty;
             await Waiting.UntilAsync(() => Task.FromResult((said = File.Exists(log) ? Ui.Shared(log) : string.Empty)
                 .Contains("open terminal failed: not a terminal", StringComparison.Ordinal)), TimeSpan.FromSeconds(10), Cancel, TimeSpan.FromMilliseconds(200));
@@ -914,7 +914,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         environment["SHELL"] = skips;
         await using (McpClient client = await Start(["--mcp", repository], languageServer: false, environment: environment))
         {
-            await Call(client, McpTools.VcsStatus);
+            await Call(client, McpTools.GitStatus);
         }
         Assert.True(File.Exists(seen), "Over a login shell that skips what needs a terminal while its environment is read, Passenger never took its PATH");
         string[] gitHad = File.ReadAllLines(seen);
@@ -949,7 +949,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Dictionary<string, string?> environment = Launchd(home);
         environment["SHELL"] = null;
         await using McpClient client = await Start(["--mcp", repository], languageServer: false, environment: environment);
-        await Call(client, McpTools.VcsStatus);
+        await Call(client, McpTools.GitStatus);
         string? read = File.Exists(seen) ? File.ReadAllLines(seen).FirstOrDefault(v => v.StartsWith("LOGIN_PROFILE=", StringComparison.Ordinal))?["LOGIN_PROFILE=".Length..] : null;
         Assert.True(read is not null, "With no SHELL, Passenger never took a login shell's PATH, and ran a git other than the one its profile puts first");
 
@@ -1106,7 +1106,7 @@ public sealed class McpVcsTests : McpRig
     }
 
     /// <summary>Starts one <c>--mcp</c> session with no language server over an empty folder and runs each step in
-    /// turn, each switching the session to its own fresh folder via <see cref="McpTools.Open"/>.</summary>
+    /// turn, each switching the session to its own fresh folder via <see cref="McpTools.IdeOpen"/>.</summary>
     private async Task OnOneSessionAsync(params Func<McpClient, Task>[] steps)
     {
         string seed = PathNames.Canonical(TestFolders.Create("mcp-vcs-seed-"));
@@ -1120,7 +1120,7 @@ public sealed class McpVcsTests : McpRig
 
 
     /// <summary>A renamed file's diff names where it was and where it is, a new file's and a deleted one's are git's own,
-    /// from /dev/null and to it, as are those of files whose last line has no break; vcs_commit takes a folder's path as every change under it, the untracked folder vcs_status
+    /// from /dev/null and to it, as are those of files whose last line has no break; git_commit takes a folder's path as every change under it, the untracked folder git_status
     /// lists as one entry and a tracked folder's new file among them, the rest left; and Push run as an action where the
     /// repository has no remote answers why it did not push.</summary>
     private async Task An_agent_reads_a_renames_two_paths_commits_a_folders_changes_by_its_path_and_hears_why_push_did_not_go(McpClient client)
@@ -1145,37 +1145,37 @@ public sealed class McpVcsTests : McpRig
         TestFolders.Write(repository, "Fresh/a.txt", "a\n");
         TestFolders.Write(repository, "Fresh/b.txt", "b\n");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        string diff = (await Call(client, McpTools.VcsStatus, new() { ["path"] = "Renamed.txt" })).GetString()!;
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        string diff = (await Call(client, McpTools.GitStatus, new() { ["path"] = "Renamed.txt" })).GetString()!;
         Assert.True(diff.Contains("--- a/Old.txt\n+++ b/Renamed.txt\n", StringComparison.Ordinal), $"The diff of Old.txt renamed Renamed.txt named it so:\n{diff}");
         // Git applies a deletion's diff only as one to /dev/null: to b/Gone.txt it leaves the file there, empty.
-        string gone = (await Call(client, McpTools.VcsStatus, new() { ["path"] = "Gone.txt" })).GetString()!;
+        string gone = (await Call(client, McpTools.GitStatus, new() { ["path"] = "Gone.txt" })).GetString()!;
         string gitsGone = GitsDiff(await TestGit.RunAsync(repository, "diff", "--", "Gone.txt"));
         Assert.True(gone == gitsGone, $"The diff of Gone.txt deleted, which git apply is to take as its deletion, is not git's own:\n{gone}\ngit's:\n{gitsGone}");
-        string added = (await Call(client, McpTools.VcsStatus, new() { ["path"] = "Lib/Added.txt" })).GetString()!;
+        string added = (await Call(client, McpTools.GitStatus, new() { ["path"] = "Lib/Added.txt" })).GetString()!;
         // Git applies a diff touching a last line with no break only where it says so after the line, changed or not.
         foreach (string open in (string[])["Open.txt", "Kept.txt"])
         {
-            string ours = (await Call(client, McpTools.VcsStatus, new() { ["path"] = open })).GetString()!;
+            string ours = (await Call(client, McpTools.GitStatus, new() { ["path"] = open })).GetString()!;
             string gits = GitsDiff(await TestGit.RunAsync(repository, "diff", "--", open));
             Assert.True(ours == gits, $"The diff of {open}, whose last line has no break, which git apply is to take, is not git's own:\n{ours}\ngit's:\n{gits}");
         }
         // An agent's paths are the system's, as every tool answers them.
-        JsonElement fresh = Assert.Single((await Call(client, McpTools.VcsStatus)).GetProperty("changes").EnumerateArray(),
+        JsonElement fresh = Assert.Single((await Call(client, McpTools.GitStatus)).GetProperty("changes").EnumerateArray(),
             c => c.GetProperty("path").GetString() == "Fresh" + Path.DirectorySeparatorChar);
         Assert.Equal(2, fresh.GetProperty("files").GetInt32());
 
-        await Call(client, McpTools.VcsCommit, new() { ["message"] = "Fresh", ["paths"] = new[] { "Fresh/" } });
+        await Call(client, McpTools.GitCommit, new() { ["message"] = "Fresh", ["paths"] = new[] { "Fresh/" } });
         Assert.Equal("A\tFresh/a.txt\nA\tFresh/b.txt", (await TestGit.RunAsync(repository, "show", "--name-status", "--format=", "HEAD")).Trim());
-        await Call(client, McpTools.VcsCommit, new() { ["message"] = "Lib", ["paths"] = new[] { "Lib" } });
+        await Call(client, McpTools.GitCommit, new() { ["message"] = "Lib", ["paths"] = new[] { "Lib" } });
         Assert.Equal("A\tLib/Added.txt\nM\tLib/Shelf.txt", (await TestGit.RunAsync(repository, "show", "--name-status", "--format=", "HEAD")).Trim());
         string gitsAdded = GitsDiff(await TestGit.RunAsync(repository, "show", "--format=", "HEAD", "--", "Lib/Added.txt"));
         Assert.True(added == gitsAdded, $"The diff of Lib/Added.txt, new, which git apply is to take as making it, is not git's own:\n{added}\ngit's:\n{gitsAdded}");
-        Assert.Equal(["Gone.txt deleted", "Kept.txt modified", "Notes.txt modified", "Open.txt modified", "Renamed.txt renamed"], (await Call(client, McpTools.VcsStatus)).GetProperty("changes").EnumerateArray()
+        Assert.Equal(["Gone.txt deleted", "Kept.txt modified", "Notes.txt modified", "Open.txt modified", "Renamed.txt renamed"], (await Call(client, McpTools.GitStatus)).GetProperty("changes").EnumerateArray()
             .Select(c => $"{c.GetProperty("path").GetString()} {c.GetProperty("kind").GetString()}").Order(StringComparer.Ordinal));
-        CallToolResult nothing = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Nothing", ["paths"] = new[] { "Lib" } });
+        CallToolResult nothing = await Result(client, McpTools.GitCommit, new() { ["message"] = "Nothing", ["paths"] = new[] { "Lib" } });
         Assert.True(nothing.IsError == true && Text(nothing).Contains("Lib has no changes to commit", StringComparison.Ordinal),
-            $"vcs_commit of a folder with no changes left answered: {Text(nothing)}");
+            $"git_commit of a folder with no changes left answered: {Text(nothing)}");
 
         CallToolResult pushed = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Push });
         Assert.True(pushed.IsError == true && Text(pushed).Contains("the repository has none", StringComparison.Ordinal),
@@ -1183,13 +1183,13 @@ public sealed class McpVcsTests : McpRig
     }
 
 
-    /// <summary>Git's diff of one file from its "---" line on, as vcs_status answers it: what comes before (its "diff --git",
+    /// <summary>Git's diff of one file from its "---" line on, as git_status answers it: what comes before (its "diff --git",
     /// mode and index lines) left out.</summary>
     private static string GitsDiff(string said) =>
         said.IndexOf("--- ", StringComparison.Ordinal) is >= 0 and int at ? said[at..] : throw new Xunit.Sdk.XunitException($"Git wrote no diff: {said}");
 
 
-    /// <summary>vcs_status with the path of a binary file changed since the last commit answers as git's diff does, that the
+    /// <summary>git_status with the path of a binary file changed since the last commit answers as git's diff does, that the
     /// binary files differ, never its old bytes as lines deleted; the file put back as committed has no changes.</summary>
     private async Task An_agents_diff_of_a_changed_binary_file_says_the_binary_files_differ(McpClient client)
     {
@@ -1201,16 +1201,16 @@ public sealed class McpVcsTests : McpRig
         await TestGit.InitAsync(repository);
         File.WriteAllBytes(path, [.. image, 4, 5]);
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
         Dictionary<string, object?> asked = new() { ["path"] = "image.png" };
-        string diff = (await Call(client, McpTools.VcsStatus, asked)).GetString()!;
-        Assert.True(diff == "Binary files a/image.png and b/image.png differ", $"vcs_status of a changed binary file answered:\n{diff}");
+        string diff = (await Call(client, McpTools.GitStatus, asked)).GetString()!;
+        Assert.True(diff == "Binary files a/image.png and b/image.png differ", $"git_status of a changed binary file answered:\n{diff}");
         File.WriteAllBytes(path, image);
-        Assert.Equal("No changes", (await Call(client, McpTools.VcsStatus, asked)).GetString());
+        Assert.Equal("No changes", (await Call(client, McpTools.GitStatus, asked)).GetString());
     }
 
 
-    /// <summary>vcs_status lists a folder of new files as one entry saying how many, as git's status does; with a folder's
+    /// <summary>git_status lists a folder of new files as one entry saying how many, as git's status does; with a folder's
     /// path it lists that folder's changes alone (its own folders of new files one entry each), and with a path that names
     /// nothing it is refused saying so, where each path answered "No changes".</summary>
     private async Task An_agents_status_of_a_folder_lists_its_changes_and_of_a_path_naming_nothing_is_refused(McpClient client)
@@ -1229,24 +1229,24 @@ public sealed class McpVcsTests : McpRig
             TestFolders.Write(repository, Path.Combine("node_modules", $"package{i % 3}", $"file{i}.js"), "made\n");
         }
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
         string modules = "node_modules" + Path.DirectorySeparatorChar;
         Assert.Equal([$"{Path.Combine("Cons", "Program.cs")} modified", "Notes.txt modified", $"{Path.Combine("Cons", "New.cs")} unversioned", $"{modules} unversioned 300"],
-            Changes(await Call(client, McpTools.VcsStatus)));
+            Changes(await Call(client, McpTools.GitStatus)));
         Assert.Equal([$"{Path.Combine("Cons", "Program.cs")} modified", $"{Path.Combine("Cons", "New.cs")} unversioned"],
-            Changes(await Call(client, McpTools.VcsStatus, new() { ["path"] = "Cons" })));
+            Changes(await Call(client, McpTools.GitStatus, new() { ["path"] = "Cons" })));
         Assert.Equal([.. Enumerable.Range(0, 3).Select(p => $"{modules}package{p}{Path.DirectorySeparatorChar} unversioned 100")],
-            Changes(await Call(client, McpTools.VcsStatus, new() { ["path"] = "node_modules" })));
-        CallToolResult nowhere = await Result(client, McpTools.VcsStatus, new() { ["path"] = "Nowhere" });
+            Changes(await Call(client, McpTools.GitStatus, new() { ["path"] = "node_modules" })));
+        CallToolResult nowhere = await Result(client, McpTools.GitStatus, new() { ["path"] = "Nowhere" });
         Assert.True(nowhere.IsError == true && Text(nowhere).Contains("No file or folder Nowhere is here", StringComparison.Ordinal),
-            $"vcs_status of a path that names nothing answered: {Text(nowhere)}");
+            $"git_status of a path that names nothing answered: {Text(nowhere)}");
 
         static IEnumerable<string> Changes(JsonElement status) => status.GetProperty("changes").EnumerateArray().Select(c =>
             $"{c.GetProperty("path").GetString()} {c.GetProperty("kind").GetString()}{(c.TryGetProperty("files", out JsonElement files) ? $" {files.GetInt32()}" : string.Empty)}");
     }
 
 
-    /// <summary>A line outside a file, or a count of no lines, is refused in words naming the file's lines: editor_text from
+    /// <summary>A line outside a file, or a count of no lines, is refused in words naming the file's lines: code_read from
     /// past the end or below the first, to before from, a code tool's place past the end, and output's lines of 0 or less,
     /// where each answered another line, the nearest line's symbol or a raw exception.</summary>
     private async Task An_agent_naming_a_line_outside_a_file_or_no_lines_is_refused_with_the_files_lines(McpClient client)
@@ -1256,33 +1256,33 @@ public sealed class McpVcsTests : McpRig
         File.WriteAllText(Path.Combine(folder, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(folder, "Program.cs"), string.Join('\n', Enumerable.Range(1, 12).Select(i => $"System.Console.WriteLine({i});")));
 
-        await Call(client, McpTools.Open, new() { ["path"] = folder });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = folder });
         foreach (int from in (int[])[500, 13, 0, -5])
         {
-            CallToolResult past = await Result(client, McpTools.EditorText, new() { ["path"] = "Program.cs", ["from"] = from });
+            CallToolResult past = await Result(client, McpTools.CodeRead, new() { ["path"] = "Program.cs", ["from"] = from });
             Assert.True(past.IsError == true && Text(past).Contains($"Line {from} is outside Program.cs, whose lines are 1 to 12", StringComparison.Ordinal),
-                $"editor_text from line {from} of a 12-line file answered: {Text(past)}");
+                $"code_read from line {from} of a 12-line file answered: {Text(past)}");
         }
-        CallToolResult backwards = await Result(client, McpTools.EditorText, new() { ["path"] = "Program.cs", ["from"] = 5, ["to"] = 3 });
-        Assert.True(backwards.IsError == true && Text(backwards).Contains("to 3 is before from 5", StringComparison.Ordinal), $"editor_text from 5 to 3 answered: {Text(backwards)}");
+        CallToolResult backwards = await Result(client, McpTools.CodeRead, new() { ["path"] = "Program.cs", ["from"] = 5, ["to"] = 3 });
+        Assert.True(backwards.IsError == true && Text(backwards).Contains("to 3 is before from 5", StringComparison.Ordinal), $"code_read from 5 to 3 answered: {Text(backwards)}");
         Assert.Equal("    11\tSystem.Console.WriteLine(11);\n    12\tSystem.Console.WriteLine(12);",
-            (await Call(client, McpTools.EditorText, new() { ["path"] = "Program.cs", ["from"] = 11, ["to"] = 99 })).GetString());
+            (await Call(client, McpTools.CodeRead, new() { ["path"] = "Program.cs", ["from"] = 11, ["to"] = 99 })).GetString());
 
         int projectLines = TestProjects.Console().Split('\n').Length;
-        CallToolResult symbol = await Result(client, McpTools.SymbolInfo, new() { ["path"] = "App.csproj", ["line"] = 999, ["column"] = 1 });
+        CallToolResult symbol = await Result(client, McpTools.CodeSymbol, new() { ["path"] = "App.csproj", ["line"] = 999, ["column"] = 1 });
         Assert.True(symbol.IsError == true && Text(symbol).Contains($"Line 999 is outside App.csproj, whose lines are 1 to {projectLines}", StringComparison.Ordinal),
-            $"symbol_info at line 999 of App.csproj answered: {Text(symbol)}");
+            $"code_symbol at line 999 of App.csproj answered: {Text(symbol)}");
 
         foreach ((string of, int lines) in (IEnumerable<(string, int)>)[("run", 0), ("build", -3)])
         {
-            CallToolResult none = await Result(client, McpTools.Output, new() { ["of"] = of, ["lines"] = lines });
+            CallToolResult none = await Result(client, McpTools.RunOutput, new() { ["of"] = of, ["lines"] = lines });
             Assert.True(none.IsError == true && Text(none).Contains($"lines is {lines}: a console's last lines are 1 or more", StringComparison.Ordinal),
                 $"output of {of} with lines {lines} answered: {Text(none)}");
         }
     }
 
 
-    /// <summary>vcs_status with the path of a file whose only change is its line separators says which changed on how many
+    /// <summary>git_status with the path of a file whose only change is its line separators says which changed on how many
     /// lines, then git's own diff, each CR in it, where git stores the breaks as they are, and of one whose only change is
     /// its mode (where git keeps modes) says the mode as git's diff does, where each answered no changes.</summary>
     private async Task An_agents_diff_of_a_file_changed_only_in_its_line_separators_or_its_mode_says_what_changed(McpClient client)
@@ -1298,15 +1298,15 @@ public sealed class McpVcsTests : McpRig
             File.SetUnixFileMode(Path.Combine(repository, "run.sh"), File.GetUnixFileMode(Path.Combine(repository, "run.sh")) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
         }
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
         // Git applies a diff of lines a CR ends only where it holds each CR.
         string gits = GitsDiff(await TestGit.RunAsync(repository, "diff", "--", "lines.txt"));
-        string said = (await Call(client, McpTools.VcsStatus, new() { ["path"] = "lines.txt" })).GetString()!;
+        string said = (await Call(client, McpTools.GitStatus, new() { ["path"] = "lines.txt" })).GetString()!;
         Assert.True(said == $"Line separators changed: 3 lines from LF to CRLF\n{gits}",
-            $"vcs_status of lines.txt, its LF breaks now CRLF, which git stores as they are, is not its words then git's own diff:\n{said}\ngit's:\n{gits}");
+            $"git_status of lines.txt, its LF breaks now CRLF, which git stores as they are, is not its words then git's own diff:\n{said}\ngit's:\n{gits}");
         if (!OperatingSystem.IsWindows())
         {
-            Assert.Equal("old mode 100644\nnew mode 100755", (await Call(client, McpTools.VcsStatus, new() { ["path"] = "run.sh" })).GetString());
+            Assert.Equal("old mode 100644\nnew mode 100755", (await Call(client, McpTools.GitStatus, new() { ["path"] = "run.sh" })).GetString());
         }
     }
 
@@ -1314,7 +1314,7 @@ public sealed class McpVcsTests : McpRig
     /// <summary>An agent's vcs tools refuse what the repository has not, naming what there is, and change nothing: a checkout
     /// of a branch not there names create and the branches there are, never git's "fatal: invalid reference"; a log of no
     /// commits is refused; a stash with a message but no action, which lists and so puts nothing away, says to give push, and
-    /// an action vcs_stash has not is refused as one; the history of lines past a file's end names how many it has, never
+    /// an action git_act has not is refused as one; the history of lines past a file's end names how many it has, never
     /// as lines not committed yet; and a checkout's changes are brought or stashed alone, a stash leaving the branch clean.</summary>
     private async Task An_agents_vcs_tools_refuse_a_branch_a_stash_action_and_lines_the_repository_has_not_naming_what_there_is(McpClient client)
     {
@@ -1324,37 +1324,37 @@ public sealed class McpVcsTests : McpRig
         File.WriteAllText(notes, "one\ntwo\nthree");
         await TestGit.InitAsync(repository);
         File.WriteAllText(notes, "one\n2\nthree");
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
 
-        CallToolResult refused = await Result(client, McpTools.VcsCheckout, new() { ["branch"] = "nowhere" });
+        CallToolResult refused = await Result(client, McpTools.GitAct, new() { ["action"] = "checkout", ["branch"] = "nowhere" });
         Assert.True(refused.IsError == true && Text(refused).Contains("No branch nowhere is here: create true makes it from the head; the local branches are main", StringComparison.Ordinal),
             $"A checkout of a branch there is not answered: {Text(refused)}");
         Assert.Equal("main", (await TestGit.RunAsync(repository, "branch", "--show-current")).Trim());
-        CallToolResult none = await Result(client, McpTools.VcsLog, new() { ["count"] = 0 });
-        Assert.True(none.IsError == true && Text(none).Contains("count is 0: vcs_log lists 1 or more", StringComparison.Ordinal),
-            $"vcs_log of no commits answered: {Text(none)}");
+        CallToolResult none = await Result(client, McpTools.GitStatus, new() { ["what"] = "log", ["count"] = 0 });
+        Assert.True(none.IsError == true && Text(none).Contains("count is 0: git_status lists 1 or more", StringComparison.Ordinal),
+            $"git_status of no commits answered: {Text(none)}");
 
-        CallToolResult unasked = await Result(client, McpTools.VcsStash, new() { ["message"] = "work in progress" });
-        Assert.True(unasked.IsError == true && Text(unasked).Contains("give action push", StringComparison.Ordinal),
-            $"A stash with a message and no action, which puts nothing away, answered: {Text(unasked)}");
-        CallToolResult unknown = await Result(client, McpTools.VcsStash, new() { ["action"] = "save" });
-        Assert.True(unknown.IsError == true && Text(unknown).Contains("No stash action 'save'", StringComparison.Ordinal),
-            $"A stash action vcs_stash does not have answered: {Text(unknown)}");
+        CallToolResult unasked = await Result(client, McpTools.GitAct, new() { ["action"] = "pop", ["message"] = "work in progress" });
+        Assert.True(unasked.IsError == true && Text(unasked).Contains("message", StringComparison.Ordinal),
+            $"A pop given a message, which only a stash has, answered: {Text(unasked)}");
+        CallToolResult unknown = await Result(client, McpTools.GitAct, new() { ["action"] = "save" });
+        Assert.True(unknown.IsError == true && Text(unknown).Contains("save", StringComparison.Ordinal),
+            $"A stash action git_act does not have answered: {Text(unknown)}");
         Assert.Equal("one\n2\nthree", File.ReadAllText(notes));
-        Assert.Empty((await Call(client, McpTools.VcsStash)).EnumerateArray());
+        Assert.Empty((await Call(client, McpTools.GitStatus, new() { ["what"] = "stashes" })).EnumerateArray());
 
-        CallToolResult past = await Result(client, McpTools.VcsLog, new() { ["path"] = "Notes.txt", ["startLine"] = 20, ["endLine"] = 30 });
+        CallToolResult past = await Result(client, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = "Notes.txt", ["startLine"] = 20, ["endLine"] = 30 });
         Assert.True(past.IsError == true && Text(past).Contains("Notes.txt has 3 lines", StringComparison.Ordinal),
             $"The history of lines past Notes.txt's end answered: {Text(past)}");
-        JsonElement last = Assert.Single((await Call(client, McpTools.VcsLog, new() { ["path"] = "Notes.txt", ["startLine"] = 3, ["endLine"] = 3 })).EnumerateArray());
+        JsonElement last = Assert.Single((await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = "Notes.txt", ["startLine"] = 3, ["endLine"] = 3 })).EnumerateArray());
         Assert.Equal("First", last.GetProperty("subject").GetString());
 
-        // A checkout's changes are brought or stashed, nothing else: stash leaves the branch made clean, vcs_stash holding them.
-        CallToolResult discard = await Result(client, McpTools.VcsCheckout, new() { ["branch"] = "aside", ["create"] = true, ["changes"] = "discard" });
+        // A checkout's changes are brought or stashed, nothing else: stash leaves the branch made clean, git_act holding them.
+        CallToolResult discard = await Result(client, McpTools.GitAct, new() { ["action"] = "checkout", ["branch"] = "aside", ["create"] = true, ["changes"] = "discard" });
         Assert.True(discard.IsError == true && Text(discard).Contains("No changes 'discard'; there are bring and stash", StringComparison.Ordinal),
-            $"A checkout's changes vcs_checkout does not have answered: {Text(discard)}");
+            $"A checkout's changes git_act does not have answered: {Text(discard)}");
         Assert.Equal($"On aside; the changes were stashed as stash@{{0}} (On main: {Passenger.App.Vcs.VcsController.StashedFor("aside")})",
-            (await Call(client, McpTools.VcsCheckout, new() { ["branch"] = "aside", ["create"] = true, ["changes"] = "stash" })).GetString());
+            (await Call(client, McpTools.GitAct, new() { ["action"] = "checkout", ["branch"] = "aside", ["create"] = true, ["changes"] = "stash" })).GetString());
         Assert.Equal("one\ntwo\nthree", File.ReadAllText(notes));
     }
 
@@ -1374,16 +1374,16 @@ public sealed class McpVcsTests : McpRig
         await TestGit.RunAsync(repository, "remote", "add", "origin", remote.Url);
         File.WriteAllText(Path.Combine(repository, "Notes.txt"), "one\ntwo\n");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        CallToolResult pushed = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Two", ["push"] = true });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        CallToolResult pushed = await Result(client, McpTools.GitCommit, new() { ["message"] = "Two", ["push"] = true });
         Assert.True(pushed.IsError == true && Text(pushed).Contains($"git asked for the login to {remote.Place}, and nobody is at this IDE to give it", StringComparison.Ordinal),
-            $"vcs_commit's push to a remote asking for a login answered: {Text(pushed)}");
+            $"git_commit's push to a remote asking for a login answered: {Text(pushed)}");
         Assert.Equal("Two", (await TestGit.RunAsync(repository, "log", "-1", "--format=%s")).Trim());
         Assert.Equal(0, remote.SignedIn);
     }
 
 
-    /// <summary>vcs_status with the path of a file git mv renamed, one line of it changed since, answers that one line, as
+    /// <summary>git_status with the path of a file git mv renamed, one line of it changed since, answers that one line, as
     /// the file was where the last commit has it.</summary>
     private async Task An_agents_diff_of_a_file_git_mv_renamed_is_its_one_changed_line_from_where_the_last_commit_has_it(McpClient client)
     {
@@ -1392,16 +1392,16 @@ public sealed class McpVcsTests : McpRig
         File.WriteAllText(Path.Combine(repository, "Foo.txt"), "line 1\nline 2\nline 3\nline 4\n");
         await TestGit.InitAsync(repository);
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
         await TestGit.RunAsync(repository, "mv", "Foo.txt", "Bar.txt");
         File.WriteAllText(Path.Combine(repository, "Bar.txt"), "line 1\nline 2 changed\nline 3\nline 4\n");
-        string diff = (await Call(client, McpTools.VcsStatus, new() { ["path"] = "Bar.txt" })).GetString()!.Replace("\r", string.Empty, StringComparison.Ordinal);
+        string diff = (await Call(client, McpTools.GitStatus, new() { ["path"] = "Bar.txt" })).GetString()!.Replace("\r", string.Empty, StringComparison.Ordinal);
         Assert.True(diff.Contains("-line 2\n+line 2 changed\n", StringComparison.Ordinal) && !diff.Contains("+line 1", StringComparison.Ordinal),
-            $"vcs_status of Bar.txt, git mv'd from Foo.txt with one line changed, answered:\n{diff}");
+            $"git_status of Bar.txt, git mv'd from Foo.txt with one line changed, answered:\n{diff}");
     }
 
 
-    /// <summary>vcs_log of a file git mv renamed and not committed yet lists its commits, and those of its lines, from where
+    /// <summary>git_status of a file git mv renamed and not committed yet lists its commits, and those of its lines, from where
     /// the last commit has it.</summary>
     private async Task An_agents_history_of_a_file_git_mv_renamed_lists_its_commits_from_where_the_last_commit_has_it(McpClient client)
     {
@@ -1412,18 +1412,18 @@ public sealed class McpVcsTests : McpRig
         File.WriteAllText(Path.Combine(repository, "Foo.txt"), "line 1\nline 2, second\nline 3\n");
         await TestGit.RunAsync(repository, "commit", "-q", "-am", "Second");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
         await TestGit.RunAsync(repository, "mv", "Foo.txt", "Bar.txt");
-        JsonElement log = await Call(client, McpTools.VcsLog, new() { ["path"] = "Bar.txt" });
+        JsonElement log = await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = "Bar.txt" });
         string[] subjects = [.. log.EnumerateArray().Select(c => c.GetProperty("subject").GetString()!)];
-        Assert.True(subjects.SequenceEqual(["Second", "First"]), $"vcs_log of Bar.txt, git mv'd from Foo.txt and not committed, listed [{string.Join(", ", subjects)}]: {log.GetRawText()}");
-        JsonElement lines = await Call(client, McpTools.VcsLog, new() { ["path"] = "Bar.txt", ["startLine"] = 2, ["endLine"] = 2 });
+        Assert.True(subjects.SequenceEqual(["Second", "First"]), $"git_status of Bar.txt, git mv'd from Foo.txt and not committed, listed [{string.Join(", ", subjects)}]: {log.GetRawText()}");
+        JsonElement lines = await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["path"] = "Bar.txt", ["startLine"] = 2, ["endLine"] = 2 });
         Assert.Equal(["Second", "First"], lines.EnumerateArray().Select(c => c.GetProperty("subject").GetString()));
     }
 
 
     /// <summary>A repository git refuses as another user's (as on a FAT or network drive) is said to be refused, in git's
-    /// words naming safe.directory, by vcs_status and the window's status bar, never as no repository; Passenger sets no
+    /// words naming safe.directory, by git_status and the window's status bar, never as no repository; Passenger sets no
     /// safe.directory itself, and once the person's configuration names it the next read takes the repository.</summary>
     private async Task A_repository_git_refuses_as_another_users_is_said_to_be_refused_in_gits_words_naming_safe_directory()
     {
@@ -1440,13 +1440,13 @@ public sealed class McpVcsTests : McpRig
             environment: new() { ["GIT_TEST_ASSUME_DIFFERENT_OWNER"] = "1", [GitVariables.ConfigGlobal] = global });
         foreach (Dictionary<string, object?>? arguments in new Dictionary<string, object?>?[] { null, new() { ["path"] = "Notes.txt" } })
         {
-            CallToolResult refused = await Result(client, McpTools.VcsStatus, arguments);
+            CallToolResult refused = await Result(client, McpTools.GitStatus, arguments);
             string said = Text(refused);
             Assert.True(refused.IsError == true && said.Contains("detected dubious ownership", StringComparison.Ordinal) && said.Contains("safe.directory", StringComparison.Ordinal),
-                $"vcs_status {JsonSerializer.Serialize(arguments)} over a repository git refuses as another user's answered, rather than git's reason: {said}");
+                $"git_status {JsonSerializer.Serialize(arguments)} over a repository git refuses as another user's answered, rather than git's reason: {said}");
         }
         string bar = string.Empty;
-        await Waiting.UntilAsync(async () => (bar = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["control"] = "#StatusText" })))
+        await Waiting.UntilAsync(async () => (bar = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["control"] = "#StatusText" })))
             .Contains("Git refuses this folder's repository: detected dubious ownership", StringComparison.Ordinal), TimeSpan.FromSeconds(10), Cancel, TimeSpan.FromMilliseconds(200));
         Assert.True(bar.Contains("Git refuses this folder's repository: detected dubious ownership", StringComparison.Ordinal),
             $"The window's status bar, over a repository git refuses, does not say why: {bar}");
@@ -1454,7 +1454,7 @@ public sealed class McpVcsTests : McpRig
 
         // As the person would, having read git's words.
         File.WriteAllText(global, "[safe]\n\tdirectory = *\n");
-        Assert.Equal("main", (await Call(client, McpTools.VcsStatus)).GetProperty("branch").GetString());
+        Assert.Equal("main", (await Call(client, McpTools.GitStatus)).GetProperty("branch").GetString());
     }
 
 
@@ -1471,13 +1471,13 @@ public sealed class McpVcsTests : McpRig
         // The run gives the window's dotnet new a hive of its own on Windows, which an agent's own IDE has not.
         Dictionary<string, string?>? home = OperatingSystem.IsWindows() ? new() { ["DOTNET_CLI_HOME"] = Directory.CreateDirectory(Path.Combine(TestRun.Root, "mcp-dotnet-home")).FullName } : null;
         await using McpClient client = await Start(["--mcp", folder], environment: home, languageServer: false);
-        CallToolResult none = await Result(client, McpTools.VcsStatus);
-        Assert.True(none.IsError == true && Text(none).Contains(Refusals.NoRepository.English, StringComparison.Ordinal), $"vcs_status in a folder of no repository answered: {Text(none)}");
+        CallToolResult none = await Result(client, McpTools.GitStatus);
+        Assert.True(none.IsError == true && Text(none).Contains(Refusals.NoRepository.English, StringComparison.Ordinal), $"git_status in a folder of no repository answered: {Text(none)}");
 
         string made = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.CreateRepository }));
         Assert.Equal($"Created a Git repository in {Path.GetFileName(folder)}", made);
         Assert.Contains("[Oo]bj/", File.ReadAllText(Path.Combine(folder, ".gitignore")), StringComparison.Ordinal);
-        Assert.Equal([".gitignore unversioned", "Notes.txt unversioned"], (await Call(client, McpTools.VcsStatus)).GetProperty("changes").EnumerateArray()
+        Assert.Equal([".gitignore unversioned", "Notes.txt unversioned"], (await Call(client, McpTools.GitStatus)).GetProperty("changes").EnumerateArray()
             .Select(c => $"{c.GetProperty("path").GetString()} {c.GetProperty("kind").GetString()}").Order(StringComparer.Ordinal));
 
         CallToolResult again = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.CreateRepository });
@@ -1486,7 +1486,7 @@ public sealed class McpVcsTests : McpRig
     }
 
 
-    /// <summary>A rebase stopped on a conflict that the agent resolves is still said by vcs_status, and vcs_commit refuses to
+    /// <summary>A rebase stopped on a conflict that the agent resolves is still said by git_status, and git_commit refuses to
     /// commit beside it, naming Continue Rebase and Abort Rebase by the ids ide_action runs: no commit of the agent's takes
     /// the place of the rebase's on its detached head, and the rebase goes on once the agent runs Continue Rebase.</summary>
     private async Task A_rebase_whose_conflict_is_resolved_is_still_said_and_an_agents_commit_never_goes_beside_it(McpClient client)
@@ -1509,23 +1509,23 @@ public sealed class McpVcsTests : McpRig
         ChildResult rebasing = await ChildProcesses.RunAsync(ChildProcesses.Command("git", ["rebase", "main"], repository), limit: TimeSpan.FromMinutes(1), cancel: Cancel);
         Assert.False(rebasing.Succeeded, $"The rebase was to stop for its conflict: {rebasing.Output}");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        JsonElement stopped = await Call(client, McpTools.VcsStatus);
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        JsonElement stopped = await Call(client, McpTools.GitStatus);
         Assert.StartsWith("Rebasing feature onto main", stopped.GetProperty("underWay").GetString(), StringComparison.Ordinal);
-        Assert.Equal("Notes.txt resolved; no conflicts are left", (await Call(client, McpTools.VcsResolve, new() { ["path"] = "Notes.txt", ["take"] = "yours" })).GetString());
-        JsonElement resolved = await Call(client, McpTools.VcsStatus);
+        Assert.Equal("Notes.txt resolved; no conflicts are left", (await Call(client, McpTools.GitAct, new() { ["action"] = "resolve", ["path"] = "Notes.txt", ["take"] = "yours" })).GetString());
+        JsonElement resolved = await Call(client, McpTools.GitStatus);
         string? underWay = resolved.TryGetProperty("underWay", out JsonElement said) ? said.GetString() : null;
         Assert.True(underWay?.StartsWith("Rebasing feature onto main", StringComparison.Ordinal) == true,
-            $"Once its conflict was resolved vcs_status said nothing of the rebase still in progress: {resolved.GetRawText()}");
+            $"Once its conflict was resolved git_status said nothing of the rebase still in progress: {resolved.GetRawText()}");
 
         string head = (await TestGit.RunAsync(repository, "rev-parse", "HEAD")).Trim();
-        CallToolResult commit = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Agent's commit" });
-        Assert.True(commit.IsError == true, $"vcs_commit made a commit of its own in the middle of a rebase: {Text(commit)}");
+        CallToolResult commit = await Result(client, McpTools.GitCommit, new() { ["message"] = "Agent's commit" });
+        Assert.True(commit.IsError == true, $"git_commit made a commit of its own in the middle of a rebase: {Text(commit)}");
         Assert.Contains("Continue Rebase", Text(commit), StringComparison.Ordinal);
         Assert.True(Text(commit).Contains($"(ide_action {AppActions.ContinueRebase} and {AppActions.AbortRebase})", StringComparison.Ordinal),
-            $"vcs_commit refused in the middle of a rebase named no action an agent can run to go on: {Text(commit)}");
+            $"git_commit refused in the middle of a rebase named no action an agent can run to go on: {Text(commit)}");
         Assert.Equal(head, (await TestGit.RunAsync(repository, "rev-parse", "HEAD")).Trim());
-        Assert.True(Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), "The rebase is no longer in progress after vcs_commit was refused");
+        Assert.True(Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), "The rebase is no longer in progress after git_commit was refused");
 
         await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ContinueRebase });
         Assert.False(Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), "Continue Rebase, run by its id, left the rebase in progress");
@@ -1533,8 +1533,8 @@ public sealed class McpVcsTests : McpRig
     }
 
 
-    /// <summary>An interactive rebase stopped at an edit step is said by vcs_status as stopped to edit that commit, and there
-    /// vcs_commit amends it as git asks: Continue Rebase then replays the rest onto the amended commit, which the branch's
+    /// <summary>An interactive rebase stopped at an edit step is said by git_status as stopped to edit that commit, and there
+    /// git_commit amends it as git asks: Continue Rebase then replays the rest onto the amended commit, which the branch's
     /// history keeps with the agent's change and message.</summary>
     private async Task At_an_interactive_rebases_edit_stop_an_agent_amends_the_commit_and_the_rebase_goes_on_with_it(McpClient client)
     {
@@ -1554,17 +1554,17 @@ public sealed class McpVcsTests : McpRig
         ChildResult rebasing = await ChildProcesses.RunAsync(editing, limit: TimeSpan.FromMinutes(1), cancel: Cancel);
         Assert.True(File.Exists(Path.Combine(repository, ".git", "rebase-merge", "amend")), $"The rebase was to stop to edit Two: {rebasing.Error}{rebasing.Output}");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        JsonElement stopped = await Call(client, McpTools.VcsStatus);
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        JsonElement stopped = await Call(client, McpTools.GitStatus);
         string? underWay = stopped.TryGetProperty("underWay", out JsonElement said) ? said.GetString() : null;
         Assert.True(underWay?.StartsWith("Rebasing main onto ", StringComparison.Ordinal) == true && underWay.Contains(", stopped to edit ", StringComparison.Ordinal),
-            $"vcs_status did not say the rebase stopped to edit Two: {stopped.GetRawText()}");
+            $"git_status did not say the rebase stopped to edit Two: {stopped.GetRawText()}");
         File.WriteAllText(notes, "one\nTWO\n");
-        CallToolResult amend = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Two in capitals", ["amend"] = true });
-        Assert.True(amend.IsError != true, $"vcs_commit refused to amend the commit an interactive rebase stopped to edit: {Text(amend)}");
+        CallToolResult amend = await Result(client, McpTools.GitCommit, new() { ["message"] = "Two in capitals", ["amend"] = true });
+        Assert.True(amend.IsError != true, $"git_commit refused to amend the commit an interactive rebase stopped to edit: {Text(amend)}");
         Assert.Equal("Rebase successful", (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ContinueRebase })).GetString());
         Assert.True(await Waiting.UntilAsync(() => !Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), TimeSpan.FromMinutes(1), Cancel),
-            $"Continue Rebase did not finish the rebase after the amend: {(await Call(client, McpTools.VcsStatus)).GetRawText()}");
+            $"Continue Rebase did not finish the rebase after the amend: {(await Call(client, McpTools.GitStatus)).GetRawText()}");
 
         Assert.Equal("main", (await TestGit.RunAsync(repository, "rev-parse", "--abbrev-ref", "HEAD")).Trim());
         Assert.Equal("Later\nTwo in capitals\nFirst", (await TestGit.RunAsync(repository, "log", "--format=%s")).Trim().ReplaceLineEndings("\n"));
@@ -1585,22 +1585,22 @@ public sealed class McpVcsTests : McpRig
         File.WriteAllText(Path.Combine(repository, "Notes.txt"), "one\ntwo\n");
         await TestGit.RunAsync(repository, "add", "Notes.txt");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
         Dictionary<string, object?> amend = new() { ["message"] = "First, reworded", ["paths"] = Array.Empty<string>(), ["amend"] = true };
-        Assert.EndsWith(" First, reworded", (await Call(client, McpTools.VcsCommit, amend)).GetString(), StringComparison.Ordinal);
+        Assert.EndsWith(" First, reworded", (await Call(client, McpTools.GitCommit, amend)).GetString(), StringComparison.Ordinal);
         Assert.Equal("1", (await TestGit.RunAsync(repository, "rev-list", "--count", "HEAD")).Trim());
         string held = (await TestGit.RunAsync(repository, "show", "--name-status", "--format=", "HEAD")).Trim().Replace("\r", string.Empty, StringComparison.Ordinal);
-        Assert.True(held == "A\tNotes.txt\nA\tShop.txt", $"vcs_commit's amend with no paths took what the index holds into the last commit, which now holds [{held}]");
+        Assert.True(held == "A\tNotes.txt\nA\tShop.txt", $"git_commit's amend with no paths took what the index holds into the last commit, which now holds [{held}]");
         Assert.Equal("one\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
-        Assert.Equal(["Notes.txt modified", "Store.txt renamed"], (await Call(client, McpTools.VcsStatus)).GetProperty("changes").EnumerateArray()
+        Assert.Equal(["Notes.txt modified", "Store.txt renamed"], (await Call(client, McpTools.GitStatus)).GetProperty("changes").EnumerateArray()
             .Select(c => $"{c.GetProperty("path").GetString()} {c.GetProperty("kind").GetString()}").Order(StringComparer.Ordinal));
     }
 
 
-    /// <summary>vcs_commit commits the changes of a file its lines touch, through the Commit window's partial commit: one of
+    /// <summary>git_commit commits the changes of a file its lines touch, through the Commit window's partial commit: one of
     /// two changes goes in, the other stays in the working tree; lines that no longer name a change, as once the file moved on
-    /// since vcs_status numbered it, are refused saying where its changes are now, and nothing is committed; tracking a
-    /// remote's branch, vcs_status then says the commit to push.</summary>
+    /// since git_status numbered it, are refused saying where its changes are now, and nothing is committed; tracking a
+    /// remote's branch, git_status then says the commit to push.</summary>
     private async Task An_agents_commit_of_one_of_a_files_two_changes_leaves_the_other_and_refuses_lines_that_name_none(McpClient client)
     {
         string repository = TestFolders.Create("mcp-partial-");
@@ -1610,17 +1610,17 @@ public sealed class McpVcsTests : McpRig
         await TestGit.InitAsync(repository);
         File.WriteAllText(notes, "ONE\ntwo\nthree\nfour\nfive\nsix\nSEVEN\n");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        string diff = Text(await Call(client, McpTools.VcsStatus, new() { ["path"] = "Notes.txt" }));
-        Assert.True(diff.Contains("+SEVEN", StringComparison.Ordinal) && diff.Contains("+ONE", StringComparison.Ordinal), $"vcs_status of Notes.txt answered: {diff}");
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        string diff = Text(await Call(client, McpTools.GitStatus, new() { ["path"] = "Notes.txt" }));
+        Assert.True(diff.Contains("+SEVEN", StringComparison.Ordinal) && diff.Contains("+ONE", StringComparison.Ordinal), $"git_status of Notes.txt answered: {diff}");
         // The file moves on after the agent read its diff, so line 7 is no longer SEVEN's.
-        await Call(client, McpTools.Edit, new() { ["path"] = "Notes.txt", ["oldText"] = "ONE\n", ["newText"] = "zero\nONE\n" });
-        CallToolResult refused = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Capital seven", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "7" } });
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "Notes.txt", ["oldText"] = "ONE\n", ["newText"] = "zero\nONE\n" });
+        CallToolResult refused = await Result(client, McpTools.GitCommit, new() { ["message"] = "Capital seven", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "7" } });
         Assert.True(refused.IsError == true && Text(refused).Contains("Notes.txt: no change is at line 7: its changes are at lines 1-2 and line 8", StringComparison.Ordinal),
-            $"vcs_commit of line 7, which no longer names a change, answered: {Text(refused)}");
+            $"git_commit of line 7, which no longer names a change, answered: {Text(refused)}");
         Assert.Equal("First", (await TestGit.RunAsync(repository, "log", "-1", "--format=%s")).Trim());
 
-        string made = Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "Capital seven", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "8" } }));
+        string made = Text(await Call(client, McpTools.GitCommit, new() { ["message"] = "Capital seven", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "8" } }));
         Assert.EndsWith(" Capital seven; left uncommitted: 1 change of Notes.txt", made, StringComparison.Ordinal);
         Assert.Equal("one\ntwo\nthree\nfour\nfive\nsix\nSEVEN\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
         Assert.Equal("zero\nONE\ntwo\nthree\nfour\nfive\nsix\nSEVEN\n", File.ReadAllText(notes));
@@ -1628,18 +1628,18 @@ public sealed class McpVcsTests : McpRig
         Assert.True(left.Contains("-one\n+zero\n+ONE\n", StringComparison.Ordinal) && !left.Contains("SEVEN", StringComparison.Ordinal),
             $"What the working tree holds beyond the commit is not the change left out: {left}");
 
-        // The branch set to track a remote's branch at the first commit, vcs_status says the commit to push.
+        // The branch set to track a remote's branch at the first commit, git_status says the commit to push.
         await TestGit.RunAsync(repository, "remote", "add", "origin", repository);
         await TestGit.RunAsync(repository, "update-ref", "refs/remotes/origin/main", "HEAD~1");
         await TestGit.RunAsync(repository, "branch", "-q", "--set-upstream-to=origin/main");
-        JsonElement tracked = await Call(client, McpTools.VcsStatus);
+        JsonElement tracked = await Call(client, McpTools.GitStatus);
         Assert.True(tracked.TryGetProperty("upstream", out JsonElement upstream) && upstream.GetString() == "origin/main"
-            && tracked.GetProperty("ahead").GetInt32() == 1 && tracked.GetProperty("behind").GetInt32() == 0, $"vcs_status of a branch one commit ahead of its upstream answered: {tracked}");
+            && tracked.GetProperty("ahead").GetInt32() == 1 && tracked.GetProperty("behind").GetInt32() == 0, $"git_status of a branch one commit ahead of its upstream answered: {tracked}");
     }
 
 
     /// <summary>What the person holds back in the Commit window, as their state keeps it, an agent's own Passenger shows in
-    /// vcs_status, Other.txt whole and Notes.txt in part, and its commit naming no file leaves out: Other.txt as the last commit
+    /// git_status, Other.txt whole and Notes.txt in part, and its commit naming no file leaves out: Other.txt as the last commit
     /// has it, and of Notes.txt the first change alone.</summary>
     private async Task An_agents_own_Passenger_shows_what_the_person_holds_back_in_the_Commit_window_and_its_commit_leaves_it_out(McpClient client)
     {
@@ -1660,21 +1660,21 @@ public sealed class McpVcsTests : McpRig
             held = new Dictionary<string, object[]> { [repository] = [new { path = "Notes.txt", changes = new[] { second } }, new { path = "Other.txt" }] },
         }));
 
-        await Call(client, McpTools.Open, new() { ["path"] = repository });
-        JsonElement status = await Call(client, McpTools.VcsStatus);
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = repository });
+        JsonElement status = await Call(client, McpTools.GitStatus);
         (string? Path, string? Held)[] held = [.. status.GetProperty("changes").EnumerateArray()
             .Select(c => (c.GetProperty("path").GetString(), c.TryGetProperty("held", out JsonElement h) ? h.GetString() : null)).OrderBy(c => c.Item1, StringComparer.Ordinal)];
         Assert.True(held.SequenceEqual([("Notes.txt", "part"), ("Other.txt", "whole")]),
-            $"vcs_status left an agent unable to tell what the Commit window holds back, which its commit leaves out: {status}");
-        await Call(client, McpTools.VcsCommit, new() { ["message"] = "The first change of Notes.txt" });
+            $"git_status left an agent unable to tell what the Commit window holds back, which its commit leaves out: {status}");
+        await Call(client, McpTools.GitCommit, new() { ["message"] = "The first change of Notes.txt" });
         Assert.Equal("ONE\ntwo\nthree\nfour\nfive\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
         Assert.Equal("old\n", await TestGit.RunAsync(repository, "show", "HEAD:Other.txt"));
     }
 
 
-    /// <summary>An agent stages into git's index as the person does: vcs_commit's stage stages a line of a change of several,
-    /// vcs_status then says the file is staged in part and shows what the index holds of it apart, stage false takes a
-    /// staged file back out, and vcs_commit with nothing named commits the file staged in part as staged and the other
+    /// <summary>An agent stages into git's index as the person does: git_commit's stage stages a line of a change of several,
+    /// git_status then says the file is staged in part and shows what the index holds of it apart, stage false takes a
+    /// staged file back out, and git_commit with nothing named commits the file staged in part as staged and the other
     /// whole, as the Commit window does, its answer naming what was not staged as left.</summary>
     private async Task An_agent_stages_lines_and_files_sees_what_is_staged_and_commits_a_file_staged_in_part_as_staged(McpClient client)
     {
@@ -1687,26 +1687,26 @@ public sealed class McpVcsTests : McpRig
         File.WriteAllText(notes, "ONE\nTWO\nTHREE\nfour\n");
         File.WriteAllText(Path.Combine(repository, "Other.txt"), "new\n");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        string staged = Text(await Call(client, McpTools.VcsCommit, new() { ["stage"] = true, ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "2" } }));
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        string staged = Text(await Call(client, McpTools.GitCommit, new() { ["stage"] = true, ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "2" } }));
         Assert.Contains("Staged 1 line of Notes.txt", staged, StringComparison.Ordinal);
         Assert.Equal("one\nTWO\nthree\nfour\n", await TestGit.RunAsync(repository, "show", ":Notes.txt"));
-        Text(await Call(client, McpTools.VcsCommit, new() { ["stage"] = true, ["paths"] = new[] { "Other.txt" } }));
+        Text(await Call(client, McpTools.GitCommit, new() { ["stage"] = true, ["paths"] = new[] { "Other.txt" } }));
 
-        JsonElement status = await Call(client, McpTools.VcsStatus);
+        JsonElement status = await Call(client, McpTools.GitStatus);
         string Staged(string name) => status.GetProperty("changes").EnumerateArray().First(c => c.GetProperty("path").GetString() == name)
             .TryGetProperty("staged", out JsonElement held) ? held.GetString() ?? string.Empty : string.Empty;
-        Assert.True(Staged("Notes.txt") == "part" && Staged("Other.txt") == "whole", $"vcs_status answered: {status}");
-        string diff = Text(await Call(client, McpTools.VcsStatus, new() { ["path"] = "Notes.txt" }));
+        Assert.True(Staged("Notes.txt") == "part" && Staged("Other.txt") == "whole", $"git_status answered: {status}");
+        string diff = Text(await Call(client, McpTools.GitStatus, new() { ["path"] = "Notes.txt" }));
         int apart = diff.IndexOf("Staged, git's index against the last commit:", StringComparison.Ordinal);
         Assert.True(apart > 0 && diff[apart..].Contains("+TWO", StringComparison.Ordinal) && !diff[apart..].Contains("+ONE", StringComparison.Ordinal),
-            $"vcs_status of Notes.txt shows no staged part of TWO alone: {diff}");
+            $"git_status of Notes.txt shows no staged part of TWO alone: {diff}");
 
-        Text(await Call(client, McpTools.VcsCommit, new() { ["stage"] = false, ["paths"] = new[] { "Other.txt" } }));
+        Text(await Call(client, McpTools.GitCommit, new() { ["stage"] = false, ["paths"] = new[] { "Other.txt" } }));
         Assert.Equal("Notes.txt", (await TestGit.RunAsync(repository, "diff", "--cached", "--name-only")).Trim());
-        string made = Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "Capital two" }));
+        string made = Text(await Call(client, McpTools.GitCommit, new() { ["message"] = "Capital two" }));
         Assert.True(made.Contains("Capital two", StringComparison.Ordinal) && made.Contains("Notes.txt", StringComparison.Ordinal) && !made.Contains("Other.txt", StringComparison.Ordinal),
-            $"vcs_commit's answer names neither the commit nor Notes.txt's changes not staged as left: {made}");
+            $"git_commit's answer names neither the commit nor Notes.txt's changes not staged as left: {made}");
         Assert.Equal("one\nTWO\nthree\nfour\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
         Assert.Equal("new\n", await TestGit.RunAsync(repository, "show", "HEAD:Other.txt"));
         Assert.Equal("ONE\nTWO\nTHREE\nfour\n", File.ReadAllText(notes));
@@ -1714,14 +1714,14 @@ public sealed class McpVcsTests : McpRig
 
         // Lines naming every change of a file staged in part commit every one, not the staged alone (#4220).
         File.WriteAllText(notes, "ONE\nTWO\nthree\nFOUR\n");
-        Text(await Call(client, McpTools.VcsCommit, new() { ["stage"] = true, ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1" } }));
-        Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "The rest", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1,4" } }));
+        Text(await Call(client, McpTools.GitCommit, new() { ["stage"] = true, ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1" } }));
+        Text(await Call(client, McpTools.GitCommit, new() { ["message"] = "The rest", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1,4" } }));
         Assert.Equal("ONE\nTWO\nthree\nFOUR\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
         Assert.Equal(string.Empty, (await TestGit.RunAsync(repository, "status", "--porcelain")).Trim());
     }
 
 
-    /// <summary>vcs_commit's lines commit one change of a file whose index holds a change taken back out of the working
+    /// <summary>git_commit's lines commit one change of a file whose index holds a change taken back out of the working
     /// tree since: the change only staged stays staged, the committed one taken in beside it, and the change left out
     /// stays in the working tree.</summary>
     private async Task An_agents_commit_of_some_lines_keeps_a_change_only_staged_staged(McpClient client)
@@ -1735,8 +1735,8 @@ public sealed class McpVcsTests : McpRig
         await TestGit.RunAsync(repository, "add", "Notes.txt");
         File.WriteAllText(notes, "ONE\ntwo\nthree\nfour\nfive\nsix\nSEVEN\n");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        string made = Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "Capital one", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1" } }));
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        string made = Text(await Call(client, McpTools.GitCommit, new() { ["message"] = "Capital one", ["lines"] = new Dictionary<string, string> { ["Notes.txt"] = "1" } }));
         Assert.EndsWith(" Capital one; left uncommitted: 1 change of Notes.txt", made, StringComparison.Ordinal);
         Assert.Equal("ONE\ntwo\nthree\nfour\nfive\nsix\nseven\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
         string index = await TestGit.RunAsync(repository, "show", ":Notes.txt");
@@ -1745,7 +1745,7 @@ public sealed class McpVcsTests : McpRig
     }
 
 
-    /// <summary>vcs_commit with movesFirst commits a file git mv moved and then rewrote past what git finds alike as a rename,
+    /// <summary>git_commit with movesFirst commits a file git mv moved and then rewrote past what git finds alike as a rename,
     /// as the Commit window offers: the move first, a commit of its own with that message, then the edits with the
     /// message, the answer naming both; a commit whose moves git keeps with their edits makes no commit of them first.</summary>
     private async Task An_agents_commit_of_a_moved_and_rewritten_file_with_moves_first_commits_the_move_as_a_rename_first(McpClient client)
@@ -1758,8 +1758,8 @@ public sealed class McpVcsTests : McpRig
         await TestGit.RunAsync(repository, "mv", "Shop.cs", "Store.cs");
         File.WriteAllText(Path.Combine(repository, "Store.cs"), "record Store(string Name, decimal Takings);\n\nstatic class Stores\n{\n    public static Store Open(string name) => new(name, 0m);\n}\n");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        string made = Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "Rework the store", ["movesFirst"] = "Rename the shop" }));
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        string made = Text(await Call(client, McpTools.GitCommit, new() { ["message"] = "Rework the store", ["movesFirst"] = "Rename the shop" }));
         Assert.Matches("^[0-9a-f]{7,} Rename the shop \\(the moves\\), then [0-9a-f]{7,} Rework the store$", made);
         Assert.Equal("Rework the store\nRename the shop\nFirst", (await TestGit.RunAsync(repository, "log", "-3", "--format=%s")).Trim());
         Assert.Equal("R100\tShop.cs\tStore.cs", (await TestGit.RunAsync(repository, "show", "--name-status", "--format=", "-M", "HEAD~1")).Trim());
@@ -1767,14 +1767,14 @@ public sealed class McpVcsTests : McpRig
         // A move git still finds alike once its edit goes in with it is committed with the edit, as one.
         await TestGit.RunAsync(repository, "mv", "Till.cs", "Register.cs");
         File.AppendAllText(Path.Combine(repository, "Register.cs"), "// rung up\n");
-        string kept = Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "Rename the till", ["movesFirst"] = "Move the till" }));
+        string kept = Text(await Call(client, McpTools.GitCommit, new() { ["message"] = "Rename the till", ["movesFirst"] = "Move the till" }));
         Assert.Matches("^[0-9a-f]{7,} Rename the till$", kept);
         Assert.Matches("^R[0-9]{3}\tTill.cs\tRegister.cs$", (await TestGit.RunAsync(repository, "show", "--name-status", "--format=", "-M", "HEAD")).Trim());
     }
 
 
     /// <summary>An agent's edit the IDE could not save (its file read-only) is never committed as the disk's older text:
-    /// vcs_commit is refused naming the file, and nothing is committed.</summary>
+    /// git_commit is refused naming the file, and nothing is committed.</summary>
     private async Task An_agents_commit_with_an_edit_whose_save_was_refused_is_refused_naming_the_file(McpClient client)
     {
         string repository = TestFolders.Create("mcp-unsaved-");
@@ -1786,12 +1786,12 @@ public sealed class McpVcsTests : McpRig
         File.SetAttributes(notes, FileAttributes.ReadOnly);
         try
         {
-            await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-            string edited = Text(await Call(client, McpTools.Edit, new() { ["path"] = "Notes.txt", ["oldText"] = "2\n", ["newText"] = "two, edited\n" }));
+            await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+            string edited = Text(await Call(client, McpTools.CodeEdit, new() { ["path"] = "Notes.txt", ["oldText"] = "2\n", ["newText"] = "two, edited\n" }));
             Assert.Contains("not saved: Notes.txt is read-only", edited, StringComparison.Ordinal);
-            CallToolResult refused = await Result(client, McpTools.VcsCommit, new() { ["message"] = "The disk's text" });
+            CallToolResult refused = await Result(client, McpTools.GitCommit, new() { ["message"] = "The disk's text" });
             Assert.True(refused.IsError == true && Text(refused).Contains("Notes.txt could not be saved: Notes.txt is read-only", StringComparison.Ordinal),
-                $"vcs_commit with Notes.txt's edit unsaved answered: {Text(refused)}");
+                $"git_commit with Notes.txt's edit unsaved answered: {Text(refused)}");
             Assert.Equal("First", (await TestGit.RunAsync(repository, "log", "-1", "--format=%s")).Trim());
         }
         finally
@@ -1801,7 +1801,7 @@ public sealed class McpVcsTests : McpRig
     }
 
 
-    /// <summary>vcs_stash lists each stash with its commit, and an agent's drop by that commit takes that stash wherever it
+    /// <summary>git_act lists each stash with its commit, and an agent's drop by that commit takes that stash wherever it
     /// now is, though another program stashed after the list was read; asked again, it is refused as gone.</summary>
     private async Task An_agents_drop_of_a_stash_by_its_commit_takes_that_stash_though_another_program_stashed_since_the_list(McpClient client)
     {
@@ -1813,23 +1813,23 @@ public sealed class McpVcsTests : McpRig
         File.AppendAllText(notes, "older\n");
         await TestGit.RunAsync(repository, "stash", "push", "-m", "Older");
 
-        await Call(client, McpTools.Open, new() { ["path"] = PathNames.Canonical(repository) });
-        JsonElement older = Assert.Single((await Call(client, McpTools.VcsStash)).EnumerateArray());
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = PathNames.Canonical(repository) });
+        JsonElement older = Assert.Single((await Call(client, McpTools.GitStatus, new() { ["what"] = "stashes" })).EnumerateArray());
         string commit = older.GetProperty("commit").GetString()!;
         Assert.StartsWith(commit, (await TestGit.RunAsync(repository, "rev-parse", "stash@{0}")).Trim(), StringComparison.Ordinal);
         File.AppendAllText(notes, "newer\n");
         await TestGit.RunAsync(repository, "stash", "push", "-m", "Newer");
 
         Dictionary<string, object?> drop = new() { ["action"] = "drop", ["commit"] = commit };
-        string[] left = [.. (await Call(client, McpTools.VcsStash, drop)).EnumerateArray().Select(s => s.GetProperty("message").GetString()!)];
-        Assert.True(left is ["On main: Newer"], $"vcs_stash's drop of Older by its commit, after another program stashed Newer, left [{string.Join(", ", left)}]");
-        CallToolResult again = await Result(client, McpTools.VcsStash, drop);
+        string[] left = [.. (await Call(client, McpTools.GitAct, drop)).EnumerateArray().Select(s => s.GetProperty("message").GetString()!)];
+        Assert.True(left is ["On main: Newer"], $"git_act's drop of Older by its commit, after another program stashed Newer, left [{string.Join(", ", left)}]");
+        CallToolResult again = await Result(client, McpTools.GitAct, drop);
         Assert.True(again.IsError == true && Text(again).Contains("No stash in the list has commit", StringComparison.Ordinal), $"A drop of a stash gone from the list answered: {Text(again)}");
         Assert.Equal("On main: Newer", (await TestGit.RunAsync(repository, "stash", "list", "--format=%gs")).Trim());
     }
 
 
-    /// <summary>vcs_log gives each signed commit's signature as the Git log's details say it: a good one by its signer
+    /// <summary>git_status gives each signed commit's signature as the Git log's details say it: a good one by its signer
     /// and key, one by a signer no allowed signers file lists with its key, and none for a commit unsigned.</summary>
     private async Task An_agents_vcs_log_says_each_commits_signature_good_by_its_signer_unverified_or_none()
     {
@@ -1840,7 +1840,7 @@ public sealed class McpVcsTests : McpRig
         (string known, string unknown) = await TestSshKeys.SignedRepositoryAsync(repository, keys);
 
         await using McpClient client = await Start(["--mcp", repository], languageServer: false);
-        JsonElement log = await Call(client, McpTools.VcsLog, new() { ["count"] = 5 });
+        JsonElement log = await Call(client, McpTools.GitStatus, new() { ["what"] = "log", ["count"] = 5 });
         string[] said = [.. log.EnumerateArray().Select(c => $"{c.GetProperty("subject").GetString()}: "
             + (c.TryGetProperty("signature", out JsonElement signature) ? signature.GetString() : "none"))];
         string[] expected =
@@ -1849,11 +1849,11 @@ public sealed class McpVcsTests : McpRig
             $"Signed by a known signer: Good SSH signature by tests@passenger.invalid, key {await TestSshKeys.FingerprintAsync(known)}",
             "First: none",
         ];
-        Assert.True(said.SequenceEqual(expected), $"vcs_log said of the commits' signatures\n{string.Join('\n', said)}\nwhere they are\n{string.Join('\n', expected)}");
+        Assert.True(said.SequenceEqual(expected), $"git_status said of the commits' signatures\n{string.Join('\n', said)}\nwhere they are\n{string.Join('\n', expected)}");
     }
 
 
-    /// <summary>vcs_commit signs as the Commit window does, with the key git's config names; where the key needs a
+    /// <summary>git_commit signs as the Commit window does, with the key git's config names; where the key needs a
     /// passphrase and nobody is at the agent's own IDE to give it, the commit is not made and the answer says why.</summary>
     private async Task An_agents_vcs_commit_is_signed_with_the_key_gits_config_names_and_one_needing_a_passphrase_says_why_not()
     {
@@ -1866,15 +1866,15 @@ public sealed class McpVcsTests : McpRig
 
         await using McpClient client = await Start(["--mcp", repository], languageServer: false);
         File.WriteAllText(Path.Combine(repository, "Shop.cs"), "class Shop\n{\n    int count;\n}\n");
-        Assert.EndsWith(" Signed by an agent", (await Call(client, McpTools.VcsCommit, new() { ["message"] = "Signed by an agent" })).GetString(), StringComparison.Ordinal);
+        Assert.EndsWith(" Signed by an agent", (await Call(client, McpTools.GitCommit, new() { ["message"] = "Signed by an agent" })).GetString(), StringComparison.Ordinal);
         Assert.Equal("Signed by an agent G", (await TestGit.RunAsync(repository, "log", "-1", "--format=%s %G?")).Trim());
 
         string guarded = await TestSshKeys.MakeAsync(keys, "guarded", "nobody-types-this");
         await TestGit.RunAsync(repository, "config", Passenger.Vcs.GitConfigKeys.UserSigningKey, guarded + ".pub");
         File.WriteAllText(Path.Combine(repository, "Shop.cs"), "class Shop\n{\n    long count;\n}\n");
-        CallToolResult refused = await Result(client, McpTools.VcsCommit, new() { ["message"] = "Needs a passphrase" });
+        CallToolResult refused = await Result(client, McpTools.GitCommit, new() { ["message"] = "Needs a passphrase" });
         Assert.True(refused.IsError == true && Text(refused).Contains("The commit was not signed: git asked for the passphrase of key guarded, and nobody is at this IDE to give it", StringComparison.Ordinal),
-            $"vcs_commit with a key needing a passphrase nobody can give answered: {Text(refused)}");
+            $"git_commit with a key needing a passphrase nobody can give answered: {Text(refused)}");
         Assert.Equal("Signed by an agent", (await TestGit.RunAsync(repository, "log", "-1", "--format=%s")).Trim());
     }
 
@@ -1928,8 +1928,8 @@ public sealed class McpPackagesTests : McpRig
         await using McpClient client = await Start(["--mcp", library], languageServer: false);
         Dictionary<string, object?> project = new() { ["path"] = "Lib.csproj" };
         Dictionary<string, object?> versions = new() { ["path"] = "Directory.Packages.props" };
-        Assert.DoesNotContain("Passenger.Sample", (await Call(client, McpTools.EditorText, project)).GetString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("Passenger.Sample", (await Call(client, McpTools.EditorText, versions)).GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Passenger.Sample", (await Call(client, McpTools.CodeRead, project)).GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Passenger.Sample", (await Call(client, McpTools.CodeRead, versions)).GetString(), StringComparison.Ordinal);
         JsonElement found = Assert.Single((await Call(client, McpTools.NugetSearch, new() { ["query"] = "Passenger" })).EnumerateArray());
         Assert.Equal(("Passenger.Sample", "1.0.0"), (found.GetProperty("id").GetString(), found.GetProperty("version").GetString()));
         Assert.True(found.GetProperty("details").GetString() is { } details && details.Contains("MIT", StringComparison.Ordinal) && details.Contains("net8.0", StringComparison.Ordinal),
@@ -1938,17 +1938,17 @@ public sealed class McpPackagesTests : McpRig
         JsonElement install = await Call(client, McpTools.NugetInstall, new() { ["project"] = "Lib", ["id"] = "Passenger.Sample" });
         Assert.Equal(("Passenger.Sample", "1.0.0", "Lib"), (install.GetProperty("package").GetString(), install.GetProperty("version").GetString(), install.GetProperty("project").GetString()));
         Assert.Equal(["Directory.Packages.props", "Lib.csproj"], install.GetProperty("changed").EnumerateArray().Select(f => f.GetString()!).Order(StringComparer.Ordinal));
-        string installed = (await Call(client, McpTools.EditorText, project)).GetString()!;
+        string installed = (await Call(client, McpTools.CodeRead, project)).GetString()!;
         Assert.True(installed.Contains("<PackageReference Include=\"Passenger.Sample\" />", StringComparison.Ordinal),
             $"nuget_install answered with the open project file still as it was:\n{installed}");
-        string pinned = (await Call(client, McpTools.EditorText, versions)).GetString()!;
+        string pinned = (await Call(client, McpTools.CodeRead, versions)).GetString()!;
         Assert.True(pinned.Contains("<PackageVersion Include=\"Passenger.Sample\" Version=\"1.0.0\" />", StringComparison.Ordinal),
             $"nuget_install answered with the open Directory.Packages.props still as it was:\n{pinned}");
 
         JsonElement remove = await Call(client, McpTools.NugetInstall, new() { ["project"] = "Lib", ["id"] = "Passenger.Sample", ["remove"] = true });
         Assert.Contains("Lib.csproj", remove.GetProperty("changed").EnumerateArray().Select(f => f.GetString()));
         Assert.True(!remove.TryGetProperty("version", out JsonElement left) || left.ValueKind == JsonValueKind.Null, $"nuget_install with remove answered a version: {remove}");
-        string removed = (await Call(client, McpTools.EditorText, project)).GetString()!;
+        string removed = (await Call(client, McpTools.CodeRead, project)).GetString()!;
         Assert.False(removed.Contains("Passenger.Sample", StringComparison.Ordinal), $"nuget_install with remove answered with the open project file still holding the package:\n{removed}");
 
         // With no version named, a package of prereleases alone is refused naming its newest, and once the project has one it moves to its newer.
@@ -2068,7 +2068,7 @@ public sealed class McpPackagesTests : McpRig
 
 
     /// <summary>A project built for two frameworks that gets a vulnerable version through another package in one: an agent
-    /// finds it among the project file's diagnostics on what brings it in, is offered its fix there among code_actions, and
+    /// finds it among the project file's diagnostics on what brings it in, is offered its fix there among code_fixes, and
     /// nuget_install with that framework references the fixed version there alone, the other framework's reference as it
     /// was, as the NuGet window's Fix does; a framework the project is not built for is refused, naming those it is.</summary>
     private async Task An_agents_install_for_one_framework_fixes_the_vulnerable_version_it_gets_through_another_package_there_alone()
@@ -2103,13 +2103,13 @@ public sealed class McpPackagesTests : McpRig
         await Restore.RunAsync(lib);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
 
-        JsonElement[] found = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Lib.csproj" })).EnumerateArray()];
+        JsonElement[] found = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = "Lib.csproj" })).EnumerateArray()];
         Assert.True(found.Any(f => f.GetProperty("code").GetString() == "NU1902" && f.GetProperty("line").GetInt32() == 6),
             $"diagnostics of Lib.csproj leave out the vulnerable Passenger.Sample 1.0.0 that Passenger.Charts brings in for {TestProjects.Framework}: "
             + string.Join("; ", found.Select(f => f.GetRawText())));
-        string[] offered = [.. (await Call(client, McpTools.CodeActions, new() { ["path"] = "Lib.csproj", ["line"] = 6, ["column"] = 32 })).EnumerateArray().Select(a => a.GetString()!)];
+        string[] offered = [.. (await Call(client, McpTools.CodeFixes, new() { ["path"] = "Lib.csproj", ["line"] = 6, ["column"] = 32 })).EnumerateArray().Select(a => a.GetString()!)];
         Assert.True(offered.Any(a => a.StartsWith($"Reference Passenger.Sample's fixed version for {TestProjects.Framework}", StringComparison.Ordinal)),
-            $"code_actions at Passenger.Charts' reference offer [{string.Join("; ", offered)}], not the fix of what it brings in");
+            $"code_fixes at Passenger.Charts' reference offer [{string.Join("; ", offered)}], not the fix of what it brings in");
 
         CallToolResult refused = await Result(client, McpTools.NugetInstall,
             new() { ["project"] = "Lib", ["id"] = "Passenger.Sample", ["version"] = "1.0.1", ["framework"] = "net9.0" });
@@ -2141,7 +2141,7 @@ public sealed class McpPackagesTests : McpRig
         JsonElement problems = default;
         Assert.True(await Waiting.UntilAsync(async () =>
         {
-            problems = await Call(client, McpTools.Diagnostics);
+            problems = await Call(client, McpTools.CodeProblems);
             return problems.GetProperty("toolset").EnumerateArray().Any(f => f.GetProperty("message").GetString() == said);
         }, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken), $"diagnostics never say \"{said}\", so an agent does not hear it before the program stops: {problems.GetRawText()}");
         JsonElement found = problems.GetProperty("toolset").EnumerateArray().Single(f => f.GetProperty("message").GetString() == said);
@@ -2228,7 +2228,7 @@ public sealed class McpPackagesTests : McpRig
         (string secondRoot, string secondCentral, string secondLibrary, string secondNearest) = CreateCentralVersionsFolder("Lib/../eng/Versions.props");
         await using McpClient client = await Start(["--mcp", firstRoot], languageServer: false);
         await VerifyCentralVersionsInstallAsync(client, "eng/Versions.props", firstCentral, firstLibrary, firstNearest);
-        await Call(client, McpTools.Open, new() { ["path"] = secondRoot });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = secondRoot });
         await VerifyCentralVersionsInstallAsync(client, "Lib/../eng/Versions.props", secondCentral, secondLibrary, secondNearest);
     }
 
@@ -2350,21 +2350,21 @@ public sealed class McpTestRunsTests : McpRig
 
     private async Task An_agents_run_of_a_passing_test_after_a_failure_answers_no_failure_of_a_test_it_did_not_run(McpClient client)
     {
-        JsonElement all = await Call(client, McpTools.TestsRun);
+        JsonElement all = await Call(client, McpTools.TestRun);
         Assert.StartsWith("Tests passed: 1, failed: 1 of 2", all.GetProperty("summary").GetString(), StringComparison.Ordinal);
         Assert.Equal("Sums.Tests.SumTests.Two_and_two_make_five", Assert.Single(all.GetProperty("failures").EnumerateArray()).GetProperty("test").GetString());
 
-        JsonElement four = await Call(client, McpTools.TestsRun, new() { ["filter"] = "make_four" });
+        JsonElement four = await Call(client, McpTools.TestRun, new() { ["filter"] = "make_four" });
         Assert.StartsWith("Tests passed: 1, failed: 0 of 1", four.GetProperty("summary").GetString(), StringComparison.Ordinal);
         Assert.True(four.GetProperty("failures").GetArrayLength() == 0, $"A run of one passing test answered failures of tests it did not run, as if they had failed in it: {four}");
-        JsonElement failed = Assert.Single((await Call(client, McpTools.TestsList, new() { ["state"] = "failed" })).EnumerateArray());
+        JsonElement failed = Assert.Single((await Call(client, McpTools.TestList, new() { ["state"] = "failed" })).EnumerateArray());
         Assert.Equal("Sums.Tests.SumTests.Two_and_two_make_five", failed.GetProperty("test").GetString());
     }
 
 
-    /// <summary>tests_run of an xUnit v3 project holding an explicit test beside a fact, and of one whose theory's rows are of
+    /// <summary>test_run of an xUnit v3 project holding an explicit test beside a fact, and of one whose theory's rows are of
     /// the process that looks for them, answers the tally the Unit Tests window says: the explicit test and the project that
-    /// gave no result each said not run and why; tests_list names them not run; and a filter naming the explicit test and
+    /// gave no result each said not run and why; test_list names them not run; and a filter naming the explicit test and
     /// the fact runs both.</summary>
     private async Task An_agents_run_of_two_projects_says_not_run_and_why_of_an_explicit_test_and_of_the_project_that_gave_no_result()
     {
@@ -2376,22 +2376,22 @@ public sealed class McpTestRunsTests : McpRig
             await Restore.RunAsync(Path.Combine(folder, "Suite.slnx"));
         }, folder);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        JsonElement run = await Call(client, McpTools.TestsRun);
+        JsonElement run = await Call(client, McpTools.TestRun);
         string summary = Regex.Replace(run.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern};", ";");
         Assert.True(summary == $"Tests passed: 1, failed: 0, not run: 3 of 4; Rolls.Tests ({TestProjects.Framework}) gave no result for any of the 2 tests asked of it; " +
             "Only_when_asked is explicit: it runs only when chosen by name",
-            $"tests_run did not account for the explicit test and the project that gave no result: {run}");
-        string[] notRun = [.. (await Call(client, McpTools.TestsList, new() { ["state"] = "notRun" })).EnumerateArray().Select(t => t.GetProperty("test").GetString()!).Order(StringComparer.Ordinal)];
-        Assert.True(notRun is ["Rolls.Tests.RollTests.Rolls", "Sums.Tests.SumTests.Only_when_asked"], $"tests_list named these not run: {string.Join(", ", notRun)}");
+            $"test_run did not account for the explicit test and the project that gave no result: {run}");
+        string[] notRun = [.. (await Call(client, McpTools.TestList, new() { ["state"] = "notRun" })).EnumerateArray().Select(t => t.GetProperty("test").GetString()!).Order(StringComparer.Ordinal)];
+        Assert.True(notRun is ["Rolls.Tests.RollTests.Rolls", "Sums.Tests.SumTests.Only_when_asked"], $"test_list named these not run: {string.Join(", ", notRun)}");
 
         // "d" is found in Adds' and Only_when_asked's own names alone, so it names both.
-        JsonElement named = await Call(client, McpTools.TestsRun, new() { ["filter"] = "d" });
+        JsonElement named = await Call(client, McpTools.TestRun, new() { ["filter"] = "d" });
         string both = Regex.Replace(named.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern}$", string.Empty);
-        Assert.True(both == "Tests passed: 2, failed: 0 of 2", $"tests_run with a filter naming the explicit test beside another did not run both: {named}");
+        Assert.True(both == "Tests passed: 2, failed: 0 of 2", $"test_run with a filter naming the explicit test beside another did not run both: {named}");
     }
 
 
-    /// <summary>tests_run with coverage answers what the tests ran of the code they test: the share of its lines and branches,
+    /// <summary>test_run with coverage answers what the tests ran of the code they test: the share of its lines and branches,
     /// and its file's lines never run as one stretch and the line whose branch no test took, as the editor counts them past a
     /// U+2028 only the compiler ends a line at; with debug as well it is refused, saying why.</summary>
     private async Task An_agents_run_with_coverage_answers_what_its_tests_ran_of_the_code_and_each_files_lines_never_run()
@@ -2418,24 +2418,24 @@ public sealed class McpTestRunsTests : McpRig
             await Restore.RunAsync(Path.Combine(folder, "Sums.slnx"));
         }, folder);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        JsonElement run = await Call(client, McpTools.TestsRun, new() { ["coverage"] = true });
+        JsonElement run = await Call(client, McpTools.TestRun, new() { ["coverage"] = true });
         Assert.StartsWith("Tests passed: 2, failed: 0 of 2", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
         JsonElement coverage = run.GetProperty("coverage");
         Assert.True(coverage.GetProperty("summary").GetString() == "33% of lines (2 of 6), 50% of branches (1 of 2) run",
-            $"tests_run with coverage did not say what the tests ran of Sum's six lines of code: {run}");
+            $"test_run with coverage did not say what the tests ran of Sum's six lines of code: {run}");
         JsonElement file = Assert.Single(coverage.GetProperty("files").EnumerateArray());
         Assert.Equal(Path.Combine("Sums", "Sum.cs"), file.GetProperty("path").GetString());
         Assert.True(file.GetProperty("neverRun").GetString() == "10-13" && file.GetProperty("branchesNotTaken").GetString() == "7 (1 of 2 branches)",
-            $"tests_run with coverage did not name Halved's lines as never run and Clamped's line as a branch never taken: {file}");
+            $"test_run with coverage did not name Halved's lines as never run and Clamped's line as a branch never taken: {file}");
 
-        CallToolResult both = await Result(client, McpTools.TestsRun, new() { ["coverage"] = true, ["debug"] = true });
-        Assert.True(both.IsError == true && Text(both).Contains(Refusals.CoverageDebugged.English, StringComparison.Ordinal), $"tests_run with coverage and debug answered: {Text(both)}");
+        CallToolResult both = await Result(client, McpTools.TestRun, new() { ["coverage"] = true, ["debug"] = true });
+        Assert.True(both.IsError == true && Text(both).Contains(Refusals.CoverageDebugged.English, StringComparison.Ordinal), $"test_run with coverage and debug answered: {Text(both)}");
     }
 
 
-    /// <summary>An agent's code_actions at an interface's name offers Create Fake into the test project that sees it, and at a
-    /// sealed class the same action, refused saying the seam it needs; apply_code_action writes the fake into the test
-    /// project's Fakes folder, beside fakes keeping their types' declarations (<see cref="Doubled"/>), and tests_run runs them
+    /// <summary>An agent's code_fixes at an interface's name offers Create Fake into the test project that sees it, and at a
+    /// sealed class the same action, refused saying the seam it needs; code_apply_fix writes the fake into the test
+    /// project's Fakes folder, beside fakes keeping their types' declarations (<see cref="Doubled"/>), and test_run runs them
     /// green. In a call missing the clock, Fill Arguments with Doubles writes a double of the mocking library the test
     /// project references (a stand-in of NSubstitute's, a proxy answering defaults), which a test runs green with (#2087).</summary>
     private async Task An_agent_makes_a_fake_of_a_dependency_and_fills_a_calls_arguments_with_its_mocking_librarys_doubles_and_tests_using_them_run_green()
@@ -2461,13 +2461,13 @@ public sealed class McpTestRunsTests : McpRig
         }, folder);
         await using McpClient client = await Start(["--mcp", folder]);
         Dictionary<string, object?> clock = new() { ["path"] = "Shop/Greeter.cs", ["line"] = 3, ["column"] = 19 };
-        string[] offered = [.. (await Call(client, McpTools.CodeActions, clock)).EnumerateArray().Select(a => a.GetString()!)];
-        Assert.True(offered.FirstOrDefault() == "Create Fake of IClock in Shop.Tests [quickfix]", $"code_actions at IClock offered {string.Join("; ", offered)}");
-        CallToolResult calendar = await Result(client, McpTools.ApplyCodeAction, new() { ["path"] = "Shop/Greeter.cs", ["line"] = 10, ["column"] = 22, ["title"] = "Create Fake of Calendar" });
+        string[] offered = [.. (await Call(client, McpTools.CodeFixes, clock)).EnumerateArray().Select(a => a.GetString()!)];
+        Assert.True(offered.FirstOrDefault() == "Create Fake of IClock in Shop.Tests [quickfix]", $"code_fixes at IClock offered {string.Join("; ", offered)}");
+        CallToolResult calendar = await Result(client, McpTools.CodeApplyFix, new() { ["path"] = "Shop/Greeter.cs", ["line"] = 10, ["column"] = 22, ["title"] = "Create Fake of Calendar" });
         Assert.True(calendar.IsError == true && Text(calendar).Contains(Refusals.FakeNeedsSeam("Calendar", FakeSeams.Sealed, "Extract Interface", "Introduce Parameter").English, StringComparison.Ordinal),
             $"Create Fake of the sealed Calendar answered {Text(calendar)}");
 
-        await Call(client, McpTools.ApplyCodeAction, new(clock) { ["title"] = "Create Fake of IClock in Shop.Tests" });
+        await Call(client, McpTools.CodeApplyFix, new(clock) { ["title"] = "Create Fake of IClock in Shop.Tests" });
         string fake = File.ReadAllText(Path.Combine(folder, "Shop.Tests", "Fakes", "FakeClock.cs"));
         Assert.True(fake.StartsWith("namespace Shop.Tests.Fakes;", StringComparison.Ordinal) && fake.Contains("public Func<int, string>? OnZone { get; set; }", StringComparison.Ordinal),
             $"the fake written was\n{fake}");
@@ -2478,25 +2478,25 @@ public sealed class McpTestRunsTests : McpRig
             (15, 22, "IInner<U>", "FakeInner.cs", "class FakeInner<T, U> : Outer<T>.IInner<U>"),
         })
         {
-            await Call(client, McpTools.ApplyCodeAction, new() { ["path"] = "Shop/Doubled.cs", ["line"] = line, ["column"] = column, ["title"] = $"Create Fake of {type} in Shop.Tests" });
+            await Call(client, McpTools.CodeApplyFix, new() { ["path"] = "Shop/Doubled.cs", ["line"] = line, ["column"] = column, ["title"] = $"Create Fake of {type} in Shop.Tests" });
             string made = File.ReadAllText(Path.Combine(folder, "Shop.Tests", "Fakes", file)).ReplaceLineEndings("\n");
             Assert.True(made.Contains(written, StringComparison.Ordinal), $"the fake of {type} written was\n{made}");
         }
         TestFolders.Write(folder, "Shop.Tests/GreeterTests.cs", McpTests.GreeterTests);
-        JsonElement run = await Call(client, McpTools.TestsRun);
+        JsonElement run = await Call(client, McpTools.TestRun);
         Assert.StartsWith("Tests passed: 2, failed: 0 of 2", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
 
         TestFolders.Write(folder, "Shop.Tests/SubstitutedTests.cs",
             "using Xunit;\n\nnamespace Shop.Tests;\n\npublic class SubstitutedTests\n{\n    [Fact]\n    public void Greets_at_midnight()\n    {\n" +
             "        Assert.Equal(\"Good morning, Ada\", new Greeter().Greet(\"Ada\"));\n    }\n}\n");
         Dictionary<string, object?> call = new() { ["path"] = "Shop.Tests/SubstitutedTests.cs", ["line"] = 10, ["column"] = 55 };
-        string[] fills = [.. (await Call(client, McpTools.CodeActions, call)).EnumerateArray().Select(a => a.GetString()!)];
-        Assert.True(fills.FirstOrDefault() == "Fill Arguments with Doubles [quickfix]", $"code_actions in the call missing the clock offered {string.Join("; ", fills)}");
-        await Call(client, McpTools.ApplyCodeAction, new(call) { ["title"] = "Fill Arguments with Doubles" });
+        string[] fills = [.. (await Call(client, McpTools.CodeFixes, call)).EnumerateArray().Select(a => a.GetString()!)];
+        Assert.True(fills.FirstOrDefault() == "Fill Arguments with Doubles [quickfix]", $"code_fixes in the call missing the clock offered {string.Join("; ", fills)}");
+        await Call(client, McpTools.CodeApplyFix, new(call) { ["title"] = "Fill Arguments with Doubles" });
         string filled = File.ReadAllText(Path.Combine(folder, "Shop.Tests", "SubstitutedTests.cs"));
         Assert.True(filled.StartsWith("using NSubstitute;", StringComparison.Ordinal) && filled.Contains("new Greeter(Substitute.For<IClock>())", StringComparison.Ordinal),
             $"the call filled reads\n{filled}");
-        JsonElement again = await Call(client, McpTools.TestsRun);
+        JsonElement again = await Call(client, McpTools.TestRun);
         Assert.StartsWith("Tests passed: 3, failed: 0 of 3", again.GetProperty("summary").GetString(), StringComparison.Ordinal);
     }
 
@@ -2527,9 +2527,9 @@ public sealed class McpTestRunsTests : McpRig
         """;
 
 
-    /// <summary>The Unit Tests actions an agent runs through ide_action answer what the run came to, as tests_run's tally says
-    /// it: after tests_run with one test failing, Rerun Failed Tests of that one, and again once it is mended; Rerun Failed
-    /// Tests with none failed fails saying why, as tests_run does in a folder of no tests.</summary>
+    /// <summary>The Unit Tests actions an agent runs through ide_action answer what the run came to, as test_run's tally says
+    /// it: after test_run with one test failing, Rerun Failed Tests of that one, and again once it is mended; Rerun Failed
+    /// Tests with none failed fails saying why, as test_run does in a folder of no tests.</summary>
     private async Task An_agents_unit_test_actions_answer_what_the_run_came_to(string tests, McpClient client)
     {
         const string Sums = "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests\n{\n    [Fact]\n    public void Two_and_two_make_four() => Assert.Equal(4, 2 + 2);\n\n" +
@@ -2540,7 +2540,7 @@ public sealed class McpTestRunsTests : McpRig
         File.WriteAllText(Path.Combine(none, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(none, "Program.cs"), "System.Console.WriteLine(\"App\");\n");
 
-        string all = (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString()!;
+        string all = (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString()!;
         Assert.StartsWith("Tests passed: 1, failed: 1 of 2", all, StringComparison.Ordinal);
         string failed = (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.RerunFailedTests })).GetString()!;
         Assert.StartsWith("Tests passed: 0, failed: 1 of 1", failed, StringComparison.Ordinal);
@@ -2551,10 +2551,10 @@ public sealed class McpTestRunsTests : McpRig
         Assert.True(nothing.IsError == true && Text(nothing).Contains("No test failed", StringComparison.Ordinal),
             $"Rerun Failed Tests with none failed answered an agent: {Text(nothing)}");
 
-        await Call(client, McpTools.Open, new() { ["path"] = none });
-        CallToolResult nowhere = await Result(client, McpTools.TestsRun);
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = none });
+        CallToolResult nowhere = await Result(client, McpTools.TestRun);
         Assert.True(nowhere.IsError == true && Text(nowhere).Contains("There are no test projects: none references a test SDK or adapter", StringComparison.Ordinal),
-            $"tests_run in a folder of no tests answered an agent: {Text(nowhere)}");
+            $"test_run in a folder of no tests answered an agent: {Text(nowhere)}");
     }
 
 
@@ -2565,17 +2565,17 @@ public sealed class McpTestRunsTests : McpRig
         const string Two = "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests\n{\n    [Fact]\n    public void Two_and_two_make_four() => Assert.Equal(4, 2 + 2);\n\n" +
             "    [Fact]\n    public void Three_and_three_make_six() => Assert.Equal(6, 3 + 3);\n";
         ReplaceSource(tests, "SumTests.cs", Two + "}\n");
-        Assert.Equal(2, (await Call(client, McpTools.TestsList, new() { ["filter"] = "sumtests" })).GetArrayLength());
+        Assert.Equal(2, (await Call(client, McpTools.TestList, new() { ["filter"] = "sumtests" })).GetArrayLength());
 
         File.WriteAllText(Path.Combine(tests, "SumTests.cs"), Two + "\n    [Fact]\n    public void Written_just_now() => Assert.Equal(5, 2 + 2);\n}\n");
-        JsonElement run = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Sums.Tests.SumTests" });
+        JsonElement run = await Call(client, McpTools.TestRun, new() { ["filter"] = "Sums.Tests.SumTests" });
         Assert.True(run.GetProperty("summary").GetString()!.StartsWith("Tests passed: 2, failed: 1 of 3", StringComparison.Ordinal),
             $"A run by its class's name of a test written just before it left the test out: {run}");
         Assert.Equal("Sums.Tests.SumTests.Written_just_now", Assert.Single(run.GetProperty("failures").EnumerateArray()).GetProperty("test").GetString());
     }
 
 
-    /// <summary>tests_run of one test by its name in a folder of two solutions builds that test's project and the library it
+    /// <summary>test_run of one test by its name in a folder of two solutions builds that test's project and the library it
     /// references alone: the other solution's projects are left unbuilt.</summary>
     private async Task An_agents_run_of_one_test_in_a_folder_of_two_solutions_builds_its_project_and_what_it_references_alone()
     {
@@ -2586,9 +2586,9 @@ public sealed class McpTestRunsTests : McpRig
             await Task.WhenAll(UnitTestsFolders.WriteTwoSolutions(folder).Select(Restore.RunAsync));
         }, folder);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        JsonElement run = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Doubles_two" });
+        JsonElement run = await Call(client, McpTools.TestRun, new() { ["filter"] = "Doubles_two" });
         Assert.StartsWith("Tests passed: 1, failed: 0 of 1", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
-        UnitTestsFolders.BuiltOneAlone(folder, "An agent's tests_run of one test");
+        UnitTestsFolders.BuiltOneAlone(folder, "An agent's test_run of one test");
     }
 
 
@@ -2616,14 +2616,14 @@ public sealed class McpTestRunsTests : McpRig
             }
 
             """);
-        CallToolResult answer = await Result(client, McpTools.TestsRun, new() { ["filter"] = "Writes" });
+        CallToolResult answer = await Result(client, McpTools.TestRun, new() { ["filter"] = "Writes" });
         string text = Text(answer);
-        Assert.True(text.Length < 64 * 1024, $"tests_run answered a failing test that wrote 200,000 lines in {text.Length:N0} characters");
+        Assert.True(text.Length < 64 * 1024, $"test_run answered a failing test that wrote 200,000 lines in {text.Length:N0} characters");
         JsonElement failure = Assert.Single(JsonDocument.Parse(text).RootElement.GetProperty("failures").EnumerateArray());
         string details = failure.GetProperty("details").GetString()!;
         Assert.True(details.Contains("the flood is over", StringComparison.Ordinal) && details.Contains("FloodTests.Writes()", StringComparison.Ordinal)
             && details.Contains("earlier lines of output", StringComparison.Ordinal) && details.TrimEnd().EndsWith("line 199999 of the flood", StringComparison.Ordinal),
-            $"tests_run's failure did not give its message, stack and the output's last lines after a note of the rest: {details[..Math.Min(details.Length, 2000)]}");
+            $"test_run's failure did not give its message, stack and the output's last lines after a note of the rest: {details[..Math.Min(details.Length, 2000)]}");
     }
 
 
@@ -2648,13 +2648,13 @@ public sealed class McpTestRunsTests : McpRig
             }
 
             """);
-        string answer = Text(await Result(client, McpTools.TestsRun));
+        string answer = Text(await Result(client, McpTools.TestRun));
         JsonElement run = JsonDocument.Parse(answer).RootElement;
         Assert.StartsWith("Tests passed: 499, failed: 1 of 500", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
         string details = Assert.Single(run.GetProperty("failures").EnumerateArray()).GetProperty("details").GetString()!;
         Assert.True(answer.Length < 5_000 && details.StartsWith("Is_not_seven(value: 7): Failed\n", StringComparison.Ordinal)
             && details.Contains("Assert.NotEqual() Failure", StringComparison.Ordinal) && details.EndsWith("\n\n499 other rows passed", StringComparison.Ordinal),
-            $"tests_run answered a theory's one failing row among 500 in {answer.Length:N0} characters, its details: {details[..Math.Min(details.Length, 2000)]}");
+            $"test_run answered a theory's one failing row among 500 in {answer.Length:N0} characters, its details: {details[..Math.Min(details.Length, 2000)]}");
     }
 
 
@@ -2682,10 +2682,10 @@ public sealed class McpTestRunsTests : McpRig
             }
 
             """);
-        JsonElement run = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Reads_no_input" });
+        JsonElement run = await Call(client, McpTools.TestRun, new() { ["filter"] = "Reads_no_input" });
         Assert.True(run.GetProperty("summary").GetString()!.StartsWith("Tests passed: 1, failed: 0 of 1", StringComparison.Ordinal),
             $"A test reading its standard input did not read its end at once: {run}");
-        JsonElement passed = Assert.Single((await Call(client, McpTools.TestsList, new() { ["filter"] = "Reads_no_input" })).EnumerateArray());
+        JsonElement passed = Assert.Single((await Call(client, McpTools.TestList, new() { ["filter"] = "Reads_no_input" })).EnumerateArray());
         Assert.Equal("passed", passed.GetProperty("state").GetString());
     }
 
@@ -2701,10 +2701,10 @@ public sealed class McpTestRunsTests : McpRig
         TestProjects.CompileLibrary(hook, LoudHook, "the startup hook writing to Passenger's standard output");
         string written = Path.Combine(folder, "written");
         await using McpClient client = await Start(["--mcp", folder], environment: new() { [RuntimeVariables.StartupHooks] = hook, [LoudVariable] = written }, languageServer: false);
-        await Call(client, McpTools.Workspace);
+        await Call(client, McpTools.IdeWorkspace);
         File.WriteAllText(written + ".asked", string.Empty);
         await Until(() => File.Exists(written), "the code loaded into Passenger to have written to its standard output");
-        JsonElement after = await Call(client, McpTools.Workspace);
+        JsonElement after = await Call(client, McpTools.IdeWorkspace);
         Assert.True(after.ValueKind == JsonValueKind.Object && after.TryGetProperty("folder", out JsonElement named) && PathNames.Same(named.GetString() ?? string.Empty, folder),
             $"The agent's call after a write into Passenger's standard output answered {after}");
         string logged = Path.Combine(OwnState, "logs", "passenger.log");
@@ -2841,8 +2841,8 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         await Restore.RunAsync(Path.Combine(folder, "App.csproj"));
 
         await using McpClient client = await Start(["--mcp", folder], environment: new() { [RuntimeVariables.Root] = root });
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["traceProtocols"] = true } });
-        JsonElement found = await Call(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" });
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["traceProtocols"] = true } });
+        JsonElement found = await Call(client, McpTools.CodeProblems, new() { ["path"] = "Program.cs" });
         Assert.True(!found.EnumerateArray().Any(d => d.GetProperty("severity").GetString() == "error"), $"The app referencing the pack's assembly has errors: {found}");
         string packs = Path.Combine(root, "packs");
         string log = Path.Combine(OwnState, "logs", "passenger.log");
@@ -2863,7 +2863,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
 
 
     /// <summary>Shares one <c>--mcp</c> session with no language server across folder trust, missing-SDK global.json,
-    /// and unread .slnx checks via <see cref="McpTools.Open"/>.</summary>
+    /// and unread .slnx checks via <see cref="McpTools.IdeOpen"/>.</summary>
     private async Task An_agents_own_Passenger_trusts_its_folder_and_reports_missing_SDK_and_unread_solution()
     {
         string trusted = PathNames.Canonical(TestFolders.Create("mcp-trusted-"));
@@ -2871,7 +2871,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         File.WriteAllText(Path.Combine(trusted, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(trusted, "Program.cs"), "System.Console.WriteLine(\"App\");\n");
         await using McpClient client = await Start(["--mcp", trusted], languageServer: false);
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.TryGetProperty("trust", out JsonElement trust) && trust.GetString() == "trusted", $"workspace on an agent's own Passenger's folder answered: {workspace}");
 
         await An_agent_where_global_json_asks_for_an_SDK_not_installed_hears_so_from_workspace_and_run(client);
@@ -2887,13 +2887,13 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         File.WriteAllText(Path.Combine(folder, "global.json"), MissingSdkTests.Pinned);
         File.WriteAllText(Path.Combine(folder, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(folder, "Program.cs"), "System.Console.WriteLine(\"App\");\n");
-        await Call(client, McpTools.Open, new() { ["path"] = folder });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = folder });
         string lacking = Refusals.SdkAskedNotInstalled(MissingSdkTests.PinnedVersion, "global.json").English;
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.TryGetProperty("sdkMissing", out JsonElement missing)
             && missing.GetString() == lacking,
             $"workspace, where global.json asks for an SDK not installed, answered: {workspace}");
-        CallToolResult run = await Result(client, McpTools.Run);
+        CallToolResult run = await Result(client, McpTools.RunStart);
         Assert.True(run.IsError == true && Text(run).Contains(lacking, StringComparison.Ordinal), $"run without the SDK answered: {Text(run)}");
     }
 
@@ -2911,7 +2911,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         File.WriteAllText(Path.Combine(folder, "Greeter.cs"), Greeter);
         File.WriteAllText(Path.Combine(folder, "Caller.cs"), Caller);
         await using McpClient client = await Start(["--mcp", folder]);
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.TryGetProperty("sdkMissing", out _), $"workspace, where global.json asks for an SDK not installed, answered: {workspace}");
         string unloadable = Refusals.ProjectsUnloadable(Refusals.SdkAskedNotInstalled(MissingSdkTests.PinnedVersion, "global.json")).English;
         foreach ((string tool, Dictionary<string, object?> arguments) in CodeAsks("Greeter.cs", "Caller.cs"))
@@ -2929,7 +2929,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         await using McpClient serverless = await Start(["--mcp", unstarted],
             environment: new() { [global::Passenger.Lsp.RoslynServerFolder.ServerVariable] = Path.Combine(unstarted, "no-server") });
         string couldNot = Refusals.CSharpUnavailable(global::Passenger.Lsp.LspWords.RoslynServerMissing).English;
-        foreach ((string tool, Dictionary<string, object?> arguments) in CodeAsks("Greeter.cs", "Caller.cs").Append((McpTools.Diagnostics, new())))
+        foreach ((string tool, Dictionary<string, object?> arguments) in CodeAsks("Greeter.cs", "Caller.cs").Append((McpTools.CodeProblems, new())))
         {
             CallToolResult answer = await Result(serverless, tool, arguments);
             Assert.True(answer.IsError == true && Text(answer).Contains(couldNot, StringComparison.Ordinal),
@@ -2950,7 +2950,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         TestFolders.Write(folder, "Bad/Greeter.cs", Greeter);
         TestFolders.Write(folder, "Bad/Caller.cs", Caller);
         await using McpClient client = await Start(["--mcp", folder]);
-        JsonElement fine = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Fine" })).EnumerateArray());
+        JsonElement fine = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Fine" })).EnumerateArray());
         Assert.Equal(Path.Combine("Good", "Fine.cs"), fine.GetProperty("path").GetString());
         foreach ((string tool, Dictionary<string, object?> arguments) in CodeAsks("Bad/Greeter.cs", "Bad/Caller.cs"))
         {
@@ -2966,7 +2966,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
 
     /// <summary>An agent's change of a project file, through edit or written by its own file tool, then at once a question
     /// whose answer is what the project compiles now (a folder it removed no longer removed, a symbol it defines): the
-    /// project is evaluated anew and the language server's load of it again waited for, so find_symbol finds what the change
+    /// project is evaluated anew and the language server's load of it again waited for, so code_find_symbol finds what the change
     /// brought in.</summary>
     private async Task An_agents_question_after_its_change_of_a_project_file_waits_for_the_project_to_load_again()
     {
@@ -2976,14 +2976,14 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         TestFolders.Write(folder, "Lib/Fine.cs", "namespace Lib;\n\npublic class Fine\n{\n}\n\n#if PASSENGER_GATED\npublic class Gated\n{\n}\n#endif\n");
         TestFolders.Write(folder, "Lib/Extra/Helper.cs", "namespace Lib;\n\npublic static class Helper\n{\n    public static string Help() => \"help\";\n}\n");
         await using McpClient client = await Start(["--mcp", folder]);
-        Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Fine", ["exact"] = true })).EnumerateArray());
+        Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Fine", ["exact"] = true })).EnumerateArray());
 
-        await Call(client, McpTools.Edit, new() { ["path"] = "Lib/Lib.csproj", ["oldText"] = "    <Compile Remove=\"Extra/**\" />\n", ["newText"] = string.Empty });
-        JsonElement helper = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Helper", ["exact"] = true })).EnumerateArray());
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "Lib/Lib.csproj", ["oldText"] = "    <Compile Remove=\"Extra/**\" />\n", ["newText"] = string.Empty });
+        JsonElement helper = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Helper", ["exact"] = true })).EnumerateArray());
         Assert.Equal(Path.Combine("Lib", "Extra", "Helper.cs"), helper.GetProperty("path").GetString());
 
         TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library("<DefineConstants>$(DefineConstants);PASSENGER_GATED</DefineConstants>"));
-        JsonElement gated = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Gated", ["exact"] = true })).EnumerateArray());
+        JsonElement gated = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Gated", ["exact"] = true })).EnumerateArray());
         Assert.Equal(Path.Combine("Lib", "Fine.cs"), gated.GetProperty("path").GetString());
     }
 
@@ -2997,13 +2997,13 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
     /// <summary>Each code tool that reads a project's code, asked of <see cref="Greeter"/> and <see cref="Caller"/> in the files given.</summary>
     private static IEnumerable<(string Tool, Dictionary<string, object?> Arguments)> CodeAsks(string greeter, string caller) =>
     [
-        (McpTools.FindSymbol, new() { ["query"] = "Greeter" }),
+        (McpTools.CodeFindSymbol, new() { ["query"] = "Greeter" }),
         (McpTools.CodeUsages, new() { ["symbol"] = "Greeter" }),
         (McpTools.CodeUsages, new() { ["path"] = greeter, ["line"] = 3, ["column"] = 14 }),
-        (McpTools.Definition, new() { ["path"] = caller, ["line"] = 5, ["column"] = 42 }),
-        (McpTools.Outline, new() { ["path"] = greeter }),
+        (McpTools.CodeDefinition, new() { ["path"] = caller, ["line"] = 5, ["column"] = 42 }),
+        (McpTools.CodeOutline, new() { ["path"] = greeter }),
         (McpTools.CodeUsages, new() { ["direction"] = "callers", ["path"] = greeter, ["line"] = 5, ["column"] = 19 }),
-        (McpTools.SymbolInfo, new() { ["path"] = greeter, ["line"] = 5, ["column"] = 19 }),
+        (McpTools.CodeSymbol, new() { ["path"] = greeter, ["line"] = 5, ["column"] = 19 }),
     ];
 
 
@@ -3016,8 +3016,8 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         File.WriteAllText(Path.Combine(folder, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(folder, "Program.cs"), "System.Console.WriteLine(\"App\");\n");
         File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"App.csproj\" />\n");
-        await Call(client, McpTools.Open, new() { ["path"] = folder });
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = folder });
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.True(workspace.TryGetProperty("unreadSolution", out JsonElement unread)
             && unread.GetString() == "Shop.slnx:3:1: Unexpected end of file has occurred. The following elements are not closed: Solution"
             && !workspace.TryGetProperty("solution", out _),
@@ -3036,26 +3036,26 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         string empty = PathNames.Canonical(TestFolders.Create("mcp-empty-"));
         DeleteAtEnd(empty);
         await using McpClient client = await Start(["--mcp", empty], environment: new() { [global::Passenger.App.CSharp.CSharpService.SlowLoadVariable] = "2000" });
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
-        await Call(client, McpTools.Open, new() { ["path"] = folder });
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = folder });
 
         const string still = "Still loading 1 project after 2 s; the language server's log says where it is";
         string state = string.Empty;
         Assert.True(await Waiting.UntilAsync(async () => (state = await LanguageServerState(client)) == still, TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
             $"The language server's state past the limit was not that it is still loading but \"{state}\".{Said()}");
-        string status = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
+        string status = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
         Assert.True(status.Contains(still, StringComparison.Ordinal), $"The status bar did not warn that the load runs long: {status}");
         // Asked while the projects load, the code tools wait for them rather than answer from none.
-        Task<JsonElement> twice = Call(client, McpTools.FindSymbol, new() { ["query"] = "Twice" });
+        Task<JsonElement> twice = Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Twice" });
 
         ReleaseDesignTimeBuilds(folder);
         JsonElement found = Assert.Single((await twice).EnumerateArray());
-        Assert.True(found.GetProperty("path").GetString() == "Helper.cs", $"find_symbol asked as the projects loaded answered once they had: {found}");
+        Assert.True(found.GetProperty("path").GetString() == "Helper.cs", $"code_find_symbol asked as the projects loaded answered once they had: {found}");
         Assert.True(await Waiting.UntilAsync(async () => (state = await LanguageServerState(client)) == "ready", TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
             $"The language server was not ready once its load ended past the limit: \"{state}\".{Said()}");
-        status = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
+        status = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
         Assert.True(status.Contains("C# ready: 1 project loaded after ", StringComparison.Ordinal), $"The status bar did not say the late load ended: {status}");
-        string[] solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
+        string[] solution = [.. (await Call(client, McpTools.CodeProblems)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0219 Helper.cs:5"), $"Solution-wide analysis did not start once the late load ended: {string.Join("; ", solution)}");
     }
@@ -3076,33 +3076,33 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         string state = string.Empty;
         Assert.True(await Waiting.UntilAsync(async () => (state = await LanguageServerState(client)) == still, TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
             $"The language server's state past the limit was not that it is still starting but \"{state}\".{Said()}");
-        string status = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
+        string status = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
         Assert.True(status.Contains(still, StringComparison.Ordinal), $"The status bar did not warn that the start runs long: {status}");
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
 
         ReleaseDesignTimeBuilds(folder);
         Assert.True(await Waiting.UntilAsync(async () => (state = await LanguageServerState(client)) == "ready", TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
             $"The language server was not ready once the builds its start waited for ended: \"{state}\".{Said()}");
-        status = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
+        status = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#StatusText" }));
         Assert.True(status.Contains("C# ready: 1 project loaded after ", StringComparison.Ordinal), $"The status bar did not say the late start ended: {status}");
-        string[] solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
+        string[] solution = [.. (await Call(client, McpTools.CodeProblems)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0219 Helper.cs:5"), $"Solution-wide analysis turned on as C# started did not reach its server: {string.Join("; ", solution)}");
         // A file read by an agent's call is held open after it, which the server's workspace pull then leaves out.
-        await Call(client, McpTools.Outline, new() { ["path"] = "Helper.cs" });
-        solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
+        await Call(client, McpTools.CodeOutline, new() { ["path"] = "Helper.cs" });
+        solution = [.. (await Call(client, McpTools.CodeProblems)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0219 Helper.cs:5"), $"Solution-wide analysis lost Helper.cs's warning once an agent's outline of it held it open: {string.Join("; ", solution)}");
 
         // A file's marks by place, as the editor marks them, where the server lists its analyzers' after the compiler's.
         File.WriteAllText(Path.Combine(folder, "Ordered.cs"), "static class Ordered\n{\n    static int First()\n    {\n        int x = 1;\n        x = 2;\n        return 0;\n    }\n\n"
             + "    static void Second()\n    {\n        int y = 1;\n    }\n}\n");
-        (int Line, int Column)[] places = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Ordered.cs" })).EnumerateArray()
+        (int Line, int Column)[] places = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = "Ordered.cs" })).EnumerateArray()
             .Select(d => (d.GetProperty("line").GetInt32(), d.GetProperty("column").GetInt32()))];
         Assert.True(places.Length > 2 && places.SequenceEqual(places.Order()), $"diagnostics listed Ordered.cs's marks out of place: {string.Join(", ", places)}");
         // Another program's write a moment before is in the solution's problems at once, never as they were before it.
         File.WriteAllText(Path.Combine(folder, "Program.cs"), "int broken = \"no\";\n" + File.ReadAllText(Path.Combine(folder, "Program.cs")));
-        solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
+        solution = [.. (await Call(client, McpTools.CodeProblems)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0029 Program.cs:1"), $"diagnostics right after another program wrote an error into Program.cs listed the solution as before: {string.Join("; ", solution)}");
     }
@@ -3197,7 +3197,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
 
 
     /// <summary>The language server's state as workspace gives it: ready, or what it is doing.</summary>
-    private async Task<string> LanguageServerState(McpClient client) => (await Call(client, McpTools.Workspace)).GetProperty("languageServer").GetString()!;
+    private async Task<string> LanguageServerState(McpClient client) => (await Call(client, McpTools.IdeWorkspace)).GetProperty("languageServer").GetString()!;
 
 
     /// <summary>An agent's Passenger started on a solution filter beside a file-based program, then given the solution and the
@@ -3215,9 +3215,9 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         TestFolders.Write(folder, "scripts/tool.cs", "#!/usr/bin/env dotnet\nSystem.Console.WriteLine(\"tool\");\n");
         string filter = Path.Combine(folder, "App.slnf");
         await using McpClient client = await Start(["--mcp", filter], languageServer: false);
-        Told(await Call(client, McpTools.Open, new() { ["path"] = "App.slnf" }), filter, "Passenger started on the filter");
-        Told(await Call(client, McpTools.Open, new() { ["path"] = "Shop.slnx" }), Path.Combine(folder, "Shop.slnx"), "the solution opened");
-        Told(await Call(client, McpTools.Open, new() { ["path"] = "App.slnf" }), filter, "the filter opened over the solution");
+        Told(await Call(client, McpTools.IdeOpen, new() { ["path"] = "App.slnf" }), filter, "Passenger started on the filter");
+        Told(await Call(client, McpTools.IdeOpen, new() { ["path"] = "Shop.slnx" }), Path.Combine(folder, "Shop.slnx"), "the solution opened");
+        Told(await Call(client, McpTools.IdeOpen, new() { ["path"] = "App.slnf" }), filter, "the filter opened over the solution");
 
         static void Told(JsonElement workspace, string solution, string after)
         {
@@ -3320,7 +3320,7 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         }
 
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        await Call(client, McpTools.Edit, new() { ["path"] = ".env", ["oldText"] = "tok-before", ["newText"] = "tok-after" });
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = ".env", ["oldText"] = "tok-before", ["newText"] = "tok-after" });
         string blobs = Path.Combine(history, "blobs");
         // A version is written beside its place first, under a name of its own ending in .tmp.
         IEnumerable<string> Kept() => Directory.EnumerateFiles(blobs, "*", SearchOption.AllDirectories).Where(f => f != earlier && !f.EndsWith(AtomicFile.Temporary, StringComparison.Ordinal));
@@ -3350,7 +3350,7 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         await TakeFolderAsync();
         Write("Program.cs", "Console.WriteLine(\"caf\\u00e9 1\\u202f234,5 \\u6f22\");\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 60 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 60 });
         Assert.True(ran.GetProperty("output").GetString()?.Contains("caf\u00e9 1\u202f234,5 \u6f22\n", StringComparison.Ordinal) == true,
             $"The program wrote caf\u00e9 1\u202f234,5 \u6f22 but its run answered something else: {ran.GetProperty("output").GetString()}");
     }
@@ -3364,20 +3364,20 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         await TakeFolderAsync();
         Write("Program.cs", "Console.WriteLine(\"key?\");\nConsoleKeyInfo key = Console.ReadKey(intercept: true);\nConsole.WriteLine($\"key {key.KeyChar}\");\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 60 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 60 });
         string status = ran.GetProperty("status").GetString()!;
-        Assert.True(status.EndsWith($". Sum needs a terminal for Console.ReadKey: the Run window gives it pipes: {McpTools.Run} with terminal true runs it in a Terminal tab", StringComparison.Ordinal),
+        Assert.True(status.EndsWith($". Sum needs a terminal for Console.ReadKey: the Run window gives it pipes: {McpTools.RunStart} with terminal true runs it in a Terminal tab", StringComparison.Ordinal),
             $"The run of a program refusing the Run window's pipe did not say it needs a terminal: {ran}");
 
-        JsonElement inTerminal = await Call(client, McpTools.Run, new() { ["terminal"] = true, ["waitSeconds"] = 5 });
+        JsonElement inTerminal = await Call(client, McpTools.RunStart, new() { ["terminal"] = true, ["waitSeconds"] = 5 });
         Assert.True(inTerminal.GetProperty("stillRunning").GetBoolean(), $"The program did not wait for a key in the terminal: {inTerminal}");
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         Assert.Equal(["Sum"], workspace.GetProperty("runConfigurations").EnumerateArray().Select(c => c.GetString()));
         Assert.Equal("running", workspace.GetProperty("runConfigurationStates").GetProperty("Sum").GetString());
         string typed = Text(await Result(client, McpTools.TerminalRun, new() { ["command"] = "q", ["waitSeconds"] = 30 }));
-        JsonElement output = await Call(client, McpTools.Output, new() { ["of"] = "run" });
+        JsonElement output = await Call(client, McpTools.RunOutput, new() { ["of"] = "run" });
         Assert.True(output.GetString()?.Contains("key q", StringComparison.Ordinal) == true, $"The program in the terminal did not read the key typed there ({typed}): {output}");
-        JsonElement again = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 5 });
+        JsonElement again = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 5 });
         Assert.True(again.GetProperty("stillRunning").GetBoolean() && again.GetProperty("status").GetString()?.Contains("needs a terminal", StringComparison.Ordinal) == false,
             $"The configuration did not keep running in the terminal: {again}");
     }
@@ -3385,16 +3385,16 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
 
     /// <summary>An agent's profile of a program reading a key, which refuses the Run window's pipe, answers that it needs a
     /// terminal and how to give it one, and its debug_start stops at the exception and answers so there; debug_start with
-    /// terminal true then debugs it in a Terminal tab, where it reads the key the agent types there with debug_input, and
+    /// terminal true then debugs it in a Terminal tab, where it reads the key the agent types there with run_input, and
     /// profile with terminal true profiles it there as it waits for its key.</summary>
     private async Task An_agents_debug_start_of_a_program_needing_a_terminal_says_so_at_its_stop_and_terminal_true_debugs_it_in_one()
     {
         await TakeFolderAsync();
         Write("Program.cs", "Console.WriteLine(\"key?\");\nConsoleKeyInfo key = Console.ReadKey(intercept: true);\nConsole.WriteLine($\"key {key.KeyChar}\");\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        JsonElement profiled = await Call(client, McpTools.Profile);
+        JsonElement profiled = await Call(client, McpTools.RunProfile);
         Assert.True(profiled.TryGetProperty("needsTerminal", out JsonElement need) && need.GetString() ==
-            $"Sum needs a terminal for Console.ReadKey: the Run window gives it pipes: {McpTools.Profile} with terminal true profiles it in a Terminal tab",
+            $"Sum needs a terminal for Console.ReadKey: the Run window gives it pipes: {McpTools.RunProfile} with terminal true profiles it in a Terminal tab",
             $"The profile of a program refusing the Run window's pipe did not say it needs a terminal: {profiled}");
 
         JsonElement stopped = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 60 });
@@ -3404,16 +3404,16 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
 
         JsonElement inTerminal = await Call(client, McpTools.DebugStart, new() { ["terminal"] = true, ["waitSeconds"] = 5 });
         Assert.True(inTerminal.GetProperty("state").GetString() == "running", $"The program did not wait for a key in the terminal: {inTerminal}");
-        string typed = Text(await Result(client, McpTools.DebugInput, new() { ["text"] = "q", ["newline"] = false }));
+        string typed = Text(await Result(client, McpTools.RunInput, new() { ["text"] = "q", ["newline"] = false }));
         string shown = string.Empty;
-        Assert.True(await Waiting.UntilAsync(async () => (shown = (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString() ?? string.Empty).Contains("key q", StringComparison.Ordinal),
+        Assert.True(await Waiting.UntilAsync(async () => (shown = (await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" })).GetString() ?? string.Empty).Contains("key q", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), Cancel, TimeSpan.FromMilliseconds(100)), $"The program debugged in the terminal did not read the key typed there ({typed}): {shown}");
         Assert.StartsWith("Sum, debugged", shown, StringComparison.Ordinal);
 
-        JsonElement waiting = await Call(client, McpTools.Profile, new() { ["seconds"] = 2, ["terminal"] = true });
+        JsonElement waiting = await Call(client, McpTools.RunProfile, new() { ["seconds"] = 2, ["terminal"] = true });
         Assert.True(waiting.GetProperty("samples").GetInt32() > 0 && !waiting.TryGetProperty("needsTerminal", out _),
             $"The profile of the program in the terminal as it waited for its key took no samples, or said it needs a terminal: {waiting}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
 
@@ -3428,18 +3428,18 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         File.WriteAllText(Path.Combine(Folder, "Properties", "launchSettings.json"),
             "{\n  \"profiles\": {\n    \"First\": { \"commandName\": \"Project\" },\n    \"Again\": { \"commandName\": \"Project\" },\n    \"Jobs\": { \"commandName\": \"RetryFailed\" }\n  }\n}\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        async Task<string?> ChosenAsync() => (await Call(client, McpTools.Workspace)).GetProperty("chosenConfiguration").GetString();
+        async Task<string?> ChosenAsync() => (await Call(client, McpTools.IdeWorkspace)).GetProperty("chosenConfiguration").GetString();
         string? chosen = await ChosenAsync();
         Assert.True(chosen is not null && chosen != "Sum: Jobs" && chosen != "Sum: Again", $"The folder opened on {chosen} chosen");
 
-        CallToolResult ran = await Result(client, McpTools.Run, new() { ["configuration"] = "Sum: Jobs" });
+        CallToolResult ran = await Result(client, McpTools.RunStart, new() { ["configuration"] = "Sum: Jobs" });
         Assert.True(ran.IsError == true, $"The run of a profile Passenger does not run was answered: {Text(ran)}");
         Assert.Equal(chosen, await ChosenAsync());
         CallToolResult debugged = await Result(client, McpTools.DebugStart, new() { ["configuration"] = "Sum: Jobs" });
         Assert.True(debugged.IsError == true, $"The debugged start of a profile Passenger does not run was answered: {Text(debugged)}");
         Assert.Equal(chosen, await ChosenAsync());
 
-        JsonElement again = await Call(client, McpTools.Run, new() { ["configuration"] = "Sum: Again", ["waitSeconds"] = 60 });
+        JsonElement again = await Call(client, McpTools.RunStart, new() { ["configuration"] = "Sum: Again", ["waitSeconds"] = 60 });
         Assert.True(again.GetProperty("output").GetString()?.Contains("ran\n", StringComparison.Ordinal) == true, $"The profile's run did not print its line: {again}");
         Assert.Equal("Sum: Again", await ChosenAsync());
     }
@@ -3460,19 +3460,19 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         await Restore.RunAsync(Path.Combine(folder, "Web.csproj"));
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         // Far longer than the app takes to start, which the answer is not to wait out.
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = "Web: Serve", ["waitSeconds"] = 600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = "Web: Serve", ["waitSeconds"] = 600 });
         Match listening = Regex.Match(ran.GetProperty("status").GetString() ?? string.Empty, @"^Running Web: Serve, listening at (http://127\.0\.0\.1:\d+)$");
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && listening.Success, $"run of a web app answered: {ran.GetRawText()}");
         using (System.Net.Http.HttpClient http = new())
         {
             Assert.Equal("served", await http.GetStringAsync(new Uri(listening.Groups[1].Value), TestContext.Current.CancellationToken));
         }
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
 
     /// <summary>Two terminal commands an agent sends at once take turns in the Agent Shell, each answer holding its own
-    /// command's output and none of the other's; and settings_set refuses an agent the shell's path, the person's alone,
+    /// command's output and none of the other's; and ide_set refuses an agent the shell's path, the person's alone,
     /// nothing changed, the Agent Shell still taking commands.</summary>
     private async Task An_agents_terminal_commands_sent_at_once_take_turns_each_answering_its_own_output()
     {
@@ -3489,10 +3489,10 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         Assert.True(second.Contains("beta-ends", StringComparison.Ordinal) && !second.Contains("alpha", StringComparison.Ordinal),
             $"The agent's second command, sent beside another, answered what was not its own:\n{second}");
 
-        CallToolResult refused = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["terminalShell"] = "\"\"" } });
+        CallToolResult refused = await Result(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["terminalShell"] = "\"\"" } });
         Assert.True(refused.IsError == true && Text(refused).Contains("terminalShell names a program Passenger runs, or code it loads: the person sets it in Settings", StringComparison.Ordinal),
-            $"settings_set of the shell's path, the person's alone, answered: {Text(refused)}");
-        JsonElement shell = (await Call(client, McpTools.Settings)).GetProperty("settings").EnumerateArray().Single(s => s.GetProperty("name").GetString() == "terminalShell");
+            $"ide_set of the shell's path, the person's alone, answered: {Text(refused)}");
+        JsonElement shell = (await Call(client, McpTools.IdeFind, new() { ["what"] = "settings" })).GetProperty("settings").EnumerateArray().Single(s => s.GetProperty("name").GetString() == "terminalShell");
         Assert.True(shell.GetProperty("value").ValueKind == JsonValueKind.Null, $"The refused shell path was kept all the same: {shell.GetRawText()}");
         Assert.Contains("gamma", (await Call(client, McpTools.TerminalRun, new() { ["command"] = "echo gamma" })).GetString()!, StringComparison.Ordinal);
     }
@@ -3525,14 +3525,14 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         // Wider than the terminal, so its rows wrap: read whole, as the window copies it, in the answer and the screen alike.
         string numbers = string.Join(' ', Enumerable.Range(1, 150));
         string wide = (await Call(client, McpTools.TerminalRun, new() { ["command"] = OperatingSystem.IsWindows() ? "(1..150) -join ' '" : "echo $(seq 1 150)" })).GetString()!;
-        string shown = (await Call(client, McpTools.Output, new() { ["of"] = "terminal" })).GetString()!;
-        foreach ((string what, string said) in (ReadOnlySpan<(string, string)>)[(McpTools.TerminalRun, wide), ($"{McpTools.Output} of terminal", shown)])
+        string shown = (await Call(client, McpTools.RunOutput, new() { ["of"] = "terminal" })).GetString()!;
+        foreach ((string what, string said) in (ReadOnlySpan<(string, string)>)[(McpTools.TerminalRun, wide), ($"{McpTools.RunOutput} of terminal", shown)])
         {
             Assert.True(said.Split('\n').Any(line => line.Trim() == numbers), $"{what} gave a line wider than the terminal cut into its rows:\n{said}");
         }
 
         string held = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"{sleep} 6; {Product(42)}", ["waitSeconds"] = 2 })).GetString()!;
-        Assert.True(held.Contains($"\nStill running after 2 s: {McpTools.Output} of terminal shows what it prints from here", StringComparison.Ordinal) && !Printed(held, 42),
+        Assert.True(held.Contains($"\nStill running after 2 s: {McpTools.RunOutput} of terminal shows what it prints from here", StringComparison.Ordinal) && !Printed(held, 42),
             $"terminal_run of a command running past its 2 s answered as if it had ended:\n{held}");
 
         string moved = (await Call(client, McpTools.TerminalRun, new() { ["command"] = "cd Inner", ["waitSeconds"] = 60 })).GetString()!;
@@ -3555,10 +3555,10 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         Write(".env", $"SHOP_API_TOKEN={Token}\n");
         Write("Program.cs", $"Console.WriteLine(\"connecting with Password={Password}\");\nConsole.WriteLine(\"the token is {Token}\");\n");
         await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 60 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 60 });
         string output = ran.GetProperty("output").GetString()!;
-        string console = (await Call(client, McpTools.Output, new() { ["of"] = "run" })).GetString()!;
-        foreach ((string what, string said) in (ReadOnlySpan<(string, string)>)[(McpTools.Run, output), ($"{McpTools.Output} of run", console)])
+        string console = (await Call(client, McpTools.RunOutput, new() { ["of"] = "run" })).GetString()!;
+        foreach ((string what, string said) in (ReadOnlySpan<(string, string)>)[(McpTools.RunStart, output), ($"{McpTools.RunOutput} of run", console)])
         {
             Assert.True(said.Contains($"connecting with Password={ContainerSecrets.Masked}\n", StringComparison.Ordinal)
                 && said.Contains($"the token is {ContainerSecrets.Masked}\n", StringComparison.Ordinal)
@@ -3567,8 +3567,8 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         }
 
         string echoed = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"echo DB_PASSWORD={Typed} {Token}" })).GetString()!;
-        string screen = (await Call(client, McpTools.Output, new() { ["of"] = "terminal" })).GetString()!;
-        foreach ((string what, string said) in (ReadOnlySpan<(string, string)>)[(McpTools.TerminalRun, echoed), ($"{McpTools.Output} of terminal", screen)])
+        string screen = (await Call(client, McpTools.RunOutput, new() { ["of"] = "terminal" })).GetString()!;
+        foreach ((string what, string said) in (ReadOnlySpan<(string, string)>)[(McpTools.TerminalRun, echoed), ($"{McpTools.RunOutput} of terminal", screen)])
         {
             Assert.True(said.Contains($"DB_PASSWORD={ContainerSecrets.Masked}", StringComparison.Ordinal)
                 && !said.Contains(Typed, StringComparison.Ordinal) && !said.Contains(Token, StringComparison.Ordinal),
@@ -3588,18 +3588,18 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         File.WriteAllText(notes, "one\n");
 
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        string edited = Text(await Call(client, McpTools.Edit, new() { ["path"] = "Menu.txt", ["oldText"] = "crème", ["newText"] = "crème \u2603" }));
+        string edited = Text(await Call(client, McpTools.CodeEdit, new() { ["path"] = "Menu.txt", ["oldText"] = "crème", ["newText"] = "crème \u2603" }));
         Assert.True(edited.Contains("saved (Menu.txt was saved as UTF-8:", StringComparison.Ordinal),
             $"An agent's edit its file's Latin-1 cannot hold was answered without saying the file is UTF-8 now: {edited}");
         Assert.Equal("caf\u00e9 cr\u00e8me \u2603\n", System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(menu)));
 
-        CallToolResult never = await Result(client, McpTools.LocalHistory, new() { ["path"] = "Nope.txt" });
+        CallToolResult never = await Result(client, McpTools.HistoryList, new() { ["path"] = "Nope.txt" });
         Assert.True(never.IsError == true && Text(never).Contains("No file or folder is at Nope.txt, and Local History holds no change of one there", StringComparison.Ordinal),
-            $"local_history of a path never there answered: {Text(never)}");
-        await Call(client, McpTools.Edit, new() { ["path"] = "Notes.txt", ["oldText"] = "one", ["newText"] = "two" });
+            $"history_list of a path never there answered: {Text(never)}");
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "Notes.txt", ["oldText"] = "one", ["newText"] = "two" });
         File.Delete(notes);
-        JsonElement kept = await Call(client, McpTools.LocalHistory, new() { ["path"] = "Notes.txt" });
-        Assert.True(kept.GetProperty("rows").GetArrayLength() > 0, $"local_history of a file deleted after its change lists none: {kept}");
+        JsonElement kept = await Call(client, McpTools.HistoryList, new() { ["path"] = "Notes.txt" });
+        Assert.True(kept.GetProperty("rows").GetArrayLength() > 0, $"history_list of a file deleted after its change lists none: {kept}");
     }
 
     /// <summary>Checks breakpoint relocation on non-executable lines and masked command lines of running programs on one session.</summary>
@@ -3611,7 +3611,7 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         async Task<string?> Said(int line)
         {
-            JsonElement set = (await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = line })).EnumerateArray()
+            JsonElement set = (await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = line })).EnumerateArray()
                 .Single(b => b.GetProperty("line").GetInt32() == line);
             return set.TryGetProperty("message", out JsonElement message) ? message.GetString() : null;
         }
@@ -3657,30 +3657,30 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
         string laid = File.ReadAllText(button);
         await using McpClient client = await Start(["--mcp", folder]);
 
-        CallToolResult markup = await Result(client, McpTools.Format, new() { ["path"] = button });
+        CallToolResult markup = await Result(client, McpTools.CodeRefactor, new() { ["kind"] = "reformat", ["path"] = button });
         Assert.True(markup.IsError == true && Text(markup).Contains("Reformat Code was not applied: Button.xaml is read-only", StringComparison.Ordinal),
             $"format of a read-only XAML file answered: {Text(markup)}");
         Assert.True(File.ReadAllText(button) == laid, "format wrote a read-only XAML file");
-        CallToolResult cleaned = await Result(client, McpTools.Refactor, new() { ["kind"] = "code_cleanup", ["path"] = button });
+        CallToolResult cleaned = await Result(client, McpTools.CodeRefactor, new() { ["kind"] = "code_cleanup", ["path"] = button });
         Assert.True(cleaned.IsError == true && Text(cleaned).Contains("Code Cleanup was not applied: Button.xaml is read-only", StringComparison.Ordinal),
             $"code_cleanup of a read-only XAML file answered: {Text(cleaned)}");
         Assert.True(File.ReadAllText(button) == laid, "code_cleanup wrote a read-only XAML file");
-        CallToolResult extracted = await Result(client, McpTools.ApplyCodeAction, new() { ["path"] = button, ["line"] = 3, ["column"] = 38, ["title"] = "Extract Resource", ["name"] = "Padding8" });
+        CallToolResult extracted = await Result(client, McpTools.CodeApplyFix, new() { ["path"] = button, ["line"] = 3, ["column"] = 38, ["title"] = "Extract Resource", ["name"] = "Padding8" });
         Assert.True(extracted.IsError == true && Text(extracted).Contains("'Extract Resource' was not applied: Button.xaml is read-only", StringComparison.Ordinal),
-            $"apply_code_action on a read-only XAML file answered: {Text(extracted)}");
-        Assert.True(File.ReadAllText(button) == laid, "apply_code_action wrote a read-only XAML file");
+            $"code_apply_fix on a read-only XAML file answered: {Text(extracted)}");
+        Assert.True(File.ReadAllText(button) == laid, "code_apply_fix wrote a read-only XAML file");
 
-        string decompiled = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "Program.cs", ["line"] = 6, ["column"] = 1 })).EnumerateArray())
+        string decompiled = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "Program.cs", ["line"] = 6, ["column"] = 1 })).EnumerateArray())
             .GetProperty("path").GetString()!;
         Assert.Contains("MetadataAsSource", decompiled, StringComparison.Ordinal);
         string written = File.ReadAllText(decompiled);
-        CallToolResult code = await Result(client, McpTools.Format, new() { ["path"] = decompiled });
+        CallToolResult code = await Result(client, McpTools.CodeRefactor, new() { ["kind"] = "reformat", ["path"] = decompiled });
         Assert.True(code.IsError == true && Text(code).Contains($"Reformat Code was not applied: {Path.GetFileName(decompiled)} is read-only", StringComparison.Ordinal),
             $"format of a decompiled C# file answered: {Text(code)}");
         Assert.True(File.ReadAllText(decompiled) == written, "format wrote a decompiled C# file");
         foreach ((string kind, string name) in new[] { ("optimize_imports", "Optimize Imports"), ("code_cleanup", "Code Cleanup") })
         {
-            CallToolResult tidied = await Result(client, McpTools.Refactor, new() { ["kind"] = kind, ["path"] = decompiled });
+            CallToolResult tidied = await Result(client, McpTools.CodeRefactor, new() { ["kind"] = kind, ["path"] = decompiled });
             Assert.True(tidied.IsError == true && Text(tidied).Contains($"{name} was not applied: {Path.GetFileName(decompiled)} is read-only", StringComparison.Ordinal),
                 $"{kind} of a decompiled C# file answered: {Text(tidied)}");
         }
@@ -3695,30 +3695,30 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
             ("extract_interface", "Extract Interface"), ("pull_members_up", "Pull Members Up"), ("push_members_down", "Push Members Down"),
             ("introduce_field", "Introduce Field"), ("introduce_parameter", "Introduce Parameter"), ("encapsulate_field", "Encapsulate Field") })
         {
-            CallToolResult refactored = await Result(client, McpTools.Refactor, new() { ["kind"] = kind, ["path"] = decompiled, ["line"] = declared + 1, ["column"] = column });
+            CallToolResult refactored = await Result(client, McpTools.CodeRefactor, new() { ["kind"] = kind, ["path"] = decompiled, ["line"] = declared + 1, ["column"] = column });
             if (refactored.IsError != true || !Text(refactored).Contains($"{name} was not applied: {Path.GetFileName(decompiled)} is read-only", StringComparison.Ordinal))
             {
                 answered.Add($"{kind}: {Text(refactored)}");
             }
         }
-        CallToolResult renamed = await Result(client, McpTools.Rename, new() { ["path"] = decompiled, ["line"] = declared + 1, ["column"] = column, ["newName"] = "Terminal" });
+        CallToolResult renamed = await Result(client, McpTools.CodeRename, new() { ["path"] = decompiled, ["line"] = declared + 1, ["column"] = column, ["newName"] = "Terminal" });
         if (renamed.IsError != true || !Text(renamed).Contains($"Rename was not applied: {Path.GetFileName(decompiled)} is read-only", StringComparison.Ordinal))
         {
             answered.Add($"rename: {Text(renamed)}");
         }
         // Refused before the server is asked what it offers there, whatever the action.
-        CallToolResult acted = await Result(client, McpTools.ApplyCodeAction, new() { ["path"] = decompiled, ["line"] = declared + 1, ["column"] = column, ["title"] = "Generate overrides..." });
+        CallToolResult acted = await Result(client, McpTools.CodeApplyFix, new() { ["path"] = decompiled, ["line"] = declared + 1, ["column"] = column, ["title"] = "Generate overrides..." });
         if (acted.IsError != true || !Text(acted).Contains($"'Generate overrides...' was not applied: {Path.GetFileName(decompiled)} is read-only", StringComparison.Ordinal))
         {
-            answered.Add($"apply_code_action: {Text(acted)}");
+            answered.Add($"code_apply_fix: {Text(acted)}");
         }
         Assert.True(answered.Count == 0, $"Refactorings, rename or a code action of the decompiled {Path.GetFileName(decompiled)} were not refused as read-only:\n{string.Join('\n', answered)}");
         Assert.True(File.ReadAllText(decompiled) == written, "A refactoring, rename or code action wrote a decompiled C# file");
 
-        await Call(client, McpTools.Open, new() { ["path"] = decompiled });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = decompiled });
         foreach (string id in new[] { AppActions.ExtractMethod, EditorActions.Paste, EditorActions.Duplicate, EditorActions.JoinLines })
         {
-            string action = Assert.Single((await Call(client, McpTools.IdeActions, new() { ["query"] = id })).EnumerateArray(),
+            string action = Assert.Single((await Call(client, McpTools.IdeFind, new() { ["query"] = id })).EnumerateArray(),
                 a => a.GetString()!.StartsWith($"{id}:", StringComparison.Ordinal)).GetString()!;
             Assert.True(action.EndsWith($" - cannot run: {Path.GetFileName(decompiled)} is read-only", StringComparison.Ordinal),
                 $"{id} could run on a decompiled C# file: {action}");
@@ -3794,12 +3794,12 @@ public sealed class McpLoginProfileTests : McpRig
             string used = await McpTests.ProfileGitAsync(home, "sleep 300 &\n");
             await TestGit.RunAsync(repository, "init", "-q");
             await using McpClient client = await Start(["--mcp", repository], languageServer: false, environment: McpTests.Launchd(home));
-            await Call(client, McpTools.VcsStatus);
+            await Call(client, McpTools.GitStatus);
             Assert.True(File.Exists(used), "With a job its profile left running, Passenger never took the login shell's PATH, and ran a git other than the one it finds");
 
             // Each git start waits for the shell's environment while it is still being read.
             long began = Stopwatch.GetTimestamp();
-            await Call(client, McpTools.VcsStatus);
+            await Call(client, McpTools.GitStatus);
             TimeSpan took = Stopwatch.GetElapsedTime(began);
             Assert.True(took < TimeSpan.FromSeconds(10).Scaled(),
                 $"Git's status took {took.TotalSeconds:0.0} s the second time: the git it ran waited for the login shell's environment again, the profile's job holding up its read");

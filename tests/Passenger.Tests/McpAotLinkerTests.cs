@@ -17,7 +17,7 @@ public sealed class McpAotLinkerTests(AotLinkerOfferTests.Hello hello) : McpRig,
         Assert.SkipUnless(OperatingSystem.IsWindows(), "The package links on Windows, and a publish elsewhere tells of nothing");
         string folder = PathNames.Canonical(hello.Folder), project = Path.Combine(folder, "Hello.csproj"), written = File.ReadAllText(project);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        JsonElement published = await Call(client, McpTools.Build, new() { ["publish"] = "Hello", ["profile"] = AotLinkerOfferTests.Profile });
+        JsonElement published = await Call(client, McpTools.ProjectBuild, new() { ["publish"] = "Hello", ["profile"] = AotLinkerOfferTests.Profile });
         Assert.Contains(LaunchWords.AotLinkerTold(AotLinkerPackage.Id).English, published.GetProperty("more").GetString(), StringComparison.Ordinal);
         Assert.Equal(written, File.ReadAllText(project));
     }

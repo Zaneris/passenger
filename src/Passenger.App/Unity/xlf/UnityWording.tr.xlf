@@ -195,7 +195,7 @@
       <trans-unit id="SceneHasNoProperties">
         <source>A scene has no properties: choose one of its GameObjects</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir sahnenin özellikleri yok: GameObject’lerinden birini seçin</target>
-        <note>The Live Visual Tree's details, or an agent's app_details, of a scene of a Unity Editor's Play mode rather than one of its GameObjects.</note>
+        <note>The Live Visual Tree's details, or an agent's ui_element, of a scene of a Unity Editor's Play mode rather than one of its GameObjects.</note>
       </trans-unit>
       <trans-unit id="NoProjectScript">
         <source>A GameObject with no script of the project's</source>
@@ -243,9 +243,9 @@
         <note>The Live Visual Tree window: Select Element turned on in a Unity Editor's Play mode; {game} its run configuration's name.</note>
       </trans-unit>
       <trans-unit id="PickInBatch">
-        <source>Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (app_click) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öğe Seç: {game} toplu iş modunda çalışıyor, tıklanacak Game görünümü yok: bir ajanın bir noktada verdiği tıklama (app_click) orada çizilen GameObject’i seçer; önce ekranın üzerindeki bir tuvalin UI öğesi, yoksa bir kameranın ışınının isabet ettiği veya çizdiği şey</target>
-        <note>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; app_click is an agent's tool.</note>
+        <source>Select Element: {game} runs in batch mode, with no Game view to click in: a click an agent gives at a point (ui_use) picks the GameObject drawn there, a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
+        <target state="translated" state-qualifier="leveraged-mt">Öğe Seç: {game} toplu iş modunda çalışıyor, tıklanacak Game görünümü yok: bir ajanın bir noktada verdiği tıklama (ui_use) orada çizilen GameObject’i seçer; önce ekranın üzerindeki bir tuvalin UI öğesi, yoksa bir kameranın ışınının isabet ettiği veya çizdiği şey</target>
+        <note>The Live Visual Tree window: Select Element turned on in a Unity Editor in batch mode, which shows no window; {game} its run configuration's name; ui_use is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="NoCameraThere">
         <source>no camera of the game draws to the Game view at that point</source>

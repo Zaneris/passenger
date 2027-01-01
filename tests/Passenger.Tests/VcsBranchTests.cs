@@ -469,7 +469,7 @@ public sealed class VcsBranchTests : VcsRig
         Assert.Equal(kept, Git("rev-parse", "stash@{0}").Trim());
 
         // One an agent drops comes back the same way.
-        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).VcsStash("drop"), "an agent's drop of the stash");
+        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GitAct("drop"), "an agent's drop of the stash");
         Ui.Landed(() => !window.Vcs.IsBusy && Stashes().Length == 0 && stashes.Stashes.Count == 0, "the stash the agent dropped gone");
         stashes.FocusRows();
         Ui.Run(window, EditorActions.Undo);

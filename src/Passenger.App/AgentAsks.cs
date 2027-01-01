@@ -78,7 +78,7 @@ public static class AgentAsks
         }
     }
 
-    /// <summary>Delivers an attached agent's input into Passenger's own windows (app_click, app_key, app_type and app_scroll
+    /// <summary>Delivers an attached agent's input into Passenger's own windows (ui_use
     /// on app ide, <see cref="LiveTree.LiveApp.Own"/>), its flow and the work it starts marked so; null once delivered, else
     /// why something only the person does was refused as it was (<see cref="PersonsAlone"/>). On the window's thread.</summary>
     public static string? Input(Action deliver)

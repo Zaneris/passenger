@@ -3,7 +3,7 @@ using Passenger.App.Godot;
 
 namespace Passenger.UnitTests.Godot;
 
-/// <summary>What Passenger's helper in a Godot game is sent: a key app_key names, by Avalonia's key, as Godot names it for
+/// <summary>What Passenger's helper in a Godot game is sent: a key ui_use names, by Avalonia's key, as Godot names it for
 /// <c>OS.find_keycode_from_string</c> (one that types a character by the one it types without Shift), and the node paths
 /// its live editing names; and the helper as Passenger carries it.</summary>
 public class GodotAgentTests

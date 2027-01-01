@@ -9,17 +9,17 @@ using Passenger.Languages.CSharp;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>A Godot game Run, Debug or Profile started, as the app_ tools reach it: through Passenger as its remote
+/// <summary>A Godot game Run, Debug or Profile started, as the ui_ tools reach it: through Passenger as its remote
 /// debugger (<see cref="GodotGame"/>), its scene tree and a node's properties read and set over Godot's protocol and its
 /// picture asked of Godot, where its nodes are drawn and input as a person gives it through Passenger's helper in the game
 /// (<see cref="GodotAgent"/>). Places are the viewport's units, which a node's box and a click share.</summary>
 public sealed partial class PassengerTools
 {
-    /// <summary>How long an app_ tool's call may wait on a game in all, once it has the game: each of its questions has a
+    /// <summary>How long a ui_ tool's call may wait on a game in all, once it has the game: each of its questions has a
     /// limit of its own, and the call's sum of them, its messages' turns and writes among them, is held to this too.</summary>
     private static TimeSpan GameLimit => Waits.Of(TimeSpan.FromSeconds(40));
 
-    /// <summary>The Godot game an app_ tool's app means, once it has connected and opened its first scene: with none named, the
+    /// <summary>The Godot game a ui_ tool's app means, once it has connected and opened its first scene: with none named, the
     /// chosen game when no Avalonia or WPF app runs; run, debug or profile as the chosen one was started; or the name of any
     /// game running, a copy's among them. Null where the app meant is another; a game paused in the debugger, not yet
     /// connected, with no scene open in time or ended is refused saying what to do.</summary>
@@ -45,7 +45,7 @@ public sealed partial class PassengerTools
         }
         if (game.Debugged is { State: DebugState.Paused })
         {
-            throw new InvalidOperationException($"{game.Name} is paused in the debugger, and its scene tree answers nothing until it runs: debug_continue");
+            throw new InvalidOperationException($"{game.Name} is paused in the debugger, and its scene tree answers nothing until it runs: debug_step continue");
         }
         await When(() => game.State != LiveAppState.Waiting, AppUiLimit, cancel, On(h => game.StateChanged += h, h => game.StateChanged -= h));
         switch (game.State)
@@ -61,7 +61,7 @@ public sealed partial class PassengerTools
         }
     }
 
-    /// <summary>The game's scene tree as the app_ tools read one: each node's id, type (a script's by its file's name), name
+    /// <summary>The game's scene tree as the ui_ tools read one: each node's id, type (a script's by its file's name), name
     /// and whether it shows, with where the helper says it is drawn, the text it shows and whether it is disabled, focused or
     /// out of view (none of those where the helper could not say, <c>Unplaced</c> saying why); with
     /// <paramref name="properties"/>, the values of those of each node's properties it has; and the tree as Godot sent it.</summary>
@@ -131,7 +131,7 @@ public sealed partial class PassengerTools
         return (nodes, await GameWindowAsync(game, nodes, window));
     }
 
-    /// <summary>A window of a game's tree by what names it, a window below its root among them, as app_tree marks them; its
+    /// <summary>A window of a game's tree by what names it, a window below its root among them, as ui_tree marks them; its
     /// root for none.</summary>
     private async Task<AppNode> GameWindowAsync(GodotGame game, List<AppNode> nodes, string? named)
     {
@@ -210,7 +210,7 @@ public sealed partial class PassengerTools
         List<AppNode> found = AppQuery.Find(Within(nodes, window is null ? null : chosen), control);
         if (found.Count == 0)
         {
-            throw new ArgumentException($"Nothing in {game.Name} matches {control}; app_tree shows what there is");
+            throw new ArgumentException($"Nothing in {game.Name} matches {control}; ui_tree shows what there is");
         }
         Dictionary<long, string> scripts = root.All().Where(n => n.Type.StartsWith(Passenger.Workspace.GodotResPaths.Scheme, StringComparison.Ordinal)).ToDictionary(n => (long)n.Id, n => n.Type);
         List<(AppNode Node, string Script, GodotScriptMembers Members)> read = [];
@@ -280,7 +280,7 @@ public sealed partial class PassengerTools
         return NodeDetails(element, await game.DetailsAsync(element.Element.Id), properties) with { Ran = game.RanByReading(element.Element.Id)?.English };
     }
 
-    /// <summary>A scene's node as app_details reads it (a Godot game's, a Unity Editor's Play mode's): what it is, its
+    /// <summary>A scene's node as ui_element reads it (a Godot game's, a Unity Editor's Play mode's): what it is, its
     /// script's file, and its properties whose names contain <paramref name="properties"/>, by what holds each.</summary>
     private AppElementDetails NodeDetails(AppNode element, ElementDetails details, string? properties)
     {
@@ -312,7 +312,7 @@ public sealed partial class PassengerTools
         string named = AppQuery.Short(element.Element);
         IReadOnlyList<PropertyValue> shown = (await scene.DetailsAsync(element.Element.Id)).Properties;
         PropertyValue value = shown.FirstOrDefault(p => p.Name == property) ?? shown.FirstOrDefault(p => p.Name.Equals(property, StringComparison.OrdinalIgnoreCase))
-            ?? throw new ArgumentException($"{named} has no property {property}: app_details lists its properties");
+            ?? throw new ArgumentException($"{named} has no property {property}: ui_element lists its properties");
         await scene.SetAsync(element.Element.Id, value, text);
         string now = (await scene.DetailsAsync(element.Element.Id)).Properties.FirstOrDefault(p => p.Name == value.Name && p.Owner == value.Owner)?.Value ?? "nothing";
         return $"Set {named}'s {value.Name} to {text}: it holds {AppSecrets.Value(value.Name, now, Masking())} now";
@@ -335,7 +335,7 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>What the helper said its input came to (the point, what was under it, what has the focus, what that shows and
-    /// the window it went to), as the app_ tools' answers read it, nodes named as the tree read before names them.</summary>
+    /// the window it went to), as the ui_ tools' answers read it, nodes named as the tree read before names them.</summary>
     private InputDone GameDone(List<AppNode> nodes, AppNode window, List<object?> said)
     {
         long under = said.Count > 2 ? Whole(said[2]) : 0;

@@ -58,27 +58,27 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         Assert.Contains(Feature, files);
         Assert.Contains(Steps, files);
 
-        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, At(Feature, 9, 12))).EnumerateArray());
+        JsonElement declared = Assert.Single((await Call(client, McpTools.CodeDefinition, At(Feature, 9, 12))).EnumerateArray());
         Assert.Equal((Steps, 12), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
 
         JsonElement fromStep = await Call(client, McpTools.CodeUsages, At(Feature, 9, 12));
         Assert.Equal(2, fromStep.GetProperty("count").GetInt32());
 
-        string outline = (await Call(client, McpTools.Outline, new() { ["path"] = Feature })).GetString()!;
+        string outline = (await Call(client, McpTools.CodeOutline, new() { ["path"] = Feature })).GetString()!;
         Assert.Contains("Scenario Outline: Add numbers (line 14)", outline, StringComparison.Ordinal);
 
-        string[] fixes = [.. (await Call(client, McpTools.CodeActions, At(Feature, 26, 10))).EnumerateArray().Select(a => a.GetString()!)];
+        string[] fixes = [.. (await Call(client, McpTools.CodeFixes, At(Feature, 26, 10))).EnumerateArray().Select(a => a.GetString()!)];
         Assert.Equal(["Define step 'a step nobody wrote' [quickfix]"], fixes);
 
         string added = Path.Combine("Calc.Specs", "Features", "Added.feature");
         TestFolders.Write(folder, added, "Feature: Added\n\nScenario: New\n  Given the first number is 3\n  And a step nobody wrote\n");
-        JsonElement finding = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = added })).EnumerateArray());
+        JsonElement finding = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["path"] = added })).EnumerateArray());
         Assert.True(finding.TryGetProperty("code", out JsonElement code)
             && code.GetString() == FeatureAnalysis.Undefined
             && finding.GetProperty("line").GetInt32() == 5,
             $"The first diagnostics after writing a feature must match its steps: {finding}");
 
-        string renamed = (await Call(client, McpTools.Rename, new(At(Feature, 9, 12)) { ["newName"] = "the initial number is {int}" })).GetString()!;
+        string renamed = (await Call(client, McpTools.CodeRename, new(At(Feature, 9, 12)) { ["newName"] = "the initial number is {int}" })).GetString()!;
         Assert.StartsWith("Renamed the step to \"the initial number is {int}\"", renamed, StringComparison.Ordinal);
         Assert.Contains("[Given(\"the initial number is {int}\")]", File.ReadAllText(Path.Combine(folder, Steps)), StringComparison.Ordinal);
         Assert.Contains("  Given the initial number is 50\n", File.ReadAllText(Path.Combine(folder, Feature)), StringComparison.Ordinal);
@@ -96,25 +96,25 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         string linked = ReqnrollProjects.Linked;
         string both = ReqnrollProjects.Both;
 
-        Assert.Empty((await Call(client, McpTools.Diagnostics, new() { ["path"] = linked })).EnumerateArray());
-        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, At(linked, 4, 20))).EnumerateArray());
+        Assert.Empty((await Call(client, McpTools.CodeProblems, new() { ["path"] = linked })).EnumerateArray());
+        JsonElement declared = Assert.Single((await Call(client, McpTools.CodeDefinition, At(linked, 4, 20))).EnumerateArray());
         Assert.Equal(Steps, declared.GetProperty("path").GetString());
-        string outline = (await Call(client, McpTools.Outline, new() { ["path"] = linked })).GetString()!;
+        string outline = (await Call(client, McpTools.CodeOutline, new() { ["path"] = linked })).GetString()!;
         Assert.Contains("Szenario: Start", outline, StringComparison.Ordinal);
 
-        JsonElement removed = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = Feature })).EnumerateArray());
+        JsonElement removed = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["path"] = Feature })).EnumerateArray());
         Assert.Equal("info", removed.GetProperty("severity").GetString());
         Assert.Contains("No Reqnroll or SpecFlow project compiles this feature", removed.GetProperty("message").GetString(), StringComparison.Ordinal);
-        string excluded = (await Call(client, McpTools.Outline, new() { ["path"] = Feature })).GetString()!;
+        string excluded = (await Call(client, McpTools.CodeOutline, new() { ["path"] = Feature })).GetString()!;
         Assert.Contains("Szenario: Entfernt", excluded, StringComparison.Ordinal);
 
         JsonElement uses = await Call(client, McpTools.CodeUsages, At(both, 5, 15));
         Assert.Equal(2, uses.GetProperty("count").GetInt32());
         string shared = Path.Combine("Calc.Steps", "SharedSteps.cs");
-        await Call(client, McpTools.Rename, new(At(shared, 8, 28)) { ["newName"] = "the calculator is reset" });
+        await Call(client, McpTools.CodeRename, new(At(shared, 8, 28)) { ["newName"] = "the calculator is reset" });
         Assert.Equal("# language: en\nFeature: Shared\n\nScenario: Start\n  Given the calculator is reset\n  And the second number is 7\n",
             File.ReadAllText(Path.Combine(folder, both)));
-        await Call(client, McpTools.Rename, new(At(Steps, 11, 17)) { ["newName"] = "the initial number is {int}" });
+        await Call(client, McpTools.CodeRename, new(At(Steps, 11, 17)) { ["newName"] = "the initial number is {int}" });
         Assert.Equal("Funktionalität: Rechner\n\nSzenario: Start\n  Angenommen the initial number is 3\n  Und the calculator is reset\n",
             File.ReadAllText(Path.Combine(folder, linked)));
     }
@@ -130,7 +130,7 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         TestFolders.Write(folder, Broken, "Feature: Broken\n\nScenario: Too much\n  Given the second number is 99999999999\n  And a step nobody wrote\n");
         McpClient client = await Start(["--mcp", folder]);
 
-        JsonElement[] found = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = Broken })).EnumerateArray()];
+        JsonElement[] found = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = Broken })).EnumerateArray()];
         string said = string.Join("; ", found.Select(f => f.GetRawText()));
         Assert.True(found.Length == 2
             && found.Any(f => (f.GetProperty("code").GetString(), f.GetProperty("severity").GetString(), f.GetProperty("line").GetInt32(), f.GetProperty("column").GetInt32())
@@ -152,14 +152,14 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         TestFolders.Write(folder, laden, "Funktionalität: Laden\n\nSzenario: Öffnen\n  Angenommen a step nobody wrote\n");
         McpClient client = await Start(["--mcp", folder]);
 
-        JsonElement[] found = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = Feature })).EnumerateArray()];
+        JsonElement[] found = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = Feature })).EnumerateArray()];
         JsonElement none = Assert.Single(found);
         Assert.True((none.GetProperty("code").GetString(), none.GetProperty("severity").GetString(), none.GetProperty("line").GetInt32(), none.GetProperty("column").GetInt32())
             == (FeatureAnalysis.Language, "error", 2, 1), $"diagnostics is to list the English feature read in German once, where it was to begin: {none}");
         string why = none.GetProperty("message").GetString()!;
         Assert.StartsWith("Reqnroll reads this file in de-AT, the language.feature of its project's reqnroll.json, where a feature begins with Funktionalität:", why, StringComparison.Ordinal);
 
-        JsonElement unmatched = Assert.Single((await Call(client, McpTools.Diagnostics, new() { ["path"] = laden })).EnumerateArray());
+        JsonElement unmatched = Assert.Single((await Call(client, McpTools.CodeProblems, new() { ["path"] = laden })).EnumerateArray());
         string said = unmatched.GetProperty("message").GetString()!;
         Assert.True(unmatched.GetProperty("severity").GetString() == "info"
             && said.StartsWith($"No step definitions were read to match its steps against (the C# language server took in nothing of {Path.Combine("Calc.Specs", "Calc.Specs.csproj")}, whose load failed: ", StringComparison.Ordinal)
@@ -167,7 +167,7 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
             $"diagnostics of the German feature is to say its steps are matched to no definitions as its project's load failed, and why: {unmatched}");
 
         // #2812: each line the generator refused is the one error, listed once where its words place it.
-        JsonElement toolset = Assert.Single((await Call(client, McpTools.Diagnostics, new())).GetProperty("toolset").EnumerateArray());
+        JsonElement toolset = Assert.Single((await Call(client, McpTools.CodeProblems, new())).GetProperty("toolset").EnumerateArray());
         Assert.Equal($"{Path.Combine("Features", "Calculator.feature")}(2,1): {why}", toolset.GetProperty("message").GetString());
         Assert.True((toolset.GetProperty("path").GetString(), toolset.GetProperty("line").GetInt32(), toolset.GetProperty("column").GetInt32()) == (Feature, 2, 1),
             $"The toolset's error of the feature read in German is to go to where its words place it: {toolset}");
@@ -180,11 +180,11 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         TestFolders.Write(folder, Steps, ReqnrollProjects.Steps.Replace("Assert.Equal(expected, result);", "Assert.Equal(expected, result + 1);", StringComparison.Ordinal));
         McpClient client = await Start(["--mcp", folder]);
 
-        JsonElement ran = await Call(client, McpTools.TestsRun, new() { ["filter"] = "AddTwoNumbers" });
+        JsonElement ran = await Call(client, McpTools.TestRun, new() { ["filter"] = "AddTwoNumbers" });
         JsonElement failure = Assert.Single(ran.GetProperty("failures").EnumerateArray());
         JsonElement[] steps = [.. failure.GetProperty("steps").EnumerateArray()];
         Assert.True(steps.Select(s => s.GetProperty("outcome").GetString()).SequenceEqual(["passed", "passed", "passed", "passed", "failed"]),
-            $"tests_run is to answer each step of the scenario as it went: {failure}");
+            $"test_run is to answer each step of the scenario as it went: {failure}");
         JsonElement failed = steps[^1];
         Assert.Equal(("Then the result should be 120", $"{Feature}:12"), (failed.GetProperty("step").GetString(), failed.GetProperty("location").GetString()));
         string definition = failed.GetProperty("definition").GetString()!;
@@ -194,8 +194,8 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
         Assert.StartsWith("Assert.Equal() Failure", failed.GetProperty("message").GetString()!, StringComparison.Ordinal);
         Assert.Contains(failed.GetProperty("frames").EnumerateArray(), f => f.GetString()!.Contains($"{Steps}:", StringComparison.Ordinal));
 
-        await Call(client, McpTools.Edit, new() { ["path"] = Steps, ["oldText"] = "Assert.Equal(expected, result + 1);", ["newText"] = "Assert.Equal(expected, result);" });
-        JsonElement again = await Call(client, McpTools.TestsRun, new() { ["filter"] = "AddTwoNumbers" });
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = Steps, ["oldText"] = "Assert.Equal(expected, result + 1);", ["newText"] = "Assert.Equal(expected, result);" });
+        JsonElement again = await Call(client, McpTools.TestRun, new() { ["filter"] = "AddTwoNumbers" });
         Assert.True(again.GetProperty("failures").GetArrayLength() == 0 && again.GetProperty("summary").GetString()!.StartsWith("Tests passed: 1", StringComparison.Ordinal),
             $"The scenario is to pass once its definition is fixed: {again}");
     }

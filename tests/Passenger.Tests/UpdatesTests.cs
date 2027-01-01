@@ -1150,7 +1150,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId, folder])), "the agent attaching");
         try
         {
-            Task<CallToolResult> clicking = Waiting.Apart(() => Result(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#UpdateButton" }));
+            Task<CallToolResult> clicking = Waiting.Apart(() => Result(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "#UpdateButton" }));
             Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowUntilClose.English);
             CallToolResult clicked = Await(clicking, "the agent's click on the status bar's Restart to Update");
             Assert.True(clicked.IsError == true && Text(clicked).Contains(Refusals.RestartIsThePersons.Shown, StringComparison.Ordinal),
@@ -2399,13 +2399,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         // One agent, on the latest protocol, has called a tool; the other, on one with an initialize handshake, has called none.
         Process joinedRelay = StartPassenger(["--mcp-attach", joining], executable: copy.Executable);
         McpClient joined = Await(Waiting.Apart(() => Connect(joinedRelay, ["--mcp-attach", joining])), "the first agent's session starting");
-        Unasked(agents, joined, McpTools.Workspace);
+        Unasked(agents, joined, McpTools.IdeWorkspace);
         // Asked about another worktree, its relay has a Passenger with no window answer, run from the app too, which goes with it.
         string worktree = PathNames.Canonical(Plain("relay-worktree-"));
         Directory.Delete(worktree, recursive: true);
         TestGit.Init(joining);
         TestGit.Run(joining, "worktree", "add", "-q", "-b", "helper", worktree);
-        Unasked(agents, joined, McpTools.EditorText, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
+        Unasked(agents, joined, McpTools.CodeRead, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
         int answering = Assert.Single(Started(joinedRelay));
         // macOS's file events leave threads that a loaded Mac runs last, and the relay follows only once each has run to its end.
         string[] threads = OwnProcess.ThreadNames(joinedRelay.Id);
@@ -2443,7 +2443,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ended(agents);
         // A call while Passenger restarts finds no window on its folder, and waits for the new version's, starting none.
         Heard told = new();
-        Task<CallToolResult> meanwhile = Waiting.Apart(() => Result(joined, McpTools.Workspace, heard: told));
+        Task<CallToolResult> meanwhile = Waiting.Apart(() => Result(joined, McpTools.IdeWorkspace, heard: told));
         WaitFor(() => told.Told.Any(said => said.Message?.Contains("Waiting for Passenger to restart into its update", StringComparison.Ordinal) == true),
             $"the agent's call made while Passenger restarts to wait for it (told {told})");
         // The new version's windows, as its start opens them again.
@@ -2461,15 +2461,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.True(DotnetProcesses.Runs(joinedRelay) && DotnetProcesses.Runs(idleRelay),
             $"An agent's relay ended with the update rather than following it: joined {(!DotnetProcesses.Runs(joinedRelay) ? "ended" : "runs")}, idle {(!DotnetProcesses.Runs(idleRelay) ? "ended" : "runs")}");
         // The updated app's executable started in each relay's own process, as each one's agent made its next call.
-        Unasked(restarted, joined, McpTools.Workspace);
-        Unasked(restartedIdle, waiting, McpTools.Workspace);
+        Unasked(restarted, joined, McpTools.IdeWorkspace);
+        Unasked(restartedIdle, waiting, McpTools.IdeWorkspace);
         foreach (Process relay in (ReadOnlySpan<Process>)[joinedRelay, idleRelay])
         {
             Assert.True(Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {newer} {relay.Id}"),
                 $"The relay {relay.Id} did not start again from Passenger {newer} in its own process: the new version's relays say '{Ui.Shared(copy.Relayed)}'");
         }
         // Asked about the other worktree again, the relay from the new version has another Passenger answer.
-        Unasked(restarted, joined, McpTools.EditorText, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
+        Unasked(restarted, joined, McpTools.CodeRead, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
         Assert.True(Assert.Single(Started(joinedRelay)) != answering, "After the update what answers about another worktree is the process of before it");
         string[] log = Ui.IdeLog().Split('\n');
         foreach ((string folder, Process relay) in (ReadOnlySpan<(string, Process)>)[(joining, joinedRelay), (idle, idleRelay)])
@@ -2501,7 +2501,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window.InstallUpdate();
         Assert.True(copy.InstalledVersion == later, $"Passenger closed with v{later} ready and an agent's relay running left {copy.Bundle} at {copy.InstalledVersion}");
         MainWindow opened = AgentsWindow(idle, languageServer: false);
-        Unasked(opened, left, McpTools.Workspace);
+        Unasked(opened, left, McpTools.IdeWorkspace);
         Assert.True(DotnetProcesses.Runs(relayLeft) && Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {later} {relayLeft.Id}"),
             $"Closing Passenger to install the update did not have the agent's relay {relayLeft.Id} go on from Passenger {later}: '{Ui.Shared(copy.Relayed)}'");
         Gone(left);
@@ -2526,7 +2526,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         MainWindow agents = AgentsWindow(joining, languageServer: false);
         Process relay = StartPassenger(["--mcp-attach", joining], executable: copy.Executable);
         McpClient joined = Await(Waiting.Apart(() => Connect(relay, ["--mcp-attach", joining])), "the agent's session starting");
-        Unasked(agents, joined, McpTools.Workspace);
+        Unasked(agents, joined, McpTools.IdeWorkspace);
 
         MainWindow window = Started(copy.Updater());
         window.WatchForUpdates();
@@ -2559,7 +2559,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             $"The release replaced is not kept beside the install until the new one has started: {replaced} holds {LinuxInstall.ReleaseOf(replaced) ?? "nothing"}");
 
         // The agent's next call is answered by the updated app's relay, in the same process.
-        Unasked(restarted, joined, McpTools.Workspace);
+        Unasked(restarted, joined, McpTools.IdeWorkspace);
         Assert.True(DotnetProcesses.Runs(relay) && Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {newer} {relay.Id}"),
             $"The agent's relay {relay.Id} did not start again from Passenger {newer} in its own process: '{Ui.Shared(copy.Relayed)}'");
         Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: the agent's relay on {joining} (process {relay.Id}) let go of the app to install Passenger {newer}", StringComparison.Ordinal));

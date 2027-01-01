@@ -61,42 +61,42 @@ public static partial class McpHost
     /// tools by name alone, and Claude Code cuts the instructions at 4,096 characters, so both modes' whole texts fit there.
     /// A tool is named from <see cref="McpTools"/>.</summary>
     private const string ByTask = $"""
-        Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than search and edit text. It also knows VB, F#, XAML, project files, GDScript and the web languages.
+        Passenger is an IDE for C# and .NET, and these tools act on the folder it has open. Ask {McpTools.CodeUsages} who uses, calls or derives from something before searching text: it answers from the compiler. {McpTools.UiShow} shows how a page, form, diagram or running app looks. Begin with {McpTools.IdeWorkspace}: the open folder, its projects, run configurations and open files.
 
-        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths (path, or within with symbol); a call that names none, {McpTools.Build} and {McpTools.TestsRun} too, is about the open folder.
+        It also knows VB, F#, XAML, project files, GDScript and the web languages. In another Git worktree of its repository, give full paths (path, or within with symbol): a call that names none, {McpTools.ProjectBuild} and {McpTools.TestRun} too, is about the open folder.
 
         Find code
-        - {McpTools.CodeUsages}: who uses, calls or derives from a symbol, what it calls, and the tests that reach it or (changes) your uncommitted work.
-        - {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
-        - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicates. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
+        - {McpTools.CodeUsages}: what a symbol calls too, and the tests that reach it or (changes) your uncommitted work.
+        - {McpTools.CodeDefinition}: where it is declared. {McpTools.CodeSymbol}: its signature and documentation.
+        - {McpTools.CodeFindSymbol}: a type or member by name. {McpTools.CodeOutline}: a file's types and members. {McpTools.CodeDuplicates}: duplicates. {McpTools.CodeDependencies}: what each project, namespace and type uses. {McpTools.CodeFindText}: text.
 
         Change code
-        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files written on disk count too.
-        - {McpTools.Rename}: a symbol, everywhere.
-        - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code. With describe true it answers the options to send.
-        - {McpTools.CodeActions}: the fixes and refactorings at a place. {McpTools.ApplyCodeAction} applies one.
+        - {McpTools.CodeEdit} changes a file, and {McpTools.CodeRead} reads one. Files written on disk count too.
+        - {McpTools.CodeRename}: a symbol, everywhere.
+        - {McpTools.CodeRefactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code. With describe true it answers the options to send.
+        - {McpTools.CodeFixes}: the fixes and refactorings at a place. {McpTools.CodeApplyFix} applies one.
 
         Check, build and test
-        - {McpTools.Diagnostics}: a file's errors and warnings, or with no path the Problems list. {McpTools.Build} builds or publishes.
-        - {McpTools.TestsRun}: every test, or those whose full name contains filter. {McpTools.TestsList} lists them.
+        - {McpTools.CodeProblems}: a file's errors and warnings, or with no path the Problems list. {McpTools.ProjectBuild} builds or publishes.
+        - {McpTools.TestRun}: every test, or those whose full name contains filter.
 
         Run and debug
-        - {McpTools.Run} starts a run configuration, {McpTools.Output} reads what it wrote, {McpTools.Stop} ends it. {McpTools.HotReload} applies edits as it runs. {McpTools.Profile}: where its time goes.
-        - Why code goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
+        - {McpTools.RunStart} starts a run configuration, {McpTools.RunOutput} reads what it wrote, {McpTools.RunStop} ends it. {McpTools.RunHotReload} applies edits as it runs. {McpTools.RunProfile}: where its time goes.
+        - Why code goes wrong: {McpTools.DebugBreakpoint} on a line, method or exception, then {McpTools.DebugStart} (attach true for a program that runs) or {McpTools.TestRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate} and {McpTools.DebugStep} (over, back, continue).
 
         See and use a UI
-        - {McpTools.UiShow}: how a page, form or diagram looks, by file, and what is cut off or hard to read. {McpTools.UiDesign} changes a form.
-        - An app that runs ({McpTools.Run}, {McpTools.DebugStart}): {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it. {McpTools.AppDetails}: why an element looks as it does. Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
+        - {McpTools.UiShow} also says what is cut off or hard to read. {McpTools.UiDesign} changes a form.
+        - An app that runs: {McpTools.UiTree} lists its elements, {McpTools.UiUse} clicks, types and scrolls, {McpTools.UiElement} says why an element looks as it does. Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
 
-        Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and other IDE commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).
+        Also: {McpTools.GitStatus} (changes, history), packages, earlier versions of files ({McpTools.HistoryList}), {McpTools.ContainerList}, logs, traces and metrics ({McpTools.RunTelemetry}), databases, read only ({McpTools.DatabaseRead}), a shell ({McpTools.TerminalRun}), and other IDE commands ({McpTools.IdeAction}; {McpTools.IdeFind} lists them and the settings).
         """;
 
     /// <summary>What a person's window asks them, and what it refuses while its folder is not trusted.</summary>
     private static readonly string Attached = $"""
         Beside a person
         - Your first call joins the person's window on your folder, or opens one. They may be asked to let you in.
-        - They may be asked before each call that changes something ({McpTools.Edit}, {McpTools.Build}, {McpTools.Run}, {McpTools.VcsCommit}, {McpTools.AppClick} and the like) or opens another folder. The call waits up to 2 minutes; if refused, a later one asks again. Reading, stepping, {McpTools.Stop} and {McpTools.SaveAll} never ask.
-        - Before several changes, {McpTools.RequestFullAccess} asks once for them all.
+        - They may be asked before each call that changes something ({McpTools.CodeEdit}, {McpTools.ProjectBuild}, {McpTools.RunStart}, {McpTools.GitCommit}, {McpTools.UiUse} and the like) or opens another folder. The call waits up to 2 minutes; if refused, a later one asks again. Reading, stepping, {McpTools.RunStop} and {McpTools.CodeSaveAll} never ask.
+        - Before several changes, {McpTools.IdeFullAccess} asks once for them all.
         - Until they trust the folder, none of its code runs: questions about C# are refused, as are {Plural.Listed([.. McpTools.Untrusted.Keys])}.
         """;
 
@@ -109,9 +109,9 @@ public static partial class McpHost
         - Lines and columns count from 1. Relative paths are the open folder's. A flag left out is false.
         - symbol: a C# symbol's name in place of path, line and column: Name, Type.Member, Namespace.Type, or Member(string, int) for one overload.
         - within: the folder or file to answer about.
-        - control: an app's element, by the @id {McpTools.AppTree} shows or a query: type, #name, .class or "text" (Button#Save), / for one inside another (#Panel/Button), [2] for the second.
+        - control: an app's element, by the @id {McpTools.UiTree} shows or a query: type, #name, .class or "text" (Button#Save), / for one inside another (#Panel/Button), [2] for the second.
         - session: which debugged program, as {McpTools.DebugState} names them.
-        - resource: one service or project of a run, as {McpTools.Workspace} names it.
+        - resource: one service or project of a run, as {McpTools.IdeWorkspace} names it.
         - waitSeconds: how long to wait for a program to stop, end or be up.
         """;
 

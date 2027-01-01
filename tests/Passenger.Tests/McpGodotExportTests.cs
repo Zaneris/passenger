@@ -24,27 +24,27 @@ public sealed class McpGodotExportTests : McpRig
         {
             Dictionary<string, string?> homes = new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" };
             await using ModelContextProtocol.Client.McpClient client = await Start(["--mcp", folder], environment: homes, languageServer: false);
-            JsonElement refused = await Call(client, McpTools.Build, new() { ["preset"] = GodotExportTests.Preset });
+            JsonElement refused = await Call(client, McpTools.ProjectBuild, new() { ["preset"] = GodotExportTests.Preset });
             string outcome = refused.GetProperty("outcome").GetString()!;
             Assert.False(refused.GetProperty("succeeded").GetBoolean(), $"An export without its templates succeeded: {outcome}");
             Assert.Contains($"has no {GodotExportTests.Template} among its export templates", outcome, StringComparison.Ordinal);
 
-            JsonElement debug = await Call(client, McpTools.Build, new() { ["preset"] = GodotExportTests.Preset, ["debug"] = true });
+            JsonElement debug = await Call(client, McpTools.ProjectBuild, new() { ["preset"] = GodotExportTests.Preset, ["debug"] = true });
             string debugged = debug.GetProperty("outcome").GetString()!;
             Assert.False(debug.GetProperty("succeeded").GetBoolean(), $"A debug export without its templates succeeded: {debugged}");
             Assert.Contains($"has no {GodotExportTests.DebugTemplate} among its export templates", debugged, StringComparison.Ordinal);
-            Assert.True(Text(await Result(client, McpTools.Build, new() { ["debug"] = true })).Contains("debug is an export's", StringComparison.Ordinal),
+            Assert.True(Text(await Result(client, McpTools.ProjectBuild, new() { ["debug"] = true })).Contains("debug is an export's", StringComparison.Ordinal),
                 "build with debug and no preset was not refused as no export");
 
-            JsonElement unknown = await Call(client, McpTools.Build, new() { ["preset"] = "Elsewhere" });
+            JsonElement unknown = await Call(client, McpTools.ProjectBuild, new() { ["preset"] = "Elsewhere" });
             Assert.Contains($"has no preset Elsewhere: it has {GodotExportTests.Preset}", unknown.GetProperty("outcome").GetString(), StringComparison.Ordinal);
 
             // A preset that names no file, as a new one has: refused saying so, and exported to the file the agent gives.
             string presets = Path.Combine(folder, Passenger.Workspace.GodotExports.FileName);
             File.WriteAllText(presets, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(presets), "export_path=\"[^\"]*\"", "export_path=\"\""));
-            JsonElement nowhere = await Call(client, McpTools.Build, new() { ["preset"] = GodotExportTests.Preset });
+            JsonElement nowhere = await Call(client, McpTools.ProjectBuild, new() { ["preset"] = GodotExportTests.Preset });
             Assert.Contains("names no file to export to (its export_path): give one", nowhere.GetProperty("outcome").GetString(), StringComparison.Ordinal);
-            JsonElement given = await Call(client, McpTools.Build, new() { ["preset"] = GodotExportTests.Preset, ["exportPath"] = "build/ticker" });
+            JsonElement given = await Call(client, McpTools.ProjectBuild, new() { ["preset"] = GodotExportTests.Preset, ["exportPath"] = "build/ticker" });
             Assert.Contains($"has no {GodotExportTests.Template} among its export templates", given.GetProperty("outcome").GetString(), StringComparison.Ordinal);
         }
         finally

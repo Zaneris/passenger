@@ -18,7 +18,7 @@ public static class ArgumentsInWords
         {
             return [.. changes.Select(Line)];
         }
-        if (tool == McpTools.Refactor && parameter == "kind" && value.ValueKind == JsonValueKind.String && TitleOf(value.GetString()!) is { } title)
+        if (tool == McpTools.CodeRefactor && parameter == "kind" && value.ValueKind == JsonValueKind.String && TitleOf(value.GetString()!) is { } title)
         {
             return [title.TrimmedEnd('…')];
         }
@@ -56,7 +56,7 @@ public static class ArgumentsInWords
     /// option's as the argument of that name, else its own.</summary>
     private static Words Member(string tool, string path, string name, JsonElement value)
     {
-        Words named = (tool == McpTools.SettingsSet ? Declared.Every.FirstOrDefault(s => s.Row is not null && s.MemberPath == path)?.Row?.Label : ToolsInWords.Argument(tool, name)) ?? Given(name);
+        Words named = (tool == McpTools.IdeSet ? Declared.Every.FirstOrDefault(s => s.Row is not null && s.MemberPath == path)?.Row?.Label : ToolsInWords.Argument(tool, name)) ?? Given(name);
         return AgentArgumentWords.NamedValue(name: named, value: Said(tool, path, value));
     }
 

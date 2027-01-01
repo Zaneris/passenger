@@ -533,9 +533,9 @@
         <note>The Live Visual Tree window: Select Element turned off in a game.</note>
       </trans-unit>
       <trans-unit id="PickHeadless">
-        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">एलिमेंट चुनें: {game} headless चलता है, क्लिक करने के लिए कोई विंडो नहीं: एजेंट का किसी पॉइंट पर दिया क्लिक (app_click) वहाँ इसके {among, select, in3D {3D नोड (कुछ न बनाने वाले गेम में, केवल collision shape वाले)} other {2D नोड और कंट्रोल}} में से चुनता है</target>
-        <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
+        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">एलिमेंट चुनें: {game} headless चलता है, क्लिक करने के लिए कोई विंडो नहीं: एजेंट का किसी पॉइंट पर दिया क्लिक (ui_use) वहाँ इसके {among, select, in3D {3D नोड (कुछ न बनाने वाले गेम में, केवल collision shape वाले)} other {2D नोड और कंट्रोल}} में से चुनता है</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>

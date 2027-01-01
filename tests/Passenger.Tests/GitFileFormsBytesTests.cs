@@ -27,7 +27,7 @@ public sealed class GitFileFormsBytesTests : IDisposable
     public void Dispose() => TestFolders.Delete(folder);
 
     /// <summary>A changed 100 MB binary file costs what its probe and its listing do where Git's state is read: an agent's
-    /// vcs_status, its diff of the file, the Commit window and its Show Diff (saying the binary files differ by their
+    /// git_status, its diff of the file, the Commit window and its Show Diff (saying the binary files differ by their
     /// sizes) together allocate a small part of the file's size, where each read the file whole, several times over.</summary>
     [AvaloniaFact]
     public void A_changed_large_binary_file_costs_its_probe_not_its_size_in_vcs_status_the_commit_window_and_show_diff()
@@ -44,8 +44,8 @@ public sealed class GitFileFormsBytesTests : IDisposable
         Passenger.App.Mcp.PassengerTools agent = new(window);
         string cmd = OperatingSystem.IsMacOS() ? "meta" : "control";
         long before = GC.GetTotalAllocatedBytes(precise: true);
-        Passenger.App.Mcp.VcsStatus status = (Passenger.App.Mcp.VcsStatus)Ui.Await(agent.VcsStatus(), "an agent's vcs_status");
-        object diff = Ui.Await(agent.VcsStatus("asset.bin"), "an agent's diff of asset.bin");
+        Passenger.App.Mcp.VcsStatus status = (Passenger.App.Mcp.VcsStatus)Ui.Await(agent.GitStatus(), "an agent's git_status");
+        object diff = Ui.Await(agent.GitStatus(path: "asset.bin"), "an agent's diff of asset.bin");
         window.Perform(AppActions.ShowCommit);
         Passenger.App.ToolWindows.CommitView commit = window.CommitView;
         Ui.Landed(() => commit.Rows.OfType<Passenger.App.ToolWindows.CommitRow>().Any(r => r.Change.Name == "asset.bin"), "the Commit window listing asset.bin");

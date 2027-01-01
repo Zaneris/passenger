@@ -94,7 +94,7 @@ public sealed class VcsController : IDisposable
     public CommitSignatures Signatures { get; } = new();
 
     /// <summary>Whether commits made here are signed off (--signoff), as the folder keeps it: the Commit window's Sign-off,
-    /// which vcs_commit follows too.</summary>
+    /// which git_commit follows too.</summary>
     public bool SignOff
     {
         get => signOff;

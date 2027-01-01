@@ -19,7 +19,7 @@ Roslyn's server itself is src/Passenger.Lsp.
   out over a wait ends in `LanguageAssist.OvertakenAsync`, and answers a Tab held for it (`CodeCompletion.HoldTab`); a refactoring's check of what it is asked
   `RefactoringChecks`; every Go to list ranks through `GoToRank`, completion through `CompletionRanking`
   (CompletionRankingTests), what an item of Passenger's own is said by `CompletionItem.Said` (`Detail` is a server's
-  alone); what Show Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it
+  alone); what Show Fixes, the bulb and `code_fixes` offer `CodeActions.OffersAsync` (a fix by the problem it
   answers, never the server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command
   `ServerCommands`, its edits `WorkspaceEdits`; a fix Passenger adds to a compiler's or an analyzer's problem is a Roslyn
   `CodeFixProvider` in the extension (`JsonFixes`, `AotFixes`), so Fix All and Undo are the server's, its title one of

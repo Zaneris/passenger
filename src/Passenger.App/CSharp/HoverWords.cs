@@ -5,7 +5,7 @@ namespace Passenger.App.CSharp;
 
 /// <summary>A hover card's parts as plain text, as an agent and Read as Text read them: code and words as they are, a
 /// language server's made plain (<see cref="Plain"/>) and set apart from the rest by a blank line, with a symbol's whole
-/// documentation where it is asked for (<paramref name="whole"/>, an agent's symbol_info), each part under its heading.</summary>
+/// documentation where it is asked for (<paramref name="whole"/>, an agent's code_symbol), each part under its heading.</summary>
 internal sealed class HoverWords(bool whole = false) : IHoverCard
 {
     private readonly List<(string Text, bool Served)> parts = [];

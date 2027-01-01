@@ -216,7 +216,7 @@ public partial class MainWindow
         : PackagesWords.ReferenceFixedVersionFor(Words.Verbatim(package), Words.Verbatim(string.Join(", ", frameworks)));
 
     /// <summary>On a project file's mark of a package with no native library for this system, or of a vulnerable version it gets
-    /// only through others, the fix Show Fixes and Refactorings and an agent's code_actions find: the version that has the
+    /// only through others, the fix Show Fixes and Refactorings and an agent's code_fixes find: the version that has the
     /// library (<see cref="FolderPackages.MoveToNativeAsync"/>), or a reference of the project's own at the least version that fixes it, in the frameworks
     /// that get it (<see cref="FolderPackages.TransitiveFixAsync"/>), written as the NuGet window's Fix writes it.</summary>
     private IReadOnlyList<CSharp.EditorFix> PackageFixes(OpenDocument file, int offset)

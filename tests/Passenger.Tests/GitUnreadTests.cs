@@ -424,7 +424,7 @@ public sealed class GitUnreadTests : IDisposable
         Assert.True(stashes.Placeholder is { } said && said.StartsWith(CouldNotRead, StringComparison.Ordinal),
             $"The Stashes tab says \"{stashes.Placeholder}\" of stashes git could not read");
         Passenger.App.Mcp.PassengerTools agent = new(window);
-        Assert.ThrowsAny<Exception>(() => Ui.Await(agent.VcsStash(), "an agent's list of the stashes"));
+        Assert.ThrowsAny<Exception>(() => Ui.Await(agent.GitStatus("stashes"), "an agent's list of the stashes"));
         window.Close();
     }
 

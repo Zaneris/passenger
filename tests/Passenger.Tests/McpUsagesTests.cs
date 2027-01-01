@@ -198,8 +198,8 @@ public sealed class McpUsagesTests : McpRig
         // Each is one test here, whose class the runner makes.
         foreach (string filter in named.Select(name => name.Replace("every test of ", string.Empty, StringComparison.Ordinal).Split(" (by")[0]))
         {
-            string ran = (await Call(client, McpTools.TestsRun, new() { ["filter"] = filter })).GetProperty("summary").GetString()!;
-            Assert.True(ran.StartsWith("Tests passed: 1", StringComparison.Ordinal), $"tests_run given {filter} came to: {ran}");
+            string ran = (await Call(client, McpTools.TestRun, new() { ["filter"] = filter })).GetProperty("summary").GetString()!;
+            Assert.True(ran.StartsWith("Tests passed: 1", StringComparison.Ordinal), $"test_run given {filter} came to: {ran}");
         }
         Assert.True(reach.Contains("Broken", StringComparison.Ordinal), $"Nothing says that a project that may use it can't be read: {reach}");
 

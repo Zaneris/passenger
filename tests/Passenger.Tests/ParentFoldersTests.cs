@@ -176,7 +176,7 @@ public sealed class ParentFoldersTests : IDisposable
         static IReadOnlyList<string> AgentSays(MainWindow window)
         {
             Ui.Await(window.AgentCalling(), "the look again an agent's call asks for");
-            return Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetSettings(), "an agent's settings").Settings.Single(s => s.Name == "ensureFinalLineBreak").EditorConfig ?? [];
+            return ((Passenger.App.Mcp.SettingsInfo)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).IdeFind("settings"), "an agent's settings")).Settings.Single(s => s.Name == "ensureFinalLineBreak").EditorConfig ?? [];
         }
     }
 

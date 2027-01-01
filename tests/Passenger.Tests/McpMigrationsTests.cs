@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 
 /// <summary>An agent's migrations, through the tools it has: the Migrations actions by ide_action with what they would ask the
 /// person as input, answering the context's migrations; and what keeps dotnet ef from working refused with its fixes, which
-/// code_actions lists on the startup project's file and apply_code_action makes.</summary>
+/// code_fixes lists on the startup project's file and code_apply_fix makes.</summary>
 [Collection(Beside.Name)]
 public sealed class McpMigrationsTests : McpRig
 {
@@ -40,16 +40,16 @@ public sealed class McpMigrationsTests : McpRig
         CallToolResult refused = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Initial" });
         string said = Text(refused);
         Assert.True(refused.IsError == true && said.Contains("dotnet ef is not installed here", StringComparison.Ordinal)
-            && said.Contains("code_actions on Shop.csproj:1:1", StringComparison.Ordinal), $"Add Migration with no tool answered: {said}");
+            && said.Contains("code_fixes on Shop.csproj:1:1", StringComparison.Ordinal), $"Add Migration with no tool answered: {said}");
 
         string pin = $"Pin the Local dotnet-ef to {ShopApp.Version}";
         string design = $"Add Microsoft.EntityFrameworkCore.Design {ShopApp.Version}";
-        string[] offered = [.. (await Call(client, McpTools.CodeActions, new() { ["path"] = "Shop.csproj", ["line"] = 1, ["column"] = 1 })).EnumerateArray().Select(a => a.GetString()!)];
+        string[] offered = [.. (await Call(client, McpTools.CodeFixes, new() { ["path"] = "Shop.csproj", ["line"] = 1, ["column"] = 1 })).EnumerateArray().Select(a => a.GetString()!)];
         Assert.Contains($"{pin} [quickfix]", offered);
         Assert.Contains($"{design} [quickfix]", offered);
-        Assert.Contains("dotnet-tools.json", Text(await Call(client, McpTools.ApplyCodeAction, new() { ["path"] = "Shop.csproj", ["line"] = 1, ["column"] = 1, ["title"] = pin })),
+        Assert.Contains("dotnet-tools.json", Text(await Call(client, McpTools.CodeApplyFix, new() { ["path"] = "Shop.csproj", ["line"] = 1, ["column"] = 1, ["title"] = pin })),
             StringComparison.Ordinal);
-        Assert.Contains("Shop.csproj", Text(await Call(client, McpTools.ApplyCodeAction, new() { ["path"] = "Shop.csproj", ["line"] = 1, ["column"] = 1, ["title"] = design })),
+        Assert.Contains("Shop.csproj", Text(await Call(client, McpTools.CodeApplyFix, new() { ["path"] = "Shop.csproj", ["line"] = 1, ["column"] = 1, ["title"] = design })),
             StringComparison.Ordinal);
 
         string added = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration, ["input"] = "Initial" }));
@@ -61,21 +61,21 @@ public sealed class McpMigrationsTests : McpRig
         // The context's database, read alone: what it holds, a table, a query's rows; a statement changing anything refused.
         string opened = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.MigrationsDatabase }));
         Assert.True(opened.Contains("ShopContext's migrations use Shop", StringComparison.Ordinal), $"Open ShopContext's Database answered: {opened}");
-        JsonElement shop = Assert.Single((await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray(), c => c.GetProperty("name").GetString() == "Shop");
+        JsonElement shop = Assert.Single((await Call(client, McpTools.DatabaseRead)).GetProperty("connections").EnumerateArray(), c => c.GetProperty("name").GetString() == "Shop");
         Assert.Equal(("SQLite", "shop.db"), (shop.GetProperty("kind").GetString(), shop.GetProperty("database").GetString()));
-        Assert.Contains("Products", (await Call(client, McpTools.Database, new() { ["connection"] = "Shop" })).GetProperty("schemas")[0].GetProperty("tables").EnumerateArray()
+        Assert.Contains("Products", (await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "Shop" })).GetProperty("schemas")[0].GetProperty("tables").EnumerateArray()
             .Select(t => t.GetString()));
-        JsonElement products = await Call(client, McpTools.Database, new() { ["connection"] = "Shop", ["table"] = "Products" });
+        JsonElement products = await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "Shop", ["table"] = "Products" });
         Assert.Equal(["Id", "Name"], products.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
-        JsonElement counted = (await Call(client, McpTools.Database, new() { ["connection"] = "Shop", ["sql"] = "SELECT count(*) AS n FROM \"Products\"" }))[0];
+        JsonElement counted = (await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "Shop", ["sql"] = "SELECT count(*) AS n FROM \"Products\"" }))[0];
         Assert.Equal("0", counted.GetProperty("sets")[0].GetProperty("rows")[0][0].GetString());
         foreach ((string statement, string why) in new[] { ("DELETE FROM \"Products\"", "changes data"), ("DROP TABLE \"Products\"", "changes the schema"), ("BEGIN", "begins or ends a transaction") })
         {
-            CallToolResult refusedWrite = await Result(client, McpTools.Database, new() { ["connection"] = "Shop", ["sql"] = $"SELECT 1; {statement}" });
+            CallToolResult refusedWrite = await Result(client, McpTools.DatabaseRead, new() { ["connection"] = "Shop", ["sql"] = $"SELECT 1; {statement}" });
             Assert.True(refusedWrite.IsError == true && Text(refusedWrite).Contains($"{statement}\" {why}: an agent's database queries only read", StringComparison.Ordinal),
                 $"{statement} answered: {Text(refusedWrite)}");
         }
-        Assert.Contains("Products", (await Call(client, McpTools.Database, new() { ["connection"] = "Shop" })).GetProperty("schemas")[0].GetProperty("tables").EnumerateArray()
+        Assert.Contains("Products", (await Call(client, McpTools.DatabaseRead, new() { ["connection"] = "Shop" })).GetProperty("schemas")[0].GetProperty("tables").EnumerateArray()
             .Select(t => t.GetString()));
         CallToolResult nameless = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.AddMigration });
         Assert.True(nameless.IsError == true && Text(nameless).Contains("takes the migration's name as input", StringComparison.Ordinal),
@@ -238,7 +238,7 @@ public sealed class McpMigrationsTests : McpRig
             </Project>
             """);
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
-        Task<CallToolResult> running = Result(client, McpTools.Run, new() { ["hotReload"] = false, ["waitSeconds"] = 60 });
+        Task<CallToolResult> running = Result(client, McpTools.RunStart, new() { ["hotReload"] = false, ["waitSeconds"] = 60 });
         try
         {
             Assert.True(await Waiting.UntilAsync(() => File.Exists(held) || running.IsCompleted, TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken) && !running.IsCompleted,

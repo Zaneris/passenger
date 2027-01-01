@@ -505,11 +505,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.True(window.ReachMenu is { IsOpen: true, Placement: PlacementMode.BottomEdgeAlignedLeft } atCaret && !ReferenceEquals(atCaret, pressed) && Said(atCaret).SequenceEqual(Said(pressed)),
             $"Tests Running This Line opened [{string.Join(", ", window.ReachMenu is { } shown ? Said(shown) : [])}], not the mark's menu under the caret's line");
         window.ReachMenu.Close();
-        // An agent's tests_list of the line answers from the same map.
+        // An agent's test_list of the line answers from the same map.
         string reaching = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(path: shapes, line: 13),
             "the tests an agent asks run line 13").Content[0]).Text;
         Assert.True(reaching.Contains("Signs_a_negative", StringComparison.Ordinal) && !reaching.Contains("Doubles", StringComparison.Ordinal),
-            $"tests_list of line 13, which Signs_a_negative alone runs, answered {reaching}");
+            $"test_list of line 13, which Signs_a_negative alone runs, answered {reaching}");
 
         // A line saved changed reruns the one test that ran it of either project's, which now fails, and the lines it runs say so.
         int rounds = window.Continuous.Rounds;

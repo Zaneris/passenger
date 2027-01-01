@@ -354,6 +354,6 @@ public static class AgentAnswers
     }
 }
 
-/// <summary>A change as vcs_status lists it: a file's, or a folder's that git shows whole, with how many unversioned files
+/// <summary>A change as git_status lists it: a file's, or a folder's that git shows whole, with how many unversioned files
 /// it holds (null for a file).</summary>
 public sealed record ListedChange(FileChange Change, int? Files);

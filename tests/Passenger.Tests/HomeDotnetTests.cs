@@ -77,28 +77,28 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         string log = Path.Combine(OwnState, "logs", "passenger.log");
         Assert.True(await Waiting.UntilAsync(async () =>
         {
-            await Call(client, McpTools.Workspace);
+            await Call(client, McpTools.IdeWorkspace);
             return File.ReadLines(log).Any(line => line.Contains($"they take the .NET in {newer} from now on", StringComparison.Ordinal));
         }, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(500)), $"The folder, one of whose projects targets .NET 11, never took the SDK {eleven} in {newer}, which the PATH names");
 
         foreach ((string configuration, string runtime) in new[] { ("Old: own", "on .NET 10"), ("New", "on .NET 11") })
         {
-            string ran = (await Call(client, McpTools.Run, new() { ["configuration"] = configuration, ["waitSeconds"] = 120 })).ToString();
+            string ran = (await Call(client, McpTools.RunStart, new() { ["configuration"] = configuration, ["waitSeconds"] = 120 })).ToString();
             Assert.True(ran.Contains(runtime, StringComparison.Ordinal), $"{configuration} did not run {runtime}, with .NET 10 in {persons} alone and .NET 11 in {newer} alone: {ran}");
         }
         // Under Hot Reload dotnet watch, of .NET 11's SDK, builds it and starts it.
-        await Call(client, McpTools.Run, new() { ["configuration"] = "Old: own", ["waitSeconds"] = 0, ["hotReload"] = true });
+        await Call(client, McpTools.RunStart, new() { ["configuration"] = "Old: own", ["waitSeconds"] = 0, ["hotReload"] = true });
         string watched = string.Empty;
-        await Waiting.UntilAsync(async () => (watched = Text(await Call(client, McpTools.Output))).Contains("on .NET 10", StringComparison.Ordinal), TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(500));
+        await Waiting.UntilAsync(async () => (watched = Text(await Call(client, McpTools.RunOutput))).Contains("on .NET 10", StringComparison.Ordinal), TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(500));
         Assert.True(watched.Contains("on .NET 10", StringComparison.Ordinal), $"Old did not run on .NET 10 with Hot Reload: {watched}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
         string debugged = (await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Old: own", ["waitSeconds"] = 120 })).ToString();
-        debugged += Text(await Call(client, McpTools.Output, new() { ["of"] = "debug" }));
+        debugged += Text(await Call(client, McpTools.RunOutput, new() { ["of"] = "debug" }));
         Assert.True(debugged.Contains("on .NET 10", StringComparison.Ordinal), $"Old did not run on .NET 10 under the debugger: {debugged}");
-        string summary = (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString()!;
+        string summary = (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString()!;
         Assert.True(summary.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal), $"Tests of .NET 10 in a folder that builds with .NET 11's SDK answered: {summary}");
 
-        CallToolResult refused = await Result(client, McpTools.Run, new() { ["configuration"] = "Old: named", ["waitSeconds"] = 120 });
+        CallToolResult refused = await Result(client, McpTools.RunStart, new() { ["configuration"] = "Old: named", ["waitSeconds"] = 120 });
         string lacking = App.Refusals.RuntimeMissing([("Microsoft.NETCore.App", "10.0.0")], [newer]).English;
         Assert.True(refused.IsError == true && Text(refused).Contains(lacking, StringComparison.Ordinal), $"Old, told to run on {newer}, which has no .NET 10, answered: {Text(refused)}");
     }
@@ -258,11 +258,11 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         KeepSettings(new System.Text.Json.Nodes.JsonObject { ["terminalShell"] = "/bin/sh" });
         await using McpClient client = await Start(["--mcp", folder], environment: Apart(home, other, "/bin/sh"), languageServer: false);
 
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(!workspace.TryGetProperty("sdkMissing", out _) && project.GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]),
             $"With the SDK {sdk} that global.json asks for in the .dotnet its paths name alone, workspace answered: {workspace}");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean() && File.Exists(Path.Combine(folder, "bin", "Debug", framework, "Lib.dll")),
             $"With the SDK {sdk} in the .dotnet global.json's paths name alone, the project did not build there: {built}");
 
@@ -316,7 +316,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         File.WriteAllText(Path.Combine(folder, "global.json"), $$"""{ "sdk": { "version": "{{sdk}}", "rollForward": "disable", "paths": [ ".dotnet" ] } }""");
         await using McpClient client = await Start(["--mcp", folder], environment: linked.Environment, languageServer: false);
 
-        string summary = (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString()!;
+        string summary = (await Call(client, McpTools.TestRun)).GetProperty("summary").GetString()!;
         Assert.True(summary.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal), $"Tests starting a program of the solution by its apphost answered: {summary}");
         foreach (string name in (string[])["Two", "Three"])
         {
@@ -347,11 +347,11 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         KeepSettings(new System.Text.Json.Nodes.JsonObject { ["terminalShell"] = "/bin/sh" });
         await using McpClient client = await Start(["--mcp", folder], environment: Apart(home, machine, "/bin/sh"), languageServer: false);
 
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(!workspace.TryGetProperty("sdkMissing", out _) && project.GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]),
             $"With the SDK {sdk} and its runtime in the .dotnet global.json's paths name, and no dotnet there, workspace answered: {workspace}");
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean() && File.Exists(Path.Combine(folder, "bin", "Debug", framework, "Lib.dll")),
             $"With the SDK {sdk} in the .dotnet global.json's paths name and no dotnet there, the project did not build: {built}");
         string answer = Text(await Call(client, McpTools.TerminalRun, new() { ["command"] = "dotnet --version", ["waitSeconds"] = 60 }));
@@ -396,14 +396,14 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await using McpClient client = await Start(["--mcp", later ? repository : folder], environment: Apart(home, machine, "/bin/sh"), languageServer: false);
         if (later)
         {
-            JsonElement before = await Call(client, McpTools.Workspace);
+            JsonElement before = await Call(client, McpTools.IdeWorkspace);
             Assert.True(before.TryGetProperty("sdkMissing", out _), $"Before the bootstrapper made its installation, workspace did not say the SDK {sdk} was missing: {before}");
             await UnpackedAsync(bootstrapped, installation, sdk, resting);
         }
         JsonElement workspace = default;
         bool loaded = await Waiting.UntilAsync(async () =>
         {
-            workspace = await Call(client, McpTools.Workspace);
+            workspace = await Call(client, McpTools.IdeWorkspace);
             return !workspace.TryGetProperty("sdkMissing", out _)
                 && workspace.GetProperty("projects").EnumerateArray().Single().GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]);
         }, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(500));
@@ -509,7 +509,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         File.WriteAllText(Path.Combine(folder, "global.json"), $$"""{ "sdk": { "version": "{{TestProjects.Framework["net".Length..]}}.100", "paths": [ ".dotnet" ], "errorMessage": "{{Said}}" } }""");
         File.WriteAllText(Path.Combine(folder, "Lib.csproj"), TestProjects.Library());
         await using McpClient client = await Start(["--mcp", folder], environment: Apart(home, other, "/bin/sh"), languageServer: false);
-        string workspace = Text(await Call(client, McpTools.Workspace));
+        string workspace = Text(await Call(client, McpTools.IdeWorkspace));
         Assert.True(workspace.Contains(Said, StringComparison.Ordinal), $"With no SDK where global.json's paths look, workspace did not say its errorMessage: {workspace}");
     }
 
@@ -559,11 +559,11 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         };
         await using McpClient client = await Start(["--mcp", folder], environment: environment);
 
-        JsonElement workspace = await Call(client, McpTools.Workspace);
+        JsonElement workspace = await Call(client, McpTools.IdeWorkspace);
         JsonElement project = Assert.Single(workspace.GetProperty("projects").EnumerateArray());
         Assert.True(!workspace.TryGetProperty("sdkMissing", out _) && project.GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]),
             $"With the SDK {sdk} that global.json asks for in {home}/.dotnet alone, workspace answered: {workspace}");
-        JsonElement found = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Greeter" })).EnumerateArray());
+        JsonElement found = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Greeter" })).EnumerateArray());
         Assert.True(found.GetProperty("path").GetString() == "Greeter.cs",
             $"With the SDK {sdk} in {home}/.dotnet alone, the C# language server did not load the project's Greeter: {found}");
     }

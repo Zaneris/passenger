@@ -11,7 +11,7 @@ using Passenger.Inspector;
 
 namespace Passenger.App.Unity;
 
-/// <summary>A Unity Editor's Play mode as the Live Visual Tree and agents' app_ tools read it, through Passenger's package
+/// <summary>A Unity Editor's Play mode as the Live Visual Tree and agents' ui_ tools read it, through Passenger's package
 /// linked to the window (scene, object): each loaded scene with its GameObjects as their transforms nest them, each by its
 /// telling component; one looked at closely, its components' serialized properties as the Inspector shows them and its
 /// script, each set (<see cref="UnitySetting"/>) from typed text or by the typed editors a Godot game's values take, a

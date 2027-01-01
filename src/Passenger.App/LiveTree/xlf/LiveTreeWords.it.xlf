@@ -533,9 +533,9 @@
         <note>The Live Visual Tree window: Select Element turned off in a game.</note>
       </trans-unit>
       <trans-unit id="PickHeadless">
-        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seleziona elemento: {game} viene eseguito in modalità headless, senza una finestra in cui fare clic: un clic dato da un agente in un punto (app_click) sceglie tra i suoi {among, select, in3D {nodi 3D (in un gioco che non disegna nulla, solo quelli con una forma di collisione)} other {nodi 2D e controlli}} lì</target>
-        <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
+        <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (ui_use) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona elemento: {game} viene eseguito in modalità headless, senza una finestra in cui fare clic: un clic dato da un agente in un punto (ui_use) sceglie tra i suoi {among, select, in3D {nodi 3D (in un gioco che non disegna nulla, solo quelli con una forma di collisione)} other {nodi 2D e controlli}} lì</target>
+        <note>The Live Visual Tree window: Select Element turned on in a game with no window; ui_use is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>

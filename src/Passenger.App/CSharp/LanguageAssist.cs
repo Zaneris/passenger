@@ -284,7 +284,7 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
     }
 
     /// <summary>Every language's own fixes at an offset of a file, in the ladder's order: what Show Fixes and Refactorings and an
-    /// agent's code_actions both list after the window's other fixes.</summary>
+    /// agent's code_fixes both list after the window's other fixes.</summary>
     public IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset) => [.. ladder.SelectMany(l => l.Fixes(document, offset))];
 
     /// <summary>Every language's reading of a file brought up to its text, so its fixes stand on what it says now.</summary>
@@ -406,7 +406,7 @@ internal interface IHoverCard
     void AddHover(Hover hover, bool csharp = false);
 
     /// <summary>Whether the card says a symbol's whole documentation (<see cref="Hover.Documentation"/>): Quick
-    /// Documentation's at the caret, an agent's symbol_info; a hover says less.</summary>
+    /// Documentation's at the caret, an agent's code_symbol; a hover says less.</summary>
     bool Whole => false;
 
     /// <summary>A file the code names, previewed: by its words where it cannot be shown.</summary>

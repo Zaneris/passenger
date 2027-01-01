@@ -31,7 +31,7 @@ public sealed class McpWebSiteTests : McpRig
             await using McpClient client = await Start(["--mcp", folder]);
 
             // What the agent is told of the folder: no project, whatever the C# service is given.
-            Assert.Contains("\"projects\":[]", Text(await Call(client, McpTools.Workspace, new())), StringComparison.Ordinal);
+            Assert.Contains("\"projects\":[]", Text(await Call(client, McpTools.IdeWorkspace, new())), StringComparison.Ordinal);
 
             // C# 5, which .NET Framework's compiler is, and an assembly that keeps its own internals.
             await Marks("App_Code/Shop.cs", "CS8026", "CS0122");
@@ -49,12 +49,12 @@ public sealed class McpWebSiteTests : McpRig
             Assert.False(classes.Contains("Admin", StringComparison.Ordinal), $"The other folder's page has a class of its own: {classes}");
 
             // A control leads to its tag, and is renamed from the code and from the page alike.
-            string declared = Text(await Call(client, McpTools.Definition, At("Default.aspx.cs", "Said")));
+            string declared = Text(await Call(client, McpTools.CodeDefinition, At("Default.aspx.cs", "Said")));
             Assert.Contains("\"path\":\"Default.aspx\"", declared, StringComparison.Ordinal);
-            await Call(client, McpTools.Rename, new(At("Default.aspx.cs", "Said")) { ["newName"] = "Told" });
+            await Call(client, McpTools.CodeRename, new(At("Default.aspx.cs", "Said")) { ["newName"] = "Told" });
             Assert.Contains("ID=\"Told\"", Read("Default.aspx"), StringComparison.Ordinal);
             await Marks("Default.aspx.cs");
-            await Call(client, McpTools.Rename, new(At("Default.aspx", "Told")) { ["newName"] = "Heard" });
+            await Call(client, McpTools.CodeRename, new(At("Default.aspx", "Told")) { ["newName"] = "Heard" });
             Assert.Contains("Heard.Text", Read("Default.aspx.cs"), StringComparison.Ordinal);
             await Marks("Default.aspx.cs");
             Assert.Contains("ID=\"Said\"", Read("Admin/Default.aspx"), StringComparison.Ordinal);
@@ -62,7 +62,7 @@ public sealed class McpWebSiteTests : McpRig
             // ASP.NET calls a private Page_Load by its name, so it is no unused member, whose fix would delete it.
             TestFolders.Write(folder, "Called.aspx", "<%@ Page Language=\"C#\" CodeFile=\"Called.aspx.cs\" Inherits=\"Called\" %>\n");
             TestFolders.Write(folder, "Called.aspx.cs", "public partial class Called : System.Web.UI.Page\n{\n    private void Page_Load() { }\n    private void Page_Other() { }\n}\n");
-            string unused = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Called.aspx.cs" }));
+            string unused = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Called.aspx.cs" }));
             Assert.Contains("Page_Other", unused, StringComparison.Ordinal);
             Assert.DoesNotContain("Page_Load", unused, StringComparison.Ordinal);
 
@@ -80,7 +80,7 @@ public sealed class McpWebSiteTests : McpRig
 
             async Task Marks(string path, params string[] codes)
             {
-                string found = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = path, ["severity"] = "error" }));
+                string found = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = path, ["severity"] = "error" }));
                 string[] told = [.. System.Text.RegularExpressions.Regex.Matches(found, "\"code\":\"([A-Z]+[0-9]+)\"").Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal)];
                 Assert.True(told.SequenceEqual(codes.Order(StringComparer.Ordinal)), $"{path} was to be told of [{string.Join(", ", codes)}]: {found}");
             }
@@ -110,11 +110,11 @@ public sealed class McpWebSiteTests : McpRig
             Assert.Contains("Shop.vb\"", used, StringComparison.Ordinal);
             foreach (string path in (string[])["Web/App_Code/Shop.vb", "Web/Default.aspx.vb"])
             {
-                Assert.Equal("[]", Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = path, ["severity"] = "error" })));
+                Assert.Equal("[]", Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = path, ["severity"] = "error" })));
             }
-            await Call(client, McpTools.Rename, new(PlaceOf(folder, "Web/Default.aspx.vb", "Said")) { ["newName"] = "Told" });
+            await Call(client, McpTools.CodeRename, new(PlaceOf(folder, "Web/Default.aspx.vb", "Said")) { ["newName"] = "Told" });
             Assert.Contains("ID=\"Told\"", File.ReadAllText(Path.Combine(folder, "Web", "Default.aspx")), StringComparison.Ordinal);
-            await Call(client, McpTools.Rename, new(PlaceOf(folder, "Web/Default.aspx", "Told")) { ["newName"] = "Heard" });
+            await Call(client, McpTools.CodeRename, new(PlaceOf(folder, "Web/Default.aspx", "Told")) { ["newName"] = "Heard" });
             Assert.Contains("Heard.Text", File.ReadAllText(Path.Combine(folder, "Web", "Default.aspx.vb")), StringComparison.Ordinal);
         }
         finally
@@ -151,7 +151,7 @@ public sealed class McpWebSiteTests : McpRig
             await using McpClient client = await Start(["--mcp", folder], environment: new() { [StateStore.Variable] = state });
             foreach (string path in (string[])["Lib/Wrong.cs", "Other/App_Code/Till.cs"])
             {
-                string marked = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = path, ["severity"] = "error" }));
+                string marked = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = path, ["severity"] = "error" }));
                 Assert.True(marked.Contains("CS0103", StringComparison.Ordinal), $"{path} lost its help with the site that can't be read: {marked}");
             }
             // The site uses it, so its uses aren't told as if they were all.

@@ -374,12 +374,12 @@ public sealed class UnityLiveTests
 
             // An agent's key and click reaching the game through the Input System, and the Game view as its camera draws it.
             PassengerTools tools = new(window);
-            string pressed = Ui.Await(tools.AppKey("Space"), "app_key's Space to reach the game", TimeSpan.FromMinutes(1));
-            string clicked = Ui.Await(tools.AppClick(x: 10, y: 10), "app_click to reach the game", TimeSpan.FromMinutes(1));
-            AppElementDetails player = (AppElementDetails)Ui.Await(tools.AppDetails("#Player"), "app_details of the Player", TimeSpan.FromMinutes(1));
+            string pressed = Ui.Await(tools.AppKey("Space"), "ui_use's Space to reach the game", TimeSpan.FromMinutes(1));
+            string clicked = Ui.Await(tools.AppClick(x: 10, y: 10), "ui_use to reach the game", TimeSpan.FromMinutes(1));
+            AppElementDetails player = (AppElementDetails)Ui.Await(tools.AppDetails("#Player"), "ui_element of the Player", TimeSpan.FromMinutes(1));
             Assert.True(player.Properties.Any(p => p.Name == "Presses" && p.Value == "1") && player.Properties.Any(p => p.Name == "Clicks" && p.Value == "1"),
                 $"The game did not read the key and the click given it once each ({pressed}; {clicked}): {string.Join(", ", player.Properties.Select(p => $"{p.Name}={p.Value}"))}");
-            CallToolResult picture = Ui.Await(tools.AppScreenshot(), "app_screenshot of the Game view", TimeSpan.FromMinutes(1));
+            CallToolResult picture = Ui.Await(tools.AppScreenshot(), "ui_show of the Game view", TimeSpan.FromMinutes(1));
             using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(picture.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
             {
                 Assert.True(drawn.Width > 0 && drawn.Pixels.Distinct().Skip(1).Any(), $"The Game view's picture is {drawn.Width}x{drawn.Height} of one colour, which its camera drew nothing of");
@@ -388,7 +388,7 @@ public sealed class UnityLiveTests
             // Select Element: an agent's click at the cube as the camera draws it picks it, which the tree chooses and the picture outlines.
             Assert.Null(window.Actions.Run(App.AppActions.SelectElement)?.Shown);
             Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { Picking: true }, () => $"Select Element to have the editor pick: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
-            string picked = Ui.Await(tools.AppClick(control: "#Cube"), "app_click to pick the cube", TimeSpan.FromMinutes(1));
+            string picked = Ui.Await(tools.AppClick(control: "#Cube"), "ui_use to pick the cube", TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => picked.Contains("Select Element picked", StringComparison.Ordinal) && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Cube" },
                 () => $"the click to pick the Cube and the tree to choose it ({picked}; {string.Concat(picture.Content.OfType<TextContentBlock>().Select(t => t.Text))}): {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}", TimeSpan.FromMinutes(1));
             // The editor's own Hierarchy selects the Cube picked, as the person would find it there.
@@ -397,7 +397,7 @@ public sealed class UnityLiveTests
                 () => $"the Unity Editor's Hierarchy to select the Cube picked: it selects '{(File.Exists(selection) ? File.ReadAllText(selection) : "nothing")}'", TimeSpan.FromMinutes(1));
             Avalonia.Media.Color accent = Avalonia.Controls.ResourceNodeExtensions.TryFindResource(window, TokenKeys.Accent, window.ActualThemeVariant, out object? found)
                 && found is Avalonia.Media.ISolidColorBrush brush ? brush.Color : throw new InvalidOperationException("The theme gives no accent");
-            CallToolResult outlined = Ui.Await(tools.AppScreenshot(), "app_screenshot of the cube outlined", TimeSpan.FromMinutes(1));
+            CallToolResult outlined = Ui.Await(tools.AppScreenshot(), "ui_show of the cube outlined", TimeSpan.FromMinutes(1));
             using (SKBitmap drawn = SKBitmap.Decode(Assert.Single(outlined.Content.OfType<ImageContentBlock>()).DecodedData.ToArray()))
             {
                 int marked = drawn.Pixels.Count(p => Math.Abs(p.Red - accent.R) <= 3 && Math.Abs(p.Green - accent.G) <= 3 && Math.Abs(p.Blue - accent.B) <= 3);
@@ -411,7 +411,7 @@ public sealed class UnityLiveTests
             File.WriteAllText(press, "press");
             Ui.WaitFor(() => !File.Exists(press) && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Cube" } && window.Session.LiveSource is App.LiveTree.ILiveGame { Picking: false },
                 () => $"a person's click to pick the Cube: {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
-            player = (AppElementDetails)Ui.Await(tools.AppDetails("#Player"), "app_details of the Player after the pick", TimeSpan.FromMinutes(1));
+            player = (AppElementDetails)Ui.Await(tools.AppDetails("#Player"), "ui_element of the Player after the pick", TimeSpan.FromMinutes(1));
             Assert.True(player.Properties.Any(p => p.Name == "Clicks" && p.Value == "1"),
                 $"The game read the click a person picked with: {string.Join(", ", player.Properties.Select(p => $"{p.Name}={p.Value}"))}");
             Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Cube", () => $"the picked Cube's properties to show: {window.LiveDetails.Details?.Name}", TimeSpan.FromMinutes(1));

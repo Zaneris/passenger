@@ -34,7 +34,7 @@ public static class GoToOrigins
     public static GoToPlace PlaceOf(Lsp.SymbolInformation symbol) =>
         new(symbol.Location.Uri, symbol.Location.Range.Start.Line, symbol.Location.Range.Start.Character);
 
-    /// <summary>The symbols a query found in the one order of Go to Symbol, Search Everywhere and an agent's find_symbol, each
+    /// <summary>The symbols a query found in the one order of Go to Symbol, Search Everywhere and an agent's code_find_symbol, each
     /// with its rank.</summary>
     public static IEnumerable<(Lsp.SymbolInformation Symbol, GoToRank? Rank)> Ordered(IEnumerable<Lsp.SymbolInformation> found, string query, string? root) =>
         GoToRank.Ordered(found.Select(symbol => (Symbol: symbol, Rank: GoToRank.OfName(query, symbol.Name, Of(symbol, root)))), s => s.Rank, s => KindOf(s.Symbol.Kind), s => PlaceOf(s.Symbol));

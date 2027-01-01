@@ -66,7 +66,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
                 File.Delete(Path.Combine(two, "A", "step.pid"));
                 File.Delete(Path.Combine(two, "B", "step.pid"));
                 HashSet<int> before = [.. Processes.Descendants(passenger.Id)];
-                Task<JsonElement> building = Call(client, McpTools.Build);
+                Task<JsonElement> building = Call(client, McpTools.ProjectBuild);
                 await WrittenId("two/A/step.pid", "project A's step");
                 await WrittenId("two/B/step.pid", "project B's step");
                 int[] during = [.. Processes.Descendants(passenger.Id).Where(id => !before.Contains(id))];
@@ -127,7 +127,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
             for (int build = 1; !during.Values.Any(IsNode); build++)
             {
                 await Processes.UntilMSBuildKeepsNodesAsync();
-                JsonElement built = await Call(client, McpTools.Build);
+                JsonElement built = await Call(client, McpTools.ProjectBuild);
                 Assert.True(built.GetProperty("succeeded").GetBoolean(), built.GetProperty("outcome").GetString());
                 during = Processes.SaltedBuilds(salt);
                 Assert.False(during.Values.Any(c => c.Contains("/nodemode:8", StringComparison.Ordinal)),
@@ -170,7 +170,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
         {
             client = await Connect(passenger, ["--mcp", folder]);
             // Answered once the language server has the project loaded, which the host built at design time for it.
-            await Call(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" });
+            await Call(client, McpTools.CodeProblems, new() { ["path"] = "Program.cs" });
             await client.DisposeAsync();
             client = null;
             Assert.True(passenger.WaitForExit(MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled()), "Passenger did not end once its agent left");
@@ -216,7 +216,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
             }
             await LoadedAsync(2);
             Assert.True(Shut().Length == tried, $"MSBuild reached none of the {tried} nodes it started, and the project host had it start {Shut().Length - tried} more for the next round");
-            string banner = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#NodesBanner/TextBlock" }));
+            string banner = Text(await Call(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "#NodesBanner/TextBlock" }));
             Assert.True(banner.Contains(WindowWords.NodesUnreached.English, StringComparison.Ordinal), $"The window does not say that MSBuild reaches none of its nodes: {banner}");
             if (OperatingSystem.IsWindows())
             {
@@ -243,7 +243,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
                 int Errors() => found.EnumerateArray().Count(d => d.TryGetProperty("code", out JsonElement code) && code.GetString() == "CS0246");
                 await Until(async () =>
                 {
-                    found = await Call(client!, McpTools.Diagnostics, new() { ["path"] = $"{name}/Code.cs" });
+                    found = await Call(client!, McpTools.CodeProblems, new() { ["path"] = $"{name}/Code.cs" });
                     return Errors() == errors;
                 }, $"{name}, one of two projects that do not reference each other, to load as it is written where MSBuild reaches none of its nodes");
             }

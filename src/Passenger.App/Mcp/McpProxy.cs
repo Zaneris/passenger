@@ -575,7 +575,7 @@ public sealed partial class McpProxy
         try
         {
             (window, worktrees, taken) = await JoinAsync(request.Server.ClientInfo, request.Server.NegotiatedProtocolVersion, call,
-                tool == McpTools.Open ? OpenAsked.Of(request.Params) : null, cancel);
+                tool == McpTools.IdeOpen ? OpenAsked.Of(request.Params) : null, cancel);
         }
         catch (NotJoined why)
         {
@@ -591,7 +591,7 @@ public sealed partial class McpProxy
         AgentCall.Say($"Waiting for the Passenger window on {working} to answer");
         // What another worktree's answer stands on, before the window is asked for leave to go there.
         int leave = worktrees.Stands;
-        bool opens = tool == McpTools.Open;
+        bool opens = tool == McpTools.IdeOpen;
         bool opened = false;
         if (opens)
         {

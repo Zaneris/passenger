@@ -3,7 +3,7 @@ using Passenger.Core;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>What Passenger's addon answers of the scene Godot's editor edits, as engine_editor gives it to an agent: its
+/// <summary>What Passenger's addon answers of the scene Godot's editor edits, as engine_edit gives it to an agent: its
 /// nodes with the properties their file stores, its connections and selection, and whether it is saved, which a Godot
 /// before 4.7 does not say. Pure.</summary>
 public static class GodotEditedScenes

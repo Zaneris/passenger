@@ -262,7 +262,7 @@ public sealed class SharedConnectionsTests : IDisposable
         string? told = null;
         ExecutionContext.Run(ExecutionContext.Capture()!, _ =>
         {
-            AgentCall call = AgentCall.Begin(null, null, null, McpTools.Database, "DB Deck's databases", "a test's agent", "the test", traced: false);
+            AgentCall call = AgentCall.Begin(null, null, null, McpTools.DatabaseRead, "DB Deck's databases", "a test's agent", "the test", traced: false);
             Task<object> reading = new PassengerTools(window).Database(connection: connection);
             Ui.WaitFor(() => reading.IsCompleted, $"the agent's look at {connection}");
             told = call.ToldToo;

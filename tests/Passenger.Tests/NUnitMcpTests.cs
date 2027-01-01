@@ -15,7 +15,7 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>NUnit as an agent meets it, however it is installed: a run's answer says which case of a method failed,
-/// tests_list where a test its runner alone finds is, and a run takes what its project's run settings say.</summary>
+/// test_list where a test its runner alone finds is, and a run takes what its project's run settings say.</summary>
 [Collection(Beside.Name)]
 public sealed class NUnitMcpTests : McpRig
 {
@@ -103,40 +103,40 @@ public sealed class NUnitMcpTests : McpRig
             () => A_projects_run_settings_reach_its_tests_however_nunit_is_installed(folder, client));
     }
 
-    /// <summary>tests_run of every test leaves NUnit's explicit test out, saying why, and with a filter reaching both tests'
+    /// <summary>test_run of every test leaves NUnit's explicit test out, saying why, and with a filter reaching both tests'
     /// own names runs it beside the other, asked apart from it as NUnit's runner runs an explicit test.</summary>
     private async Task An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(string folder, McpClient client)
     {
         File.WriteAllText(Path.Combine(folder, "Cases.cs"), Paced);
-        JsonElement whole = await Call(client, McpTools.TestsRun);
+        JsonElement whole = await Call(client, McpTools.TestRun);
         Assert.True(Regex.Replace(whole.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern};", ";")
             == "Tests passed: 1, failed: 0, not run: 1 of 2; Runs_slowly is explicit: it runs only when chosen by name",
             $"A run of every test did not leave the explicit test out, saying why: {whole}");
-        JsonElement named = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Runs_" });
+        JsonElement named = await Call(client, McpTools.TestRun, new() { ["filter"] = "Runs_" });
         Assert.True(Regex.Replace(named.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern}$", string.Empty) == "Tests passed: 2, failed: 0 of 2",
             $"A filter naming the explicit test beside another did not run both: {named}");
     }
 
     private async Task An_agents_run_names_a_failing_case_named_in_place_of_its_method(McpClient client)
     {
-        JsonElement run = await Call(client, McpTools.TestsRun);
+        JsonElement run = await Call(client, McpTools.TestRun);
         Assert.StartsWith("Tests passed: 1, failed: 2 of 3", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("OneIsTwo: Failed", Details(run, "Cases.Tests.Arithmetic.Compared"), StringComparison.Ordinal);
         Assert.StartsWith("TwoIsThree: Failed", Details(run, "Cases.Tests.Arithmetic.Lone"), StringComparison.Ordinal);
 
-        JsonElement alone = await Call(client, McpTools.TestsRun, new() { ["filter"] = "Lone" });
+        JsonElement alone = await Call(client, McpTools.TestRun, new() { ["filter"] = "Lone" });
         Assert.StartsWith("Tests passed: 0, failed: 1 of 1", alone.GetProperty("summary").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("TwoIsThree: Failed", Details(alone, "Cases.Tests.Arithmetic.Lone"), StringComparison.Ordinal);
     }
 
-    /// <summary>tests_list's location of a test only a runner finds, on NUnit's own runner as on VSTest.</summary>
+    /// <summary>test_list's location of a test only a runner finds, on NUnit's own runner as on VSTest.</summary>
     private async Task An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(string folder, McpClient client)
     {
         const string Typed = "using NUnit.Framework;\n\nnamespace Cases.Tests;\n\n[TestFixture(typeof(int))]\npublic class Typed<T>\n{\n    [Test]\n    public void Named() { }\n}\n";
         File.WriteAllText(Path.Combine(folder, "Cases.cs"), Typed);
-        await Call(client, McpTools.TestsRun);
-        JsonElement test = Assert.Single((await Call(client, McpTools.TestsList, new() { ["filter"] = "Typed" })).EnumerateArray());
-        Assert.True(test.TryGetProperty("location", out JsonElement location) && location.GetString() == "Cases.cs:9", $"tests_list says nowhere a run of it found the test: {test}");
+        await Call(client, McpTools.TestRun);
+        JsonElement test = Assert.Single((await Call(client, McpTools.TestList, new() { ["filter"] = "Typed" })).EnumerateArray());
+        Assert.True(test.TryGetProperty("location", out JsonElement location) && location.GetString() == "Cases.cs:9", $"test_list says nowhere a run of it found the test: {test}");
     }
 
     /// <summary>A project's run settings file reaches its tests however NUnit is installed, a parameter and a variable as a
@@ -164,10 +164,10 @@ public sealed class NUnitMcpTests : McpRig
         File.WriteAllText(project, File.ReadAllText(project).Replace("</PropertyGroup>", "  <RunSettingsFilePath>$(MSBuildProjectDirectory)/settled.runsettings</RunSettingsFilePath>\n  </PropertyGroup>", StringComparison.Ordinal));
         File.WriteAllText(Path.Combine(folder, "settled.runsettings"), NUnitFolders.RunSettings);
 
-        JsonElement run = await Call(client, McpTools.TestsRun);
+        JsonElement run = await Call(client, McpTools.TestRun);
         Assert.True(run.GetProperty("summary").GetString()!.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal),
             $"The tests ran without what their project's run settings say: {run}");
-        JsonElement test = Assert.Single((await Call(client, McpTools.TestsList, new() { ["filter"] = "Parameter" })).EnumerateArray());
+        JsonElement test = Assert.Single((await Call(client, McpTools.TestList, new() { ["filter"] = "Parameter" })).EnumerateArray());
         Assert.True(test.TryGetProperty("location", out JsonElement location) && location.GetString() == "Cases.cs:9",
             $"Given its project's run settings, a host looking for tests no longer says where they are: {test}");
     }

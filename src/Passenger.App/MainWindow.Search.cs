@@ -469,7 +469,7 @@ public partial class MainWindow
     public Task<FilesFound> FindInFilesAsync(SearchQuery query, SearchScope scope, CancellationToken cancellation) =>
         SearchFiles(query, scope, cancellation, FileSearch.MostMatches);
 
-    /// <summary>Every match of a query in a scope, past the list's limit, as Replace All and an agent's replace_in_files
+    /// <summary>Every match of a query in a scope, past the list's limit, as Replace All and an agent's code_edit
     /// replace them, each kept without its line's text: found off the window's thread while the window's work says so,
     /// which Stop ends as <paramref name="cancel"/> does. Null with why when Stop ended it or another such find is under way.</summary>
     public async Task<(FilesFound? Found, Words? Why)> FindEveryMatchAsync(SearchQuery query, SearchScope scope, CancellationToken cancel)

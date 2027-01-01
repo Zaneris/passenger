@@ -1527,7 +1527,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }
     }
 
-    /// <summary>The files the last fix wrote, which an agent's apply_code_action names.</summary>
+    /// <summary>The files the last fix wrote, which an agent's code_apply_fix names.</summary>
     public IReadOnlyList<string> Touched { get; private set; } = [];
 
     /// <summary>What the fix under way says once done, where it says more than that it is done.</summary>

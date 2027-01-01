@@ -39,7 +39,7 @@ public sealed partial class PassengerTools
         CheckWorkspace();
         if (!started)
         {
-            throw new InvalidOperationException("The selected AppHost is running but does not expose that resource; workspace lists targets");
+            throw new InvalidOperationException("The selected AppHost is running but does not expose that resource; ide_workspace lists targets");
         }
         AspireAppRun app = current.Aspire.OwnedApp(chosen.Project);
         selected = await window.FollowAspireAsync(current, app, _ => window.ResolveOwnedAspireResourceAsync(resource, chosen, cancel, allowMissing: true),
@@ -256,7 +256,7 @@ public sealed partial class PassengerTools
             : $"{name} is a Compose project and an AppHost's resource too, so nothing was done: the project's services are {string.Join(", ", row.Project!.Services.Select(s => $"{name}/{s.Service}"))}, {resource}";
     }
 
-    /// <summary>The AppHost resource command an agent's container_action names: an owned AppHost's resource, by its name or
+    /// <summary>The AppHost resource command an agent's container_act names: an owned AppHost's resource, by its name or
     /// target, and the command its action names (its own name, or start, stop or restart as Aspire's resource-… one); none
     /// when it names no resource (a container), refused listing the resource's commands when it has none of that name.</summary>
     private async Task<(string? AppHost, string? Resource, string? Command)> AspireCommandOfAsync(string container, string action, CancellationToken cancel)
@@ -287,7 +287,7 @@ public sealed record AspireAppInfo(string AppHostPath, int ProcessId, string Sta
 
 /// <summary>A resource of a run of services as an agent's workspace has it, an AppHost's resource and the container run's
 /// compose service alike: its name, type (Project for a .NET service), state and health, the target the tools' resource
-/// takes; an AppHost's generation, display name, addresses, relationships and enabled commands (container_action runs
+/// takes; an AppHost's generation, display name, addresses, relationships and enabled commands (container_act runs
 /// them), a compose service's published ports; its container (an id, or a compose service's container's name); and for a
 /// .NET service what reaches it from here: what it is held at its start for, the Debug tab debugging it (debug tools'
 /// session) and that session's state, and whether the profiler records it.</summary>

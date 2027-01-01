@@ -3,7 +3,7 @@ using Passenger.Core;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>What Passenger's Unity package answers of the scene the Unity Editor edits, as engine_editor gives it to an agent:
+/// <summary>What Passenger's Unity package answers of the scene the Unity Editor edits, as engine_edit gives it to an agent:
 /// its GameObjects with their components, held to what an answer holds (<see cref="AgentAnswers.MostCharacters"/>), or one
 /// GameObject's components with their serialized properties; whether it is saved; or what a change came to. Pure.</summary>
 public static class UnityEditedScenes

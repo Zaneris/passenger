@@ -171,7 +171,7 @@ public sealed class ToolWindowServesTests
             Assert.All(dock.Windows.Where(w => !OfAKind.Any(k => k.Id == w.Id)), w =>
                 Assert.Contains(w.Title.English, listed));
             AssertOneList(window, listed);
-            // What works in such a window greys as the window does, saying the same: Find Action and an agent's ide_actions read it.
+            // What works in such a window greys as the window does, saying the same: Find Action and an agent's ide_find read it.
             IdeAction[] within = [.. window.Actions.All.Where(a => a.Group.English == "Aspire" || a.Id == AppActions.EndpointsRefresh)];
             Assert.True(within.Length > 10, $"Only {within.Length} actions work in the Aspire and Endpoints windows");
             foreach (IdeAction action in within)

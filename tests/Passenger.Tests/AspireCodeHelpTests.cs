@@ -811,7 +811,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// ConnectionStrings: key, is warned of on the name unless something the service runs with gives it, read as a
     /// configuration key's warning reads it (its appsettings, its launch profile); Show Fixes and Refactorings there offers
     /// Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once the name
-    /// is a resource's. An agent's code_actions lists the same fix first and apply_code_action makes it, saved.</summary>
+    /// is a resource's. An agent's code_fixes lists the same fix first and code_apply_fix makes it, saved.</summary>
     private void A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it(MainWindow window)
     {
         string service = Project.Service.Replace("builder.Build().Run();", "var typo = builder.Configuration.GetConnectionString(\"conected\");\n"

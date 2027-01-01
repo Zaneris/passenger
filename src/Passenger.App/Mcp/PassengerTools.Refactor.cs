@@ -25,7 +25,10 @@ public sealed partial class PassengerTools
     private const string RefactorKinds = "change_signature, safe_delete, move, extract_interface, pull_members_up, push_members_down, introduce_field, "
         + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup, upgrade_dotnet, forms_anywhere";
 
-    [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
+    /// <summary>The refactoring that lays a file out (Reformat Code).</summary>
+    private const string Reformat = "reformat";
+
+    [McpServerTool(Name = McpTools.CodeRefactor, Title = "Refactor across the solution", Destructive = true), Description(
         "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn). " +
         "options is one JSON object, by kind:\nchange_signature (a method or constructor): {name, returnType, parameters: " +
         "[{from: its old name, name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
@@ -37,7 +40,9 @@ public sealed partial class PassengerTools
         "listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
-        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\n" +
+        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\nreformat lays path's file out alone and " +
+        "saves it: C#, XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, GDScript by Godot's style guide, a .feature file by its " +
+        "gherkin_* keys, a web language by the formatter its folder names (Oxfmt, Biome) or its Prettier, else the language server.\n" +
         "upgrade_dotnet (.NET Framework too; {release: 10}), forms_anywhere (Windows Forms on macOS and Linux too): path's project, or all; {leaveOut: [project or project:change], take}.\nOne that needs " +
         "options and has none answers as describe true does. Applied, it answers each file changed and what it left alone.\nIn a GDScript: " +
         "extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
@@ -57,6 +62,13 @@ public sealed partial class PassengerTools
     {
         string named = kind.Trim().ToLowerInvariant().Replace(' ', '_').Replace('-', '_');
         JsonElement? given = Options(options);
+        if (named == Reformat)
+        {
+            string laidOut = Needed(path, McpTools.CodeRefactor, Reformat, nameof(path));
+            string said = given is null && line is null && column is null && !describe ? await Format(laidOut, cancel)
+                : throw new ArgumentException($"{McpTools.CodeRefactor} {Reformat} lays a whole file out: it takes path alone");
+            return new RefactorAnswer(Reformat, said, [], []);
+        }
         using AgentsChange naming = window.NameAgentsChange(Refactoring(named, null));
         if (path is not null && Godot.GodotScriptTypes.IsScript(Resolve(path)))
         {
@@ -255,12 +267,12 @@ public sealed partial class PassengerTools
         {
             ServerServed { Web: null } csharp when csharp.Document.Language == Languages.Language.CSharp => (csharp.Document, csharp.Lsp),
             XamlServed => throw Lacks(served, Titled(kind),
-                "rename renames an element's name, code_actions and apply_code_action extract a resource or a style, and code_cleanup reformats it"),
+                "rename renames an element's name, code_fixes and code_apply_fix extract a resource or a style, and code_cleanup reformats it"),
             MSBuildServed => throw Lacks(served, Titled(kind), MSBuildHas),
             ShaderServed => throw Lacks(served, Titled(kind), ShaderHas),
             ShaderLabServed => throw Lacks(served, Titled(kind), ShaderLabHas),
             ConfigServed => throw Lacks(served, Titled(kind), ConfigHas),
-            _ => throw Lacks(served, Titled(kind), "rename, code_actions and apply_code_action are its language server's refactorings"),
+            _ => throw Lacks(served, Titled(kind), "rename, code_fixes and code_apply_fix are its language server's refactorings"),
         };
     }
 

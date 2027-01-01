@@ -67,7 +67,7 @@ namespace Passenger.Unity
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                throw new PassengerRefused("The Unity Editor is in Play mode, whose scenes the app_ tools reach: engine_editor acts once it stops");
+                throw new PassengerRefused("The Unity Editor is in Play mode, whose scenes the ui_ tools reach: engine_edit acts once it stops");
             }
             string action = Text(asked, "action") ?? string.Empty;
             string scene = Text(asked, "scene");
@@ -774,7 +774,7 @@ namespace Passenger.Unity
                     }
                     break;
                 default:
-                    throw new PassengerRefused($"{name} is a {TypeOf(property)}, which engine_editor sets by its own properties' paths");
+                    throw new PassengerRefused($"{name} is a {TypeOf(property)}, which engine_edit sets by its own properties' paths");
             }
         }
 

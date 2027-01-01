@@ -32,7 +32,7 @@ public sealed partial class PassengerTools
     /// <summary>A clone's file, first and last lines, and the member it is in.</summary>
     public sealed record CloneAnswer(string Path, int Line, int EndLine, string Member);
 
-    [McpServerTool(Name = McpTools.Clones, Title = "Duplicated code", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeDuplicates, Title = "Duplicated code", ReadOnly = true), Description(
         "Code clones in the C# code (within may name a project file, for its project's): runs of whole statements the same (exact) or the same but " +
         "for names and literals (renamed; alike, the percent of tokens written alike), the most code repeated first, each " +
         "clone's lines and member. path with line and endLine finds the statements on those lines anywhere in the solution. " +

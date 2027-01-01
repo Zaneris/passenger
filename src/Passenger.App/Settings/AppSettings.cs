@@ -615,7 +615,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The folders whose window lets agents in without asking (the question's Always for this folder), whatever
     /// <see cref="McpServer"/> says; Settings' Agents page lists them, each taken back by Remove. The person's alone:
-    /// settings_set refuses it, as it refuses <see cref="McpServer"/>.</summary>
+    /// ide_set refuses it, as it refuses <see cref="McpServer"/>.</summary>
     public IReadOnlyList<string> AgentFolders { get; init; } = [];
 
     /// <summary>Offer to connect installed agents: Passenger looks for the agents installed on this computer, by their
@@ -756,7 +756,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The settings naming a program Passenger runs, or a package of code it loads (the terminal's shell, the Node.js
     /// the web servers run on, the browser pages open and are debugged in, the Godot games run on, the Unity editor New Project
-    /// makes a Unity project with, ESLint's and Prettier's packages): the person's alone to change, which settings_set refuses
+    /// makes a Unity project with, ESLint's and Prettier's packages): the person's alone to change, which ide_set refuses
     /// an agent.</summary>
     public static IReadOnlySet<string> NamingPrograms { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -764,7 +764,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     };
 
     /// <summary>The settings deciding which servers this machine sends requests to of its own accord (the symbol servers a
-    /// library's symbols are downloaded from, and whether they are asked): the person's alone to change, which settings_set
+    /// library's symbols are downloaded from, and whether they are asked): the person's alone to change, which ide_set
     /// refuses an agent.</summary>
     public static IReadOnlySet<string> NamingServers { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -772,7 +772,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     };
 
     /// <summary>Why a setting (a property's name) is the person's alone to change, in Refusals' words naming it as
-    /// settings.json does (<paramref name="name"/>), which settings_set refuses an agent: whether agents are let in and
+    /// settings.json does (<paramref name="name"/>), which ide_set refuses an agent: whether agents are let in and
     /// where, whether Passenger hears of its own releases (security releases among them) and of previews, whether Local History keeps
     /// what an agent's changes write over, whether the solutions opened are kept, a program Passenger runs
     /// (<see cref="NamingPrograms"/>), a server it asks (<see cref="NamingServers"/>); null for one an agent may change.</summary>

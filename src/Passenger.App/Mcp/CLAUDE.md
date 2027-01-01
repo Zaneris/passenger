@@ -2,7 +2,7 @@
 
 - **An agent's paths are the open folder's** and, trusted, its solution's projects beside it
   (`ProjectSession.Reached`): every tool's path goes through `PassengerTools.Resolve` (`AgentReach`,
-  `Refusals.OutOfReach`), its project through `PassengerTools.NamedProject`; only `open` and the debugger's places
+  `Refusals.OutOfReach`), its project through `PassengerTools.NamedProject`; only `ide_open` and the debugger's places
   take any path, never a share's; a setting naming a program or a server, and whether Passenger checks for updates, is
   the person's (`AppSettings.PersonsAlone`).
 - **An agent never takes the person's keys or brings a window forward** (`ActionRegistry.RunForAgent`,
@@ -22,11 +22,15 @@
   `AgentSetupShown`, which Settings › Agents lists in order, written from the agent's own documentation, the site's
   agents page held to the entries and its name in the site's `reading.json`; where each agent keeps its servers is
   `AgentSurface.All` alone, read through `AgentStates`, changed only through `AgentPlans` and `AgentConnector`, which
-  asks first and is the person's alone (#2858). `engine_editor` acts in the person's Godot or Unity editor
+  asks first and is the person's alone (#2858). `engine_edit` acts in the person's Godot or Unity editor
   (`MainWindow.EditsGodot`, one `EngineEditorAnswer`), each change one Undo there; `McpHost.Lean` drops false defaults
   from the tool list.
+- **A tool's name is `area_what`**, and one that does several kinds of work says which by one parameter, read by
+  `PassengerTools.Chosen`, which refuses what that kind doesn't take; its words by the kind are `ToolsInWords.Work`, and a person's yes is for that kind alone (`ToolsInWords.AllowedAs`). A
+  tool that only reads is never one with a tool that changes, nor one that asks with one that doesn't.
 - **A tool given another name** is in `McpTools.Former`, its old name answered with the new one and what moved
-  (`McpHost.AnswerFormer`), never run. What code reaches (`code_usages`' callers, tests and changes) is climbed by the
+  (`McpHost.AnswerFormer`), never run, and where it asked the person in `McpTools.FormerlyAsked`, by a step of
+  `AgentToolsAllowedState.Upgrades`. What code reaches (`code_usages`' callers, tests and changes) is climbed by the
   extension's `DependencyMap.ReachAsync` alone, over what the dependency map keeps.
 - **What an app shows** (Passenger's own windows too) reaches an agent only through `AppSecrets`: a tree by `Told`, a
   value by `Value`, a picture painted over by `Cover`, never as the inspector gave it. A control that draws its own text
@@ -48,7 +52,7 @@
   minutes; an allowance lasts until the window closes or leaves its folder, or always in the folder
   (`AgentToolsAllowedState`, taken back in Settings › Agents), given only by the person; a tool or argument a person
   reads (an agent's question, the status bar, Settings) is named only through `ToolsInWords` (`AgentToolWords`,
-  `AgentArgumentWords`), agents keeping the tools' titles and parameter names; `save_all` stays a tool of its own
+  `AgentArgumentWords`), agents keeping the tools' titles and parameter names; `code_save_all` stays a tool of its own
   (#278).
 - A window the IDE opens of its own accord shows with `ShowActivated` false; an agent's question has no default
   button.

@@ -485,10 +485,10 @@ public sealed class MauiCatalystTests : McpRig
         {
             McpClient client = await Start(["--mcp", folder], languageServer: false);
             // Each program it takes on is in its log as it does.
-            await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["logEveryProgram"] = true } });
-            await Until(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == MauiApp.Name),
+            await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["logEveryProgram"] = true } });
+            await Until(async () => (await Call(client, McpTools.IdeWorkspace)).GetProperty("runConfigurations").EnumerateArray().Any(c => c.GetString() == MauiApp.Name),
                 "the app's run configuration");
-            JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 0 });
+            JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 0 });
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run did not leave the app running: {ran}");
             string log = Path.Combine(OwnState, "logs", "passenger.log");
             await Until(() => (app = Opened(folder)) is int id && File.Exists(log) && Ui.Shared(log).Contains($"Process {id} started", StringComparison.Ordinal),

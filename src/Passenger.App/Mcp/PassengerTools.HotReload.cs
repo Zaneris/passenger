@@ -10,12 +10,12 @@ namespace Passenger.App.Mcp;
 /// to an app's inspector, answered with what the apply came to, never with what the status bar says.</summary>
 public sealed partial class PassengerTools
 {
-    [McpServerTool(Name = McpTools.HotReload, Title = "Apply Hot Reload changes", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.RunHotReload, Title = "Apply Hot Reload changes", Destructive = true), Description(
         "Applies the editors' edits (saved or not) since the launch or last apply to the running " +
-        "program: a debug_start launch or a run with Hot Reload (saved for " +
+        "program: a debug_start launch or a run_start with Hot Reload (saved for " +
         "dotnet watch); an Avalonia, WPF or MAUI app's XAML edits and a form designer's too, run or debugged. Returns the result, what it " +
         "said and updated, each edit it could not apply, and whether it restarted. " +
-        "debug_continue and debug_step apply edits made while paused too. XAML you save goes in by itself.")]
+        "debug_step applies edits made while paused too. XAML you save goes in by itself.")]
     public Task<HotReloadInfo> HotReload(
         [Description("Restart when an edit needs it (true) or keep the code running (false); Settings' choice by default")] bool? restart = null,
         int waitSeconds = 30,
@@ -27,7 +27,7 @@ public sealed partial class PassengerTools
             AgentCall.Say("Saving the edits for dotnet watch and waiting for what it makes of them");
             HotReloadOutcome? said = await window.SaveForWatchAsync(MainWindow.WatchSaysLater).WaitAsync(cancel);
             return said is null
-                ? new HotReloadInfo("unanswered", "The files were saved, and dotnet watch said nothing of them before 30 s, its run's end or another save: output or the Run window shows what it printed",
+                ? new HotReloadInfo("unanswered", "The files were saved, and dotnet watch said nothing of them before 30 s, its run's end or another save: run_output or the Run window shows what it printed",
                     [], [], 0, [], false, false)
                 : new HotReloadInfo(Result(said.Result), said.Said.English, [], [], 0, [], said.Result == HotReloadResult.RestartNeeded,
                     said.Result == HotReloadResult.RestartNeeded);
@@ -41,7 +41,7 @@ public sealed partial class PassengerTools
         if (window.WhyNoHotReload() is { } why)
         {
             // The window's words name its Settings page; an agent starts a program Hot Reload applies to by run or debug_start.
-            string started = debugger.IsDebugging ? string.Empty : $" ({McpTools.Run} with hotReload true, or {McpTools.DebugStart}, starts one it applies to)";
+            string started = debugger.IsDebugging ? string.Empty : $" ({McpTools.RunStart} with hotReload true, or {McpTools.DebugStart}, starts one it applies to)";
             return why == window.ScriptsReloadAsSaved() ? new HotReloadInfo("nothingToApply", why.English, [], [], 0, [], false, false)
                 : throw new InvalidOperationException($"Hot Reload cannot apply changes: {why.English}{started}");
         }

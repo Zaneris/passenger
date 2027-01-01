@@ -2310,7 +2310,7 @@ Godot का हेडलेस एडिटर
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">डीबग करते समय कवरेज नहीं मापा जाता: डीबग किया गया टेस्ट होस्ट अपना कोड बिल्ड के अनुसार चलाता है, ब्रेकपॉइंट और Hot Reload के लिए</target>
-        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
+        <note>test_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
@@ -2800,22 +2800,22 @@ Godot का हेडलेस एडिटर
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">“MCP सर्वर सक्षम करें” को सेटिंग्स में बदलना व्यक्ति का काम है, किसी एजेंट का कभी नहीं</target>
-        <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
+        <note>An agent's ide_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
         <source>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</source>
         <target state="translated" state-qualifier="leveraged-mt">जिन फ़ोल्डरों में एजेंट बिना पूछे जुड़ते हैं, उन्हें बदलना व्यक्ति का काम है, विंडो के प्रश्न से और सेटिंग्स में, किसी एजेंट का कभी नहीं</target>
-        <note>An agent's settings_set of the folders agents join without asking the person.</note>
+        <note>An agent's ide_set of the folders agents join without asking the person.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryIsThePersons">
         <source>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</source>
         <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास रखें को व्यक्ति सेटिंग्स में बदलता है, कभी कोई एजेंट नहीं: बंद होने पर एजेंट के बदलाव जिसे ओवरराइट करते हैं, उसमें से कुछ भी वापस लाने के लिए नहीं रखा जाता</target>
-        <note>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
+        <note>An agent's ide_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</note>
       </trans-unit>
       <trans-unit id="RecentSolutionsAreThePersons">
         <source>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</source>
         <target state="translated" state-qualifier="leveraged-mt">हाल के सॉल्यूशन याद रखें को व्यक्ति सेटिंग्स में बदलता है, कभी कोई एजेंट नहीं: बंद होने पर उसने जो खोला उसकी सूची खाली हो जाती है</target>
-        <note>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
+        <note>An agent's ide_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</note>
       </trans-unit>
       <trans-unit id="LocalHistoryOff">
         <source>Local History is off, so it keeps nothing new: {place} turns it on</source>
@@ -2830,22 +2830,22 @@ Godot का हेडलेस एडिटर
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“अपडेट की जाँच करें” को सेटिंग्स में बदलना व्यक्ति का काम है, किसी एजेंट का कभी नहीं: बंद होने पर Passenger को किसी नई रिलीज़ का पता नहीं चलता, सुरक्षा रिलीज़ का भी नहीं</target>
-        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+        <note>An agent's ide_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
       <trans-unit id="PreviewsAreThePersons">
         <source>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</source>
         <target state="translated" state-qualifier="leveraged-mt">“प्रीव्यू रिलीज़ पाएँ” को सेटिंग्स में बदलना व्यक्ति का काम है, किसी एजेंट का कभी नहीं: इसी से तय होता है कि Passenger के अधूरे संस्करण इंस्टॉल हों या नहीं</target>
-        <note>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
+        <note>An agent's ide_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</note>
       </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} ऐसे प्रोग्राम का नाम देती है जिसे Passenger चलाता है, या ऐसा कोड जिसे यह लोड करता है: इसे व्यक्ति सेटिंग्स में सेट करता है, कोई एजेंट कभी नहीं</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
       </trans-unit>
       <trans-unit id="SettingNamesServers">
         <source>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} तय करती है कि यह मशीन किन सर्वरों को रिक्वेस्ट भेजती है: इसे व्यक्ति सेटिंग्स में सेट करता है, कोई एजेंट कभी नहीं</target>
-        <note>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
+        <note>An agent's ide_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
         <source>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</source>
@@ -3248,9 +3248,9 @@ Godot का हेडलेस एडिटर
         <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
-        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
+        <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the ui_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} Play मोड के बाहर Unity एडिटर के सीन पर काम करता है, और {project} पर एडिटर प्ले कर रहा है: रुकने तक app_ टूल उसके सीन तक पहुँचते हैं</target>
-        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</note>
+        <note>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's ui_ tools reach then: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>

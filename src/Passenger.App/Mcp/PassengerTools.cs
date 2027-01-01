@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -56,7 +58,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     // Workspace and editor
 
-    [McpServerTool(Name = McpTools.Open, Title = "Open a folder, solution, project or file", Destructive = false), Description(
+    [McpServerTool(Name = McpTools.IdeOpen, Title = "Open a folder, solution, project or file", Destructive = false), Description(
         "Opens a folder, solution or project (a directory, .sln, .slnx or project file) as the workspace, or a file in the editor " +
         "(its folder first if none is open; with line, a project or solution file too), its caret at line and column if given, " +
         "before that column's character. Returns the workspace.")]
@@ -115,7 +117,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return HeldWorkspace(await RunsWorkspace(Snapshot(), cancel));
     });
 
-    [McpServerTool(Name = McpTools.RequestFullAccess, Title = "Ask for every tool", Destructive = false), Description(
+    [McpServerTool(Name = McpTools.IdeFullAccess, Title = "Ask for every tool", Destructive = false), Description(
         "On a person's window, asks them once to let every tool go on without a question at each call until the agent disconnects " +
         "or the window opens another folder, and answers whether they did; denied, a later request is refused unasked, each tool still asking.")]
     public Task<string> RequestFullAccess(CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -125,7 +127,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return refused ? throw new InvalidOperationException(said) : said;
     }, projects: false);
 
-    [McpServerTool(Name = McpTools.Workspace, Title = "The workspace", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.IdeWorkspace, Title = "The workspace", ReadOnly = true), Description(
         "The open folder and solution (or solution filter), its projects (kind, output type, frameworks and the one chosen, unloaded marked; a shared one with sharedBy), run " +
         "configurations (runConfigurationStates: what runs or cannot), the build configuration every build takes and the others, whether the folder is trusted, the language server state, the open files (unsaved marked) and the active " +
         "one with its caret, and the Aspire AppHosts and container run under way, each resource with its state, hold, debug " +
@@ -245,7 +247,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.EditorText, Title = "A file's text in the editor", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeRead, Title = "A file's text in the editor", ReadOnly = true), Description(
         "A file's text as the editor holds it, unsaved changes included, its lines numbered.")]
     public Task<string> EditorText(string path, int? from = null, int? to = null, int? column = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -265,7 +267,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Numbered(text, first, last, (column ?? 1) - 1);
     });
 
-    /// <summary>A text's lines from <paramref name="first"/> to <paramref name="last"/> (from 0) numbered as editor_text
+    /// <summary>A text's lines from <paramref name="first"/> to <paramref name="last"/> (from 0) numbered as code_read
     /// numbers them, the first from its <paramref name="column"/> (from 0), held within <see cref="AgentAnswers.MostCharacters"/>:
     /// those that fit, at least the first, cut where it alone runs past, then what was left out and the from (and column)
     /// that reads on, a cut line's pieces joining whole.</summary>
@@ -303,7 +305,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     // Not ide_action's app.saveAll: never asked on a person's window (#278), and its answer names what was left unsaved.
-    [McpServerTool(Name = McpTools.SaveAll, Title = "Save every file", Destructive = false), Description("Saves every open file with unsaved changes.")]
+    [McpServerTool(Name = McpTools.CodeSaveAll, Title = "Save every file", Destructive = false), Description("Saves every open file with unsaved changes.")]
     public Task<string> SaveAll(CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         int unsaved = Editors.Documents.Count(d => d.IsModified);
@@ -343,13 +345,23 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // Code: the language server's
 
     // The Problems window's lists are this tool's with no path: a tool of their own cost every session's list more.
-    [McpServerTool(Name = McpTools.Diagnostics, Title = "Errors and warnings", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeProblems, Title = "Errors and warnings", ReadOnly = true), Description(
         "A file's errors, warnings and notes as the editor marks them, fresh, its checks run (the language server's, " +
         "XAML's, an MSBuild file's evaluation and NuGet advisories, the folder's linters). With no path, or a folder's, what the Problems window lists beyond a file's (within it): toolset (each " +
         "project's load warnings and errors), build (the last build's), nativeAot (what fails published so), containers, godot (what its last game " +
         "raised), upgrade and solution (every file's, while settings' solutionWideAnalysis is on), errors first, at most 200 in all; project narrows these. " +
-        "severity (error, warning, info, hint) narrows either. rule (an analyzer's id, CA1822) runs that rule alone over the " +
-        "solution whatever its severity.")]
+        "severity (error, warning, info, hint) leaves out what is less severe; with from, a line to read on from, that one alone. rule (an analyzer's " +
+        "id, CA1822) runs that rule alone over the solution whatever its severity.\n" +
+        "bindings: instead, the failed bindings of the apps run_start and debug_start started last and an AppHost's services (or app's), each once: control, " +
+        "property, path, the framework's message (with the nearest members when the source lacks the one named), XAML place and count. An ended app's stay until the next " +
+        "of its kind starts; past an app's first 1000, a last entry of level Untold counts the rest.")]
+    public async Task<object> CodeProblems(string? path = null, string? severity = null, string? project = null, int? from = null, string? rule = null,
+        bool bindings = false, string? app = null, CancellationToken cancel = default) =>
+        Chosen(McpTools.CodeProblems, nameof(bindings), bindings || app is not null ? "true" : "false", ["true", "false"],
+            new Taken(nameof(path), path is not null, ["false"]), new Taken(nameof(severity), severity is not null, ["false"]), new Taken(nameof(project), project is not null, ["false"]),
+            new Taken(nameof(from), from is not null, ["false"]), new Taken(nameof(rule), rule is not null, ["false"])) == "true"
+            ? await AppBindingErrors(app, cancel) : await Diagnostics(path, severity, project, from, rule, cancel);
+
     public async Task<object> Diagnostics(string? path = null, string? severity = null, string? project = null, int? from = null, string? rule = null,
         CancellationToken cancel = default)
     {
@@ -368,10 +380,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             if (project is not null)
             {
-                throw new ArgumentException("project narrows the Problems window's lists, which diagnostics answers with no path or a folder's; a file's are its own");
+                throw new ArgumentException("project narrows the Problems window's lists, which code_problems answers with no path or a folder's; a file's are its own");
             }
             IReadOnlyList<Finding> found = await FileDiagnostics(path, cancel);
-            return HeldFindings([.. found.Where(f => (severity is null || f.Severity == severity) && (from is null || f.Line >= from))]);
+            return HeldFindings([.. found.Where(f => Takes(severity, f.Severity, alone: from is not null) && (from is null || f.Line >= from))]);
         }
         return from is null ? await Problems(full, severity, project, cancel)
             : throw new ArgumentException("from reads on a file's findings: the Problems window's lists, with no path or a folder's, take severity, project or a path within", nameof(from));
@@ -399,7 +411,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 TextPosition at = ServerPlaces.PositionOf(texts(p.Path), new LspPosition(p.At.Line, p.At.Character));
                 return new Finding(p.Severity switch { "error" => "error", "warning" => "warning", _ => "info" }, rule, p.Message, Relative(p.Path), at.Line + 1, at.Column + 1);
             })
-            .Where(f => severity is null || f.Severity == severity)];
+            .Where(f => Takes(severity, f.Severity))];
         return HeldFindings(places);
     });
 
@@ -427,6 +439,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{count:N0} {Plural.Noun(count, nouns[rank])}")).OfType<string>()]);
     }
 
+    /// <summary>Whether a finding is as severe as asked, or more: of that severity <paramref name="alone"/> where a list cut short is
+    /// read on, whose severer ones were given whole.</summary>
+    private static bool Takes(string? asked, string severity, bool alone = false) => asked is null || severity == asked || !alone && Rank(severity) < Rank(asked);
+
     /// <summary>A finding's severity as diagnostics orders them, the severest first; null for no severity it names.</summary>
     private static int? Rank(string severity) => severity switch
     {
@@ -444,7 +460,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             if (Session.ChecksOf(marked).Count == 0)
             {
                 // No marks from no check would read as a file found clean.
-                throw new InvalidOperationException($"No check of Passenger's reads {LanguageOf(marked)} files such as {Path.GetFileName(marked.Path)}: diagnostics answers C#, "
+                throw new InvalidOperationException($"No check of Passenger's reads {LanguageOf(marked)} files such as {Path.GetFileName(marked.Path)}: code_problems answers C#, "
                     + "Visual Basic, Razor, F#, a C# project's XAML, MSBuild files, JSON, YAML, HTML, CSS, SCSS, Less, JavaScript, TypeScript, Dockerfiles and compose files, "
                     + "Godot's scenes, shaders and scripts, and .editorconfig, .slnx and .http files");
             }
@@ -701,7 +717,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return System.Diagnostics.Stopwatch.GetElapsedTime(began);
     }
 
-    [McpServerTool(Name = McpTools.SymbolInfo, Title = "What a symbol is", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeSymbol, Title = "What a symbol is", ReadOnly = true), Description(
         "What the symbol at a position is: its declaration and documentation (a JSON property's " +
         "schema), in C# its documentation id too, by symbol every symbol the name names; in XAML the type, property, event, resource or element a name is; in an MSBuild file what the evaluation " +
         "makes of a name (a property's value and where it was set, an item's items); in an .editorconfig, " +
@@ -742,9 +758,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     });
 
-    [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeDefinition, Title = "Go to definition", ReadOnly = true), Description(
         "Where the symbol at a position is declared: a library's C# symbol in the read-only code the " +
-        "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML and Web Forms pages, " +
+        "language server writes (its sources, else decompiled), where code_usages works too. Beyond the language servers': from XAML and Web Forms pages, " +
         "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
         "AddCSharpApp and AddDotnetProject and the resource names a service reads; an MSBuild file's properties (where set, the one in force first), item types, " +
@@ -1042,7 +1058,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             });
     });
 
-    [McpServerTool(Name = McpTools.Dependencies, Title = "Dependency map", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeDependencies, Title = "Dependency map", ReadOnly = true), Description(
         "A level of the solution's dependency map: with no node, the C# projects and their " +
         "references; with a node's id, a project's namespaces, a namespace's types or a type's members. Each edge goes from a " +
         "node to the id of what it uses (a namespace's to a namespace, a type's or member's to a type or member), counted by " +
@@ -1058,7 +1074,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (node is not null && Roslyn.Extension.DependencyIds.Read(node) is null)
         {
-            throw new ArgumentException($"No node '{node}': a node's id is one a dependencies answer gave", nameof(node));
+            throw new ArgumentException($"No node '{node}': a node's id is one a code_dependencies answer gave", nameof(node));
         }
         Roslyn.Extension.DependenciesFound found = await csharp.DependenciesAsync(node);
         DependencyNodeInfo[] nodes = [.. found.Nodes.Select(n => new DependencyNodeInfo(n.Id, n.Name, n.Kind, n.Path is { } path ? Relative(path) : null,
@@ -1192,7 +1208,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return calls ? "No method, property or event there" : "No type there";
     }
 
-    [McpServerTool(Name = McpTools.Rename, Title = "Rename a symbol", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.CodeRename, Title = "Rename a symbol", Destructive = true), Description(
         "Renames the symbol at a position everywhere it is used: a C# symbol in XAML too (bindings, x:DataType, x:Static, " +
         "handlers, tags; from any of them) and the MVVM Toolkit member made of it, a type's files named after it " +
         "unless renameFiles is false, its XAML's x:Class and Razor component always; an Aspire resource, in its AppHost " +
@@ -1388,10 +1404,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return $"{Refusals.EditedMeanwhile(ToAgent($"Renamed in {Plural.Of(changed.Count, "file")}: {string.Join(", ", changed)}{renamed}"), renaming.Left).English}{(renaming.Unmoved is { } unmoved ? $"; but {unmoved.English}" : string.Empty)}";
     }
 
-    [McpServerTool(Name = McpTools.CodeActions, Title = "Fixes and refactorings", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeFixes, Title = "Fixes and refactorings", ReadOnly = true), Description(
         "The fixes and refactorings offered at a position, or over a selection to endLine:endColumn (Extract " +
         "Method, Introduce Variable), as 'title [kind]' with the choices each offers (nested actions, a Fix All's scopes, where " +
-        "a XAML resource goes), which apply_code_action takes: Passenger's own fixes first (a GDScript's are all Passenger's), then " +
+        "a XAML resource goes), which code_apply_fix takes: Passenger's own fixes first (a GDScript's are all Passenger's), then " +
         "the folder's linters' (ESLint's, Oxlint's, Biome's), then the language server's; in XAML, the line's problems' fixes (a binding's missing property or command, a missing converter), Extract " +
         "Resource and Extract Style. A Suppress or Configure action's choices are counted, and listed when title names it.")]
     public Task<IReadOnlyList<string>> CodeActions(string path, int line, int column, int? endLine = null, int? endColumn = null, string? title = null,
@@ -1448,8 +1464,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : throw new InvalidOperationException($"No action '{title}' here; there are: {string.Join("; ", listed.Select(a => a.Title))}");
     });
 
-    [McpServerTool(Name = McpTools.ApplyCodeAction, Title = "Apply a fix or refactoring", Destructive = true), Description(
-        "Applies the action titled as code_actions lists it there, choice naming one of its choices. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
+    [McpServerTool(Name = McpTools.CodeApplyFix, Title = "Apply a fix or refactoring", Destructive = true), Description(
+        "Applies the action titled as code_fixes lists it there, choice naming one of its choices. name is XAML's Extract Resource or Extract Style's new key or style (else their dialog's), which " +
         "replace every use of the value, or an Aspire parameter's Set… value.")]
     public Task<string> ApplyCodeAction(string path, int line, int column, string title, int? endLine = null, int? endColumn = null,
         string? choice = null,
@@ -1612,7 +1628,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return Refusals.EditedMeanwhile(ToAgent($"Applied {what}{where}{named}"), made.Left).English;
     }
 
-    /// <summary>A code action as code_actions lists it: its title, its kind, and the choices it offers, a Suppress or
+    /// <summary>A code action as code_fixes lists it: its title, its kind, and the choices it offers, a Suppress or
     /// Configure action's (dozens: each scope, each severity) only counted unless <paramref name="all"/>.</summary>
     private static string Described(SpokenAction action, bool all)
     {
@@ -1647,10 +1663,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return spoken;
     }
 
-    [McpServerTool(Name = McpTools.Format, Title = "Reformat a file", Destructive = true), Description(
-        "Reformats a file and saves it: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
-        "GDScript by Godot's style guide, a .feature file by its gherkin_* editorconfig keys, a web " +
-        "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server.")]
     public Task<string> Format(string path, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         (OpenDocument document, LspDocument? lsp) = await ToLayOutAsync(path, ActionTitles.Reformat, cancel);
@@ -1699,7 +1711,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return done.Said.English;
     }
 
-    [McpServerTool(Name = McpTools.FindSymbol, Title = "Go to symbol", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeFindSymbol, Title = "Go to symbol", ReadOnly = true), Description(
         "The solution's own C# and Razor symbols (no package's) whose names match query by substring, initials or camel " +
         "humps (\"GH\" finds GetHashCode), ranked: the name itself first, then the solution's " +
         "own before what only source generators declare (in a read-only copy), names starting with it " +
@@ -1717,7 +1729,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         bool indexer = query.StartsWith("this[", StringComparison.Ordinal);
         if (limit < 1)
         {
-            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"limit is {limit}: find_symbol lists 1 or more"), nameof(limit));
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"limit is {limit}: code_find_symbol lists 1 or more"), nameof(limit));
         }
         if (!exact && !indexer && kind is not null && !SymbolKinds.All.Contains(kind, StringComparer.OrdinalIgnoreCase))
         {
@@ -1757,9 +1769,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     /// <summary>How the files of a change that an answer named none of are read.</summary>
-    private const string FilesOfTheChange = "local_history of a folder within names those there";
+    private const string FilesOfTheChange = "history_list of a folder within names those there";
 
-    /// <summary>How find_symbol's symbols left out are read.</summary>
+    /// <summary>How code_find_symbol's symbols left out are read.</summary>
     private const string NarrowedSymbols = "kind, within or a longer query narrows them";
 
     /// <summary>How the entries an agent's limit left out are read.</summary>
@@ -1820,7 +1832,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             string none = $"No {kind ?? "symbol"} of the solution's own code {(within is null ? string.Empty : $"in {Relative(within)} ")}is named {name}";
             throw new RefusedException(Session.FailedLoads is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(ToAgent(none), failed)
-                : ToAgent($"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without.English}" : string.Empty)}"));
+                : ToAgent($"{none}: code_find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without.English}" : string.Empty)}"));
         }
         // A symbol only a source generator declares is at its place in a copy of the generator's code.
         IReadOnlyList<Place> places = await Places([.. kept.Select(s => new LspLocation(s.Path is { } path ? DocumentUris.FromPath(path) : s.Generated!,
@@ -1832,7 +1844,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             && (within is null || symbol.Path is { } path && PathNames.Within(PathNames.Canonical(path), within));
     }
 
-    /// <summary>symbol_info of a name: each symbol it names, with its kind, place and documentation id, then what its hover
+    /// <summary>code_symbol of a name: each symbol it names, with its kind, place and documentation id, then what its hover
     /// card says.</summary>
     private async Task<string> SymbolsInfo(string symbol, string? within, CancellationToken cancel)
     {
@@ -1897,7 +1909,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.Outline, Title = "A file's structure", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.CodeOutline, Title = "A file's structure", ReadOnly = true), Description(
         "A file's structure, indented, each part with its line: C#'s types and members, a web language's symbols, XAML's " +
         "elements with what names them (x:Class, x:Name, x:Key, a style's selector), an MSBuild file's properties with their " +
         "values, items, targets and imports, a Godot scene's nodes with their scripts, instances and signals' connections, a " +
@@ -2037,13 +2049,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // Build and run
 
     // Publish is build's, as the Build window's: a tool of its own cost every session's list more than the budget has.
-    [McpServerTool(Name = McpTools.Build, Title = "Build", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.ProjectBuild, Title = "Build", Destructive = true), Description(
         "Builds the solution (or the folder's project); with publish (a project), publishes it with profile, else its last " +
         "(DefaultContainer: its container image, into the engine; an AppHost through its publishers, to its last folder or aspire-output); " +
         "with preset, exports the Godot project's game through that export_presets.cfg preset, or the Unity project's CoreCLR player for that " +
         "platform (macOS, Windows, Linux…) of its build's scenes (with debug, a debug or development build; to exportPath, from the project's " +
-        "folder, in place of the preset's export_path or Builds/<platform>), Godot's output in run's, Unity's in build's. " +
-        "Returns how it ended, its errors and warnings, the folder or image published to, and MSBuild's last lines when it failed (output of build has all).")]
+        "folder, in place of the preset's export_path or Builds/<platform>), Godot's output in run_output of run, Unity's in that of build. " +
+        "Returns how it ended, its errors and warnings, the folder or image published to, and MSBuild's last lines when it failed (run_output of build has all).")]
     public Task<BuildResult> Build(string? publish = null, string? profile = null, string? preset = null, bool debug = false, string? exportPath = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -2090,12 +2102,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return result with
         {
             Problems = left.Sum() == 0 ? problems : kept[0],
-            More = (string[])[.. built.Told.Select(t => t.English), .. left.Sum() == 0 ? Array.Empty<string>() : [AgentAnswers.More(left.Sum(), "problem", $"{LeftOut(left)}; diagnostics with no path, a folder's, project or severity lists the build's")]]
+            More = (string[])[.. built.Told.Select(t => t.English), .. left.Sum() == 0 ? Array.Empty<string>() : [AgentAnswers.More(left.Sum(), "problem", $"{LeftOut(left)}; code_problems with no path, a folder's, project or severity lists the build's")]]
                 is { Length: > 0 } more ? string.Join(". ", more) : null,
         };
     });
 
-    [McpServerTool(Name = McpTools.Run, Title = "Run a configuration", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.RunStart, Title = "Run a configuration", Destructive = true), Description(
         "Runs a configuration (the chosen one by default, with arguments in place of its own), built first when it says so, and " +
         "waits for it to end or be up: its UI shown, its host listening, its app started on a device. With resource, that part " +
         "alone, its configuration started if no run has it. Returns its output so far and its exit code once it has one; a run " +
@@ -2106,9 +2118,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string? configuration = null,
         string? arguments = null,
         int waitSeconds = 30,
-        [Description("Under dotnet watch (Settings' choice by default), where hot_reload or a save applies edits")] bool? hotReload = null,
+        [Description("Under dotnet watch (Settings' choice by default), where run_hot_reload or a save applies edits")] bool? hotReload = null,
         string? resource = null,
-        [Description("Collect its logs and traces from now on (false stops), as Edit Configurations' box does; telemetry reads them")] bool? telemetry = null,
+        [Description("Collect its logs and traces from now on (false stops), as Edit Configurations' box does; run_telemetry reads them")] bool? telemetry = null,
         bool? terminal = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -2211,8 +2223,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         int? code = ended.IsCompletedSuccessfully ? ended.Result : null;
         string output = AppHostOutput(200) ?? RunOutput(200);
-        // A game, a XAML app or an app on a device Run attached to quietly takes hot_reload; one asked for with it and not attached says why not.
-        string reloads = Session.Debug.Running.Any(r => r.Name == name) ? $" with Hot Reload: {McpTools.HotReload} applies the editors' edits"
+        // A game, a XAML app or an app on a device Run attached to quietly takes run_hot_reload; one asked for with it and not attached says why not.
+        string reloads = Session.Debug.Running.Any(r => r.Name == name) ? $" with Hot Reload: {McpTools.RunHotReload} applies the editors' edits"
             : hotReload == true && window.StatusEnglish is { } told && told.StartsWith($"Running {name} without Hot Reload: ", StringComparison.Ordinal) ? told[$"Running {name}".Length..]
             : string.Empty;
         string status = app is { State: LiveTree.LiveAppState.Refused or LiveTree.LiveAppState.Ended, Problem: { } uninspected }
@@ -2231,7 +2243,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // A program that said it needs a terminal, as the Run window offers one.
         if (builds.RunNeed is { } need)
         {
-            status += $". {need.Said.English}: {McpTools.Run} with terminal true runs it in a Terminal tab";
+            status += $". {need.Said.English}: {McpTools.RunStart} with terminal true runs it in a Terminal tab";
         }
         return new RunResult(code is null, code, OnFramework(status), output);
     });
@@ -2313,7 +2325,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private bool GameUpIn(INamedRun run) =>
         run.Ended is { IsCompleted: false } && Session.Games.FirstOrDefault(g => g.Name == run.Name) is { State: LiveTree.LiveAppState.Connected, Monitors: not null };
 
-    [McpServerTool(Name = McpTools.Output, Title = "A console's last lines", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.RunOutput, Title = "A console's last lines", ReadOnly = true), Description(
         "The last lines of a console. of run (the default): what Run's program wrote (under Hot Reload, dotnet watch's words " +
         "too) or a terminal configuration's tab; with resource, that one's own; with requests, the running web apps' requests " +
         "and their SQL. of debug (the default with session, or while a program is debugged and Run's is not running): the " +
@@ -2355,7 +2367,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             }
             Aspire.AspireSelection target = (await window.ResolveOwnedAspireResourceAsync(resource, null, cancel))!;
             Aspire.AspireResourceRun service = Session.Aspire.FindService(target)
-                ?? throw new InvalidOperationException($"{resource} is no .NET service Passenger runs for its AppHost; telemetry reads its logs");
+                ?? throw new InvalidOperationException($"{resource} is no .NET service Passenger runs for its AppHost; run_telemetry reads its logs");
             return Tail(service.Console.ForAgents(), lines);
         }
         if (AppHostOutput(lines) is { } appHost)
@@ -2417,7 +2429,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string output = RunOutput(lines);
         if ((Builds.LastBeside?.Name ?? Session.RunPlan?.Name) is not { } name)
         {
-            return output.Length > 0 ? output : "Run has started nothing yet, so its console is empty: run starts a configuration (debug_start's is output of debug)";
+            return output.Length > 0 ? output : "Run has started nothing yet, so its console is empty: run_start starts a configuration (debug_start's is run_output of debug)";
         }
         IRunningProgram program = Builds.LastBeside ?? Session.RunProgram;
         Task<int> ended = program.Ended;
@@ -2425,7 +2437,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(name, ended.Result)
             : $"{name}, not running";
         string[] debugged = [.. Session.Debug.Tabs.Where(t => t.IsLive && t.Session is not null).Select(t => t.Name)];
-        string also = debugged.Length > 0 ? $"; debugged meanwhile, output of debug: {Plural.Listed(debugged)}" : string.Empty;
+        string also = debugged.Length > 0 ? $"; debugged meanwhile, run_output of debug: {Plural.Listed(debugged)}" : string.Empty;
         return $"{stands}{also}:\n{output}";
     }
 
@@ -2445,7 +2457,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops what runs or is debugged, containers a run " +
+    [McpServerTool(Name = McpTools.RunStop, Title = "Stop", Destructive = false), Description("Stops what runs or is debugged, containers a run " +
         "brought up too; with session or resource, that one alone. A program is asked to end, then ended after 35 s or at a second " +
         "stop, one the debugger attached to too: with detach, that one is let go and runs on.")]
     public Task<string> Stop(string? session = null, string? resource = null, bool detach = false, CancellationToken cancel = default) => detach
@@ -2519,11 +2531,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     // Unit tests
 
-    [McpServerTool(Name = McpTools.TestsRun, Title = "Run unit tests", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.TestRun, Title = "Run unit tests", Destructive = true), Description(
         "Builds and runs the unit tests, or those whose full name contains filter (an explicit test only where filter reaches " +
         "its own name, past its class's, or as its project's xUnit explicit option says), each project " +
         "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest, NUnit and TUnit; GUT and GoDotTest in Godot; " +
-        "else VSTest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
+        "else VSTest). With debug, under the debugger: a stop in a test comes back, and debug_step continue goes on. Returns the tally and " +
         "every failure with its message and stack trace; a failed Reqnroll or SpecFlow scenario's steps each with how it went, one that did not pass with the " +
         "definition its text binds, its arguments, what was said and the stack's frames in the folder. With coverage, measures which lines and branches the tests ran " +
         "(Coverlet, never added to a project): their share, and each file's, least covered first, with its lines never run and those with a branch never taken.")]
@@ -2541,7 +2553,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         AgentCall.Say(filter is null ? "Building and running every test" : $"Building and running the tests whose names contain '{filter}'");
         AgentCall.Follow(window.Actions.Work, AppActions.Build);
         using LaunchBuild built = new(Builds);
-        // Those the code declares found first, as tests_list waits for them; looked at every 50 ms, as the finder raises nothing as it is done.
+        // Those the code declares found first, as test_list waits for them; looked at every 50 ms, as the finder raises nothing as it is done.
         await Until(() => !tests.IsLooking, TestsLookLimit, cancel);
         // Matched once built: a test written a moment ago, or one only a runner finds, is among them.
         Task<Words?> run = filter is null ? tests.RunAsync(folder, null, debug, cover: coverage)
@@ -2557,7 +2569,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 await StopReadAsync(Session.Debug.Session, cancel);
                 DebugSnapshot stopped = await DebugSnapshotAsync();
                 // The run is under way: no tally of its own yet, and the last run's is another's.
-                return new TestRunInfo($"Running under the debugger, paused{(stopped.Location is { } at ? $" at {at}" : string.Empty)}: debug_continue goes on", [], stopped);
+                return new TestRunInfo($"Running under the debugger, paused{(stopped.Location is { } at ? $" at {at}" : string.Empty)}: debug_step continue goes on", [], stopped);
             }
         }
         if (await run.WaitAsync(cancel) is { } problem)
@@ -2568,7 +2580,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return coverage && tests.Coverage is { } measured ? ran with { Coverage = await CoverageOfAsync(measured, tests.Unmeasured, Room(ran), cancel) } : ran;
     });
 
-    /// <summary>A run's coverage as tests_run answers it: what it came to, then each file's, least covered first, its lines
+    /// <summary>A run's coverage as test_run answers it: what it came to, then each file's, least covered first, its lines
     /// (the editor's, read in each file's text off the window's thread) never run as stretches ("12-15", the lines between
     /// that hold no code taken in) and those with a branch never taken, as many files as <paramref name="room"/> holds.</summary>
     private async Task<CoverageInfo> CoverageOfAsync(Testing.CoverageReport measured, IReadOnlyList<Words> unmeasured, int room, CancellationToken cancel)
@@ -2612,11 +2624,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return info with
         {
             Files = kept == files.Count ? files : [.. files.Take(kept)],
-            More = kept == files.Count ? null : AgentAnswers.More(files.Count - kept, "file", "tests_run with a filter measures fewer tests' coverage"),
+            More = kept == files.Count ? null : AgentAnswers.More(files.Count - kept, "file", "test_run with a filter measures fewer tests' coverage"),
         };
     }
 
-    [McpServerTool(Name = McpTools.TestsList, Title = "The unit tests", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.TestList, Title = "The unit tests", ReadOnly = true), Description(
         "The tests the Unit Tests window shows (from code, and their runner once built), each with its full name, state from " +
         "the last run (earlier: when, if an earlier session's) and file:line: those whose full name contains filter and whose state is state, " +
         "with path those continuous testing saw run the file's lines (with line, that line), at most limit.")]
@@ -2670,14 +2682,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : reaching;
     }
 
-    /// <summary>The states tests_list says and takes, in its description's words.</summary>
+    /// <summary>The states test_list says and takes, in its description's words.</summary>
     private static readonly (Testing.TestState State, string Name)[] TestStates =
         [(Testing.TestState.Passed, "passed"), (Testing.TestState.Failed, "failed"), (Testing.TestState.Skipped, "skipped"), (Testing.TestState.NotRun, "notRun")];
 
-    /// <summary>A test's state as tests_list says it: one of <see cref="TestStates"/>, else running.</summary>
+    /// <summary>A test's state as test_list says it: one of <see cref="TestStates"/>, else running.</summary>
     private static string StateName(Testing.TestState state) => Array.FindIndex(TestStates, s => s.State == state) is int at and >= 0 ? TestStates[at].Name : "running";
 
-    /// <summary>How long tests_list waits for the tests to be found from the test projects' code.</summary>
+    /// <summary>How long test_list waits for the tests to be found from the test projects' code.</summary>
     private static readonly TimeSpan TestsLookLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>Where each of some tests is written as an agent reads it, its path and its line, the editor's: a line counted
@@ -2722,13 +2734,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         TestRunInfo run = new(tests.Summary.English, [])
         {
-            StepsLeftOut = stepsLeft == 0 ? null : $"The steps of {Plural.Of(stepsLeft, "more failed scenario")} are left out; tests_run with a filter naming one answers its steps",
+            StepsLeftOut = stepsLeft == 0 ? null : $"The steps of {Plural.Of(stepsLeft, "more failed scenario")} are left out; test_run with a filter naming one answers its steps",
         };
         int kept = AgentAnswers.Fitting(failures, Size, Room(run));
         return run with
         {
             Failures = kept == failures.Count ? failures : [.. failures.Take(kept)],
-            More = kept == failures.Count ? null : AgentAnswers.More(failures.Count - kept, "failed test", "tests_list with state failed names them, and tests_run with a filter answers theirs"),
+            More = kept == failures.Count ? null : AgentAnswers.More(failures.Count - kept, "failed test", "test_list with state failed names them, and test_run with a filter answers theirs"),
         };
     }
 
@@ -2833,13 +2845,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     // The debugger
 
-    [McpServerTool(Name = McpTools.BreakpointSet, Title = "Set a breakpoint", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.DebugBreakpoint, Title = "Set a breakpoint", Destructive = true), Description(
         "Sets, changes, turns off (enabled false) or removes (remove) a breakpoint: on a line (path, line; in XAML where its first element or attribute " +
         "is made or set, or attribute's property; in C# at the statement the line begins, or with column inside the lambda there); " +
         "on a method as it begins (method: Name, Type.Name or Namespace.Type.Name(int, ref string?) for one overload, Type..ctor a " +
         "constructor); on an exception type (its full name, or Any exception, which remove only turns off), in its scenarios " +
         "(default all); on a XAML binding that fails (bindingErrors, $bindingError's members saying how) or a Godot script error " +
-        "(scriptErrors, on by default); or for the session as a value changes: control's property (as app_details names it), " +
+        "(scriptErrors, on by default); or for the session as a value changes: control's property (as ui_element names it), " +
         "condition reading newValue, oldValue and control. condition is a C# bool (GDScript in .gd); hitCondition ==3, >=2 or %2; " +
         "logMessage (count is {count}, \\{ for a brace) is written each hit; suspend false makes a tracepoint. On a line or " +
         "method: temporary (removed once hit); waitFor, another's place (Program.cs:12) or method, whose hit it waits for; " +
@@ -2976,7 +2988,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     });
 
-    /// <summary>breakpoint_set's remove: the breakpoint its other arguments name taken away, or for "Any exception" and
+    /// <summary>debug_breakpoint's remove: the breakpoint its other arguments name taken away, or for "Any exception" and
     /// XAML Binding Errors turned off.</summary>
     private async Task<IReadOnlyList<BreakpointInfo>> RemoveBreakpoint(string? path, int? line, string? attribute, int? column, string? exception, bool bindingErrors,
         bool scriptErrors, string? control, string? property, CancellationToken cancel)
@@ -3094,7 +3106,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string wanted = property.Trim();
         Passenger.Inspector.PropertyValue found = properties.FirstOrDefault(p => p.Name == wanted)
             ?? properties.FirstOrDefault(p => p.Name.Equals(wanted, StringComparison.OrdinalIgnoreCase))
-            ?? throw new ArgumentException($"{described} has no property {wanted}; app_details lists the properties it has");
+            ?? throw new ArgumentException($"{described} has no property {wanted}; ui_element lists the properties it has");
         return (debugged, element, described, found.Name);
     }
 
@@ -3124,7 +3136,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private Task<IReadOnlyList<BreakpointInfo>> ListBreakpoints(CancellationToken cancel) =>
         OnUi(cancel, () => Task.FromResult<IReadOnlyList<BreakpointInfo>>([.. Breakpoints(null), .. MethodBreakpointsInfo(), .. DataBreakpoints(), .. ExceptionBreakpoints()]));
 
-    /// <summary>The line or method breakpoint breakpoint_set's waitFor names: a method breakpoint by its method, else a line
+    /// <summary>The line or method breakpoint debug_breakpoint's waitFor names: a method breakpoint by its method, else a line
     /// breakpoint by its file and line from one ("Program.cs:12"), the line's own before its parts'.</summary>
     private CodeBreakpoint? WaitedFor(string? waitFor)
     {
@@ -3165,14 +3177,31 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             BreakpointStates.Said(m, debugger.IsDebugging, debugger.Breakpoints.Muted)?.English, Method: m.Name, Temporary: m.Temporary ? true : null, WaitsFor: WaitPlace(m.WaitsFor), Snapshot: SnapshotOf(m)))];
     }
 
-    [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
-        "Builds and launches a configuration, chosen as run's, under the debugger, and waits for a stop, its end or it to be up. With " +
-        "resource, that part alone, restarted if it runs. Returns where it is. It records the calls of the program's own code from " +
-        "its start (debug_step back) unless record is false or Settings turns recording off (record true records then too).")]
+    [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a program", Destructive = true), Description(
+        "Builds and launches a configuration, chosen as run_start's, under the debugger, or with attach attaches it to a .NET program that runs: " +
+        "processId, or program when one has that name, in container when it runs in one (debug_state of processes lists them). resource is one " +
+        "part alone, restarted if it runs, unless attach. Waits for a stop, its end or it to be up, and says where it is. A launch records the calls of the " +
+        "program's own code from its start (debug_step back) unless record is false or Settings turns recording off (record true records then " +
+        "too). run_stop with detach lets a program attached to run on; run_stop alone ends it.")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
         string? arguments = null,
-        int waitSeconds = 60, string? resource = null, bool? terminal = null, bool? record = null, CancellationToken cancel = default)
+        int? waitSeconds = null, string? resource = null, bool? terminal = null, bool? record = null,
+        bool attach = false, int? processId = null, string? program = null, string? container = null, CancellationToken cancel = default)
+    {
+        if (!attach && processId is null && program is null && container is null)
+        {
+            return DebugLaunch(configuration, arguments, waitSeconds ?? 60, resource, terminal, record, cancel);
+        }
+        return configuration is null && arguments is null && terminal is null && record is null ? DebugAttach(processId, program, container, waitSeconds ?? 10, resource, cancel)
+            : throw new ArgumentException($"{McpTools.DebugStart} that attaches to a program takes no configuration, arguments, terminal or record: those are of one it launches");
+    }
+
+    /// <summary>Whether a call of debug_start attaches to what runs, starting nothing.</summary>
+    internal static bool Attaches(IEnumerable<(string Name, JsonElement Value)> arguments) =>
+        arguments.Any(a => a is { Name: "attach", Value.ValueKind: JsonValueKind.True } || a.Name is "processId" or "program" or "container" && a.Value.ValueKind != JsonValueKind.Null);
+
+    private Task<DebugSnapshot> DebugLaunch(string? configuration, string? arguments, int waitSeconds, string? resource, bool? terminal, bool? record, CancellationToken cancel)
     {
         // Recording as asked for this start alone, Settings left as the person has it.
         return OnUi(cancel, () => record is bool recording ? Session.Debug.StartingAsync(recording, Start) : Start());
@@ -3269,10 +3298,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private static string UiUp(LiveTree.LiveApp app) =>
         (app.MainLeftOut ? "its UI up on Avalonia's headless platform, where nobody sees it, its BuildAvaloniaApp() started in place of its Main"
             : app.Headless ? "its UI up on Avalonia's headless platform, where nobody sees it"
-            : "its UI up") + ": app_tree, app_screenshot and app_click look at it and use it";
+            : "its UI up") + ": ui_tree, ui_show and ui_use look at it and use it";
 
     /// <summary>What an answer says of a Godot game once it has connected to Passenger, its remote debugger.</summary>
-    private const string GameUp = "Passenger its remote debugger: app_tree, app_details and app_click look at its nodes and use them";
+    private const string GameUp = "Passenger its remote debugger: ui_tree, ui_element and ui_use look at its nodes and use them";
 
     /// <summary>How long a launched app whose UI is up is watched for a stop in its first layout.</summary>
     private static readonly TimeSpan LaunchSettle = TimeSpan.FromSeconds(2);
@@ -3550,12 +3579,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             .Select(p => new ProcessInfo(p.Id, p.Name, p.Program, p.User, masked(p.CommandLine), p.Container))];
     });
 
-    [McpServerTool(Name = McpTools.DebugAttach, Title = "Attach to a running program", Destructive = true), Description(
-        "Attaches the debugger to a running .NET program: processId, or program when one has that " +
-        "name, in container when it runs in one (debug_state of processes lists them), or resource. Waits for a stop or its end and " +
-        "returns where it is. stop with detach lets the program run on; stop alone ends it.")]
-    public Task<DebugSnapshot> DebugAttach(int? processId = null, string? program = null,
-        string? container = null, int waitSeconds = 10, string? resource = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<DebugSnapshot> DebugAttach(int? processId, string? program, string? container, int waitSeconds, string? resource, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         Deadline until = AttachedBy(waitSeconds);
         if (resource is not null)
@@ -3574,7 +3598,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         catch (TimeoutException)
         {
-            throw new InvalidOperationException($"The programs running {(container is null ? "here" : $"in {container}")} were not listed in the time given: {McpTools.DebugAttach} again, with a longer waitSeconds");
+            throw new InvalidOperationException($"The programs running {(container is null ? "here" : $"in {container}")} were not listed in the time given: {McpTools.DebugStart} again, with a longer waitSeconds");
         }
         List<DotnetProcess> named = processId is int id and not 0 ? [.. running.Where(p => p.Id == id)]
             : program is { Length: > 0 } name ? [.. running.Where(p => p.Program.Equals(name, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))]
@@ -3618,14 +3642,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return await AfterResume(Min(until.Left, TimeSpan.FromSeconds(waitSeconds)), cancel);
     });
 
-    /// <summary>The attach the last debug_attach asked for, until its call has its answer or is given up.</summary>
+    /// <summary>The attach the last debug_start with attach asked for, until its call has its answer or is given up.</summary>
     private Task? attachAsked;
 
-    /// <summary>How long the debugger is given to take hold of a program before debug_attach answers without, where its
+    /// <summary>How long the debugger is given to take hold of a program before debug_start with attach answers without, where its
     /// waitSeconds are fewer: an attach takes a second or two, and a loaded machine several.</summary>
     private static readonly TimeSpan TakesHold = TimeSpan.FromSeconds(10);
 
-    /// <summary>When debug_attach answers at the latest, whatever became of the program or of the attach before it.</summary>
+    /// <summary>When debug_start with attach answers at the latest, whatever became of the program or of the attach before it.</summary>
     private static Deadline AttachedBy(int waitSeconds) =>
         Deadline.Later(Deadline.In(TimeSpan.FromSeconds(waitSeconds)), Deadline.In(Waits.Of(TakesHold)));
 
@@ -3652,7 +3676,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             IdeErrors.Observe(attaching);
             return new DebugSnapshot(DebugState.Starting, null, null, [], [], null, $"The debugger is still taking hold of {program}, whose runtime has not answered it: "
-                + $"{McpTools.DebugState} says once it has, {McpTools.Stop} gives it up, the program running on");
+                + $"{McpTools.DebugState} says once it has, {McpTools.RunStop} gives it up, the program running on");
         }
     }
 
@@ -3695,10 +3719,24 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         _ => throw new ModelContextProtocol.McpException("A reference's members are the stop's: give reference or of, not both"),
     };
 
-    [McpServerTool(Name = McpTools.DebugContinue, Title = "Resume", Destructive = false), Description(
-        "Resumes the program; with path and line, runs to that line, " +
-        "stopping sooner at a breakpoint. A debugged test run that ends answers its tally and failures too (tests).")]
-    public async Task<object> DebugContinue(int waitSeconds = 30, string? session = null, string? path = null, int? line = null, CancellationToken cancel = default) =>
+    [McpServerTool(Name = McpTools.DebugStep, Title = "Step, resume or pause", Destructive = false), Description(
+        "Moves a debugged program on and says where it is then. kind: over, into or out of the line; continue, to a breakpoint, its end or, with " +
+        "path and line, that line (a debugged test run that ends answers its tally and failures too, tests); pause, wherever it is; " +
+        "jump, where it goes on from moved to path and line in its method, nothing run between; back and forward through what ran before the " +
+        "stop, line by line in the shown method, locals as they were, then to the live stop; there over, into and out go on through it. " +
+        "moment, from debug_state of timeline, goes to one; changed (this.total, a local, $ReturnValue) to where it last changed.")]
+    public async Task<object> DebugStep(string kind = "over", string? path = null, int? line = null, int? waitSeconds = null, string? session = null, int? moment = null,
+        string? changed = null, CancellationToken cancel = default) =>
+        Chosen(McpTools.DebugStep, nameof(kind), kind, ["over", "into", "out", "continue", "pause", "jump", "back", "forward"],
+            new Taken(nameof(path), path is not null, ["continue", "jump"]), new Taken(nameof(line), line is not null, ["continue", "jump"])) switch
+        {
+            "continue" => await DebugContinue(waitSeconds ?? 30, session, path, line, cancel),
+            "pause" => await DebugPause(waitSeconds ?? 10, session, cancel),
+            "jump" => await DebugSetNextStatement(Needed(path, McpTools.DebugStep, "jump", nameof(path)), line ?? throw new ArgumentException($"{McpTools.DebugStep} jump needs line"), session, cancel),
+            string step => await DebugStepped(step, waitSeconds ?? 30, session, moment, changed, cancel),
+        };
+
+    private async Task<object> DebugContinue(int waitSeconds, string? session, string? path, int? line, CancellationToken cancel) =>
         (path, line) switch
         {
             (null, null) => await Resume(s => s.ContinueAsync(), waitSeconds, session, cancel),
@@ -3709,13 +3747,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             _ => throw new ModelContextProtocol.McpException("Run to a line takes both path and line"),
         };
 
-    [McpServerTool(Name = McpTools.DebugStep, Title = "Step", Destructive = false), Description(
-        "Steps (kind) over, into or out of the line; back and forward through what ran before the stop, line by line in " +
-        "the shown method, locals as they were, then to the live stop; there over, into and " +
-        "out go on through it. moment, from debug_state of timeline, goes to one; changed (this.total, a local, " +
-        "$ReturnValue) to where it last changed.")]
-    public async Task<object> DebugStep(string kind = "over", int waitSeconds = 30, string? session = null, int? moment = null,
-        string? changed = null, CancellationToken cancel = default)
+    private async Task<object> DebugStepped(string kind, int waitSeconds, string? session, int? moment, string? changed, CancellationToken cancel)
     {
         if (changed is { Length: > 0 })
         {
@@ -3741,14 +3773,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>A step as debug_step's kind names it, and whether it steps through the recording alone: over (forward there),
     /// into or out, the program's own from the live stop; back or forward, through the recording.</summary>
-    private static (bool InTime, MomentStep Step) StepOf(string kind) => kind.Trim() switch
+    private static (bool InTime, MomentStep Step) StepOf(string kind) => kind switch
     {
         "over" => (false, MomentStep.Forward),
         "into" => (false, MomentStep.Into),
         "out" => (false, MomentStep.Out),
         "back" => (true, MomentStep.Back),
         "forward" => (true, MomentStep.Forward),
-        _ => throw new ArgumentException($"A step is over, into, out, back or forward, not '{kind}'"),
+        _ => throw new UnreachableException($"No step is {kind}"),
     };
 
     /// <summary>Whether the window shows a recorded moment of the paused program meant, its tab chosen.</summary>
@@ -3837,8 +3869,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private string MomentAt(IReadOnlyList<DapMoment> moments, int at, DebugSession session) =>
         MomentSteps.Standing(moments, at) is { } standing && Placed(standing, session) is { } placed ? placed : moments[at].Place.Name;
 
-    [McpServerTool(Name = McpTools.DebugPause, Title = "Pause", Destructive = false), Description("Pauses the running program wherever it is.")]
-    public Task<DebugSnapshot> DebugPause(int waitSeconds = 10, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<DebugSnapshot> DebugPause(int waitSeconds, string? session, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         DebugSession debugged = await Debugged(session);
         await debugged.PauseAsync();
@@ -3846,10 +3877,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return await DebugSnapshotAsync(debugged);
     });
 
-    [McpServerTool(Name = McpTools.DebugSetNextStatement, Title = "Set Next Statement", Destructive = false), Description(
-        "Moves where the paused program goes on to another line of its method, skipping or " +
-        "repeating the lines between; nothing runs.")]
-    public Task<DebugSnapshot> DebugSetNextStatement(string path, int line, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    private Task<DebugSnapshot> DebugSetNextStatement(string path, int line, string? session, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
         // The move's own stop, whichever comes first, it or the answer: an earlier move's stop has the same reason.
@@ -3863,7 +3891,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return await DebugSnapshotAsync(paused);
     });
 
-    [McpServerTool(Name = McpTools.DebugInput, Title = "Type into the program's console", Destructive = true), Description(
+    [McpServerTool(Name = McpTools.RunInput, Title = "Type into the program's console", Destructive = true), Description(
         "Sends a line to the debugged program's standard input, or types it into a " +
         "terminal configuration's tab, Enter for the newline.")]
     public Task<string> DebugInput(string text, bool newline = true, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -3878,7 +3906,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         ToolWindows.DebugTab tab = TabFor(session)!;
         if (tab.Companion is { IsLive: true } beside)
         {
-            throw new InvalidOperationException($"{Refusals.InputBeside(tab.Name, beside.Name).English} ({McpTools.DebugInput} with session \"{beside.Name}\")");
+            throw new InvalidOperationException($"{Refusals.InputBeside(tab.Name, beside.Name).English} ({McpTools.RunInput} with session \"{beside.Name}\")");
         }
         if (tab.InputFrom is { } from)
         {
@@ -4036,7 +4064,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "Project:net9.0 where several projects target several; app.chooseRunTarget's device, emulator or simulator by name " +
         "(Configuration:name for another configuration's), app.chooseBuildConfiguration's configuration (Release, or " +
         "Release|x64; none lists them for either). In a Godot game, app.godot.pauseLoop pauses the loop, app.godot.nextFrame " +
-        "steps it a frame, and with app.liveTree.selectElement on, app_click picks the node at a point.")]
+        "steps it a frame, and with app.liveTree.selectElement on, ui_use picks the node at a point.")]
     public Task<string> IdeAction(string action, string? input = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         if (McpTools.Covered.TryGetValue(action, out string? tool))
@@ -4075,7 +4103,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IdeAction? named = window.Actions[action];
         if (named is null && window.Actions[AppActions.Now(action)] is null)
         {
-            throw new ArgumentException($"No action is called {action}: ide_actions lists them, a query narrowing it to those whose id, name or group holds it", nameof(action));
+            throw new ArgumentException($"No action is called {action}: ide_find lists them, a query narrowing it to those whose id, name or group holds it", nameof(action));
         }
         if (named?.Group.Equals(ActionGroups.Git) == true)
         {
@@ -4152,12 +4180,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.IdeActions, Title = "The IDE's actions", ReadOnly = true), Description(
-        "Every action ide_action runs (those with no shortcut too; none a tool does), as id: name [group] (shortcut on this platform), " +
-        "(on) or (off) for one that turns something on and off, and why one cannot run here now.")]
-    public Task<CallToolResult> IdeActions(
-        [Description("Only those whose id, name or group holds it (\"rebase\", \"Git\")")] string? query = null,
-        CancellationToken cancel = default) => OnUi(cancel, () =>
+    [McpServerTool(Name = McpTools.IdeFind, Title = "The IDE's actions and settings", ReadOnly = true), Description(
+        "what actions (by default): every action ide_action runs (those with no shortcut too; none a tool does), as id: name [group] (shortcut on this platform), " +
+        "(on) or (off) for one that turns something on and off, and why one cannot run here now. what settings: every setting the Settings dialog has, by the name " +
+        "ide_set takes and settings.json has (editorFontSize, theme...), with its value, kind, choices, range and what the folder's .editorconfig files set over it; " +
+        "kept is false for an --mcp Passenger's own, kept nowhere (it opens on the settings.json of the folder PASSENGER_SETTINGS names).")]
+    public async Task<object> IdeFind(string what = "actions",
+        [Description("Only those whose id, name or group holds it (\"rebase\", \"Git\", \"font\")")] string? query = null,
+        CancellationToken cancel = default) =>
+        Chosen(McpTools.IdeFind, nameof(what), what, ["actions", "settings"]) == "settings" ? await GetSettings(query, cancel) : await IdeActions(query, cancel);
+
+    private Task<CallToolResult> IdeActions(string? query, CancellationToken cancel) => OnUi(cancel, () =>
     {
         ActionRegistry actions = window.Actions;
         ActionContext context = Beside ? actions.Context().ForAgent() : actions.Context();
@@ -4335,7 +4368,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private Task<DebugSnapshot> Resume(Func<DebugSession, Task> resume, int waitSeconds, string? session, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         DebugSession paused = await Paused(session, choose: true);
-        // A debugged test run (tests_run's, or the Unit Tests window's Debug) whose host ends is answered with its tally.
+        // A debugged test run (test_run's, or the Unit Tests window's Debug) whose host ends is answered with its tally.
         bool testing = Session.Tests.IsBusy;
         DebugSession going = paused;
         if (await Session.Debug.ApplyBeforeResumingAsync(paused))
@@ -4720,7 +4753,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     private async Task<DebugSession> Paused(string? session, bool choose = false) => await Debugged(session, choose) is { State: DebugState.Paused } paused
         ? paused
-        : throw new InvalidOperationException("The program is running; debug_pause stops it where it is");
+        : throw new InvalidOperationException("The program is running; debug_step pause stops it where it is");
 
     /// <summary>A launching call's configuration chosen as a person's Run chooses it, the choice put back as it stood once
     /// the call ends unless its launch began (<see cref="Choosing.Began"/>) or another choice was made meanwhile: a call
@@ -5195,8 +5228,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (!File.Exists(full))
         {
             throw new FileNotFoundException(Directory.Exists(full)
-                ? $"{Relative(full)} is a folder, not a file: workspace and find_in_files read a folder"
-                : $"No file is at {Relative(full)}: a new file is written on disk, then edited; find_in_files finds where a text is", full);
+                ? $"{Relative(full)} is a folder, not a file: workspace and code_find_text read a folder"
+                : $"No file is at {Relative(full)}: a new file is written on disk, then edited; code_find_text finds where a text is", full);
         }
         try
         {
@@ -5808,7 +5841,7 @@ public sealed record Workspace(
 /// its handler, its parameters ("id:int (route)"), where it is declared, and its body's type.</summary>
 public sealed record RouteInfo(string Project, string Kind, string Route, string Handler, IReadOnlyList<string> Parameters, string Path, int Line, string? Body);
 
-/// <summary>A project as workspace lists it: its output type as evaluated, but Exe for an Android app (a .NET MAUI app's
+/// <summary>A project as ide_workspace lists it: its output type as evaluated, but Exe for an Android app (a .NET MAUI app's
 /// Android build), which .NET for Android evaluates as Library though it runs.</summary>
 public sealed record ProjectInfo(string Name, string Path, string? OutputType, IReadOnlyList<string>? TargetFrameworks)
 {
@@ -6014,7 +6047,7 @@ public sealed record DebugSnapshot(
     /// as the editor shows them (path:line: Property: value).</summary>
     public IReadOnlyList<string>? BindingValues { get; init; }
 
-    /// <summary>A debugged test run that ended as the program went on: its tally and failures, as tests_run answers them.</summary>
+    /// <summary>A debugged test run that ended as the program went on: its tally and failures, as test_run answers them.</summary>
     public TestRunInfo? Tests { get; init; }
 
     /// <summary>The breakpoints the programs debugged will not stop at, each path:line: why and how to put it right.</summary>

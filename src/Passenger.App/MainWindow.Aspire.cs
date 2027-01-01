@@ -323,7 +323,7 @@ public partial class MainWindow
         return new(AspireClient.CanonicalAppHost(appHost), selected);
     }
 
-    /// <summary>An agent's run of an AppHost resource's command (container_action), as the Aspire window's menu runs it
+    /// <summary>An agent's run of an AppHost resource's command (container_act), as the Aspire window's menu runs it
     /// but asking no one: the agent's call is its confirmation, and a command that asks for input the person gives is
     /// refused. What it answered, its output after it; a failure is thrown.</summary>
     public async Task<string> ExecuteAspireResourceCommandAsync(string appHost, string resource, string command, CancellationToken cancel = default)

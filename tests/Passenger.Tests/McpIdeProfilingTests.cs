@@ -44,19 +44,19 @@ public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folde
         ResetSum(programSource, helper, ("Program.cs", $"File.WriteAllText(Path.Combine(@\"{Folder}\", \"spin.pid\"), Environment.ProcessId.ToString());\n"
             + "long turns = 0;\nwhile (true)\n{\n    turns = Spin.Turn(turns);\n}\n\n"
             + $"/* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\nstatic class Spin\n{{\n    public static long Turn(long turns) => turns + 1;\n}}\n"));
-        CallToolResult unattached = await Result(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 1 });
+        CallToolResult unattached = await Result(client, McpTools.RunProfile, new() { ["attach"] = true, ["seconds"] = 1 });
         Assert.True(unattached.IsError == true, $"Attach Profiler with nothing running answered: {Text(unattached)}");
 
-        Assert.True((await Call(client, McpTools.Run, new() { ["waitSeconds"] = 0 })).GetProperty("stillRunning").GetBoolean());
+        Assert.True((await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 0 })).GetProperty("stillRunning").GetBoolean());
         int spinning = await WrittenId("spin.pid", "the program to start");
-        JsonElement profiled = await Call(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 2 });
+        JsonElement profiled = await Call(client, McpTools.RunProfile, new() { ["attach"] = true, ["seconds"] = 2 });
         Assert.True(profiled.GetProperty("samples").GetInt32() > 0, $"Attach Profiler sampled nothing: {profiled.GetRawText()}");
         // The editor's line 11, which the compiler, ending a line at each of the comment's four breaks, numbered 15.
         JsonElement turn = Assert.Single(profiled.GetProperty("hotSpots").EnumerateArray(), h => h.GetProperty("method").GetString()!.Contains("Spin.Turn", StringComparison.Ordinal));
         Assert.True(turn.TryGetProperty("source", out JsonElement source) && source.GetString() == "Program.cs:11", $"Spin.Turn's hot spot is not named at its line: {turn}");
         using Process program = Process.GetProcessById(spinning);
         Assert.True(DotnetProcesses.Runs(program), "The program an agent attached the profiler to ended with its snapshot");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>An agent's profile asking for a memory snapshot hears why it has no heap: without seconds, before anything is
@@ -67,12 +67,12 @@ public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folde
         ResetSum(program, helper, ("Program.cs", $"File.WriteAllText(Path.Combine(@\"{Folder}\", \"ran.txt\"), \"ran\");\nConsole.WriteLine(\"done\");\n"));
         string ran = Path.Combine(Folder, "ran.txt");
 
-        CallToolResult refused = await Result(client, McpTools.Profile, new() { ["memory"] = true });
+        CallToolResult refused = await Result(client, McpTools.RunProfile, new() { ["memory"] = true });
         Assert.True(refused.IsError == true && Text(refused).Contains(PassengerTools.MemoryWithoutSeconds, StringComparison.Ordinal),
             $"A memory profile without seconds answered: {Text(refused)}");
         Assert.False(File.Exists(ran), "A memory profile refused for want of seconds ran the program all the same");
 
-        JsonElement ended = await Call(client, McpTools.Profile, new() { ["memory"] = true, ["seconds"] = 60 });
+        JsonElement ended = await Call(client, McpTools.RunProfile, new() { ["memory"] = true, ["seconds"] = 60 });
         Assert.True(File.Exists(ran), $"The memory profile with seconds never ran the program: {ended.GetRawText()}");
         Assert.True(!ended.TryGetProperty("heap", out JsonElement heap) || heap.ValueKind == JsonValueKind.Null, $"The program that ended at once has a heap: {heap}");
         Assert.True(ended.TryGetProperty("heapNote", out JsonElement note) && note.GetString()?.StartsWith("The program ended before its memory snapshot", StringComparison.Ordinal) == true,
@@ -111,8 +111,8 @@ public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folde
             }
 
             """));
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = true } });
-        JsonElement profiled = await Call(client, McpTools.Profile);
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = true } });
+        JsonElement profiled = await Call(client, McpTools.RunProfile);
         JsonElement operations = profiled.GetProperty("async");
         JsonElement request = operations.GetProperty("longest")[0];
         Assert.True(request.GetProperty("operation").GetString() == "Request.HandleAsync", $"The longest async operation is not the request: {operations}");
@@ -149,24 +149,24 @@ public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folde
             + "static class Spin\n{\n    public static long Turn(long turns) => turns + 1;\n}\n"));
         const string Held = "is paused in the debugger: continue it to profile";
         // Timed against the program's breakpoints, so with no task events, whose wait for the program's start would meet them.
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = false } });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 });
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = false } });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 2 });
+        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 6 });
         await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 120 });
 
-        CallToolResult refused = await Result(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 1 });
+        CallToolResult refused = await Result(client, McpTools.RunProfile, new() { ["attach"] = true, ["seconds"] = 1 });
         Assert.True(refused.IsError == true && Text(refused).Contains(Held, StringComparison.Ordinal),
             $"An agent's profile of the program stopped at its breakpoint answered: {Text(refused)}");
 
         // On to the second breakpoint, three seconds on, which it reaches as the profile's six seconds run.
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 0 });
-        CallToolResult letGo = await Result(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 6 });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 0 });
+        CallToolResult letGo = await Result(client, McpTools.RunProfile, new() { ["attach"] = true, ["seconds"] = 6 });
         Assert.True(letGo.IsError == true && Text(letGo).Contains($"{Held} (its run so far was let go unread)", StringComparison.Ordinal),
             $"An agent's profile of the program that stopped at a breakpoint as it ran answered: {Text(letGo)}");
 
-        await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 0 });
-        JsonElement profiled = await Call(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 1 });
+        await Call(client, McpTools.DebugStep, new() { ["kind"] = "continue", ["waitSeconds"] = 0 });
+        JsonElement profiled = await Call(client, McpTools.RunProfile, new() { ["attach"] = true, ["seconds"] = 1 });
         Assert.True(profiled.GetProperty("samples").GetInt32() > 0, $"Attach Profiler sampled nothing once the program went on: {profiled.GetRawText()}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
     }
 }

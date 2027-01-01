@@ -116,7 +116,7 @@ public abstract class McpRig : IDisposable
     }
 
     /// <summary>Settings the person kept, which the test's own Passengers read as they start: a program's path among them,
-    /// which settings_set refuses an agent.</summary>
+    /// which ide_set refuses an agent.</summary>
     protected void KeepSettings(System.Text.Json.Nodes.JsonObject settings)
     {
         settings["version"] = global::Passenger.App.Settings.AppSettings.Upgrades.Count;
@@ -404,8 +404,10 @@ public abstract class McpRig : IDisposable
         return Await(calling, $"the agent's {tool}");
     }
 
-    /// <summary>The title of the question whether the rig's agent may use a tool: what the tool would do.</summary>
-    protected static string WantsTo([IdentifierOf(typeof(McpTools))] string tool) => McpWords.WantsTo(Words.Verbatim(Agent.Title!), ToolsInWords.Does(tool)!).English;
+    /// <summary>The title of the question whether the rig's agent may use a tool: what the tool would do, by the kind of work asked
+    /// of one that does several.</summary>
+    protected static string WantsTo([IdentifierOf(typeof(McpTools))] string tool, string? kind = null) =>
+        McpWords.WantsTo(Words.Verbatim(Agent.Title!), ToolsInWords.Does(kind is null ? tool : $"{tool} {kind}")!).English;
 
     /// <summary>An agent's call answered without a question to the person.</summary>
     protected JsonElement Unasked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null) =>
@@ -553,10 +555,10 @@ public abstract class McpRig : IDisposable
     /// to load the folder, so its own words come back; a minute for any other.</summary>
     protected static TimeSpan Limit([IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null) => tool switch
     {
-        McpTools.Build or McpTools.DebugStart or McpTools.Run or McpTools.TestsRun or McpTools.Profile or McpTools.NugetInstall => TimeSpan.FromMinutes(5),
+        McpTools.ProjectBuild or McpTools.DebugStart or McpTools.RunStart or McpTools.TestRun or McpTools.RunProfile or McpTools.NugetInstall => TimeSpan.FromMinutes(5),
         McpTools.IdeAction when arguments?.GetValueOrDefault("action") is string action && Builds.Contains(action) => TimeSpan.FromMinutes(5),
-        McpTools.Diagnostics or McpTools.SymbolInfo or McpTools.Definition or McpTools.CodeUsages or McpTools.Rename or McpTools.CodeActions
-            or McpTools.ApplyCodeAction or McpTools.Format or McpTools.FindSymbol or McpTools.Outline or McpTools.Refactor => TimeSpan.FromMinutes(3),
+        McpTools.CodeProblems or McpTools.CodeSymbol or McpTools.CodeDefinition or McpTools.CodeUsages or McpTools.CodeRename or McpTools.CodeFixes
+            or McpTools.CodeApplyFix or McpTools.CodeFindSymbol or McpTools.CodeOutline or McpTools.CodeRefactor => TimeSpan.FromMinutes(3),
         _ => TimeSpan.FromMinutes(1),
     };
 
@@ -790,9 +792,9 @@ public abstract class McpRig : IDisposable
     /// <summary>Whether a place of usages (<see cref="Used"/>) is marked as declaring the symbol.</summary>
     protected static bool Declares(string text) => text.StartsWith("(declaration)", StringComparison.Ordinal);
 
-    /// <summary>The windows of an app as app_tree lists them at depth 0 (Passenger's own with <c>ide</c>).</summary>
+    /// <summary>The windows of an app as ui_tree lists them at depth 0 (Passenger's own with <c>ide</c>).</summary>
     protected async Task<string> WindowsAsync(McpClient client, string? app = null) =>
-        Text(await Call(client, McpTools.AppTree, app is null ? new() { ["depth"] = 0 } : new() { ["app"] = app, ["depth"] = 0 }));
+        Text(await Call(client, McpTools.UiTree, app is null ? new() { ["depth"] = 0 } : new() { ["app"] = app, ["depth"] = 0 }));
 
     /// <summary>A PNG's width and height, from its header.</summary>
     protected static (int Width, int Height) PngSize(byte[] png)
@@ -802,25 +804,25 @@ public abstract class McpRig : IDisposable
     }
 }
 
-/// <summary>An app's windows as app_tree's lines give them: each one's @id, type, title (its shown text or its title's
+/// <summary>An app's windows as ui_tree's lines give them: each one's @id, type, title (its shown text or its title's
 /// words), size in units, pixels a unit, whether active, a popup's owner's @id and whether hidden; and the app its first
 /// line names.</summary>
 internal static partial class AppTreeWindows
 {
     public sealed record Window(string Id, string Type, string? Title, double Width, double Height, double Scaling, bool Active, string? Owner, bool Hidden);
 
-    /// <summary>The windows of an answer of app_tree, every line saying its scaling, at whatever depth.</summary>
+    /// <summary>The windows of an answer of ui_tree, every line saying its scaling, at whatever depth.</summary>
     public static IReadOnlyList<Window> Of(string tree) =>
         [.. tree.Split('\n').Select(line => WindowLine().Match(line)).Where(m => m.Success).Select(m => new Window(
             "@" + m.Groups["id"].Value, m.Groups["type"].Value, m.Groups["title"].Success ? m.Groups["title"].Value : m.Groups["text"].Success ? m.Groups["text"].Value : null,
             Number(m.Groups["width"].Value), Number(m.Groups["height"].Value), Number(m.Groups["scaling"].Value), m.Groups["active"].Success,
             m.Groups["owner"].Success ? "@" + m.Groups["owner"].Value : null, m.Value.Contains(" [hidden]", StringComparison.Ordinal)))];
 
-    /// <summary>The app app_tree's first line names, its framework and its process (null where it names none).</summary>
+    /// <summary>The app ui_tree's first line names, its framework and its process (null where it names none).</summary>
     public static (string App, string Framework, int? Process) App(string tree)
     {
         System.Text.RegularExpressions.Match named = Named().Match(tree.Split('\n')[0]);
-        Assert.True(named.Success, $"app_tree's answer does not begin by naming its app: {tree}");
+        Assert.True(named.Success, $"ui_tree's answer does not begin by naming its app: {tree}");
         return (named.Groups["app"].Value, named.Groups["framework"].Value,
             named.Groups["process"].Success ? int.Parse(named.Groups["process"].Value, System.Globalization.CultureInfo.InvariantCulture) : null);
     }

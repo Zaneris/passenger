@@ -3,7 +3,7 @@ using Passenger.App.Mcp;
 
 namespace Passenger.UnitTests.Mcp;
 
-/// <summary>What engine_editor's read tells an agent of the scene the Unity Editor edits: whether it is saved, its GameObjects
+/// <summary>What engine_edit's read tells an agent of the scene the Unity Editor edits: whether it is saved, its GameObjects
 /// held to what an answer holds, saying how many it left out, and one GameObject's properties with Unity's types and their
 /// values as JSON, a struct's none.</summary>
 public class UnityEditedScenesTests

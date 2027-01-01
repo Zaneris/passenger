@@ -13,7 +13,7 @@ namespace Passenger.App.Mcp;
 public sealed class AgentToolDialog : IdeWindow
 {
     /// <param name="does">What the tool would do, in the person's words (<see cref="ToolsInWords.Does"/>).</param>
-    /// <param name="ownWindows">Whether the call gives input to Passenger's own windows (an app_ tool's app ide), which the
+    /// <param name="ownWindows">Whether the call gives input to Passenger's own windows (a ui_ tool's app ide), which the
     /// question names, as there the agent's input does what the person's would.</param>
     /// <param name="arguments">The call's arguments, each named as the person reads it, its value as given.</param>
     /// <param name="always">Whether Allow Always is offered: the window keeps the folder's allowances.</param>
@@ -27,7 +27,7 @@ public sealed class AgentToolDialog : IdeWindow
         ], Answers(always), width: QuestionWidth(always));
     }
 
-    /// <summary>The question for every tool that changes something at once (the agent's request_full_access), naming what
+    /// <summary>The question for every tool that changes something at once (the agent's ide_full_access), naming what
     /// they do in the person's words over <paramref name="tools"/>, what each does, Allow Always offered as
     /// <paramref name="always"/> says.</summary>
     public AgentToolDialog(Words agent, Words tools, bool always)

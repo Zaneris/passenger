@@ -4,7 +4,7 @@ namespace Passenger.App.Containers;
 
 /// <summary>The <c>docker</c> words each of the Containers window's actions runs on a row, or why it cannot: a container's
 /// own command, Compose's for a project or one of its services, and an image's, volume's or network's. The window's actions
-/// and an agent's <c>container_action</c> both take them from here.</summary>
+/// and an agent's <c>container_act</c> both take them from here.</summary>
 public static class ContainerCommands
 {
     /// <summary>The actions an agent may name, and what each runs.</summary>

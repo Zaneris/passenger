@@ -495,10 +495,10 @@ public sealed class CustomToolsMcpTests : McpRig
         TestFolders.Write(folder, "Properties/Settings.settings", CustomToolsTests.Settings);
         string file = Path.Combine("Properties", "Settings.settings"), code = Path.Combine(folder, "Properties", "Settings.Designer.cs");
         McpClient client = await Start(["--mcp", folder], languageServer: false);
-        await Call(client, McpTools.Workspace);
-        await Call(client, McpTools.Edit, new() { ["path"] = file, ["oldText"] = "Name=\"Title\"", ["newText"] = "Name=\"Heading\"" });
+        await Call(client, McpTools.IdeWorkspace);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = file, ["oldText"] = "Name=\"Title\"", ["newText"] = "Name=\"Heading\"" });
         Assert.Contains("public string Heading {", await File.ReadAllTextAsync(code, TestContext.Current.CancellationToken), StringComparison.Ordinal);
-        string refused = Text(await Result(client, McpTools.Edit, new() { ["path"] = file, ["oldText"] = "Name=\"Heading\"", ["newText"] = "Name=\"The heading\"" }));
+        string refused = Text(await Result(client, McpTools.CodeEdit, new() { ["path"] = file, ["oldText"] = "Name=\"Heading\"", ["newText"] = "Name=\"The heading\"" }));
         Assert.Contains(CustomToolWords.NoSettingName(Words.Code("The heading")).English, refused, StringComparison.Ordinal);
         Assert.Contains("public string Heading {", await File.ReadAllTextAsync(code, TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }

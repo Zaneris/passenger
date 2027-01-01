@@ -1311,7 +1311,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 
     /// <summary>A run broken off by its test host's crash, a test calling Environment.Exit(3), says why in its tally, which
-    /// an agent's tests_run answers with, in the Unit Tests window and on the status bar: the crash as VSTest tells it, and
+    /// an agent's test_run answers with, in the Unit Tests window and on the status bar: the crash as VSTest tells it, and
     /// the test running then.</summary>
     private void A_run_whose_test_host_crashes_says_the_crash_and_the_test_running_then(MainWindow window)
     {
@@ -1543,15 +1543,15 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => Method(window, "ShouldAdd") is not null, () => $"ShouldAdd listed once its project was built: {string.Join(", ", Shown(window))}", TimeSpan.FromSeconds(180));
         Assert.True(Method(window, "ShouldAdd") is { State: TestState.NotRun, FullName: "Shop.Tests.CalculatorTests.ShouldAdd" } && window.Tests.RunMethods.Count == 0,
             $"Fixie's test listed once built is {Method(window, "ShouldAdd")?.FullName} {Method(window, "ShouldAdd")?.State}, after {window.Tests.RunMethods.Count} tests run, where it was found with none run");
-        string listed = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(), "an agent's tests_list").Content[0]).Text;
-        Assert.True(listed.Contains("Shop.Tests.CalculatorTests.ShouldAdd", StringComparison.Ordinal), $"An agent's tests_list over the built project answered {listed}");
+        string listed = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(), "an agent's test_list").Content[0]).Text;
+        Assert.True(listed.Contains("Shop.Tests.CalculatorTests.ShouldAdd", StringComparison.Ordinal), $"An agent's test_list over the built project answered {listed}");
 
         File.WriteAllText(tests, File.ReadAllText(tests).Replace("    }\n}\n", "    }\n\n    public void ShouldSubtract()\n    {\n    }\n}\n", StringComparison.Ordinal));
         Built(window);
         Ui.WaitFor(() => Method(window, "ShouldSubtract") is not null, () => $"ShouldSubtract listed once added and built: {string.Join(", ", Shown(window))}", TimeSpan.FromSeconds(180));
-        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsRun(filter: "ShouldSubtract"), "an agent's tests_run of ShouldSubtract by name", TimeSpan.FromSeconds(180));
+        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsRun(filter: "ShouldSubtract"), "an agent's test_run of ShouldSubtract by name", TimeSpan.FromSeconds(180));
         Assert.True(Method(window, "ShouldSubtract")?.State == TestState.Passed && Method(window, "ShouldAdd")?.State == TestState.NotRun,
-            $"An agent's tests_run by name left ShouldSubtract {Method(window, "ShouldSubtract")?.State} and ShouldAdd {Method(window, "ShouldAdd")?.State}");
+            $"An agent's test_run by name left ShouldSubtract {Method(window, "ShouldSubtract")?.State} and ShouldAdd {Method(window, "ShouldAdd")?.State}");
         window.Close();
 
         MainWindow again = Keeping(state, folder);

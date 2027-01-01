@@ -81,7 +81,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 ## 2026-12-24
 
 - `McpWorkspaceTests`' `An_agents_workspace_names_what_each_project_builds_as_written_and_finds_what_the_watcher_did_not_hear`,
-  step 3, CI 51572358454 at ad5f96d42 (Linux report shard 6): `find_in_files` found `Shop.cs:1` alone, not `Unheard.cs`.
+  step 3, CI 51572358454 at ad5f96d42 (Linux report shard 6): `code_find_text` found `Shop.cs:1` alone, not `Unheard.cs`.
   **A race in the IDE**: an agent's call waits until the folder was looked at again, but what the look found has gone to
   the window's thread below input since 7e35a121f, and the call's own work, asked above it, ran first where that thread
   was busy. The look is done now once the window took in what was handed over (53c6a9148). **Proven** on the Ubuntu VM: a
@@ -226,7 +226,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   120 since; 5af70967f).
 - `McpLongAnswersTests`' `An_agents_answers_hold_to_their_limit_however_large_the_code_saying_what_they_left_out_and_how_to_read_on`,
   the same run (Linux report shard 6, Windows report shard 3): "saying: 4,772 more symbols left out: kind, within or a
-  longer query narrows them". **The test itself**: it held the exact words, which named find_symbol's new within
+  longer query narrows them". **The test itself**: it held the exact words, which named code_find_symbol's new within
   (d0f3e6ce7); it holds the numbers and the arguments named (339fc2c22).
 - `AboutMacOSRulesTests`' `A_report_class_that_reaches_macOSs_own_behaviour_is_marked_to_run_there_and_a_marked_one_reaches_it`,
   the same run (Linux report shard 4, Windows report shard 1): "LiveChangesTests reaches macOS's own behaviour, yet
@@ -464,7 +464,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   (every system's gate, and the Linux archive's and Windows installer's checks of the installed Passenger), at
   a87705673: "The tools an agent reads as each session starts take 60506 bytes". **The IDE**: the class diagram's
   landing (379cda053, #2741) gave dependencies' description its `.cd` on a list the Async page's (288227e86, #2742) had
-  left 31 bytes under 60.5 KB. profile and breakpoint_set no longer say what debug_state of processes and of snapshots
+  left 31 bytes under 60.5 KB. profile and debug_breakpoint no longer say what debug_state of processes and of snapshots
   list, which debug_state's own description says (f7fc5bb45).
 - `WordsTests`' `Words_are_said_in_the_nearest_carried_language_of_their_chain_with_its_plurals_and_numbers`, CI
   48909155019 (every system's gate), at a87705673: "1 words write a place's path by hand … ProfilingWords.resx
@@ -551,7 +551,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `McpDebuggingTests`' `An_agents_debugger_stops_steps_and_binds_breakpoints_as_the_code_is_written`, step 8, CI
   48573678387 (Linux gate shard 2, its report classes), at 9810dfc14: "debug_state listed the breakpoint whose condition
   could not be evaluated as [… "line":8,"enabled":true,"status":"bound","condition":"noSuchName == 1" …], where it says
-  why it stopped". **A race in the IDE**: breakpoint_set of a condition on a new line sends the file's breakpoints twice,
+  why it stopped". **A race in the IDE**: debug_breakpoint of a condition on a new line sends the file's breakpoints twice,
   and each answer crosses from the thread pool to the window's thread on its own, so where the first's landed last the
   session held the ids of breakpoints the debugger had replaced, and passed over its word at the stop, which named the
   second's. Only a file's latest sending's answer lands now (6b49a6fe7, #2943); twelve runs of the step each on the Mac
@@ -995,7 +995,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   "Waited 180 s for the Timeline's live stop …". **Passenger's build on the runner**: the macOS shards' build carried no
   recorder, cargo unfound (see the Debug relay's line), so nothing was recorded (0a79b9ffb).
 - `LinkedDotnetTests`' `Add_clr_exception_breakpoints_offers_…`, CI 47411511400 (Linux gate shard 2's report lane, macOS
-  report shard 2), at cc795b991: "app_type failed: … TextBox is not shown". **The test**: the Breakpoints window's +
+  report shard 2), at cc795b991: "ui_use failed: … TextBox is not shown". **The test**: the Breakpoints window's +
   opens a menu of the kinds it adds since 02fa217bf, so typing into the exceptions' search found it closed; the test
   chooses .NET Exception Breakpoints… from it (f9d9f75be, #2164).
 - `ContainersTests`' step 5, CI 47411511400 (Linux report shard 3), at cc795b991: "No memory snapshot: The container
@@ -1179,7 +1179,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `GitFileFormsTests`' `A_file_git_keeps_in_another_form_than_the_disks_shows_only_what_changed_and_rolls_back_in_its_own_form`,
   CI 45269750967 (macOS gate shard 1's job, Linux report shard 2, Windows report shard 1), at f512f7ead: "Expected: Line
   separators changed: 3 lines from LF to CRLF; Actual: Line separators changed: 3 lines from LF to CRLF\n--- a/kept.txt
-  …". **The test**: #2154 (e6ddf911e) has vcs_status follow those words with git's own diff of a file git stores as
+  …". **The test**: #2154 (e6ddf911e) has git_status follow those words with git's own diff of a file git stores as
   written, each CR in it, and changed McpTests' step to match, while this step's kept.txt (`-text`) still wanted the
   words alone; it now wants the words then git's diff (8a0648320). Its failed step left its window open over its deleted
   folder, which failed DiscordTests after it on Windows (the rig's line below).
@@ -1339,7 +1339,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   test holds the profile to that C# (296358317); it passed on the Mac and the Linux VM.
 - `HomeDotnetTests`' `The_dotnet_a_global_json_asks_for_in_the_home_folder_or_its_paths_is_the_one_a_folder_uses`, CI
   45041101576 (macOS report shard 3, on the image with Xcode 27, as its deal began just after the simulator classes),
-  at 27115546e: "find_symbol failed: ... Passenger waited 4 minutes for the C# language server to restore Lib, which has
+  at 27115546e: "code_find_symbol failed: ... Passenger waited 4 minutes for the C# language server to restore Lib, which has
   not come", the server's log saying "Could not find dotnet executable from PATH". **A race in the IDE**: an agent's
   Passenger on a runtime apart from any dotnet, given launchd's bare PATH, started its language server ahead of its
   window (`HeadStart`) before the window put the installation it found first on Passenger's PATH, and Roslyn's server
@@ -1438,7 +1438,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   written again, not by an id unlike the last, and a wait that gives up says what the file holds, when it was written and
   whether the program before still runs (d0880af08, #701).
 - `McpIosSimulatorTests`' `An_ios_heads_app_an_agents_passenger_ran_on_a_simulator_it_booted_ends_…`, CI 45016390450
-  (macOS report shard 1): "The settings_set call had no answer in 120 s", its Passenger's log holding only its first line
+  (macOS report shard 1): "The ide_set call had no answer in 120 s", its Passenger's log holding only its first line
   (the folder opened ahead of its window) and nothing on its standard error. **Cause not found**: that Passenger had
   ended before the call gave up (the failure, which samples a Passenger's threads while it runs, sampled none) on a
   runner whose free memory fell to 0.9 GB of 7 in that job; a call a Passenger gone never answers now says it had ended,
@@ -2166,11 +2166,11 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 - `McpTests`' `With_no_SHELL_the_IDEs_environment_is_read_from_the_login_shell_its_terminal_runs`, CI 43725405917 (macOS
   shard 4 of the report lane): "With no SHELL, Passenger never took a login shell's PATH, and ran a git other than the
   one its profile puts first". **The test waited wrong**: it read a file another git was rewriting. Its recording git
-  wrote `env > file`, which empties the file before env writes it, and the test read the file as vcs_status answered.
+  wrote `env > file`, which empties the file before env writes it, and the test read the file as git_status answered.
   The window reads Git again as it is first activated, a job posted as the headless window shows, which the agent's
-  first call can run ahead of; asked during vcs_status's own read, its `git status` started as vcs_status answered. The
+  first call can run ahead of; asked during git_status's own read, its `git status` started as git_status answered. The
   login shell's environment had been read: every git start waits for it (`ShellEnvironment.Ready`). A probe on the Mac
-  holding the activation back until vcs_status's read had begun read an empty file in 4 of 14 runs (13 of 20 with env's
+  holding the activation back until git_status's read had begun read an empty file in 4 of 14 runs (13 of 20 with env's
   start slowed 30 ms), and none of 20 with the recording git now writing beside the file and moving it into place
   (`EnvironmentGitAsync`) (afcf8af12, #1738).
 - `BuildEndsTests`' `A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after`,

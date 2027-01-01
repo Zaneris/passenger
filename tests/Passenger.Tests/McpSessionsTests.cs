@@ -52,13 +52,13 @@ public sealed class McpSessionsTests : McpRig
             Assert.True(other.GetProperty("location").GetString()!.Contains($"Counter.cs:{DebugSessionsTests.Pair.Next + 1}:", StringComparison.Ordinal),
                 $"Stepping First moved Second, whose state is: {other}");
 
-            Assert.StartsWith("Stopped Second", Unasked(window, client, McpTools.Stop, new() { ["session"] = "Second" }).GetString());
+            Assert.StartsWith("Stopped Second", Unasked(window, client, McpTools.RunStop, new() { ["session"] = "Second" }).GetString());
             WaitFor(() => second.State == DebugState.Ended, "the second program to end");
             Assert.Equal(DebugState.Paused, first.State);
-            JsonElement went = Unasked(window, client, McpTools.DebugContinue);
+            JsonElement went = Unasked(window, client, McpTools.DebugStep, new() { ["kind"] = "continue" });
             Assert.True(went.GetProperty("session").GetString() == "First" && went.GetProperty("location").GetString()!.Contains($"Counter.cs:{DebugSessionsTests.Pair.Next + 1}:", StringComparison.Ordinal),
                 $"The agent's unnamed continue, with only First debugged, was answered: {went}");
-            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.RunStop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "every program to end");
 
             // First, built by its first launch, started held for the debugger and attached to; each stops on Main's line 3.
@@ -76,22 +76,22 @@ public sealed class McpSessionsTests : McpRig
             first = window.Debugger.SessionNamed("First")!;
             WaitFor(() => first.State == DebugState.Paused && second.State == DebugState.Paused, "both programs to stop at their breakpoints");
 
-            CallToolResult unnamed = Await(Waiting.Apart(() => Result(client, McpTools.Stop, new() { ["detach"] = true })), "the agent's unnamed detach");
+            CallToolResult unnamed = Await(Waiting.Apart(() => Result(client, McpTools.RunStop, new() { ["detach"] = true })), "the agent's unnamed detach");
             why = Text(unnamed);
             Assert.True(unnamed.IsError == true && why.Contains("First: paused", StringComparison.Ordinal) && why.Contains("Second: paused", StringComparison.Ordinal),
                 $"An unnamed detach with two programs paused was answered: {why}");
 
-            CallToolResult launched = Await(Waiting.Apart(() => Result(client, McpTools.Stop, new() { ["detach"] = true, ["session"] = "Second" })), "the agent's detach of Second");
+            CallToolResult launched = Await(Waiting.Apart(() => Result(client, McpTools.RunStop, new() { ["detach"] = true, ["session"] = "Second" })), "the agent's detach of Second");
             string notDetached = Text(launched);
             Assert.True(launched.IsError == true && notDetached.Contains("The debugger started this program", StringComparison.Ordinal),
                 $"The detach of a program the debugger started was answered: {notDetached}");
 
-            string detached = Unasked(window, client, McpTools.Stop, new() { ["detach"] = true, ["session"] = "First" }).GetString()!;
+            string detached = Unasked(window, client, McpTools.RunStop, new() { ["detach"] = true, ["session"] = "First" }).GetString()!;
             Assert.True(detached.StartsWith("Detached from First, which runs on", StringComparison.Ordinal), $"The detach of First was answered: {detached}");
             Assert.True(program.WaitForExit(TimeSpan.FromSeconds(30).Scaled()), "First, let go, did not run on to its end");
             Assert.Equal("first 3", Debugging.Helpers.Debuggees.HeldWrote(Await(written, "First's output")));
             Assert.Equal(DebugState.Paused, second.State);
-            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.RunStop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "every program to end");
         }
         finally

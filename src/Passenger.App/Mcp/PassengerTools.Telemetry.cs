@@ -15,7 +15,7 @@ namespace Passenger.App.Mcp;
 
 public sealed partial class PassengerTools
 {
-    [McpServerTool(Name = McpTools.Telemetry, Title = "Logs, traces and metrics", ReadOnly = true), Description(
+    [McpServerTool(Name = McpTools.RunTelemetry, Title = "Logs, traces and metrics", ReadOnly = true), Description(
         "A run's structured logs or traces (kind) from its dashboard: an Aspire AppHost's, or a container or project run's when its "
         + "configuration collects them; a resource's, Compose service's or project's (resource) or one trace's (traceId) alone. "
         + "kind metrics: a resource's .NET program's instruments read from its runtime a few seconds, each one's latest value and rate; "
@@ -113,10 +113,10 @@ public sealed partial class PassengerTools
         AspireAppRun[] apps = [.. current.ServiceRuns.OfType<AspireAppRun>().Where(app => path is null || Passenger.Core.PathNames.Same(path, app.Configuration.Project))];
         AspireAppRun app = apps.Length == 1 ? apps[0]
             : throw new InvalidOperationException(containers is not null && path is null
-                ? $"Name the run: appHost, or resource (a service of {containers.Name} or an AppHost's); workspace lists them"
+                ? $"Name the run: appHost, or resource (a service of {containers.Name} or an AppHost's); ide_workspace lists them"
                 : apps.Length == 0 && path is null && containers is null && current.Running.Count == 0
-                ? $"Nothing runs whose logs and traces a dashboard collects: {McpTools.Run} with telemetry true runs a project so, and an AppHost's runs always are"
-                : "Name one owned AppHost by appHost or a unique resource; workspace lists targets");
+                ? $"Nothing runs whose logs and traces a dashboard collects: {McpTools.RunStart} with telemetry true runs a project so, and an AppHost's runs always are"
+                : "Name one owned AppHost by appHost or a unique resource; ide_workspace lists targets");
         if (Session != current || current.IsEnded)
         {
             throw new InvalidOperationException("The workspace or its run changed");
@@ -184,11 +184,11 @@ public sealed partial class PassengerTools
         }
         if (resource is null)
         {
-            throw new ArgumentException("kind metrics reads one resource's program: give resource, as workspace lists them");
+            throw new ArgumentException("kind metrics reads one resource's program: give resource, as ide_workspace lists them");
         }
         string qualified = appHost is not null && !resource.Contains("::", StringComparison.Ordinal) ? $"{Resolve(appHost)}::{resource}" : resource;
         AspireSelection selected = await window.ResolveOwnedAspireResourceAsync(qualified, null, cancel)
-            ?? throw new InvalidOperationException($"No owned AppHost has a resource {resource}; workspace lists them");
+            ?? throw new InvalidOperationException($"No owned AppHost has a resource {resource}; ide_workspace lists them");
         int program = AspireController.ProgramOf(selected.Resource) ?? current.Aspire.FindService(selected)?.ProcessId
             ?? throw new InvalidOperationException($"{selected.Resource.DisplayName} runs no .NET program on this machine to read metrics from");
         Dictionary<(string, string), MetricValue> latest = [];
@@ -269,7 +269,7 @@ public sealed partial class PassengerTools
 
     /// <summary>What a run that collects no logs or traces says to an agent: what to turn on.</summary>
     private static string Uncollected(string name) =>
-        $"{name} collects no logs or traces: run it again with run's telemetry true (Edit Configurations' {RunConfigurationsDialog.TelemetryWords.English})";
+        $"{name} collects no logs or traces: run it again with run_start's telemetry true (Edit Configurations' {RunConfigurationsDialog.TelemetryWords.English})";
 }
 
 public sealed record TraceInfo(string TraceId, JsonElement Summary, IReadOnlyList<JsonElement> Spans);

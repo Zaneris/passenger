@@ -3574,9 +3574,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 agent.CodeUsages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
             Assert.Equal(new Passenger.Lsp.LanguageServerFailed(Passenger.Lsp.LspWords.InNoProject).Message, refused.Message);
             // What the symbol is stands, its documentation id said not to be had and why (#3377).
-            string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "symbol_info's answer on a method of a file in no project");
+            string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "code_symbol's answer on a method of a file in no project");
             Assert.True(card.Contains("Thrice(int value)", StringComparison.Ordinal) && card.Contains(Passenger.Lsp.LspWords.InNoProject.English, StringComparison.Ordinal),
-                $"symbol_info on Thrice in a file in no project answered '{card}', not its card and why its documentation id can't be had");
+                $"code_symbol on Thrice in a file in no project answered '{card}', not its card and why its documentation id can't be had");
 
             // An interface says its implementations are not counted beside its usages, and alone with usages turned off (#3377).
             int shape = Enumerable.Range(0, editor.Document.Snapshot.LineCount).First(line => editor.Document.Snapshot.GetLineText(line).Contains("interface IShape", StringComparison.Ordinal));

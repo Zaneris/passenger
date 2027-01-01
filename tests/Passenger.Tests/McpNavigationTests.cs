@@ -202,14 +202,14 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int column = lines[line].IndexOf("CounterBtn", StringComparison.Ordinal) + "Coun".Length;
         await using McpClient client = await Start(["--mcp", folder]);
 
-        JsonElement made = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "MainPage.xaml.cs", ["line"] = 9, ["column"] = 9 })).EnumerateArray());
+        JsonElement made = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "MainPage.xaml.cs", ["line"] = 9, ["column"] = 9 })).EnumerateArray());
         string copy = made.GetProperty("path").GetString()!;
         Assert.True(copy.EndsWith($"{Path.DirectorySeparatorChar}MainPage.xaml.sg.cs", StringComparison.Ordinal)
             && made.GetProperty("text").GetString() == "private partial void InitializeComponent();"
             && File.ReadAllLines(copy)[made.GetProperty("line").GetInt32() - 1].Contains("InitializeComponent()", StringComparison.Ordinal),
             $"definition of a MAUI page's InitializeComponent answered no place in the generator's code with its text: {made.GetRawText()}");
 
-        JsonElement answer = await Call(client, McpTools.Definition, new() { ["path"] = "MainPage.xaml", ["line"] = line + 1, ["column"] = column + 1 });
+        JsonElement answer = await Call(client, McpTools.CodeDefinition, new() { ["path"] = "MainPage.xaml", ["line"] = line + 1, ["column"] = column + 1 });
         int element = Array.FindIndex(lines, l => l.Contains("x:Name=\"CounterBtn\"", StringComparison.Ordinal));
         Assert.True(answer.GetArrayLength() == 1 && answer[0].GetProperty("path").GetString() == "MainPage.xaml"
             && answer[0].GetProperty("line").GetInt32() == element + 1 && answer[0].GetProperty("text").GetString() == "x:Name=\"CounterBtn\"",
@@ -223,15 +223,15 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     {
         await using McpClient client = await Start(["--mcp", folder]);
 
-        await Call(client, McpTools.Rename, new() { ["path"] = "Helper.cs", ["line"] = 5, ["column"] = 26, ["newName"] = "Yell" });
-        await Call(client, McpTools.Rename, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 21, ["newName"] = "Speaker" });
+        await Call(client, McpTools.CodeRename, new() { ["path"] = "Helper.cs", ["line"] = 5, ["column"] = 26, ["newName"] = "Yell" });
+        await Call(client, McpTools.CodeRename, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 21, ["newName"] = "Speaker" });
         string renamed = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"));
         Assert.True(renamed == page.Replace("{local:Helper.Shout(", "{local:Speaker.Yell(", StringComparison.Ordinal),
             $"renaming Shout to Yell and Helper to Speaker left the expression naming them otherwise, or changed more: {renamed}");
 
         // Renamed again from the expression itself, as from the method's declaration.
         int at = renamed.IndexOf("Yell(", StringComparison.Ordinal);
-        await Call(client, McpTools.Rename, new()
+        await Call(client, McpTools.CodeRename, new()
         {
             ["path"] = "MainPage.xaml", ["line"] = renamed[..at].Count(c => c == '\n') + 1, ["column"] = at - renamed.LastIndexOf('\n', at) + 1, ["newName"] = "Cheer",
         });
@@ -241,7 +241,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"renaming Yell to Cheer from the expression left it naming Yell, or changed more: {again}");
 
         // A constructor's name is its type's.
-        await Call(client, McpTools.Rename, new() { ["path"] = "Speaker.cs", ["line"] = 7, ["column"] = 14, ["newName"] = "Crier" });
+        await Call(client, McpTools.CodeRename, new() { ["path"] = "Speaker.cs", ["line"] = 7, ["column"] = 14, ["newName"] = "Crier" });
         string cried = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"));
         Assert.True(cried == page.Replace("{local:Helper.Shout(", "{local:Crier.Cheer(", StringComparison.Ordinal),
             $"renaming Speaker to Crier from its constructor left the expression naming Speaker, or changed more: {cried}");
@@ -262,7 +262,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int column = lines[line].IndexOf("CounterBtn", StringComparison.Ordinal) + "Coun".Length;
         await using McpClient client = await Start(["--mcp", folder]);
 
-        JsonElement answer = await Call(client, McpTools.Definition, new() { ["path"] = "MainPage.xaml", ["line"] = line + 1, ["column"] = column + 1 });
+        JsonElement answer = await Call(client, McpTools.CodeDefinition, new() { ["path"] = "MainPage.xaml", ["line"] = line + 1, ["column"] = column + 1 });
         int element = Array.FindIndex(lines, l => l.Contains("x:Name=\"CounterBtn\"", StringComparison.Ordinal));
         Assert.True(answer.GetArrayLength() == 1 && answer[0].GetProperty("path").GetString() == "MainPage.xaml"
             && answer[0].GetProperty("line").GetInt32() == element + 1 && answer[0].GetProperty("text").GetString() == "x:Name=\"CounterBtn\"",
@@ -284,11 +284,11 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int line = Array.FindIndex(lines, l => l.Contains(Read, StringComparison.Ordinal));
         string expected = $"CS1061 MainPage.xaml:{line + 1}:{lines[line].IndexOf("Nope", StringComparison.Ordinal) + 1}";
         await using McpClient client = await Start(["--mcp", folder]);
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
 
         // The solution's first, which waits for the analysis of the code the generator wrote once the server loaded.
-        string[] solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray().Select(Said)];
-        string[] own = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml" })).EnumerateArray().Select(Said)];
+        string[] solution = [.. (await Call(client, McpTools.CodeProblems)).GetProperty("solution").EnumerateArray().Select(Said)];
+        string[] own = [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = "MainPage.xaml" })).EnumerateArray().Select(Said)];
         Assert.True(own.Where(Missing).SequenceEqual([expected]) && solution.Where(Missing).SequenceEqual([expected]),
             $"{Read}'s error, at {expected}, placed otherwise: the page's own diagnostics {string.Join("; ", own)}, the solution's {string.Join("; ", solution)}");
 
@@ -316,7 +316,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         string expected = $"CS1061 {line + 1}:{lines[line].IndexOf("Nope", StringComparison.Ordinal) + 1}";
         await using McpClient client = await Start(["--mcp", folder]);
 
-        JsonElement answer = await Call(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml" });
+        JsonElement answer = await Call(client, McpTools.CodeProblems, new() { ["path"] = "MainPage.xaml" });
         string[] found = [.. answer.EnumerateArray().Select(p => $"{(p.TryGetProperty("code", out JsonElement code) ? code.GetString() : "-")} {p.GetProperty("line").GetInt32()}:{p.GetProperty("column").GetInt32()}")];
         Assert.True(found.Contains(expected), $"{Read}'s error, at {expected}, missing from the page's first diagnostics: {answer.GetRawText()}");
     }
@@ -328,8 +328,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     {
         await using McpClient client = await Start(["--mcp", folder]);
 
-        CallToolResult page = await Result(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml" });
-        CallToolResult code = await Result(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml.cs" });
+        CallToolResult page = await Result(client, McpTools.CodeProblems, new() { ["path"] = "MainPage.xaml" });
+        CallToolResult code = await Result(client, McpTools.CodeProblems, new() { ["path"] = "MainPage.xaml.cs" });
         const string Why = "MauiApp1 did not load into the C# language server, which holds none of its code to answer from: ";
         Assert.True(page.IsError == true && Text(page).Contains(Why, StringComparison.Ordinal) && Text(page).Contains("refuses to compile", StringComparison.Ordinal)
             && Text(page) == Text(code), $"the page of a project that did not load answered {Text(page)}, where its code-behind answered {Text(code)}");
@@ -358,7 +358,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         await using McpClient client = await Start(["--mcp", folder]);
 
         // Asked of the code-behind first, which waits for the load after the restore bringing MAUI's generator.
-        await Call(client, McpTools.Definition, new() { ["path"] = "MainPage.xaml.cs", ["line"] = 9, ["column"] = 9 });
+        await Call(client, McpTools.CodeDefinition, new() { ["path"] = "MainPage.xaml.cs", ["line"] = 9, ["column"] = 9 });
         JsonElement answer = await Call(client, McpTools.CodeUsages, new() { ["path"] = read.Path, ["line"] = read.Line, ["column"] = read.Column + 2 });
         (string, int, int, string)[] expected =
         [
@@ -369,7 +369,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"usages of the element label, read in {read.Text}, answered other than its x:Name, both expressions and the code-behind's use: {answer.GetRawText()}");
 
         (_, int named, int at, _) = expected[0];
-        await Call(client, McpTools.Rename, new() { ["path"] = "MainPage.xaml", ["line"] = named, ["column"] = at + 1, ["newName"] = "caption" });
+        await Call(client, McpTools.CodeRename, new() { ["path"] = "MainPage.xaml", ["line"] = named, ["column"] = at + 1, ["newName"] = "caption" });
         string renamed = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"));
         string behind = File.ReadAllText(Path.Combine(folder, "MainPage.xaml.cs"));
         Assert.True(renamed == page.Replace("\"label\"", "\"caption\"", StringComparison.Ordinal).Replace("{label.", "{caption.", StringComparison.Ordinal)
@@ -489,14 +489,14 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         TestFolders.Write(folder, "Uses/Caller.cs", "namespace Uses;\n\npublic static class Caller\n{\n    public static string Call() => Sample.Brought.Say();\n}\n");
         TestFolders.Write(folder, "Lacks/Lacks.csproj", TestProjects.Library());
         await using McpClient client = await Start(["--mcp", folder]);
-        Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Caller", ["exact"] = true })).EnumerateArray());
+        Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Caller", ["exact"] = true })).EnumerateArray());
 
         TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library().With("  <ItemGroup>\n    <PackageReference Include=\"Passenger.Sample\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
         TestFolders.Write(folder, "Lacks/Lacks.csproj", TestProjects.Library().With("  <ItemGroup>\n    <PackageReference Include=\"Passenger.Missing\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
         Assert.True(await Waiting.UntilAsync(() => feed.Requests.Any(r => r.Path.StartsWith("/flat/passenger.missing/", StringComparison.Ordinal)), TimeSpan.FromMinutes(3), Cancel),
             $"Lacks's restore never asked the feed for its package{Said()}");
         Heard heard = new();
-        Task<CallToolResult> asked = Result(client, McpTools.Definition, new() { ["path"] = "Uses/Caller.cs", ["line"] = 5, ["column"] = 43 }, heard: heard);
+        Task<CallToolResult> asked = Result(client, McpTools.CodeDefinition, new() { ["path"] = "Uses/Caller.cs", ["line"] = 5, ["column"] = 43 }, heard: heard);
         // Told of the call a moment on, the agent's question waits on the restores; Lacks's then fails, no feed holding its package.
         Assert.True(await Waiting.UntilAsync(() => heard.Told.Count > 0 || asked.IsCompleted, TimeSpan.FromMinutes(1), Cancel), $"The agent's definition was never under way{Said()}");
         answering.SetResult();
@@ -525,14 +525,14 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         // The first restore writes the assets a load reads; the second, for the package no restore reads, writes nothing.
         Assert.True(await Waiting.UntilAsync(() => ServerLines("] Restore complete") >= 2, TimeSpan.FromMinutes(2), Cancel), $"The server did not restore the solution again{Said()}");
         Heard heard = new();
-        Task<CallToolResult> asked = Result(client, McpTools.Diagnostics, new() { ["path"] = "Uses/Caller.cs" }, heard: heard);
+        Task<CallToolResult> asked = Result(client, McpTools.CodeProblems, new() { ["path"] = "Uses/Caller.cs" }, heard: heard);
         string awaited = global::Passenger.App.CSharp.AssistWords.ServerToLoadRestoredProjects.English;
         // Workspace's answers before the call's, with how many of the call's words had come as each was asked and answered.
         List<(string Said, int Asked, int Answered)> moments = [];
         await Waiting.UntilAsync(async () =>
         {
             int before = heard.Told.Count;
-            string? now = LanguageServer(await Call(client, McpTools.Workspace));
+            string? now = LanguageServer(await Call(client, McpTools.IdeWorkspace));
             if (!asked.IsCompleted && now is not null)
             {
                 moments.Add((now, before, heard.Told.Count));
@@ -560,7 +560,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(told.Count(t => t == $"waiting for {awaited}") < 5 || loadsCompared > 0,
             $"diagnostics was told {told.Count(t => t == $"waiting for {awaited}")} times that it waited for {awaited}, and workspace was never asked between them");
         string? after = null;
-        Assert.True(await Waiting.UntilAsync(async () => (after = LanguageServer(await Call(client, McpTools.Workspace))) == "ready", TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
+        Assert.True(await Waiting.UntilAsync(async () => (after = LanguageServer(await Call(client, McpTools.IdeWorkspace))) == "ready", TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
             $"Once diagnostics answered, workspace did not come to say the language server was ready but \"{after}\"{Said()}");
 
         static string? LanguageServer(JsonElement workspace) => workspace.GetProperty("languageServer").GetString();
@@ -585,7 +585,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
         string[] errors = await ErrorsAsync(client, "App/Uses.cs");
         Assert.True(errors.Length == 0, $"App's use of Lib, which the solution builds as Debug2, was marked as Lib's code is not known: {string.Join(", ", errors)}");
-        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "App/Uses.cs", ["line"] = 5, ["column"] = 50 })).EnumerateArray());
+        JsonElement declared = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "App/Uses.cs", ["line"] = 5, ["column"] = 50 })).EnumerateArray());
         Assert.Equal(Path.Combine("Lib", "Greeter.cs"), declared.GetProperty("path").GetString());
     }
 
@@ -663,7 +663,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         + "</Solution>\n";
 
     /// <summary>The codes of the errors diagnostics answers of a file.</summary>
-    private async Task<string[]> ErrorsAsync(McpClient client, string path) => [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = path })).EnumerateArray()
+    private async Task<string[]> ErrorsAsync(McpClient client, string path) => [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = path })).EnumerateArray()
         .Where(d => d.GetProperty("severity").GetString() == "error").Select(d => d.GetProperty("code").GetString()!)];
 
     /// <summary>How many lines of the language servers' logs of the test's own state say <paramref name="said"/> (the
@@ -692,20 +692,20 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal((Path.Combine("Lib", "Greeter.cs"), 7), await DeclaredAsync());
 
         TestFolders.Write(folder, "Lib/Greeter.cs", File.ReadAllText(Path.Combine(folder, "Lib/Greeter.cs")).Replace("    public string Who", "    public string Twice() => Who + Who;\n\n    public string Who", StringComparison.Ordinal));
-        await Call(client, McpTools.Edit, new() { ["path"] = "App/Program.cs", ["oldText"] = "greeter.Who);", ["newText"] = "greeter.Twice());" });
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "App/Program.cs", ["oldText"] = "greeter.Who);", ["newText"] = "greeter.Twice());" });
         Assert.Contains("CS1061", await ErrorsAsync(client, "App/Program.cs"));
         await BuiltAsync();
         Assert.Empty(await ErrorsAsync(client, "App/Program.cs"));
 
         async Task BuiltAsync()
         {
-            JsonElement built = await Call(client, McpTools.Build);
+            JsonElement built = await Call(client, McpTools.ProjectBuild);
             Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The filter's app did not build with the project it leaves out: {built}");
         }
 
         async Task<(string Path, int Line)> DeclaredAsync()
         {
-            JsonElement place = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "App/Program.cs", ["line"] = 2, ["column"] = 34 })).EnumerateArray());
+            JsonElement place = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "App/Program.cs", ["line"] = 2, ["column"] = 34 })).EnumerateArray());
             return (place.GetProperty("path").GetString()!, place.GetProperty("line").GetInt32());
         }
     }
@@ -727,17 +727,17 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             </Project>
             """);
         await using McpClient client = await Start(["--mcp", Path.Combine(folder, "App.slnf")]);
-        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["traceProtocols"] = true } });
+        await Call(client, McpTools.IdeSet, new() { ["changes"] = new Dictionary<string, object> { ["traceProtocols"] = true } });
         string trace = Path.Combine(OwnState, "logs", "lsp.log");
         await ErrorsAsync(client, "App/Program.cs");
-        await BuiltAsync(Call(client, McpTools.Build));
+        await BuiltAsync(Call(client, McpTools.ProjectBuild));
 
         TestFolders.Write(folder, "Lib/Greeter.cs", File.ReadAllText(Path.Combine(folder, "Lib/Greeter.cs")).Replace("    public string Who", "    public string Twice() => Who + Who;\n\n    public string Who", StringComparison.Ordinal));
-        await Call(client, McpTools.Edit, new() { ["path"] = "App/Program.cs", ["oldText"] = "greeter.Who);", ["newText"] = "greeter.Twice());" });
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "App/Program.cs", ["oldText"] = "greeter.Who);", ["newText"] = "greeter.Twice());" });
         await ErrorsAsync(client, "App/Program.cs");
         int told = Told(trace);
         TestFolders.Write(folder, "hold", string.Empty);
-        Task<JsonElement> building = Call(client, McpTools.Build);
+        Task<JsonElement> building = Call(client, McpTools.ProjectBuild);
         await Until(() => File.Exists(Path.Combine(folder, "held")) && Told(trace) > told, "the build to reach the app's compile with the language server told of the library's assembly");
         await ErrorsAsync(client, "App/Program.cs");
         TestFolders.Write(folder, "go", string.Empty);
@@ -762,7 +762,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             && l.Contains($"\"method\":\"{Passenger.Lsp.LspMethods.DidChangeWatchedFiles}\"", StringComparison.Ordinal) && l.Contains("/ref/Lib.dll\"", StringComparison.Ordinal));
     }
 
-    /// <summary>A closed file another program writes in place, which the folder's watcher never hears, is what find_symbol
+    /// <summary>A closed file another program writes in place, which the folder's watcher never hears, is what code_find_symbol
     /// asked at once answers from, every time: the type written there found, the one written over gone, where the answer
     /// was of the file as it stood until the watcher heard of the write.</summary>
     private async Task Find_symbol_asked_right_after_another_program_wrote_a_closed_file_answers_from_it_as_written(McpClient client)
@@ -774,16 +774,16 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             Write("Shapes.cs", $"static class Shape{i}\n{{\n}}\n");
             JsonElement[] written = await FoundAsync($"Shape{i}");
             JsonElement[] over = await FoundAsync($"Shape{i - 1}");
-            Assert.True(written.Length == 1 && over.Length == 0, $"find_symbol right after Shapes.cs's write {i} of 5 found Shape{i}, written there, {written.Length} "
+            Assert.True(written.Length == 1 && over.Length == 0, $"code_find_symbol right after Shapes.cs's write {i} of 5 found Shape{i}, written there, {written.Length} "
                 + $"times and Shape{i - 1}, written over, {over.Length} times: an answer of the file as it stood before{Said()}");
         }
 
         async Task<JsonElement[]> FoundAsync(string name) =>
-            [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = name })).EnumerateArray().Where(s => s.GetProperty("name").GetString() == name)];
+            [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = name })).EnumerateArray().Where(s => s.GetProperty("name").GetString() == name)];
     }
 
     /// <summary>A closed file another program deletes, makes or writes in place, none of it heard by the folder's watcher,
-    /// is what find_symbol asked at once answers from: the deleted file's type gone, the made file's found, the type
+    /// is what code_find_symbol asked at once answers from: the deleted file's type gone, the made file's found, the type
     /// written in place found and the one written over gone, whether the question comes a moment or seconds after and
     /// whatever time the program set the file's write to (back a month, as a copy keeping its time does).</summary>
     private async Task Find_symbol_asked_after_another_program_deleted_made_or_wrote_a_file_answers_from_the_files_as_they_stand(McpClient client, bool waited, bool backDated)
@@ -794,17 +794,17 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
         File.Delete(shapes);
         await AfterAsync();
-        Assert.True(await FoundAsync("Shape0") is [], $"find_symbol right after Shapes.cs was deleted found Shape0 in it{Said()}");
+        Assert.True(await FoundAsync("Shape0") is [], $"code_find_symbol right after Shapes.cs was deleted found Shape0 in it{Said()}");
 
         Write("Shapes.cs", "static class Shape1\n{\n}\n");
         await AfterAsync(TimeSpan.FromDays(30));
-        Assert.True(await FoundAsync("Shape1") is [_], $"find_symbol right after Shapes.cs was made again did not find Shape1 in it{Said()}");
+        Assert.True(await FoundAsync("Shape1") is [_], $"code_find_symbol right after Shapes.cs was made again did not find Shape1 in it{Said()}");
 
         Write("Shapes.cs", "static class Shape2\n{\n}\n");
         await AfterAsync(TimeSpan.FromDays(60));
         JsonElement[] written = await FoundAsync("Shape2");
         JsonElement[] over = await FoundAsync("Shape1");
-        Assert.True(written.Length == 1 && over.Length == 0, $"find_symbol right after Shapes.cs was written in place found Shape2, written there, {written.Length} "
+        Assert.True(written.Length == 1 && over.Length == 0, $"code_find_symbol right after Shapes.cs was written in place found Shape2, written there, {written.Length} "
             + $"times and Shape1, written over, {over.Length} times: an answer of the file as it stood before{Said()}");
 
         // The file's write time set back where the case asks it, then the question asked at once or seconds later.
@@ -821,7 +821,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         }
 
         async Task<JsonElement[]> FoundAsync(string name) =>
-            [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = name })).EnumerateArray().Where(s => s.GetProperty("name").GetString() == name)];
+            [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = name })).EnumerateArray().Where(s => s.GetProperty("name").GetString() == name)];
     }
 
     /// <summary>Unload Project takes the project out of the language server: nothing is answered from the text the server
@@ -831,7 +831,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     {
         string folder = await AppWithoutItsLibraryAsync();
         await using McpClient client = await Start(["--mcp", Path.Combine(folder, "Shop.slnx")]);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The solution did not build: {built}");
         Assert.Equal((Path.Combine("Lib", "Greeter.cs"), 7), await DeclaredAsync());
         Assert.NotEmpty(await FoundAsync("Greeter"));
@@ -842,7 +842,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal((Path.Combine("Lib", "Greeter.cs"), 8), await DeclaredAsync());
 
         TestFolders.Write(folder, "Lib/Fresh.cs", "namespace Lib;\n\npublic sealed class Fresh;\n");
-        CallToolResult none = await Result(client, McpTools.SymbolInfo, new() { ["symbol"] = "Fresh" });
+        CallToolResult none = await Result(client, McpTools.CodeSymbol, new() { ["symbol"] = "Fresh" });
         Assert.True(none.IsError == true && Text(none).Contains("No symbol of the solution's own code is named Fresh", StringComparison.Ordinal),
             $"A file come under an unloaded project was waited for, or loaded the project again: {Text(none)}");
 
@@ -851,16 +851,16 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
         async Task<(string Path, int Line)> DeclaredAsync()
         {
-            JsonElement place = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "App/Program.cs", ["line"] = 2, ["column"] = 34 })).EnumerateArray());
+            JsonElement place = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "App/Program.cs", ["line"] = 2, ["column"] = 34 })).EnumerateArray());
             return (place.GetProperty("path").GetString()!, place.GetProperty("line").GetInt32());
         }
 
-        async Task<JsonElement[]> FoundAsync(string name) => [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = name })).EnumerateArray()];
+        async Task<JsonElement[]> FoundAsync(string name) => [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = name })).EnumerateArray()];
 
         // The Explorer's row chosen, which is what the action acts on.
         async Task ChosenAsync(string action)
         {
-            await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "ListBox#Rows/\"Lib\"" });
+            await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["app"] = "ide", ["control"] = "ListBox#Rows/\"Lib\"" });
             await Call(client, McpTools.IdeAction, new() { ["action"] = action });
         }
     }
@@ -902,7 +902,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     {
         string folder = await AppWithoutItsLibraryAsync();
         await using McpClient client = await Start(["--mcp", Path.Combine(folder, "App.slnf")]);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The filter's app did not build with the project it leaves out: {built}");
 
         Assert.Equal((Path.Combine("Lib", "Greeter.cs"), 7), await DeclaredAsync(client, 2, 34));
@@ -920,7 +920,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
         async Task<(string Path, int Line)> DeclaredAsync(McpClient asking, int line, int column)
         {
-            JsonElement place = Assert.Single((await Call(asking, McpTools.Definition, new() { ["path"] = "App/Program.cs", ["line"] = line, ["column"] = column })).EnumerateArray());
+            JsonElement place = Assert.Single((await Call(asking, McpTools.CodeDefinition, new() { ["path"] = "App/Program.cs", ["line"] = line, ["column"] = column })).EnumerateArray());
             return (place.GetProperty("path").GetString()!, place.GetProperty("line").GetInt32());
         }
     }
@@ -931,37 +931,37 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             ("Drop.cs", "static class Drop\n{\n    public static void Away(string text)\n    {\n        _ = text.Length;\n    }\n}\n"));
 
         // Words and Word at the person's places though the regex generator declares them again; its class after, in a copy.
-        JsonElement[] found = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word" })).EnumerateArray()];
+        JsonElement[] found = [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Word" })).EnumerateArray()];
         int own = found.TakeWhile(s => s.GetProperty("path").GetString() == "Words.cs").Count();
         JsonElement[] generated = found[own..];
         Assert.True(own == 2 && generated.Any(s => s.GetProperty("name").GetString() == "Word_0") && generated.All(InGeneratorsCode)
             && !generated.Any(s => s.GetProperty("name").GetString() is "Word" or "Words"),
-            $"find_symbol Word answered no place of the person's for Words and Word, then the generator's class in its code: {string.Join(", ", found.Select(s => s.GetRawText()))}");
+            $"code_find_symbol Word answered no place of the person's for Words and Word, then the generator's class in its code: {string.Join(", ", found.Select(s => s.GetRawText()))}");
         // The partial method in its type by the type's name alone, the partial type in none, as for a type of one part.
         Assert.True(found[..own].All(s => s.GetProperty("name").GetString() switch
         {
             "Word" => s.TryGetProperty("container", out JsonElement type) && type.GetString() == "Words",
             "Words" => !s.TryGetProperty("container", out _),
             _ => false,
-        }), $"find_symbol Word named the containers of a partial type's members otherwise than by the type's name: {string.Join(", ", found[..own].Select(s => s.GetRawText()))}");
+        }), $"code_find_symbol Word named the containers of a partial type's members otherwise than by the type's name: {string.Join(", ", found[..own].Select(s => s.GetRawText()))}");
         // A type's container is its namespace, a member's or a nested type's its type, found by name exactly or not.
         foreach ((string name, string container) in new[] { ("Polygon", "Gallery.Shapes"), ("Corners", "Polygon<T>"), ("Edge", "Polygon<T>"), ("Length", "Polygon<T>.Edge") })
         {
-            JsonElement exact = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = name, ["exact"] = true })).EnumerateArray());
-            JsonElement matched = (await Call(client, McpTools.FindSymbol, new() { ["query"] = name })).EnumerateArray()
+            JsonElement exact = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = name, ["exact"] = true })).EnumerateArray());
+            JsonElement matched = (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = name })).EnumerateArray()
                 .First(s => s.GetProperty("path").GetString() == "Gallery.cs" && s.GetProperty("line").GetInt32() == exact.GetProperty("line").GetInt32());
             Assert.True(Container(exact) == container && Container(matched) == container,
-                $"find_symbol {name} named its container {Container(exact) ?? "none"} found exactly and {Container(matched) ?? "none"} found by Go to Symbol, not {container}");
+                $"code_find_symbol {name} named its container {Container(exact) ?? "none"} found exactly and {Container(matched) ?? "none"} found by Go to Symbol, not {container}");
         }
         static string? Container(JsonElement symbol) => symbol.TryGetProperty("container", out JsonElement container) ? container.GetString() : null;
-        JsonElement word = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word", ["exact"] = true })).EnumerateArray());
+        JsonElement word = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Word", ["exact"] = true })).EnumerateArray());
         Assert.Equal(("Words.cs", 6), (word.GetProperty("path").GetString(), word.GetProperty("line").GetInt32()));
-        JsonElement named = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word_0", ["exact"] = true })).EnumerateArray());
+        JsonElement named = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Word_0", ["exact"] = true })).EnumerateArray());
         Assert.True(InGeneratorsCode(named) && named.GetProperty("kind").GetString() == "class",
-            $"find_symbol of the class the generator declares, by its name, answered {named.GetRawText()}, not its place in the generator's code");
-        string card = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Word_0" })).GetString()!;
+            $"code_find_symbol of the class the generator declares, by its name, answered {named.GetRawText()}, not its place in the generator's code");
+        string card = (await Call(client, McpTools.CodeSymbol, new() { ["symbol"] = "Word_0" })).GetString()!;
         Assert.True(card.Contains("RegexGenerator.g.cs", StringComparison.Ordinal) && card.Contains("Word_0", StringComparison.Ordinal),
-            $"symbol_info of the class the generator declares answered: {card}");
+            $"code_symbol of the class the generator declares answered: {card}");
 
         // A place in the regex generator's code, its line's text as a copy of that code the agent can open reads it.
         static bool InGeneratorsCode(JsonElement symbol) => symbol.GetProperty("path").GetString() is { } path
@@ -976,7 +976,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             && uses[3].Text.Contains("Regex Word()", StringComparison.Ordinal) && File.ReadAllLines(uses[3].Path)[uses[3].Line - 1].Contains("Regex Word()", StringComparison.Ordinal),
             $"usages of a GeneratedRegex method answered no readable place in the generator's code: {string.Join(", ", uses.Select(u => $"{u.Path}:{u.Line} {u.Text}"))}");
         Assert.Equal("Words.Word() (method)", used.GetProperty("symbol").GetString());
-        JsonElement made = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "Shapes.cs", ["line"] = 10, ["column"] = 48 })).EnumerateArray());
+        JsonElement made = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "Shapes.cs", ["line"] = 10, ["column"] = 48 })).EnumerateArray());
         Assert.True(made.GetProperty("path").GetString()!.EndsWith($"{Path.DirectorySeparatorChar}ShapeContext.g.cs", StringComparison.Ordinal)
             && made.GetProperty("text").GetString()!.Contains(" Default ", StringComparison.Ordinal),
             $"definition of a JSON context's Default answered no place in the generator's code with its text: {made.GetRawText()}");
@@ -991,7 +991,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         // A column off the name, on the line that declares it, still finds it.
         JsonElement fromStart = await Call(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 1 });
         Assert.Equal(counted.GetRawText(), fromStart.GetRawText());
-        string declared = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Words.cs", ["line"] = 10, ["column"] = 2 })).GetString()!;
+        string declared = (await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Words.cs", ["line"] = 10, ["column"] = 2 })).GetString()!;
         Assert.Contains("int Words.Count(string text, int from)", declared, StringComparison.Ordinal);
 
         CallToolResult nothing = await Result(client, McpTools.CodeUsages, new() { ["path"] = "Words.cs", ["line"] = 2, ["column"] = 1 });
@@ -1003,7 +1003,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"usages of a discard answered {dropped.GetRawText()}, not that it has no usages");
     }
 
-    /// <summary>find_symbol lists the name itself first though only a source generator declares it (the regex generator's
+    /// <summary>code_find_symbol lists the name itself first though only a source generator declares it (the regex generator's
     /// class Word_0), before the solution's own names like it, so no limit cuts it. A class the project's own generator makes
     /// of a .resx, as Passenger's words classes are made, is found by its name exactly and by a name like it, as is the class
     /// MSBuild writes of a .resx (StronglyTypedLanguage), read with no build and made again as the .resx changes; a member of
@@ -1026,40 +1026,40 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
                 + "StronglyTypedNamespace=\"Sum\" StronglyTypedClassName=\"Strings\" />\n  </ItemGroup>\n"));
         await using McpClient client = await Start(["--mcp", Folder]);
 
-        JsonElement exactly = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Clauses", ["exact"] = true })).EnumerateArray());
-        JsonElement[] like = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Clause", ["kind"] = "class" })).EnumerateArray()];
+        JsonElement exactly = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Clauses", ["exact"] = true })).EnumerateArray());
+        JsonElement[] like = [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Clause", ["kind"] = "class" })).EnumerateArray()];
         Assert.True(exactly.GetProperty("id").GetString() == "T:Sum.Said.Clauses" && exactly.GetProperty("path").GetString()!.EndsWith("Clauses.g.cs", StringComparison.Ordinal)
             && like.FirstOrDefault().ValueKind == JsonValueKind.Object && like[0].GetProperty("name").GetString() == "Clauses",
-            $"find_symbol did not find the class the project's own generator makes, by its name ({exactly.GetRawText()}) or like it ({string.Join(", ", like.Select(s => s.GetRawText()))})");
-        JsonElement[] typed = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Strings", ["exact"] = true })).EnumerateArray()];
+            $"code_find_symbol did not find the class the project's own generator makes, by its name ({exactly.GetRawText()}) or like it ({string.Join(", ", like.Select(s => s.GetRawText()))})");
+        JsonElement[] typed = [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Strings", ["exact"] = true })).EnumerateArray()];
         Assert.True(typed is [{ } strings] && strings.GetProperty("id").GetString() == "T:Sum.Strings"
             && strings.GetProperty("path").GetString()!.EndsWith("Strings.Designer.cs", StringComparison.Ordinal),
-            $"find_symbol did not find the class MSBuild writes of Strings.resx by its name: {string.Join(", ", typed.Select(s => s.GetRawText()))}");
-        JsonElement read = await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" });
+            $"code_find_symbol did not find the class MSBuild writes of Strings.resx by its name: {string.Join(", ", typed.Select(s => s.GetRawText()))}");
+        JsonElement read = await Call(client, McpTools.CodeProblems, new() { ["path"] = "Greeting.cs" });
         Assert.True(read.EnumerateArray().All(d => d.GetProperty("severity").GetString() != "error"), $"Greeting.cs, which uses Strings, is marked: {read.GetRawText()}");
         // A member of either class at a call site says its words and leads to its .resx's entry, as a key read through a localizer does.
         foreach ((string file, int column, string words, string entry) in ((string, int, string, string)[])[("Greeting.cs", 46, "neutral: Hello", "Strings.resx"), ("Saying.cs", 52, "neutral: Beside {thing}", Path.Combine("Said", "Clauses.resx"))])
         {
-            string described = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = file, ["line"] = 3, ["column"] = column })).GetString()!;
-            JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = file, ["line"] = 3, ["column"] = column });
+            string described = (await Call(client, McpTools.CodeSymbol, new() { ["path"] = file, ["line"] = 3, ["column"] = column })).GetString()!;
+            JsonElement declared = await Call(client, McpTools.CodeDefinition, new() { ["path"] = file, ["line"] = 3, ["column"] = column });
             Assert.True(described.Contains(words, StringComparison.Ordinal) && declared.EnumerateArray().Any(d => d.GetProperty("path").GetString() == entry),
                 $"A generated class's member read in {file} is not described by its .resx's words ({described}) or does not lead to its entry ({declared.GetRawText()})");
         }
         // Its key renamed, as a person renames one in the .resx's table and saves: the class is made again, without Hello.
         Write("Strings.resx", "<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n"
             + "  <data name=\"Hi\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");
-        await Until(async () => (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" })).EnumerateArray()
+        await Until(async () => (await Call(client, McpTools.CodeProblems, new() { ["path"] = "Greeting.cs" })).EnumerateArray()
             .Any(d => d.TryGetProperty("code", out JsonElement code) && code.GetString() == "CS0117"),
             "Greeting.cs marked for Strings.Hello once the .resx's key was renamed, its class made again");
 
-        JsonElement[] found = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word_0" })).EnumerateArray()];
+        JsonElement[] found = [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Word_0" })).EnumerateArray()];
         // The generator's class and its constructor, both named Word_0.
         JsonElement[] named = [.. found.TakeWhile(s => s.GetProperty("name").GetString() == "Word_0")];
         Assert.True(named.Length > 0 && named.All(s => s.GetProperty("path").GetString()!.EndsWith("RegexGenerator.g.cs", StringComparison.Ordinal))
             && found.Skip(named.Length).Take(2).Select(s => s.GetProperty("name").GetString()).SequenceEqual(["Word_0Count", "Word_0Total"]),
-            $"find_symbol Word_0 did not list the generator's Word_0 first, then the solution's own names starting with it: {string.Join(", ", found.Select(s => s.GetRawText()))}");
-        JsonElement first = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word_0", ["limit"] = 1 })).EnumerateArray());
-        Assert.True(first.GetProperty("name").GetString() == "Word_0", $"find_symbol Word_0 with a limit of 1 cut the name itself for {first.GetRawText()}");
+            $"code_find_symbol Word_0 did not list the generator's Word_0 first, then the solution's own names starting with it: {string.Join(", ", found.Select(s => s.GetRawText()))}");
+        JsonElement first = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Word_0", ["limit"] = 1 })).EnumerateArray());
+        Assert.True(first.GetProperty("name").GetString() == "Word_0", $"code_find_symbol Word_0 with a limit of 1 cut the name itself for {first.GetRawText()}");
     }
 
     /// <summary>usages says which files are generated code, as Roslyn tells it, and lists them after the person's: a source
@@ -1086,7 +1086,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>The code tools on a source generator's code copied, where usages led the agent, answer at once: its outline
-    /// from its own text, definition through the server's generated document, and symbol_info and diagnostics refused
+    /// from its own text, definition through the server's generated document, and code_symbol and diagnostics refused
     /// in the window's words, naming the generator and the project.</summary>
     private async Task An_agent_asking_about_a_generators_code_where_usages_led_it_is_answered_from_its_text_or_refused_at_once(McpClient client, string program, string helper)
     {
@@ -1098,8 +1098,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             + "the C# language server answers in the code it is made from";
         foreach ((string tool, Dictionary<string, object?> arguments) in new (string, Dictionary<string, object?>)[]
         {
-            (McpTools.SymbolInfo, new() { ["path"] = path, ["line"] = line, ["column"] = column }),
-            (McpTools.Diagnostics, new() { ["path"] = path }),
+            (McpTools.CodeSymbol, new() { ["path"] = path, ["line"] = line, ["column"] = column }),
+            (McpTools.CodeProblems, new() { ["path"] = path }),
         })
         {
             System.Diagnostics.Stopwatch asked = System.Diagnostics.Stopwatch.StartNew();
@@ -1108,7 +1108,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
                 $"{tool} on the generator's code copied answered after {asked.Elapsed.TotalSeconds:0.0} s: {Text(refused)}");
         }
 
-        string outline = (await Call(client, McpTools.Outline, new() { ["path"] = path })).GetString()!;
+        string outline = (await Call(client, McpTools.CodeOutline, new() { ["path"] = path })).GetString()!;
         Assert.True(outline.StartsWith("Words (class, line ", StringComparison.Ordinal) && outline.Contains($"\n  Word() (method, line {line})\n", StringComparison.Ordinal),
             $"outline of the generator's code copied is not what its text declares, Word() on line {line}:\n{outline}");
 
@@ -1116,7 +1116,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int type = Array.FindIndex(lines, l => l.Contains("partial class Words", StringComparison.Ordinal));
         Assert.True(type >= 0, "The regex generator's code does not declare partial class Words");
         int name = lines[type].IndexOf("Words", StringComparison.Ordinal);
-        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = path, ["line"] = type + 1, ["column"] = name + 1 })).EnumerateArray());
+        JsonElement declared = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = path, ["line"] = type + 1, ["column"] = name + 1 })).EnumerateArray());
         Assert.True(declared.GetProperty("path").GetString() == "Words.cs" && declared.GetProperty("line").GetInt32() == 3,
             $"definition from the generator's part of Words did not reach the person's declaration: {declared.GetRawText()}");
     }
@@ -1135,7 +1135,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(callee.GetProperty("path").GetString() == regex && callee.GetProperty("name").GetString()!.EndsWith(".Instance", StringComparison.Ordinal),
             $"callees of the generator's half of Word answered no place in its code: {callee.GetRawText()}");
 
-        string context = Assert.Single((await Call(client, McpTools.Definition, new() { ["path"] = "Shapes.cs", ["line"] = 10, ["column"] = 48 })).EnumerateArray()).GetProperty("path").GetString()!;
+        string context = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["path"] = "Shapes.cs", ["line"] = 10, ["column"] = 48 })).EnumerateArray()).GetProperty("path").GetString()!;
         int declared = Array.FindIndex(File.ReadAllLines(context), l => l.Contains("partial class ShapeContext", StringComparison.Ordinal)) + 1;
         JsonElement derived = await Call(client, McpTools.CodeUsages, new() { ["path"] = context, ["line"] = declared, ["column"] = 25, ["direction"] = "subtypes" });
         Assert.Equal(["DeepContext Deep.cs:1"], derived.EnumerateArray().Select(d => $"{d.GetProperty("name").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}"));
@@ -1219,21 +1219,21 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// no answer gave is refused, saying so.</summary>
     private async Task An_agent_reads_the_dependency_map_a_level_at_a_time_down_to_what_each_type_calls(McpClient client)
     {
-        JsonElement sum = Assert.Single((await Call(client, McpTools.Dependencies)).GetProperty("nodes").EnumerateArray());
+        JsonElement sum = Assert.Single((await Call(client, McpTools.CodeDependencies)).GetProperty("nodes").EnumerateArray());
         Assert.Equal("Sum", sum.GetProperty("name").GetString());
-        JsonElement spaces = await Call(client, McpTools.Dependencies, new() { ["node"] = sum.GetProperty("id").GetString() });
+        JsonElement spaces = await Call(client, McpTools.CodeDependencies, new() { ["node"] = sum.GetProperty("id").GetString() });
         JsonElement global = spaces.GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("name").GetString() == "<global namespace>");
         JsonElement loud = Assert.Single(spaces.GetProperty("edges").EnumerateArray());
         Assert.True(loud.GetProperty("from").GetString()!.EndsWith("|Layered", StringComparison.Ordinal) && loud.TryGetProperty("broken", out JsonElement broken) && broken.GetBoolean(),
             $"Layered's call of Helper answered as not breaking the rules: {loud.GetRawText()}");
-        JsonElement types = await Call(client, McpTools.Dependencies, new() { ["node"] = global.GetProperty("id").GetString() });
+        JsonElement types = await Call(client, McpTools.CodeDependencies, new() { ["node"] = global.GetProperty("id").GetString() });
         Assert.Equal(["Helper class Helper.cs:1", "Program class Program.cs:1"], types.GetProperty("nodes").EnumerateArray()
             .Select(n => $"{n.GetProperty("name").GetString()} {n.GetProperty("kind").GetString()} {n.GetProperty("path").GetString()}:{n.GetProperty("line").GetInt32()}"));
         JsonElement call = Assert.Single(types.GetProperty("edges").EnumerateArray());
         Assert.True(call.GetProperty("from").GetString()!.EndsWith("|T:Program", StringComparison.Ordinal)
             && call.GetProperty("to").GetString()!.EndsWith("|M:Helper.Twice(System.Int32)", StringComparison.Ordinal)
             && call.GetProperty("kinds").GetProperty("calls").GetInt32() == 1 && !call.TryGetProperty("broken", out _), $"the top-level statements' edge was {call.GetRawText()}");
-        CallToolResult refused = await Result(client, McpTools.Dependencies, new() { ["node"] = "nowhere" });
+        CallToolResult refused = await Result(client, McpTools.CodeDependencies, new() { ["node"] = "nowhere" });
         Assert.True(refused.IsError == true && Text(refused).Contains("No node 'nowhere'", StringComparison.Ordinal), $"a node no answer gave answered: {Text(refused)}");
     }
 
@@ -1262,27 +1262,27 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         ResetSum(program, helper, ("Words.cs", Words), ("Aaa.cs", Tally), ("Figures.cs", Figures));
 
         // Go to Symbol's matches take in CountAll; an exact find, the two overloads alone, each by its id.
-        Assert.Contains((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Count" })).EnumerateArray(), s => s.GetProperty("name").GetString() == "CountAll");
+        Assert.Contains((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Count" })).EnumerateArray(), s => s.GetProperty("name").GetString() == "CountAll");
         Assert.Equal(["Count Words.cs:8 M:Words.Count(System.String)", "Count Words.cs:10 M:Words.Count(System.String,System.Int32)"],
-            (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Count", ["exact"] = true })).EnumerateArray()
+            (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Count", ["exact"] = true })).EnumerateArray()
                 .Select(s => $"{s.GetProperty("name").GetString()} {s.GetProperty("path").GetString()}:{s.GetProperty("line").GetInt32()} {s.GetProperty("id").GetString()}"));
 
-        string both = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Words.Count" })).GetString()!;
+        string both = (await Call(client, McpTools.CodeSymbol, new() { ["symbol"] = "Words.Count" })).GetString()!;
         Assert.True(both.Contains("Words.Count(string) (method) at Words.cs:8:23, M:Words.Count(System.String)", StringComparison.Ordinal)
             && both.Contains("Words.Count(string, int) (method) at Words.cs:10:23, M:Words.Count(System.String,System.Int32)", StringComparison.Ordinal)
-            && both.Contains("int Words.Count(string text, int from)", StringComparison.Ordinal), $"symbol_info of Words.Count answered:\n{both}");
+            && both.Contains("int Words.Count(string text, int from)", StringComparison.Ordinal), $"code_symbol of Words.Count answered:\n{both}");
         Assert.EndsWith("Documentation id: T:System.Text.RegularExpressions.Regex",
-            (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 28 })).GetString(), StringComparison.Ordinal);
+            (await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 28 })).GetString(), StringComparison.Ordinal);
         // An extension method called on its receiver is the method its class declares, its receiver its first parameter (#3380).
         Assert.EndsWith("Documentation id: M:System.Linq.Enumerable.Sum``1(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Int32})",
-            (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Aaa.cs", ["line"] = 5, ["column"] = 57 })).GetString(), StringComparison.Ordinal);
+            (await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Aaa.cs", ["line"] = 5, ["column"] = 57 })).GetString(), StringComparison.Ordinal);
 
         Assert.Equal(["Aaa.cs:3:68", "Words.cs:10:23"], Used(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Words.Count(string, int)" }))
             .Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
         CallToolResult ambiguous = await Result(client, McpTools.CodeUsages, new() { ["symbol"] = "Count" });
         Assert.True(ambiguous.IsError == true && Text(ambiguous).Contains("Count names 2 symbols", StringComparison.Ordinal)
             && Text(ambiguous).Contains("M:Words.Count(System.String,System.Int32)", StringComparison.Ordinal), $"usages of a name two overloads share answered: {Text(ambiguous)}");
-        JsonElement declared = Assert.Single((await Call(client, McpTools.Definition, new() { ["symbol"] = "M:Words.Count(System.String)" })).EnumerateArray());
+        JsonElement declared = Assert.Single((await Call(client, McpTools.CodeDefinition, new() { ["symbol"] = "M:Words.Count(System.String)" })).EnumerateArray());
         Assert.Equal(("Words.cs", 8), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
         Assert.Equal(["Words.Count(string)", "Words.Count(string, int)"],
             (await Call(client, McpTools.CodeUsages, new() { ["direction"] = "callers", ["symbol"] = "Words.Word" })).EnumerateArray().Select(c => c.GetProperty("name").GetString()));
@@ -1292,7 +1292,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(["Figures.cs:3:28"], Placed(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Square.Area", ["direction"] = "supertypes" })));
         Assert.Equal(["Figures.cs:8:28"], Placed(await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Shape.Area", ["direction"] = "subtypes" })));
 
-        Assert.Equal("Renamed in 1 file: Aaa.cs", (await Call(client, McpTools.Rename, new() { ["symbol"] = "Tally.CountAll", ["newName"] = "All" })).GetString());
+        Assert.Equal("Renamed in 1 file: Aaa.cs", (await Call(client, McpTools.CodeRename, new() { ["symbol"] = "Tally.CountAll", ["newName"] = "All" })).GetString());
         Assert.Contains("public static int All(string[] texts)", File.ReadAllText(Path.Combine(Folder, "Aaa.cs")), StringComparison.Ordinal);
     }
 
@@ -1303,24 +1303,24 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         + "    public static ReleaseFeed Next(ReleaseFeed feed) => feed with { Latest = \"2.0\" };\n}\n";
 
     /// <summary>A record's positional property, which its primary constructor's parameter declares, is named as
-    /// Record.Property, of a record class and a record struct, as find_symbol lists it: usages, definition and rename by that
+    /// Record.Property, of a record class and a record struct, as code_find_symbol lists it: usages, definition and rename by that
     /// name answer what they answer from a use of it, as the editor's Find Usages, Go to Declaration and Rename do, the
     /// property, not the parameter, said to be what the place took.</summary>
     private async Task An_agent_names_a_records_positional_property_as_Record_Property_and_gets_its_uses_declaration_and_rename_as_from_a_use(McpClient client, string program, string helper)
     {
         ResetSum(program, helper, ("Feeds.cs", Feeds), ("Readers.cs", Readers));
 
-        JsonElement listed = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Latest", ["kind"] = "property" })).EnumerateArray());
-        JsonElement exact = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Latest", ["exact"] = true })).EnumerateArray());
+        JsonElement listed = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Latest", ["kind"] = "property" })).EnumerateArray());
+        JsonElement exact = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Latest", ["exact"] = true })).EnumerateArray());
         Assert.Equal(("property", "ReleaseFeed", "Feeds.cs:1:41"), Found(listed));
         Assert.Equal((Found(listed), "P:ReleaseFeed.Latest"), (Found(exact), exact.GetProperty("id").GetString()));
 
         await FoundAsync("ReleaseFeed.Latest", 66, ["Feeds.cs:1:41", "Feeds.cs:3:36", "Readers.cs:3:66", "Readers.cs:5:69"]);
         await FoundAsync("Spot.Down", 93, ["Feeds.cs:6:52", "Readers.cs:3:93"]);
-        Assert.Equal(["Feeds.cs:6:52"], Placed(await Call(client, McpTools.Definition, new() { ["symbol"] = "P:Spot.Down" })));
+        Assert.Equal(["Feeds.cs:6:52"], Placed(await Call(client, McpTools.CodeDefinition, new() { ["symbol"] = "P:Spot.Down" })));
 
-        Assert.Equal("Renamed in 2 files: Feeds.cs, Readers.cs", (await Call(client, McpTools.Rename, new() { ["symbol"] = "ReleaseFeed.Latest", ["newName"] = "Newest" })).GetString());
-        Assert.Equal("Renamed in 2 files: Feeds.cs, Readers.cs", (await Call(client, McpTools.Rename, new() { ["symbol"] = "Spot.Down", ["newName"] = "Below" })).GetString());
+        Assert.Equal("Renamed in 2 files: Feeds.cs, Readers.cs", (await Call(client, McpTools.CodeRename, new() { ["symbol"] = "ReleaseFeed.Latest", ["newName"] = "Newest" })).GetString());
+        Assert.Equal("Renamed in 2 files: Feeds.cs, Readers.cs", (await Call(client, McpTools.CodeRename, new() { ["symbol"] = "Spot.Down", ["newName"] = "Below" })).GetString());
         Assert.Equal(Feeds.Replace("Latest", "Newest", StringComparison.Ordinal).Replace("Down", "Below", StringComparison.Ordinal), File.ReadAllText(Path.Combine(Folder, "Feeds.cs")));
         Assert.Equal(Readers.Replace("Latest", "Newest", StringComparison.Ordinal).Replace("Down", "Below", StringComparison.Ordinal), File.ReadAllText(Path.Combine(Folder, "Readers.cs")));
 
@@ -1333,8 +1333,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
                 $"usages of {named} said it took {byName.GetProperty("symbol")} by name and {byUse.GetProperty("symbol")} from a use: an agent naming the property is told of another symbol");
             Assert.Equal(uses, Used(byName).Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
             Assert.Equal(Used(byUse), Used(byName));
-            Assert.Equal([uses[0]], Placed(await Call(client, McpTools.Definition, new() { ["symbol"] = named })));
-            Assert.Equal([uses[0]], Placed(await Call(client, McpTools.Definition, fromUse)));
+            Assert.Equal([uses[0]], Placed(await Call(client, McpTools.CodeDefinition, new() { ["symbol"] = named })));
+            Assert.Equal([uses[0]], Placed(await Call(client, McpTools.CodeDefinition, fromUse)));
         }
 
         static (string Kind, string? Container, string Place) Found(JsonElement symbol) => (symbol.GetProperty("kind").GetString()!, symbol.GetProperty("container").GetString(),
@@ -1385,7 +1385,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         File.WriteAllText(Path.Combine(folder, ".gitignore"), "bin/\nobj/\n");
         await TestGit.InitAsync(folder);
         await using McpClient client = await Start(["--mcp", folder]);
-        string said = Text(await Call(client, McpTools.Rename, new() { ["symbol"] = "Helper", ["newName"] = "Doubler" }));
+        string said = Text(await Call(client, McpTools.CodeRename, new() { ["symbol"] = "Helper", ["newName"] = "Doubler" }));
         string[] status = (await TestGit.RunAsync(folder, "status", "--porcelain", "--untracked-files=all")).Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.True(said.EndsWith("; renamed Helper.cs to Doubler.cs", StringComparison.Ordinal), $"The agent's rename of Helper to Doubler answered: {said}");
         Assert.True(status.Length == 2 && status[0].StartsWith('R') && status[0].EndsWith(" Helper.cs -> Doubler.cs", StringComparison.Ordinal) && status[1] == " M Program.cs",
@@ -1413,15 +1413,15 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             ("Shown.cs", "sealed class Shown\n{\n    public override string ToString() => \"shown\";\n\n    [Fact]\n    public void Holds() { }\n}\n\nsealed class FactAttribute : System.Attribute;\n"));
 
         // The name itself before the names that start with it, each in the type that holds it, not a project's words.
-        JsonElement[] counts = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Count" })).EnumerateArray()];
+        JsonElement[] counts = [.. (await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Count" })).EnumerateArray()];
         Assert.Equal(["Count Words", "Count Words", "CountAll Tally"],
             counts.Take(3).Select(s => $"{s.GetProperty("name").GetString()} {s.GetProperty("container").GetString()}"));
 
         // An indexer by this[] and by Item, its metadata's name, wherever a symbol is named.
-        JsonElement indexer = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "this[]" })).EnumerateArray());
+        JsonElement indexer = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "this[]" })).EnumerateArray());
         Assert.Equal(("this[]", "Shelf", "Shelf.cs", 6, "P:Shelf.Item(System.Int32)"), (indexer.GetProperty("name").GetString(), indexer.GetProperty("container").GetString(),
             indexer.GetProperty("path").GetString(), indexer.GetProperty("line").GetInt32(), indexer.GetProperty("id").GetString()));
-        Assert.Contains((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Item" })).EnumerateArray(), s => s.GetProperty("id").GetString() == "P:Shelf.Item(System.Int32)");
+        Assert.Contains((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Item" })).EnumerateArray(), s => s.GetProperty("id").GetString() == "P:Shelf.Item(System.Int32)");
         JsonElement used = await Call(client, McpTools.CodeUsages, new() { ["symbol"] = "Shelf.Item" });
         Assert.Equal(("Shelf.this[int] (property)", "Shelf.cs:6"), (used.GetProperty("symbol").GetString(), string.Join(", ", Used(used).Select(u => $"{u.Path}:{u.Line}"))));
         // Nothing uses it: none counted, though its declaration is listed, and the answer says so.
@@ -1437,23 +1437,23 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         }
 
         // The hover card's words, with none of Markdown's escapes or fences, a path's backslashes kept as code and in words.
-        string card = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Shelf.this[int]" })).GetString()!;
+        string card = (await Call(client, McpTools.CodeSymbol, new() { ["symbol"] = "Shelf.this[int]" })).GetString()!;
         Assert.True(card.Contains("string Shelf.this[int at] { get; }", StringComparison.Ordinal)
             && card.Contains(@"The book_at a place on the shelf, from a List<string> of them kept under `C:\temp` in C:\temp\books.", StringComparison.Ordinal)
-            && !card.Contains("```", StringComparison.Ordinal), $"symbol_info of the indexer said:\n{card}");
+            && !card.Contains("```", StringComparison.Ordinal), $"code_symbol of the indexer said:\n{card}");
 
         // A method's documentation whole, as Quick Documentation says it: each parameter's and its exception's words, its example.
-        string move = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Shelf.Move" })).GetString()!.ReplaceLineEndings("\n");
+        string move = (await Call(client, McpTools.CodeSymbol, new() { ["symbol"] = "Shelf.Move" })).GetString()!.ReplaceLineEndings("\n");
         Assert.True(move.Contains("Parameters:\nfrom – Where it stands.\nto – Where it goes.", StringComparison.Ordinal)
             && move.Contains("Exceptions:\nIndexOutOfRangeException – Either place is off the shelf.", StringComparison.Ordinal)
-            && move.Contains("Example:\nint moved = new Shelf().Move(0, 1);", StringComparison.Ordinal), $"symbol_info of a documented method said:\n{move}");
+            && move.Contains("Example:\nint moved = new Shelf().Move(0, 1);", StringComparison.Ordinal), $"code_symbol of a documented method said:\n{move}");
 
         // A warning's Suppress and Configure choices are counted, and listed when the agent names that action.
         Dictionary<string, object?> unused = new() { ["path"] = "Shelf.cs", ["line"] = 10, ["column"] = 13 };
-        string suppress = Assert.Single((await Call(client, McpTools.CodeActions, unused)).EnumerateArray().Select(a => a.GetString()!), a => a.StartsWith("Suppress", StringComparison.Ordinal));
+        string suppress = Assert.Single((await Call(client, McpTools.CodeFixes, unused)).EnumerateArray().Select(a => a.GetString()!), a => a.StartsWith("Suppress", StringComparison.Ordinal));
         Assert.EndsWith(" choices: title lists them", suppress, StringComparison.Ordinal);
         string title = suppress[..suppress.IndexOf(" [", StringComparison.Ordinal)];
-        string listed = Assert.Single((await Call(client, McpTools.CodeActions, new(unused) { ["title"] = title })).EnumerateArray()).GetString()!;
+        string listed = Assert.Single((await Call(client, McpTools.CodeFixes, new(unused) { ["title"] = title })).EnumerateArray()).GetString()!;
         Assert.Contains("Suppress CS0219 → in Source", listed, StringComparison.Ordinal);
     }
 
@@ -1463,22 +1463,22 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// most recently asked, so a long session holds no more than it is working on.</summary>
     private async Task An_agents_calls_on_many_files_leave_open_only_the_file_it_opened_the_one_its_edit_left_unsaved_and_the_last_few_asked(McpClient client, string trace, string[] parts)
     {
-        await Call(client, McpTools.Open, new() { ["path"] = "Program.cs" });
+        await Call(client, McpTools.IdeOpen, new() { ["path"] = "Program.cs" });
         foreach (string file in parts.Append("Program.cs").Append("Helper.cs"))
         {
-            await Call(client, McpTools.Outline, new() { ["path"] = file });
-            await Call(client, McpTools.Diagnostics, new() { ["path"] = file });
-            await Call(client, McpTools.EditorText, new() { ["path"] = file, ["to"] = 2 });
+            await Call(client, McpTools.CodeOutline, new() { ["path"] = file });
+            await Call(client, McpTools.CodeProblems, new() { ["path"] = file });
+            await Call(client, McpTools.CodeRead, new() { ["path"] = file, ["to"] = 2 });
             if (file.StartsWith("Part", StringComparison.Ordinal))
             {
-                await Call(client, McpTools.SymbolInfo, new() { ["path"] = file, ["line"] = 3, ["column"] = 23 });
+                await Call(client, McpTools.CodeSymbol, new() { ["path"] = file, ["line"] = 3, ["column"] = 23 });
                 await Call(client, McpTools.CodeUsages, new() { ["path"] = file, ["line"] = 3, ["column"] = 44 });
             }
         }
-        string edited = Text(await Call(client, McpTools.Edit, new() { ["path"] = "Locked.cs", ["oldText"] = "=> value;", ["newText"] = "=> value + 1;" }));
+        string edited = Text(await Call(client, McpTools.CodeEdit, new() { ["path"] = "Locked.cs", ["oldText"] = "=> value;", ["newText"] = "=> value + 1;" }));
         Assert.Contains("not saved: Locked.cs is read-only", edited, StringComparison.Ordinal);
 
-        string[] open = [.. (await Call(client, McpTools.Workspace)).GetProperty("openFiles").EnumerateArray().Select(f => f.GetString()!)];
+        string[] open = [.. (await Call(client, McpTools.IdeWorkspace)).GetProperty("openFiles").EnumerateArray().Select(f => f.GetString()!)];
         Assert.True(open.SequenceEqual(["Program.cs", "Locked.cs (unsaved)"]),
             $"The IDE lists open {string.Join(", ", open)}, where the agent left open only Program.cs and the unsaved Locked.cs");
         string[] server = [];
@@ -1502,7 +1502,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         File.WriteAllText(Path.Combine(folder, "Only.cs"), "static class Only\n{\n#if NET11_0_OR_GREATER\n    public static int Of() => inNewer;\n#else\n    public static int Of() => inOlder;\n#endif\n}\n");
         await Restore.RunAsync(lib);
         await using McpClient client = await Start(["--mcp", folder]);
-        await Call(client, McpTools.Diagnostics, new() { ["path"] = "Only.cs" });
+        await Call(client, McpTools.CodeProblems, new() { ["path"] = "Only.cs" });
         foreach (string framework in (string[])["net11.0", TestProjects.Framework, "net11.0", TestProjects.Framework])
         {
             await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.TargetFramework, ["input"] = framework });
@@ -1510,7 +1510,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             // Asked twice, so the switch after it finds an answer kept from an ask of the agent's own.
             for (int ask = 0; ask < 2; ask++)
             {
-                string found = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Only.cs" }));
+                string found = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Only.cs" }));
                 Assert.True(found.Contains(its, StringComparison.Ordinal) && !found.Contains(others, StringComparison.Ordinal), $"With {framework} chosen, diagnostics of Only.cs answered {found}");
             }
         }
@@ -1522,7 +1522,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     private async Task A_second_diagnostics_of_an_unchanged_file_answers_from_the_servers_last_pull_sending_none(McpClient client, string trace)
     {
         int asked = TraceLines(trace).Length;
-        string first = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Helper.cs" }));
+        string first = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Helper.cs" }));
         Assert.Contains("unused", first, StringComparison.Ordinal);
         // The window's own pulls of the file just opened come first, then the server's word after its load: the ask after that word pulls again.
         await MovedAfterLoadAsync();
@@ -1543,7 +1543,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             int pulls = Settled(trace);
             int asking = TraceLines(trace).Length;
             await meanwhile();
-            string again = Text(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Helper.cs" }));
+            string again = Text(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Helper.cs" }));
             Assert.Equal(first, again);
             await TracedAsync(client, trace);
             if (Pulls(trace, "Helper.cs") == pulls)
@@ -1613,25 +1613,25 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// it, of another symbol or none.</summary>
     private async Task What_an_agent_asks_at_once_after_a_code_action_moved_a_type_to_a_file_of_its_own_finds_the_type_there(McpClient client, string garden)
     {
-        Assert.Empty(Errors(await Call(client, McpTools.Diagnostics, new() { ["path"] = "Garden.cs" })));
+        Assert.Empty(Errors(await Call(client, McpTools.CodeProblems, new() { ["path"] = "Garden.cs" })));
 
-        string[] errors = Errors(await MovedThenAsync("Circle", used => Call(client, McpTools.Diagnostics, new() { ["path"] = "Garden.cs" })));
+        string[] errors = Errors(await MovedThenAsync("Circle", used => Call(client, McpTools.CodeProblems, new() { ["path"] = "Garden.cs" })));
         Assert.True(errors.Length == 0, $"diagnostics of Garden.cs at once after Circle's move answered errors the language server has yet to clear, which an agent would fix: {string.Join("; ", errors)}");
-        JsonElement declared = Assert.Single((await MovedThenAsync("Oval", used => Call(client, McpTools.Definition, used))).EnumerateArray());
+        JsonElement declared = Assert.Single((await MovedThenAsync("Oval", used => Call(client, McpTools.CodeDefinition, used))).EnumerateArray());
         Assert.Equal(("Oval.cs", 3), (declared.GetProperty("path").GetString(), declared.GetProperty("line").GetInt32()));
-        string card = (await MovedThenAsync("Star", used => Call(client, McpTools.SymbolInfo, used))).GetString()!;
-        Assert.True(card.Contains("class Shop.Star", StringComparison.Ordinal), $"symbol_info of Star at once after its move answered of another symbol: {card}");
+        string card = (await MovedThenAsync("Star", used => Call(client, McpTools.CodeSymbol, used))).GetString()!;
+        Assert.True(card.Contains("class Shop.Star", StringComparison.Ordinal), $"code_symbol of Star at once after its move answered of another symbol: {card}");
         JsonElement usages = await MovedThenAsync("Ring", used => Call(client, McpTools.CodeUsages, used));
         Assert.Equal(("Ring (class)", "Garden.cs, Ring.cs"), (usages.GetProperty("symbol").GetString(), string.Join(", ", Used(usages).Select(u => u.Path).Distinct().Order(StringComparer.Ordinal))));
-        JsonElement[] found = [.. (await MovedThenAsync("Kite", _ => Call(client, McpTools.FindSymbol, new() { ["query"] = "Kite" }))).EnumerateArray()];
+        JsonElement[] found = [.. (await MovedThenAsync("Kite", _ => Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Kite" }))).EnumerateArray()];
         Assert.True(found.Any(f => f.GetProperty("kind").GetString() == "class" && f.GetProperty("path").GetString() == "Kite.cs"),
-            $"find_symbol Kite at once after its move found no class Kite in Kite.cs: {string.Join(", ", found.Select(f => f.GetRawText()))}");
+            $"code_find_symbol Kite at once after its move found no class Kite in Kite.cs: {string.Join(", ", found.Select(f => f.GetRawText()))}");
 
         // The light bulb's Move type to X.cs on the type's name, then at once the tool, at the type's use in Garden.cs.
         async Task<JsonElement> MovedThenAsync(string kind, Func<Dictionary<string, object?>, Task<JsonElement>> ask)
         {
             (int line, int column) = At(File.ReadAllText(Path.Combine(Folder, "Shapes.cs")), $"class {kind}", "class ".Length);
-            Assert.Equal($"Applied 'Move type to {kind}.cs' to 2 files", (await Call(client, McpTools.ApplyCodeAction,
+            Assert.Equal($"Applied 'Move type to {kind}.cs' to 2 files", (await Call(client, McpTools.CodeApplyFix,
                 new() { ["path"] = "Shapes.cs", ["line"] = line, ["column"] = column, ["title"] = $"Move type to {kind}.cs" })).GetString());
             (int usedLine, int usedColumn) = At(garden, $"({kind} shape", 1);
             return await ask(new() { ["path"] = "Garden.cs", ["line"] = usedLine, ["column"] = usedColumn });
@@ -1697,7 +1697,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     private async Task TracedAsync(McpClient client, string trace)
     {
         int hovers = Sent(trace, Passenger.Roslyn.Extension.ExtensionMethods.Hover);
-        await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 });
+        await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 });
         Assert.True(await Waiting.UntilAsync(() => Sent(trace, Passenger.Roslyn.Extension.ExtensionMethods.Hover) > hovers, TimeSpan.FromSeconds(10).Scaled(), Cancel),
             "A hover card asked of Helper.cs never reached lsp.log's trace of what the language server was sent");
     }

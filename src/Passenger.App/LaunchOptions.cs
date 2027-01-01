@@ -422,7 +422,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         }
         if (mcp == McpMode.Stdio && given.FirstOrDefault(g => g is "--run" or "--debug") is { } starting)
         {
-            throw new MalformedException(CommandLineWords.McpNoStart(Words.Verbatim(starting), Words.Verbatim(global::Passenger.App.Mcp.McpTools.Run), Words.Verbatim(global::Passenger.App.Mcp.McpTools.DebugStart)));
+            throw new MalformedException(CommandLineWords.McpNoStart(Words.Verbatim(starting), Words.Verbatim(global::Passenger.App.Mcp.McpTools.RunStart), Words.Verbatim(global::Passenger.App.Mcp.McpTools.DebugStart)));
         }
         if (!listen && (mcp == McpMode.Stdio || screenshot))
         {

@@ -187,7 +187,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
             window.EditorArea.SaveAll();
 
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-            string said = Text(Allowed(window, client, McpTools.Rename, At(GreetingCode, "Components/Greeting.razor.cs", "class Gree", "Welcome")));
+            string said = Text(Allowed(window, client, McpTools.CodeRename, At(GreetingCode, "Components/Greeting.razor.cs", "class Gree", "Welcome")));
             string moved = string.Join(", ", new[] { "Greeting.razor.cs", "Greeting.razor", "Greeting.razor.css" }
                 .Select(f => $"{Path.Combine("Components", f)} to {Path.Combine("Components", f.Replace("Greeting", "Welcome", StringComparison.Ordinal))}"));
             Assert.True(said.EndsWith($"; renamed {moved}", StringComparison.Ordinal), $"The agent's rename answered: {said}");
@@ -245,7 +245,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
             Dictionary<string, object?> arguments = At(WindowCode, "MainWindow.axaml.cs", "class MainWin", "Shell");
             arguments["renameFiles"] = false;
-            string said = Text(Allowed(window, client, McpTools.Rename, arguments));
+            string said = Text(Allowed(window, client, McpTools.CodeRename, arguments));
             const string Changed = "Renamed in 3 files: ";
             Assert.True(said.StartsWith(Changed, StringComparison.Ordinal)
                 && said[Changed.Length..].Split(", ").Order(StringComparer.Ordinal).SequenceEqual(["App.axaml.cs", "MainWindow.axaml", "MainWindow.axaml.cs"]),
@@ -335,7 +335,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
                 .SelectMany(f => f.GetProperty("places").EnumerateArray().Select(p => $"{f.GetProperty("path").GetString()}:{p.GetString()!.Split(' ')[0]}"))];
             string[] expected = [Path.Combine("Components", "Home.razor") + ":3:2", Path.Combine("Components", "Registry.cs") + ":5:40"];
             Assert.True(expected.All(found.Contains), $"The agent's usages of the component by its name: {Text(uses)}");
-            string said = Text(Allowed(window, client, McpTools.Rename, new() { ["symbol"] = "Greeting", ["newName"] = "Welcome" }));
+            string said = Text(Allowed(window, client, McpTools.CodeRename, new() { ["symbol"] = "Greeting", ["newName"] = "Welcome" }));
             Assert.True(said.Contains($"{Path.Combine("Components", "Greeting.razor")} to {Path.Combine("Components", "Welcome.razor")}", StringComparison.Ordinal),
                 $"The agent's rename of the component by its name answered: {said}");
             RenamedWhole(window, folder, "Welcome", "the agent renamed the component by its name");
@@ -383,8 +383,8 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
 
                 Dictionary<string, object?> file = new() { ["path"] = Path.Combine(project, "Components", "Routes.razor"), ["line"] = 1, ["column"] = 1, ["newName"] = "Ways" };
                 // Allowed until the window closes, the next is asked about no more.
-                string said = Text(project == "Phone" ? Allowed(window, client, McpTools.Rename, file)
-                    : Await(Waiting.Apart(() => Call(client, McpTools.Rename, file)), "the agent's second rename"));
+                string said = Text(project == "Phone" ? Allowed(window, client, McpTools.CodeRename, file)
+                    : Await(Waiting.Apart(() => Call(client, McpTools.CodeRename, file)), "the agent's second rename"));
                 Follows("Ways", $"by an agent from its own file ({said})");
             }
 

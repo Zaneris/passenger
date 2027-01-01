@@ -33,7 +33,7 @@ public sealed class McpGodotScriptTests : McpRig
                 .Contains($"{called}:", StringComparison.Ordinal) && found.Contains("Main.cs", StringComparison.Ordinal), "usages of take_damage to list the C# call");
             Assert.Contains("main.tscn", found, StringComparison.Ordinal);
             int column = GodotScriptCallsTests.Script.Split('\n')[called - 1].IndexOf("take_damage", StringComparison.Ordinal) + 2;
-            string card = Text(await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Main.cs", ["line"] = called, ["column"] = column }));
+            string card = Text(await Call(client, McpTools.CodeSymbol, new() { ["path"] = "Main.cs", ["line"] = called, ["column"] = column }));
             Assert.True(card.StartsWith("func take_damage(amount: int) -> void", StringComparison.Ordinal) && !card.Contains("System.String", StringComparison.Ordinal),
                 $"The card on the C# string naming take_damage should be the function's, not a string's: {card}");
         }

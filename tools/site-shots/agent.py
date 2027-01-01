@@ -75,9 +75,9 @@ print(f"{GREEN}Connected to {hello['serverInfo'].get('title', 'Passenger')} {hel
 
 started = json.loads(call("debug_start", configuration="Greenhouse.App", waitSeconds=1))
 say(f"state: {started['state']}, {started.get('status')}")
-say(call("app_tree", filter="Button"))
-say(call("app_click", control="#WaterButton"))
-say(call("app_tree", filter="ProgressBar", properties=["Value"]))
+say(call("ui_tree", filter="Button"))
+say(call("ui_use", action="click", control="#WaterButton"))
+say(call("ui_tree", filter="ProgressBar", properties=["Value"]))
 
 server.stdin.close()
 server.wait()

@@ -28,7 +28,7 @@ public sealed record AppNode(Element Element, AppNode? Parent, Element Window, b
     }
 }
 
-/// <summary>How an agent names the elements of an app (<c>app_tree</c>'s filter, the other tools' control) and how the tree
+/// <summary>How an agent names the elements of an app (<c>ui_tree</c>'s filter, the other tools' control) and how the tree
 /// is written for it. A query is steps joined by '/', each step finding elements inside the last one's: <c>@12</c> (an id
 /// the tree shows), or a type (one derived from it too), <c>#name</c>, <c>.class</c>es and <c>"text"</c> (what it shows)
 /// in any mix, with <c>[n]</c> for the nth of its matches from 1; a bare word no type has is taken as a name. A step finds the outermost
@@ -217,7 +217,7 @@ public static class AppQuery
         return found switch
         {
             [AppNode only] => only,
-            [] => throw new ArgumentException($"Nothing in the app matches {query}; app_tree shows what there is"),
+            [] => throw new ArgumentException($"Nothing in the app matches {query}; ui_tree shows what there is"),
             _ => throw new ArgumentException($"{Numbers.Said(found.Count)} elements match {query}: {string.Join("; ", listed.Take(10).Select(Where))}"
                 + $"{(found.Count > 10 ? $"; and {Numbers.Said(found.Count - 10)} more" : "")}. Name one by its id (@N) or by [n] after the query"),
         };

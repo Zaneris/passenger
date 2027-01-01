@@ -14,12 +14,12 @@ Passenger.Workspace and Passenger.Packages are here too.
   `GitState`, by what its files hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a
   plain `read-tree`; Git's index moves no Commit window file nor box, and a box never stages: a staged file is tagged
   (`ChangedFileRow.ShowStaged`) and goes in as staged (`VcsController.GoesInAsStaged`, through
-  `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach the index of the repository each side lies in through `RepositoryMoves`,
+  `Git.CommitApartAsync`'s private index), for `git_commit` too; moves reach the index of the repository each side lies in through `RepositoryMoves`,
   never one git per file; an agent's commit lines `PartialCommit`; lines
   staged or unstaged beside others staged only through `StagedLines`, never by their place in the last commit alone; branches ordered and found `BranchLists`; changed files listed
   `ChangedFileTree`, under stashes too; what the Commit window holds back `HeldBack` (a
   change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for the window,
-  `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); changes in the
+  `git_commit` and `git_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); changes in the
   way of a checkout, merge, rebase, cherry-pick, revert or update are asked of by one question,
   `MainWindow.PutBackAfterAsync`; a rollback goes through `MainWindow.RollBackAsync`, which Undo takes back, as it does a stash dropped
   (`MainWindow.DropStashAsync`) and a local branch deleted (`MainWindow.DeleteBranchAsync`); what is

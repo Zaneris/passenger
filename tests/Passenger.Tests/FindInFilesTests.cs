@@ -615,7 +615,7 @@ public sealed class FindInFilesTests : IDisposable
     }
 
     /// <summary>1,100 matches, ten to a file: the list stops at 1,000, which the Find window keeps saying with its "+", so ten
-    /// files' matches are past it, for the popup's Replace All and an agent's replace_in_files alike.</summary>
+    /// files' matches are past it, for the popup's Replace All and an agent's code_edit alike.</summary>
     private void Replace_all_past_the_lists_thousand_matches_replaces_every_match_in_the_scope_and_says_how_many(SharedScope scope)
     {
         TestFolders.WriteAll(folder, Enumerable.Range(0, 110).Select(file =>
@@ -653,7 +653,7 @@ public sealed class FindInFilesTests : IDisposable
         Assert.StartsWith($"Replace {every} with 'sum'?", Assert.Single(asked), StringComparison.Ordinal);
 
         Task<string> replacing = new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("sum", "tally", mask: "*.txt");
-        Assert.StartsWith($"Replaced {every}: ", Ui.Await(replacing, "replace_in_files' answer"), StringComparison.Ordinal);
+        Assert.StartsWith($"Replaced {every}: ", Ui.Await(replacing, "code_edit' answer"), StringComparison.Ordinal);
         Assert.DoesNotContain(Directory.GetFiles(folder, "Tally*.txt"), f => File.ReadAllText(f).Contains("sum", StringComparison.Ordinal));
     }
 
@@ -755,7 +755,7 @@ public sealed class FindInFilesTests : IDisposable
         Assert.Contains("void total()", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
 
         Task<string> replacing = new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("count|total", "sum", wholeWords: true, regex: true);
-        Assert.Contains(Ui.Await(replacing, "replace_in_files' answer"), new[] { "Alpha.cs, Beta.cs", "Beta.cs, Alpha.cs" }.Select(files => $"Replaced 3 matches in 2 files: {files}; not replaced: Aardvark.cs (read-only)"));
+        Assert.Contains(Ui.Await(replacing, "code_edit' answer"), new[] { "Alpha.cs, Beta.cs", "Beta.cs, Alpha.cs" }.Select(files => $"Replaced 3 matches in 2 files: {files}; not replaced: Aardvark.cs (read-only)"));
         Assert.Equal("class Alpha\n{\n    int sum;\n}\n", File.ReadAllText(Path.Combine(folder, "Alpha.cs")));
         Assert.Contains("void sum()", File.ReadAllText(Path.Combine(folder, "Beta.cs")), StringComparison.Ordinal);
         Assert.Equal("class Aardvark { int count; }\n", File.ReadAllText(locked));
@@ -914,7 +914,7 @@ public sealed class FindInFilesTests : IDisposable
             $"Undo and Redo in Notes.txt once its question was declined asked {asked} times in all and left it reading '{open.Text.Snapshot}', where neither asks again and Redo makes the typing again");
     }
 
-    /// <summary>An agent's replace_in_files is the same one command, its open file saved: one Undo in the window takes every
+    /// <summary>An agent's code_edit is the same one command, its open file saved: one Undo in the window takes every
     /// file back.</summary>
     private void An_agents_replace_in_files_is_one_undo_across_the_files_it_changed(SharedScope scope)
     {
@@ -927,7 +927,7 @@ public sealed class FindInFilesTests : IDisposable
         window.Confirm = (_, _, _) => Task.FromResult(true);
 
         Task<string> replacing = new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("count", "total", wholeWords: true);
-        Assert.Contains(Ui.Await(replacing, "replace_in_files' answer"), new[] { "Alpha.cs, Beta.cs", "Beta.cs, Alpha.cs" }.Select(files => $"Replaced 3 matches in 2 files: {files}"));
+        Assert.Contains(Ui.Await(replacing, "code_edit' answer"), new[] { "Alpha.cs, Beta.cs", "Beta.cs, Alpha.cs" }.Select(files => $"Replaced 3 matches in 2 files: {files}"));
         Assert.Contains("void total()", File.ReadAllText(Path.Combine(folder, "Beta.cs")), StringComparison.Ordinal);
 
         window.EditorArea.CodeEditor.Focus();
@@ -1078,8 +1078,8 @@ public sealed class FindInFilesTests : IDisposable
         Assert.Contains(popup.Matches, m => m is { Name: "Runs.txt", Line: 0, Column: 0, Length: 2 });
 
         Task<Passenger.App.Mcp.FindInFilesResult> asking = new Passenger.App.Mcp.PassengerTools(window).FindInFiles("(a+)+b|count", regex: true);
-        Passenger.App.Mcp.FindInFilesResult answer = Ui.Await(asking, "find_in_files' answer");
-        Assert.True(answer is { Count: 4, Stopped: ["Runs.txt"] }, $"find_in_files told an agent of {answer.Count} matches, stopped in {string.Join(", ", answer.Stopped ?? [])}");
+        Passenger.App.Mcp.FindInFilesResult answer = Ui.Await(asking, "code_find_text' answer");
+        Assert.True(answer is { Count: 4, Stopped: ["Runs.txt"] }, $"code_find_text told an agent of {answer.Count} matches, stopped in {string.Join(", ", answer.Stopped ?? [])}");
 
         window.Confirm = (_, _, _) => Task.FromResult(true);
         popup.Replacement = "x";
@@ -1091,7 +1091,7 @@ public sealed class FindInFilesTests : IDisposable
     }
 
     /// <summary>A link in the folder to a file outside it (a cloned repository may carry one): Find in Files lists its match,
-    /// but Replace All and an agent's replace_in_files leave the file outside as it was, saying why, and replace the rest.</summary>
+    /// but Replace All and an agent's code_edit leave the file outside as it was, saying why, and replace the rest.</summary>
     private void Replace_all_and_replace_in_files_leave_a_file_outside_the_folder_that_a_link_in_it_leads_to(SharedScope scope)
     {
         string outside = TestFolders.Create("outside-");
@@ -1116,10 +1116,10 @@ public sealed class FindInFilesTests : IDisposable
             Assert.Equal("class Alpha\n{\n    int total;\n}\n", File.ReadAllText(Path.Combine(folder, "Alpha.cs")));
 
             Task<string> replacing = new Passenger.App.Mcp.PassengerTools(window).ReplaceInFiles("count", "sum", wholeWords: true);
-            string answer = Ui.Await(replacing, "replace_in_files' answer");
+            string answer = Ui.Await(replacing, "code_edit' answer");
             Assert.True(answer.Contains("not replaced: ", StringComparison.Ordinal) && answer.Contains("profile.txt", StringComparison.Ordinal),
-                $"replace_in_files did not say it left profile.txt, outside the folder through the link notes.txt: {answer}");
-            Assert.True(File.ReadAllText(target) == kept, $"replace_in_files wrote profile.txt, outside the folder, through the link notes.txt: {File.ReadAllText(target)}");
+                $"code_edit did not say it left profile.txt, outside the folder through the link notes.txt: {answer}");
+            Assert.True(File.ReadAllText(target) == kept, $"code_edit wrote profile.txt, outside the folder, through the link notes.txt: {File.ReadAllText(target)}");
         }
         finally
         {

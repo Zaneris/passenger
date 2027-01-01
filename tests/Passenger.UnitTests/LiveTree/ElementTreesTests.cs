@@ -73,7 +73,7 @@ public sealed class ElementTreesTests
         Assert.Equal([.. Enumerable.Range(0, Element.DeepestNesting).Select(i => $"Link{i}")], all.Select(e => e.Type));
         Assert.Equal([.. Enumerable.Range(1, Element.DeepestNesting).Select(i => (long)i)], all.Select(e => e.Id));
         Assert.True(all[^1] is { Children: [], Deeper: true } && all.Take(all.Count - 1).All(e => e.Deeper is null),
-            "The element at the bound did not say it holds more, or another did: the Live Visual Tree and app_tree would not say what they left out");
+            "The element at the bound did not say it holds more, or another did: the Live Visual Tree and ui_tree would not say what they left out");
     }
 
     private void Each_element_is_made_in_the_frameworks_order_from_where_its_holder_is()

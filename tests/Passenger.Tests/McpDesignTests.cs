@@ -190,7 +190,7 @@ public sealed class McpDesignTests : McpRig
         // A page is no form: how it is changed is said.
         File.WriteAllText(Path.Combine(folder, "Order.axaml"), "<UserControl xmlns=\"https://github.com/avaloniaui\" />");
         CallToolResult page = await Result(client, McpTools.UiDesign, new() { ["path"] = "Order.axaml", ["changes"] = new JsonArray(new JsonObject { ["remove"] = true }) });
-        Assert.True(page.IsError == true && Text(page).Contains(McpTools.Edit, StringComparison.Ordinal), $"A page asked to be designed is answered: {Text(page)}");
+        Assert.True(page.IsError == true && Text(page).Contains(McpTools.CodeEdit, StringComparison.Ordinal), $"A page asked to be designed is answered: {Text(page)}");
 
         await Call(client, McpTools.IdeAction, new() { ["action"] = EditorActions.Undo });
         Assert.True(await Waiting.UntilAsync(() => Task.FromResult(Files() == before), TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(100)),

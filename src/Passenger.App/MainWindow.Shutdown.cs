@@ -197,7 +197,7 @@ public partial class MainWindow
     /// <summary>Why an agent may not open <paramref name="opening"/> now, leaving the folder, or null: it would stop a program
     /// Hot Reload changed, which is the person's to choose, so the agent stops it first itself. In English, as an agent reads it.</summary>
     public string? WhyNotLeave(string opening) => HeldByLeaving() is { Count: > 0 } held
-        ? $"{HeldWords(held, Opening, opening).English}; {Mcp.McpTools.Stop} {Plural.Agreeing(held.Count, "it", "them")} first to go on (session {string.Join(", ", held.Select(t => t.Name))})"
+        ? $"{HeldWords(held, Opening, opening).English}; {Mcp.McpTools.RunStop} {Plural.Agreeing(held.Count, "it", "them")} first to go on (session {string.Join(", ", held.Select(t => t.Name))})"
         : null;
 
     /// <summary>Asks the person whether to stop programs Hot Reload changed that leaving the folder would stop

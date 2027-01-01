@@ -1851,7 +1851,7 @@ The databases its files name</value>
   </data>
   <data name="CoverageDebugged" xml:space="preserve">
     <value>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</value>
-    <comment>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</comment>
+    <comment>test_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</comment>
   </data>
   <data name="CoverageOnDevice" xml:space="preserve">
     <value>A device test project's tests run in its app, where coverage is not measured</value>
@@ -2243,19 +2243,19 @@ The databases its files name</value>
   </data>
   <data name="McpServerIsThePersons" xml:space="preserve">
     <value>Enable MCP server is the person's to change in Settings, never an agent's</value>
-    <comment>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</comment>
+    <comment>An agent's ide_set of Enable MCP Server, which lets agents in without asking the person.</comment>
   </data>
   <data name="AgentFoldersAreThePersons" xml:space="preserve">
     <value>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</value>
-    <comment>An agent's settings_set of the folders agents join without asking the person.</comment>
+    <comment>An agent's ide_set of the folders agents join without asking the person.</comment>
   </data>
   <data name="LocalHistoryIsThePersons" xml:space="preserve">
     <value>Keep Local History is the person's to change in Settings, never an agent's: turned off, nothing an agent's changes write over is kept to put back</value>
-    <comment>An agent's settings_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</comment>
+    <comment>An agent's ide_set of Keep Local History, which decides whether Local History keeps each version of the open folder's files.</comment>
   </data>
   <data name="RecentSolutionsAreThePersons" xml:space="preserve">
     <value>Keep recent solutions is the person's to change in Settings, never an agent's: turned off, the list of what they opened is cleared</value>
-    <comment>An agent's settings_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</comment>
+    <comment>An agent's ide_set of Keep recent solutions, which decides whether Passenger keeps the solutions opened lately.</comment>
   </data>
   <data name="LocalHistoryOff" xml:space="preserve">
     <value>Local History is off, so it keeps nothing new: {place} turns it on</value>
@@ -2267,19 +2267,19 @@ The databases its files name</value>
   </data>
   <data name="UpdateChecksAreThePersons" xml:space="preserve">
     <value>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</value>
-    <comment>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</comment>
+    <comment>An agent's ide_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</comment>
   </data>
   <data name="PreviewsAreThePersons" xml:space="preserve">
     <value>Get preview releases is the person's to change in Settings, never an agent's: it decides whether unfinished versions of Passenger are installed</value>
-    <comment>An agent's settings_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</comment>
+    <comment>An agent's ide_set of Get preview releases, which decides whether Passenger offers and installs previews of its releases.</comment>
   </data>
   <data name="SettingNamesProgram" xml:space="preserve">
     <value>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</value>
-    <comment>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</comment>
+    <comment>An agent's ide_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</comment>
   </data>
   <data name="SettingNamesServers" xml:space="preserve">
     <value>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</value>
-    <comment>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</comment>
+    <comment>An agent's ide_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</comment>
   </data>
   <data name="CommandMadeByInstaller" xml:space="preserve">
     <value>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</value>
@@ -2602,8 +2602,8 @@ The databases its files name</value>
     <comment>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</comment>
   </data>
   <data name="UnityEditorPlaysFor" xml:space="preserve">
-    <value>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</value>
-    <comment>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</comment>
+    <value>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the ui_ tools reach its scenes until it stops</value>
+    <comment>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's ui_ tools reach then: {project} the Unity project's name.</comment>
   </data>
   <data name="GodotSolutionNamesNone" xml:space="preserve">
     <value>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</value>

@@ -18,11 +18,11 @@ public sealed class WebApplicationMcpTests : McpRig
         (int shop, int site) = (WebAddress.FreeLoopbackPort(), WebAddress.FreeLoopbackPort());
         string folder = WebApplicationTests.Solution(shop, site);
         await using McpClient client = await Start(["--mcp", Path.Combine(folder, "Web.sln")], languageServer: false);
-        foreach (string start in (string[])[McpTools.Run, McpTools.DebugStart])
+        foreach (string start in (string[])[McpTools.RunStart, McpTools.DebugStart])
         {
             JsonElement served = await Call(client, start, new() { ["configuration"] = "Shop", ["waitSeconds"] = 60 });
             Assert.Contains($"http://localhost:{shop}/", served.GetProperty("status").GetString(), StringComparison.Ordinal);
-            await Result(client, McpTools.Stop);
+            await Result(client, McpTools.RunStop);
         }
     }
 }

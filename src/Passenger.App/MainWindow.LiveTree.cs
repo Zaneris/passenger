@@ -26,7 +26,7 @@ public partial class MainWindow
     public Godot.GodotUnkeptPanel? Unkept => liveTree!.Unkept;
 
     /// <summary>The inspector in the debugged app told of the property breakpoints as they are now: what an agent's
-    /// breakpoint_set waits for.</summary>
+    /// debug_breakpoint waits for.</summary>
     internal Task PropertyWatches => liveTree!.Watching;
 
     /// <summary>A debugged app's binding values in its .axaml files.</summary>

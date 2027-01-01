@@ -25,7 +25,7 @@ public sealed class McpGDScriptMarksTests : McpRig
             Dictionary<string, string?> homes = new() { [GodotUserFolders.HomeVariable] = folder + "-home" };
             await using McpClient client = await Start(["--mcp", folder], environment: homes);
             JsonElement unused = default;
-            await Until(async () => (await Call(client, McpTools.Diagnostics, new() { ["path"] = "main.gd" })).EnumerateArray()
+            await Until(async () => (await Call(client, McpTools.CodeProblems, new() { ["path"] = "main.gd" })).EnumerateArray()
                 .FirstOrDefault(f => f.TryGetProperty("code", out JsonElement code) && code.ValueKind == JsonValueKind.String && code.GetString() == "UNUSED_VARIABLE")
                 is { ValueKind: JsonValueKind.Object } found
                 && (unused = found).ValueKind == JsonValueKind.Object, "the unused variable's warning with UNUSED_VARIABLE as its code");
@@ -51,14 +51,14 @@ public sealed class McpGDScriptMarksTests : McpRig
             JsonElement note = default;
             await Until(async () =>
             {
-                JsonElement said = await Call(client, McpTools.Diagnostics, new() { ["path"] = "deep.gd" });
+                JsonElement said = await Call(client, McpTools.CodeProblems, new() { ["path"] = "deep.gd" });
                 Assert.True(said.GetArrayLength() > 0, "An agent looking as the script opened found it clean, though it was read only in part");
                 note = said.EnumerateArray().FirstOrDefault(f => f.GetProperty("message").GetString()!.StartsWith("Passenger read no deeper", StringComparison.Ordinal));
                 return note.ValueKind == JsonValueKind.Object;
             }, "the note that the script was read only in part");
             Assert.Equal(("info", 4), (note.GetProperty("severity").GetString(), note.GetProperty("line").GetInt32()));
             Assert.Contains("the rest of the script is unread", note.GetProperty("message").GetString(), StringComparison.Ordinal);
-            ModelContextProtocol.Protocol.CallToolResult built = await Result(client, McpTools.Build);
+            ModelContextProtocol.Protocol.CallToolResult built = await Result(client, McpTools.ProjectBuild);
             Assert.True(built.IsError == true && Text(built).Contains(Passenger.App.Refusals.NothingToBuildOfScripts.English, StringComparison.Ordinal),
                 $"An agent's build of a GDScript game's folder was not refused as Build greys there: {Text(built)}");
         }

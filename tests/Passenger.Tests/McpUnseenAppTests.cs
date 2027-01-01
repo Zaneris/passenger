@@ -226,47 +226,47 @@ public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClass
     public async Task An_agents_own_passenger_runs_debugs_and_profiles_a_desktop_avalonia_app_on_the_headless_platform_and_its_tools_use_it()
     {
         await using McpClient client = await Start(["--mcp", appFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
         // The app never ends by itself, so run must come back once its UI is up: an hour's wait would outlast the call's limit.
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && ran.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The desktop app did not come up on the headless platform: {ran}");
-        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
+        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
 
-        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
+        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 0 }))));
         Assert.Equal(("Agent App", 480d, 360d), (main.Title, main.Width, main.Height));
-        CallToolResult picture = await Result(client, McpTools.AppScreenshot);
+        CallToolResult picture = await Result(client, McpTools.UiShow);
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
         double scaling = main.Scaling;
         Assert.Equal(((int)(480 * scaling), (int)(360 * scaling)), PngSize(image.DecodedData.ToArray()));
         // A window drawn blank (nothing rendered) is a few hundred bytes of PNG; this one has text and controls.
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
 
-        Assert.StartsWith("Clicked Button#Count @", Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" })), StringComparison.Ordinal);
-        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        Assert.StartsWith("Clicked Button#Count @", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" })), StringComparison.Ordinal);
+        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
         // Its text boxes take its system's command key on the headless platform as on its screen, the one primary holds.
-        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#NameBox", ["text"] = "Ada" })), StringComparison.Ordinal);
-        string replaced = Text(await Call(client, McpTools.AppKey, new() { ["control"] = "#NameBox", ["keys"] = "primary+A G" }));
+        Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["control"] = "#NameBox", ["text"] = "Ada" })), StringComparison.Ordinal);
+        string replaced = Text(await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["control"] = "#NameBox", ["keys"] = "primary+A G" }));
         Assert.True(replaced.Contains("it shows \"g\"", StringComparison.Ordinal),
             $"primary+A, {(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+A, did not select the text box's text for G to replace: {replaced}");
 
-        await Call(client, McpTools.Edit, new() { ["path"] = "MainWindow.axaml", ["oldText"] = "Text=\"Nobody greeted\"", ["newText"] = "Text=\"Greeted unseen\"" });
-        JsonElement reloaded = await Call(client, McpTools.HotReload);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "MainWindow.axaml", ["oldText"] = "Text=\"Nobody greeted\"", ["newText"] = "Text=\"Greeted unseen\"" });
+        JsonElement reloaded = await Call(client, McpTools.RunHotReload);
         Assert.True(reloaded.GetProperty("result").GetString() == "applied", $"The window's XAML edit was not applied to the app: {reloaded}");
-        Assert.Contains("\"Greeted unseen\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.Contains("\"Greeted unseen\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
 
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The debugged desktop app did not come up on the headless platform: {started}");
-        Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
-        await Call(client, McpTools.Stop);
+        Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 0 }))));
+        await Call(client, McpTools.RunStop);
 
         // Its Main's arguments reach the app it ends by itself once drawn, as its Main's would.
-        JsonElement frames = (await Call(client, McpTools.Profile, new() { ["arguments"] = "--quit-once-drawn" })).GetProperty("frames");
+        JsonElement frames = (await Call(client, McpTools.RunProfile, new() { ["arguments"] = "--quit-once-drawn" })).GetProperty("frames");
         Assert.True(frames.GetProperty("count").GetInt32() > 0, $"The profile of the desktop app on the headless platform has no frames: {frames}");
-        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
+        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
     }
 
     /// <summary>The six non-profiling unseen desktop app scenarios run concurrently across their own folders.</summary>
@@ -292,27 +292,27 @@ public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClass
     private async Task A_desktop_app_on_avalonia_12_0_runs_on_the_headless_platform_built_for_its_avalonia_and_its_tools_use_it()
     {
         await using McpClient client = await Start(["--mcp", olderFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app on Avalonia {AvaloniaApp.Metadata("Avalonia120Version")} did not build: {built}");
 
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
 
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && ran.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
-            $"The app on Avalonia {AvaloniaApp.Metadata("Avalonia120Version")} did not come up on the headless platform: {ran}\n{Text(await Call(client, McpTools.Output))}");
-        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
-        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
-        CallToolResult picture = await Result(client, McpTools.AppScreenshot);
+            $"The app on Avalonia {AvaloniaApp.Metadata("Avalonia120Version")} did not come up on the headless platform: {ran}\n{Text(await Call(client, McpTools.RunOutput))}");
+        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
+        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.UiTree, new() { ["depth"] = 0 }))));
+        CallToolResult picture = await Result(client, McpTools.UiShow);
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
         double scaling = main.Scaling;
         Assert.Equal(((int)(480 * scaling), (int)(360 * scaling)), PngSize(image.DecodedData.ToArray()));
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
-        Assert.StartsWith("Clicked Button#Count @", Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" })), StringComparison.Ordinal);
-        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
-        await Call(client, McpTools.Edit, new() { ["path"] = "MainWindow.axaml", ["oldText"] = "Text=\"Nobody greeted\"", ["newText"] = "Text=\"Greeted unseen\"" });
-        JsonElement reloaded = await Call(client, McpTools.HotReload);
+        Assert.StartsWith("Clicked Button#Count @", Text(await Call(client, McpTools.UiUse, new() { ["action"] = "click", ["control"] = "#Count" })), StringComparison.Ordinal);
+        Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "MainWindow.axaml", ["oldText"] = "Text=\"Nobody greeted\"", ["newText"] = "Text=\"Greeted unseen\"" });
+        JsonElement reloaded = await Call(client, McpTools.RunHotReload);
         Assert.True(reloaded.GetProperty("result").GetString() == "applied", $"The window's XAML edit was not applied to the app: {reloaded}");
-        Assert.Contains("\"Greeted unseen\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.Contains("\"Greeted unseen\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A desktop head is an Avalonia app to Run with Hot Reload, however little it says so itself: its inspector goes
@@ -320,18 +320,18 @@ public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClass
     private async Task A_desktop_heads_run_with_hot_reload_goes_through_its_inspector_and_a_xaml_edit_in_its_library_reaches_it()
     {
         await using McpClient client = await Start(["--mcp", headFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The head did not build: {built}");
 
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600, ["hotReload"] = true });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600, ["hotReload"] = true });
 
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && ran.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The head was left to dotnet watch, which gives it no inspector: {ran}");
-        await Call(client, McpTools.Edit, new() { ["path"] = "Shared/MainWindow.axaml", ["oldText"] = "Text=\"Nobody greeted\"", ["newText"] = "Text=\"Greeted unseen\"" });
-        JsonElement reloaded = await Call(client, McpTools.HotReload);
+        await Call(client, McpTools.CodeEdit, new() { ["path"] = "Shared/MainWindow.axaml", ["oldText"] = "Text=\"Nobody greeted\"", ["newText"] = "Text=\"Greeted unseen\"" });
+        JsonElement reloaded = await Call(client, McpTools.RunHotReload);
         Assert.True(reloaded.GetProperty("result").GetString() == "applied", $"The XAML edit in the head's library was not applied to the app: {reloaded}");
-        Assert.Contains("\"Greeted unseen\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.Contains("\"Greeted unseen\"", Text(await Call(client, McpTools.UiTree, new() { ["control"] = "#Greeting" })), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>No start of an agent's own Passenger has a display to reach, whatever it runs and however it starts: here the
@@ -351,13 +351,13 @@ public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClass
     private async Task A_desktop_app_that_only_carries_the_headless_platform_is_started_on_it_in_its_mains_place()
     {
         await using McpClient client = await Start(["--mcp", carryingFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && ran.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The package alone was taken to mean the app draws headless, which would leave its Main to open its windows on the person's screen: {ran}");
-        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A launch profile naming the app's assembly under dotnet starts the same desktop app, so it goes the same way,
@@ -365,13 +365,13 @@ public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClass
     private async Task A_desktop_app_a_launch_profile_names_is_started_on_the_headless_platform_in_its_mains_place()
     {
         await using McpClient client = await Start(["--mcp", namedFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = NamedProgramAppFolder.Configuration, ["waitSeconds"] = 3600 });
+        JsonElement ran = await Call(client, McpTools.RunStart, new() { ["configuration"] = NamedProgramAppFolder.Configuration, ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && ran.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The named desktop app was started as it is, where its windows would reach the person's screen: {ran}");
-        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
-        await Call(client, McpTools.Stop);
+        Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
+        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A Main whose own code uses the headless platform chooses for itself: the platform loaded and left is no end,
@@ -382,18 +382,18 @@ public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClass
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows runs an app nobody is to see on a desktop of its own, where its Main needs no stopping");
         await using McpClient client = await Start(["--mcp", choosingFolder], languageServer: false);
-        JsonElement built = await Call(client, McpTools.Build);
+        JsonElement built = await Call(client, McpTools.ProjectBuild);
         Assert.True(built.GetProperty("succeeded").GetBoolean(), $"The app did not build: {built}");
 
-        JsonElement headless = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600, ["hotReload"] = false, ["arguments"] = PlatformChoosingAppFolder.Unseen });
+        JsonElement headless = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600, ["hotReload"] = false, ["arguments"] = PlatformChoosingAppFolder.Unseen });
         string up = headless.GetProperty("status").GetString()!;
         Assert.True(headless.GetProperty("stillRunning").GetBoolean() && up.Contains("on Avalonia's headless platform", StringComparison.Ordinal) && !up.Contains("in place of its Main", StringComparison.Ordinal),
             $"A Main choosing the headless platform did not come up there itself: {headless}");
-        await Call(client, McpTools.Stop);
+        await Call(client, McpTools.RunStop);
 
-        JsonElement ended = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
+        JsonElement ended = await Call(client, McpTools.RunStart, new() { ["waitSeconds"] = 3600, ["hotReload"] = false });
         Assert.True(!ended.GetProperty("stillRunning").GetBoolean() && ended.GetProperty("status").GetString()!.Contains("It was ended as it started", StringComparison.Ordinal),
             $"A Main starting a platform of a screen was not ended as it did, saying why: {ended}");
-        Assert.DoesNotContain(PlatformChoosingAppFolder.PlatformStarted, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
+        Assert.DoesNotContain(PlatformChoosingAppFolder.PlatformStarted, Text(await Call(client, McpTools.RunOutput)), StringComparison.Ordinal);
     }
 }

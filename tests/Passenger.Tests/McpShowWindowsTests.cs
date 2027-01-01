@@ -129,14 +129,14 @@ public sealed class McpShowWindowsTests : McpRig
         Assert.True((await Shown("dialog")).IsError == true, "Settings stayed open after the look");
 
         // Find Action's keys are the same on every system, where Settings' own are not.
-        await Call(client, McpTools.AppKey, new() { ["keys"] = "primary+shift+A", ["app"] = "ide" });
-        Assert.True(await Waiting.UntilAsync(async () => !Text(await Result(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "ActionPopup" })).StartsWith("Nothing in", StringComparison.Ordinal),
+        await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "primary+shift+A", ["app"] = "ide" });
+        Assert.True(await Waiting.UntilAsync(async () => !Text(await Result(client, McpTools.UiTree, new() { ["app"] = "ide", ["filter"] = "ActionPopup" })).StartsWith("Nothing in", StringComparison.Ordinal),
             TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(100)), "Find Action did not open");
-        await Call(client, McpTools.AppType, new() { ["text"] = ActionTitles.ShowSettings.English.TrimEnd('…'), ["app"] = "ide" });
-        await Call(client, McpTools.AppKey, new() { ["keys"] = "Enter", ["app"] = "ide" });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "type", ["text"] = ActionTitles.ShowSettings.English.TrimEnd('…'), ["app"] = "ide" });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "Enter", ["app"] = "ide" });
         Assert.True(await Waiting.UntilAsync(async () => (await Shown("dialog")).IsError != true, TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(100)),
             "The Settings a key opened are not the dialog in front");
-        await Call(client, McpTools.AppKey, new() { ["keys"] = "Escape", ["app"] = "ide" });
+        await Call(client, McpTools.UiUse, new() { ["action"] = "key", ["keys"] = "Escape", ["app"] = "ide" });
         Assert.True((await Shown("dialog")).IsError == true, "Escape left Settings open");
 
         Task<CallToolResult> Shown(string name) => Result(client, McpTools.UiShow, new() { ["path"] = name });
