@@ -3150,11 +3150,13 @@ public sealed partial class DebugController : IDisposable
     /// <summary>Run to Cursor, or Force Run to Cursor: from the live stop the program's own; from a recorded moment shown,
     /// through the recording, running nothing.</summary>
     private Task RunToCursorAsync(ActionContext context, bool force) => LiveOrPastAsync(
-        () => ResumeAsync((session, _) => session.RunToCursorAsync(context.File!.Path, context.Caret.Line, force), DebuggingWords.RunToCursorVerb),
+        () => ResumeAsync((session, _) => session.RunToWhyNot(context.File!.Path, context.Caret.Line) is { } why ? throw new DapException(DapCommands.Continue, why)
+            : session.RunToCursorAsync(context.File!.Path, context.Caret.Line, force), DebuggingWords.RunToCursorVerb),
         () => RanToInTimeAsync(context.File!.Path, context.Caret.Line));
 
     /// <summary>Set Next Statement: a paused thread (<paramref name="on"/>, the one stopped where none is given) goes on from a line
-    /// (from zero) of the method it is in, skipping or repeating what lies between; null when it went, else why not.</summary>
+    /// (from zero) of the method it is in, skipping or repeating what lies between, the edits made while it was paused applied first;
+    /// null when it went, else why not.</summary>
     public async Task<Words?> SetNextStatementAsync(DebugSession session, string path, int line, int? on = null)
     {
         UiThread.Check();
@@ -3172,6 +3174,14 @@ public sealed partial class DebugController : IDisposable
             else if (!session.MovesNextStatement)
             {
                 problem = Refusals.NoNextStatement;
+            }
+            else if (session == Session && !await ApplyBeforeResumingAsync(session))
+            {
+                problem = DebuggingWords.NoThreadPaused;
+            }
+            else if (TabOf(session)?.Lines is { } built && !built.IsBuilt(path, line))
+            {
+                problem = DebuggingWords.LineNotBuilt;
             }
             else if (await session.GotoTargetAsync(thread, path, line) is not { } target)
             {

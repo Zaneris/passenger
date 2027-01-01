@@ -258,16 +258,24 @@ public sealed class DebugAdapter
             {
                 return new GotoTargetsResponse();
             }
-            (int Line, int Column, int ILOffset)? target = await Read(() => debugger.GotoTarget(thread, path, LineIn(arguments.Line), arguments.Column is int column ? ColumnIn(column) : null));
+            (int Line, int Column, int ILOffset, bool InNewCode)? target = await Read(() => debugger.GotoTarget(thread, path, LineIn(arguments.Line), arguments.Column is int column ? ColumnIn(column) : null));
             return target is { } found
-                ? new GotoTargetsResponse { Targets = [new GotoTarget(found.ILOffset, string.Create(CultureInfo.InvariantCulture, $"Line {found.Line}"), LineOut(found.Line), ColumnOut(found.Column))] }
+                ? new GotoTargetsResponse { Targets = [new GotoTarget(found.InNewCode ? -1 - found.ILOffset : found.ILOffset, string.Create(CultureInfo.InvariantCulture, $"Line {found.Line}"), LineOut(found.Line), ColumnOut(found.Column))] }
                 : new GotoTargetsResponse();
         });
         connection.Handle<GotoArguments, object>(DapCommands.Goto, async arguments =>
         {
             await Locked(() =>
             {
-                debugger.SetNextStatement(arguments.ThreadId, arguments.TargetId);
+                // A place in a method's new code is told from one in the code the thread runs by its sign.
+                if (arguments.TargetId < 0)
+                {
+                    debugger.GoOnInNewCode(arguments.ThreadId, -1 - arguments.TargetId);
+                }
+                else
+                {
+                    debugger.SetNextStatement(arguments.ThreadId, arguments.TargetId);
+                }
                 return 0;
             });
             return new object();

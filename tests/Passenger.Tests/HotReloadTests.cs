@@ -122,10 +122,10 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
                 ResetWindow(window);
                 After_a_step_an_edit_applied_as_the_program_runs_goes_on_in_the_new_code_from_the_next_iteration(window);
             });
-            Flow.Step("after lines applied above while paused set next statement goes to a moved line which runs whole", () =>
+            Flow.Step("after lines added above while paused set next statement goes to a moved line which runs whole and to one just typed", () =>
             {
                 ResetWindow(window);
-                After_lines_applied_above_while_paused_set_next_statement_goes_to_a_moved_line_which_runs_whole(window);
+                After_lines_added_above_while_paused_set_next_statement_goes_to_a_moved_line_and_to_one_just_typed(window);
             });
         }
         finally
@@ -771,9 +771,10 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
     }
 
     /// <summary>Paused at the sleep, two lines typed above the greeting and applied leave the loop's frame in its code from
-    /// before: Set Next Statement onto a line the edit added is refused, saying why, and onto the greeting, two lines down
-    /// now, stops there, the program then greeting again, whole, before going on in the new code.</summary>
-    private void After_lines_applied_above_while_paused_set_next_statement_goes_to_a_moved_line_which_runs_whole(MainWindow window)
+    /// before: Set Next Statement onto the greeting, two lines down now, stops there, the program then greeting again, whole,
+    /// before going on in the new code. A line typed above the next stop and not applied is gone to by Set Next Statement all the
+    /// same, and run with what follows it, nothing of the old code before (#4248).</summary>
+    private void After_lines_added_above_while_paused_set_next_statement_goes_to_a_moved_line_and_to_one_just_typed(MainWindow window)
     {
         window.OpenFile(ProgramPath);
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -788,12 +789,6 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         Assert.True(outcome.Result == HotReloadResult.Applied, $"The lines added should apply: {outcome.Said}");
         Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
 
-        editor.GoTo(new TextPosition(2, 4));
-        Ui.Run(window, AppActions.SetNextStatement);
-        Ui.WaitFor(() => window.Status?.Contains("Hot Reload changed the method", StringComparison.Ordinal) == true,
-            () => $"Set Next Statement onto a line the old code lacks to be refused, saying why (status: {window.Status})");
-        Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
-
         editor.GoTo(new TextPosition(4, 4));
         Ui.Run(window, AppActions.SetNextStatement);
         Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(4, LineMarkKind.ExecutionPoint)),
@@ -805,6 +800,31 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         Assert.True(Greeted(window).Take(3).SequenceEqual([1, 1, 2]),
             $"The greeting Set Next Statement went back to should run whole, then the new code: {Output(window)}");
         Assert.Contains("Hello 1\nfirst\nsecond\nHello 2", Output(window).Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+
+        editor.GoTo(new TextPosition(4, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(4, LineMarkKind.ExecutionPoint)),
+            () => $"the program to stop at its next greeting (marks {string.Join(", ", editor.LineMarks)}; output: {Output(window)})");
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        int greeted = Greeted(window).Count;
+        Replace(window, "Greeter.Greet(i);", "Console.WriteLine(\"typed\");\nConsole.WriteLine(\"after\");\nGreeter.Greet(i);");
+        editor.GoTo(new TextPosition(4, 4));
+        int stops = window.Debugger.Session!.Stops;
+        Ui.Run(window, AppActions.SetNextStatement);
+        Ui.WaitFor(() => window.Debugger.Session is { State: DebugState.Paused } moved && moved.Stops > stops && editor.LineMarks.Contains(new LineMark(4, LineMarkKind.ExecutionPoint)),
+            () => $"the arrow at the line just typed (marks {string.Join(", ", editor.LineMarks)}; status: {window.Status}; applied: {window.Debugger.LastApplied?.Said})");
+        Assert.DoesNotContain("typed", Output(window), StringComparison.Ordinal);
+        Assert.Equal(greeted, Greeted(window).Count);
+        Ui.Run(window, AppActions.StepOver);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(5, LineMarkKind.ExecutionPoint)),
+            () => $"the step over the line typed to stop at the next (marks {string.Join(", ", editor.LineMarks)}; status: {window.Status})");
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => Greeted(window).Count > greeted, () => $"the program to greet on ({Output(window)})");
+        // The turn it stood in, from the line typed on, its greeting made once and by the new code.
+        int next = Greeted(window)[greeted - 1] + 1;
+        string[] wrote = [.. Output(window).Split('\n').Select(l => l.Trim()).SkipWhile(l => l != "typed").Take(3)];
+        Assert.True(wrote.SequenceEqual(["typed", "after", $"Hello {next}"]) && Greeted(window).Count(g => g == next) == 1,
+            $"The program should go on from the line typed, then greet {next} once: {Output(window)}");
     }
 
     /// <summary>Two lines typed above the greeting while an apply's update of another edit is being made, after Roslyn

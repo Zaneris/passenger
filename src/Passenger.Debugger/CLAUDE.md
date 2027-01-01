@@ -13,7 +13,9 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   (`LetAbandonedReturnAsync`): never Continue there. Before letting a program go, run it off patch and step stops (CET
   would fault it); a thread caught by a pause or another's stop is never moved there (`GuardsStacks`). One assembly in
   two load contexts is two modules at one base address: key by `ICorDebugModule`, bindings by `ModuleInfo`. After a Hot
-  Reload update read a method's points, locals and IL at the frame's version. A stop's frames come from
+  Reload update read a method's points, locals and IL at the frame's version; a thread is taken into the new code only as the
+  runtime offers it (`GoOnInNewCode`), and at FunctionRemapComplete already stands at a patch there, where a breakpoint set
+  then is never met. A stop's frames come from
   `EnumerateFramesForThread` and `TopFrame`, never `thread.ActiveFrame`, which may be hidden code (#1503). With Just My
   Code the runtime sends no first-chance event (`ThrownIn`); under load breakpoints and an exception's events come late
   (`RanOnPast`, `CatchFrame`). `Task.NotifyDebuggerOfWaitCompletion`'s breakpoint is no GC-safe point. On Windows the

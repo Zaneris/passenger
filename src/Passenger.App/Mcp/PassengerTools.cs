@@ -3761,7 +3761,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             (null, null) => await Resume(s => s.ContinueAsync(), waitSeconds, session, cancel),
             // From a recorded moment the window shows, through the recording, as Run to Cursor goes.
             ({ } file, int to) when await ShowsMomentAsync(session, cancel) => await Recalled(debugger => debugger.RunToInTimeAsync(Named(file), to - 1), session, cancel),
-            ({ } file, int to) => await Resume(debugged => debugged.RunToWhyNot(Named(file)) is { } why ? throw new ModelContextProtocol.McpException(why.English) : debugged.RunToCursorAsync(Named(file), to - 1),
+            ({ } file, int to) => await Resume(debugged => debugged.RunToWhyNot(Named(file), to - 1) is { } why ? throw new ModelContextProtocol.McpException(why.English) : debugged.RunToCursorAsync(Named(file), to - 1),
                 waitSeconds, session, cancel),
             _ => throw new ModelContextProtocol.McpException("Run to a line takes both path and line"),
         };

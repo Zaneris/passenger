@@ -838,8 +838,9 @@ public sealed class DebugSession
     public Task StepOutAsync(int? on = null) => Resume(DapCommands.StepOut, on: on);
 
     /// <summary>Why Run to Cursor can't run to a file's line: one of XAML the program reads as it runs, whose breakpoints are
-    /// sent as the code that loads it; null where it can.</summary>
-    public Words? RunToWhyNot(string path) => (MauiXaml is not null || XamlAtRunTime) && IsRunTimeXaml(path) ? Refusals.NoRunToCursorInXaml : null;
+    /// sent as the code that loads it, or, given the line (from zero), one written since the build; null where it can.</summary>
+    public Words? RunToWhyNot(string path, int? line = null) => (MauiXaml is not null || XamlAtRunTime) && IsRunTimeXaml(path) ? Refusals.NoRunToCursorInXaml
+        : line is int to && !lines.IsBuilt(path, to) ? NotBuilt : null;
 
     /// <summary>Runs on to a line: a breakpoint the user never sees, gone again at the next stop (the stop shown again when the
     /// continue is refused among them, so no later run stops at a breakpoint no one set); forced, past every other breakpoint

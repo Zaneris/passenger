@@ -618,7 +618,9 @@ public partial class ManagedDebugger
                 case DeferredExceptionStop a: await StopAtExceptionIfHit(a).ConfigureAwait(false); break;
                 case HandlingFailed a: StopForFailure(a); break;
                 case DataBreakpointCorDebugManagedCallbackEventArgs a: await HandleDataBreakpoint(a).ConfigureAwait(false); break;
+                case FunctionRemapOpportunityCorDebugManagedCallbackEventArgs a when TookChosenPlace(a): break;
                 case FunctionRemapOpportunityCorDebugManagedCallbackEventArgs a: HandleFunctionRemapOpportunity(a); break;
+                case FunctionRemapCompleteCorDebugManagedCallbackEventArgs a when StoodInNewCode(a): break;
                 case FunctionRemapCompleteCorDebugManagedCallbackEventArgs a: HandleFunctionRemapComplete(a); break;
                 case DebuggerErrorCorDebugManagedCallbackEventArgs a: await HandleDebuggerError(a).ConfigureAwait(false); break;
                 case EvalCompleteCorDebugManagedCallbackEventArgs or EvalExceptionCorDebugManagedCallbackEventArgs when IsAbandonedEvaluationsEnd(e): LetGoAbandonedEvaluation(e); break;
@@ -982,6 +984,7 @@ public partial class ManagedDebugger
         EndSmartStep();
         _asyncStepper?.EndConsumerWait();
         LetGoOfPlace();
+        _goesOnInNew = null;
         if (reason != StopReasons.Goto)
         {
             _movedCaught.Clear();
@@ -2235,6 +2238,7 @@ public partial class ManagedDebugger
             LetGoOfPlace();
         }
         _stepFromPlace = null;
+        _goesOnInNew = null;
         _movedCaught.Clear();
         _unhandledByUser = null;
         _stopShown = false;

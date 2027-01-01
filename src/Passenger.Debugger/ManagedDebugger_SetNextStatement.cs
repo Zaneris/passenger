@@ -7,7 +7,7 @@ namespace Passenger.Debugger;
 /// <summary>Set Next Statement: a paused thread goes on from another line of the method it is in, the runtime moving
 /// its instruction pointer (ICorDebugILFrame.SetIP) once it says the move is safe. The line is read in the code the frame
 /// runs, which after a Hot Reload update may be the method's code from before it, its lines where the text now has
-/// them.</summary>
+/// them; one the update added is gone to as the runtime takes the frame into the new code (<see cref="GoOnInNewCode"/>).</summary>
 public partial class ManagedDebugger
 {
     /// <summary>The runtime's warning that the place moved to is part way through a statement (CORDBG_S_BAD_END_SEQUENCE_POINT).</summary>
@@ -19,10 +19,10 @@ public partial class ManagedDebugger
 
     /// <summary>Where a paused thread could go on from at a line, or a place in it given a column: the line's first statement
     /// (1-based, as its sequence point starts) and its IL offset, when the line is in the method its top frame runs, else a
-    /// statement of that method starting on the line beside another's; null otherwise. Throws, saying why, for a line of code an
-    /// update changed that the frame, still in the method's code from before it, does not run, and for one of a method inside a
-    /// native call, whose stub the runtime may show above it.</summary>
-    public (int Line, int Column, int ILOffset)? GotoTarget(int threadId, string filePath, int line, int? column = null)
+    /// statement of that method starting on the line beside another's, in the code an update gave the method where the frame's has none there
+    /// (<see cref="InNewCode"/>); null otherwise. Throws, saying why, for a line of code an update changed that the frame can't be taken to,
+    /// and for one of a method inside a native call, whose stub the runtime may show above it.</summary>
+    public (int Line, int Column, int ILOffset, bool InNewCode)? GotoTarget(int threadId, string filePath, int line, int? column = null)
     {
         if (!_threads.TryGetValue(threadId, out ThreadInfo? info))
         {
@@ -45,6 +45,10 @@ public partial class ManagedDebugger
             target = module.MetadataReader.ResolveBreakpoint(filePath, line, column, function.Token, running) is { } own
                 && own.StartLine == line && own.MethodToken == function.Token ? own : null;
         }
+        if (at.IsTop && target?.StartLine != line && InNewCode(frame, module, threadId, filePath, line, column) is { } added)
+        {
+            return (added.StartLine, added.StartColumn, added.ILOffset, true);
+        }
         if (target is not null && (target.Rewritten || (target.StartLine != line && RunsReplacedCode(function, version))))
         {
             throw new DebuggerException(DebuggerWords.LineInReplacedCode(line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
@@ -53,7 +57,85 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.RuntimeCodeAbove));
         }
-        return target is null ? null : (target.StartLine, target.StartColumn, target.ILOffset);
+        return target is null ? null : (target.StartLine, target.StartColumn, target.ILOffset, false);
+    }
+
+    /// <summary>The statement that starts on a line in the code an update gave the method of a frame still in the code from before it,
+    /// where the runtime will take the frame there as its thread goes on: it stands at an active statement whose place in the new code
+    /// is known, in the same handler as the line's, and holds the closures used there. Null otherwise.</summary>
+    private ModuleMetadataReader.ResolvedBreakpoint? InNewCode(ICorDebugILFrame frame, ModuleInfo module, int threadId, string filePath, int line, int? column)
+    {
+        ModuleMetadataReader reader = module.MetadataReader;
+        int token = frame.Function.Token;
+        (int ip, CorDebugMappingResult mapping) = frame.IP;
+        // A step begun on a thread moved while merely caught can be lost, and this begins one.
+        if (_movedCaught.ContainsKey(threadId) || reader.VersionOf(frame) is not int from || frame.Function.TryGetCurrentVersionNumber(out uint newest) is not Cor.S_OK || newest == from || !mapping.HasFlag(CorDebugMappingResult.MAPPING_EXACT)
+            || !_statementUpdates.ContainsKey((reader.Mvid, token, from, ip)) || RemapTarget(module, token, from, (int)newest, ip, threadId, stepping: false) is not { Document: not null } there)
+        {
+            return null;
+        }
+        return reader.ResolveBreakpoint(filePath, line, column, token, (token, (int)newest)) is { } added && added.StartLine == line && added.MethodToken == token
+            && Handlers(there.Offset).SequenceEqual(Handlers(added.ILOffset)) && reader.HoldsClosuresOf(token, from, ip, (int)newest, added.ILOffset) ? added : null;
+
+        IEnumerable<int> Handlers(int offset) => (reader.Regions(token, (int)newest) ?? []).Where(region => offset >= region.HandlerOffset && offset < region.HandlerOffset + region.HandlerLength)
+            .Select(region => region.HandlerOffset);
+    }
+
+    /// <summary>A thread on its way into the code an update gave the method it is in, and the IL offset it is to stop at there.</summary>
+    private (int Thread, int ILOffset)? _goesOnInNew;
+
+    /// <summary>Takes a paused thread, still in its method's code from before an update, to a statement of the new code: let go, it
+    /// runs nothing of the old, the runtime offering the new code right where it stands (<see cref="TookChosenPlace"/>).</summary>
+    public void GoOnInNewCode(int threadId, int ilOffset)
+    {
+        ICorDebugThread thread = SteppingThread(threadId).Thread;
+        if (_stepper is not null || _stepAfterEvaluation is not null || _stepFromPlace is not null)
+        {
+            throw new DebuggerException(DebuggerWords.StepUnderWay);
+        }
+        SettleLines();
+        ForgetReturnedValues();
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Set Next Statement on thread {threadId} to IL_{ilOffset:X4} of its method's new code"));
+        // Were the new code not offered, the thread would stop at its next statement and no further.
+        SetupStepper(thread, StepType.StepOver);
+        _goesOnInNew = (threadId, ilOffset);
+        Continue(clearVariables: true);
+    }
+
+    /// <summary>What stands for the runtime's answer where the thread offered the new code shows no frame to take there (E_FAIL).</summary>
+    private const int NoFrameToMove = unchecked((int)0x80004005);
+
+    /// <summary>The new code offered to the thread on its way there: taken at the place chosen, where it then stops
+    /// (<see cref="StoodInNewCode"/>); refused, it stops where it stands, saying why. Whether the offer was that thread's.</summary>
+    private bool TookChosenPlace(FunctionRemapOpportunityCorDebugManagedCallbackEventArgs offer)
+    {
+        if (_goesOnInNew is not (int going, int offset) || going != offer.Thread.Id)
+        {
+            return false;
+        }
+        EndStepForStop();
+        int taken = offer.Thread.ActiveFrame is ICorDebugILFrame2 frame ? frame.TryRemapFunction((uint)offset) : NoFrameToMove;
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {going} goes on in the new code at IL_{offset:X4}, from IL_{offer.OldILOffset:X4}: 0x{taken:X8}"));
+        if (taken != Cor.S_OK)
+        {
+            ReportStop(going, StopReasons.Goto, text: DebuggerWords.CannotGoOnThere(DebuggerWords.WillNotMove(taken.ToString("X8", CultureInfo.InvariantCulture))));
+            return true;
+        }
+        Continue(clearVariables: false);
+        return true;
+    }
+
+    /// <summary>The thread stands in the new code at the place chosen, held there by the runtime's own patch before anything of it runs: the
+    /// stop. Whether it was that thread.</summary>
+    private bool StoodInNewCode(FunctionRemapCompleteCorDebugManagedCallbackEventArgs complete)
+    {
+        if (_goesOnInNew?.Thread != complete.Thread.Id)
+        {
+            return false;
+        }
+        _stoppedByEvent = complete.Thread.Id;
+        ReportStop(complete.Thread.Id, StopReasons.Goto);
+        return true;
     }
 
     /// <summary>Whether a frame at a version of a function runs code a Hot Reload update has replaced since.</summary>
