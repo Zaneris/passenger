@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -89,6 +90,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Flow.StepApart("a release after a security release this version lacks is a security update in that releases words", () => new UpdatesTests(images), t => t.A_release_after_a_security_release_this_version_lacks_is_a_security_update_in_that_releases_words());
         await Flow.StepApartAsync("a 0 3 4 is told 0 4 1 is a security update in 0 4 0s words and a 0 4 0 that it is out", () => new UpdatesTests(images), t => t.A_0_3_4_is_told_0_4_1_is_a_security_update_in_0_4_0s_words_and_a_0_4_0_that_it_is_out());
         await Flow.StepApartAsync("a preview is offered to a copy that gets them alone and a stable release goes first where the person set nothing", () => new UpdatesTests(images), t => t.A_preview_is_offered_to_a_copy_that_gets_them_alone_and_a_stable_release_goes_first_where_the_person_set_nothing());
+        await Flow.StepApartAsync("a preview the releases feed names counts once out by its own file and GitHubs list is asked only where the feed is unread", () => new UpdatesTests(images), t => t.A_preview_the_releases_feed_names_counts_once_out_by_its_own_file_and_GitHubs_list_is_asked_only_where_the_feed_is_unread());
         await Flow.StepApartAsync("a list kept by a Passenger that knows no previews is read whole again for them", () => new UpdatesTests(images), t => t.A_list_kept_by_a_Passenger_that_knows_no_previews_is_read_whole_again_for_them());
         Flow.StepApart("get preview releases turned on offers the newest preview and turned off drops it for the latest release", () => new UpdatesTests(images), t => t.Get_preview_releases_turned_on_offers_the_newest_preview_and_turned_off_drops_it_for_the_latest_release());
         Flow.StepApart("an installed preview is updated to the next preview and then to the stable release", () => new UpdatesTests(images), t => t.An_installed_preview_is_updated_to_the_next_preview_and_then_to_the_stable_release());
@@ -822,7 +824,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         github.Answer = Listed(Before());
         await Offered("with previews out", "0.5.10", PreviewsTaken.None, "0.5.11", security: true);
         await Offered("with previews out", "1.0.0-preview.2", PreviewsTaken.None, null, security: false);
-        Assert.True(github.Listings == 0, $"A copy that gets no previews asked GitHub's list {github.Listings} times");
+        Assert.True(github.Listings == 0 && github.FeedRequests.Length == 0, $"A copy that gets no previews asked GitHub's list {github.Listings} times and the releases' feed {github.FeedRequests.Length} times");
         await Offered("with previews out", "0.5.10", PreviewsTaken.Every, "1.0.0-preview.10", security: false);
         await Offered("with previews out", "0.5.9", PreviewsTaken.Every, "1.0.0-preview.10", security: true);
         await Offered("with previews out", "1.0.0-preview.2", PreviewsTaken.UntilStable, "1.0.0-preview.10", security: false);
@@ -836,6 +838,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         await Offered("with 1.0.0 out", "1.0.0-preview.2", PreviewsTaken.Every, "1.1.0-preview.1", security: false);
         await Offered("with 1.0.0 out", "1.0.0", PreviewsTaken.None, null, security: false);
         Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+        Assert.True(github.Listings == 0, $"Previews the releases' feed names were asked of GitHub's list {github.Listings} times, whose limit counts every question from an address");
 
         (_, string own) = StandIn.OwnFile(github.Answer.Body)!.Value;
         github.Own = new StandIn.Reply(200, own);
@@ -846,11 +849,81 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.True(unknown is ReleaseAnswer.Failed, $"With GitHub's list failing, a 1.0.0 that gets previews was told more than that its check failed: {unknown.Said}");
     }
 
+    /// <summary>The releases' feed only names previews: the newest by version whose own file is there and names it counts, a tag
+    /// not out yet or taken back no failure, nothing else in the feed followed; a feed unchanged is read from what was kept;
+    /// and GitHub's list is asked where the feed, or a preview's file, is not answered for or is no feed.</summary>
+    private async Task A_preview_the_releases_feed_names_counts_once_out_by_its_own_file_and_GitHubs_list_is_asked_only_where_the_feed_is_unread()
+    {
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        github.Answer = Listed(Made("v1.0.0-preview.20", prerelease: true), Made("v0.5.14"));
+        foreach ((string tag, string file) in ((string, string)[])[("v1.0.0-preview.2", Own("v1.0.0-preview.2")), ("v1.0.0-preview.10", Own("v1.0.0-preview.10")),
+            ("v1.0.0-preview.11", Own("v1.0.0-preview.9")), ("v1.0.0-preview.12", "<html>"), ("v1.0.0-preview.013", Own("v1.0.0-preview.013"))])
+        {
+            github.Serve(tag, ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(file));
+        }
+        StandIn.Reply Named(params string[] tags) => new(200, StandIn.FeedOf(tags));
+        string dtd = "<!DOCTYPE feed [<!ENTITY tag SYSTEM \"file:///etc/hosts\">]>" + StandIn.FeedOf("v1.0.0-preview.10");
+        List<string> wrong = [];
+        foreach ((string when, StandIn.Reply given, string? failing, string? expected, int listings) in ((string, StandIn.Reply, string?, string?, int)[])
+        [
+            ("named out of order, a release after them", Named("v0.5.14", "v1.0.0-preview.2", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("the newest a tag alone", Named("v1.0.0-preview.15", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("the newest's file another's, or none", Named("v1.0.0-preview.12", "v1.0.0-preview.11", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("tags of no exact version", Named("v1.0.0-preview.013", "1.0.0-preview.14", "v1.0.0-preview.14-x", "v1.0.0-rc.1", "v1.0.0-preview.10"), null, "1.0.0-preview.10", 0),
+            ("no preview out", Named("v1.0.0-preview.15", "v0.5.14"), null, null, 0),
+            ("no release named", Named(), null, null, 0),
+            ("the newest's file not answered for", Named("v1.0.0-preview.10", "v1.0.0-preview.2"), "v1.0.0-preview.10", "1.0.0-preview.20", 1),
+            ("a feed gone", new(404, string.Empty), null, "1.0.0-preview.20", 1),
+            ("a feed refused", new(429, string.Empty), null, "1.0.0-preview.20", 1),
+            ("no feed", new(200, "<html/>"), null, "1.0.0-preview.20", 1),
+            ("a feed of entities", new(200, dtd), null, "1.0.0-preview.20", 1),
+            ("a feed past its size", new(200, StandIn.FeedOf("v1.0.0-preview.10") + new string(' ', 3 * 1024 * 1024)), null, "1.0.0-preview.20", 1),
+        ])
+        {
+            (github.Feed, github.Failing) = (given, failing);
+            int before = github.Listings;
+            ReleaseAnswer answer = (await Asked(GitHubListing.None)).Answer;
+            LatestRelease? offered = (answer as ReleaseAnswer.Newer)?.Release;
+            if (answer is ReleaseAnswer.Failed || offered?.Version != expected || github.Listings - before != listings)
+            {
+                wrong.Add($"With {when}, a preview was offered {offered?.Version ?? "nothing"}, not {expected ?? "nothing"}, and GitHub's list asked {github.Listings - before} times, not {listings}: {answer.Said}");
+            }
+        }
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        github.Failing = null;
+        github.Feed = Named("v1.0.0-preview.10") with { ETag = "W/\"fed-1\"" };
+        GitHubListing kept = (await Asked(GitHubListing.None)).Kept;
+        string[] headers = [.. Head(github.FeedRequests[^1]).Skip(1).Select(h => h.Split(':')[0]).Order(StringComparer.OrdinalIgnoreCase)];
+        Assert.True(headers.SequenceEqual(["Host", "User-Agent"], StringComparer.OrdinalIgnoreCase), $"The question of the feed sent more than the request itself: {string.Join(", ", headers)}");
+        int files = github.RequestsFor(ReleaseFeed.OwnFile).Length;
+        // As the state keeps it, a restart later.
+        ReleaseAnswer again = (await Asked(JsonSerializer.Deserialize<GitHubListing>(JsonSerializer.Serialize(kept))!)).Answer;
+        Assert.True(Head(github.FeedRequests[^1]).Contains("If-None-Match: W/\"fed-1\"") && github.RequestsFor(ReleaseFeed.OwnFile).Length == files + 1
+            && again is ReleaseAnswer.Newer { Release: { Version: "1.0.0-preview.10", Link: var link } } && link.AbsoluteUri.StartsWith(github.Downloads.AbsoluteUri, StringComparison.Ordinal),
+            $"A feed unchanged since its ETag was not read from what was kept: {again.Said}");
+
+        github.Feed = Named("v1.0.0-preview.15", "v1.0.0-preview.10") with { ETag = "W/\"fed-2\"" };
+        kept = (await Asked(GitHubListing.None)).Kept;
+        github.Serve("v1.0.0-preview.15", ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(Own("v1.0.0-preview.15")));
+        again = (await Asked(kept)).Answer;
+        Assert.True(again is ReleaseAnswer.Newer { Release.Version: "1.0.0-preview.15" }, $"A preview named before it was out stayed unheard of once it was, its feed unchanged: {again.Said}");
+
+        string Own(string tag) => new JsonObject
+        {
+            ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = new JsonArray(new JsonObject { ["name"] = Releases.ThisSystemsAsset(portable: false), ["size"] = 1000 }),
+        }.ToJsonString();
+
+        async Task<ReleaseCheck> Asked(GitHubListing kept) =>
+            await Releases.AskAsync(feed, "1.0.0-preview.1", PreviewsTaken.UntilStable, kept, TimeProvider.System, TestContext.Current.CancellationToken);
+    }
+
     /// <summary>What an older Passenger kept of GitHub's list, and one gone back to keeps after a newer, knows no previews: the
     /// list is read whole for them, not taken as unchanged by its ETag, and by it again from then on.</summary>
     private async Task A_list_kept_by_a_Passenger_that_knows_no_previews_is_read_whole_again_for_them()
     {
         ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
+        github.Feed = new StandIn.Reply(404, string.Empty);
         github.Answer = Listed(Made("v1.0.0-preview.2", prerelease: true), Made("v0.5.10")) with { ETag = "\"listed-2\"" };
         ReleaseListing older = new(new ListedRelease("0.5.10", "v0.5.10", ReleaseFeed.GitHubReleases, []), null);
         foreach (GitHubListing kept in (GitHubListing[])
@@ -3393,12 +3466,15 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         private const string DownloadPath = "/Zaneris/passenger/releases/download/";
         private const string LatestPath = "/Zaneris/passenger/releases/latest/download/" + ReleaseFeed.OwnFile;
+        private const string FeedPath = "/Zaneris/passenger/releases.atom";
 
         private readonly List<string> heads = [];
         private readonly ConcurrentDictionary<string, byte[]> files = new(StringComparer.Ordinal);
         private readonly StandInHttp http;
         private Reply? answer;
         private Reply? own;
+        private Reply? feed;
+        private string? failing;
         private Held? holding;
         private TaskCompletionSource? answersHeld;
 
@@ -3436,6 +3512,24 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             get => Volatile.Read(ref own);
             set => Volatile.Write(ref own, value);
         }
+
+        /// <summary>The answer for the releases' feed in place of the one written from <see cref="Answer"/>'s list
+        /// (<see cref="FeedOf"/>).</summary>
+        public Reply? Feed
+        {
+            get => Volatile.Read(ref feed);
+            set => Volatile.Write(ref feed, value);
+        }
+
+        /// <summary>The tag of a release whose files are answered 500.</summary>
+        public string? Failing
+        {
+            get => Volatile.Read(ref failing);
+            set => Volatile.Write(ref failing, value);
+        }
+
+        /// <summary>The requests for the releases' feed, each head as it came.</summary>
+        public string[] FeedRequests => [.. Requests.Where(head => Target(head) == FeedPath)];
 
         public IReadOnlyList<string> Requests
         {
@@ -3510,17 +3604,35 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             {
                 return null;
             }
+            return (tag, Written(releases[0], releases).ToJsonString());
+        }
+
+        /// <summary>A release's own file, its security release the newest of <paramref name="releases"/> up to it, out by the
+        /// time it was.</summary>
+        private static JsonObject Written(JsonObject of, IEnumerable<JsonObject> releases)
+        {
+            string tag = of["tag_name"]!.GetValue<string>();
             string version = tag.TrimStart('v');
             JsonObject? security = releases
+                .Where(release => release["published_at"]?.GetValue<DateTimeOffset>() is not { } at || of["published_at"]?.GetValue<DateTimeOffset>() is not { } then || at <= then)
                 .Select(release => (Tag: release["tag_name"]?.GetValue<string>() ?? string.Empty, Notes: release["body"]?.GetValue<string>()))
                 .Where(release => release.Notes is { } notes && notes.Split('\n').Any(line => line.Trim() == ReleaseNotes.SecurityMarker)
                     && !release.Tag.Contains('-', StringComparison.Ordinal) && VersionOrder.Instance.Compare(release.Tag.TrimStart('v'), version) <= 0)
                 .OrderByDescending(release => release.Tag.TrimStart('v'), VersionOrder.Instance)
                 .Select(release => new JsonObject { ["tag"] = release.Tag, ["notes"] = release.Notes })
                 .FirstOrDefault();
-            JsonArray carried = [.. (releases[0]["assets"] as JsonArray ?? []).OfType<JsonObject>()
+            JsonArray carried = [.. (of["assets"] as JsonArray ?? []).OfType<JsonObject>()
                 .Select(asset => new JsonObject { ["name"] = asset["name"]?.GetValue<string>(), ["size"] = asset["size"]?.GetValue<long>() ?? 0 })];
-            return (tag, new JsonObject { ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = carried, ["security"] = security }.ToJsonString());
+            return new JsonObject { ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = carried, ["security"] = security };
+        }
+
+        /// <summary>The feed GitHub keeps of the releases, one an entry by its tag, with its page's link and its notes.</summary>
+        public static string FeedOf(params IEnumerable<string> tags)
+        {
+            XNamespace atom = "http://www.w3.org/2005/Atom";
+            return new XDocument(new XElement(atom + "feed", new XElement(atom + "id", "tag:github.com,2008:https://github.com/Zaneris/passenger/releases"),
+                tags.Select(tag => new XElement(atom + "entry", new XElement(atom + "id", $"tag:github.com,2008:Repository/1/{tag}"),
+                    new XElement(atom + "link", new XAttribute("href", $"http://elsewhere.invalid/{tag}")), new XElement(atom + "content", new XAttribute("type", "html"), "<p>Notes</p>"))))).ToString();
         }
 
         private static string Target(string head) => head.Split(' ', 3) is [_, var path, ..] ? path : string.Empty;
@@ -3534,6 +3646,10 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             if (exchange.Path == LatestPath)
             {
                 await AnswerLatestAsync(exchange);
+            }
+            else if (exchange.Path == FeedPath)
+            {
+                await AnswerFeedAsync(exchange);
             }
             else if (exchange.Path.StartsWith(DownloadPath, StringComparison.Ordinal))
             {
@@ -3584,6 +3700,29 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             }
         }
 
+        /// <summary>The releases' feed: the test's answer for it, else one of the releases out in the list, each serving its
+        /// own file; the list's own failure where it fails.</summary>
+        private async Task AnswerFeedAsync(StandInHttp.Exchange exchange)
+        {
+            if ((Feed ?? Answer) is not { } reply)
+            {
+                await exchange.UntilClosedAsync();
+                return;
+            }
+            await HeldAsync(exchange);
+            if (Feed is null && reply.Status == 200)
+            {
+                JsonObject[] releases = [.. (JsonNode.Parse(reply.Body) as JsonArray ?? []).OfType<JsonObject>().Where(release => release["draft"]?.GetValue<bool>() != true)];
+                foreach (JsonObject release in releases)
+                {
+                    Serve(release["tag_name"]!.GetValue<string>(), ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(Written(release, releases).ToJsonString()));
+                }
+                reply = new Reply(200, FeedOf(releases.Select(release => release["tag_name"]!.GetValue<string>())));
+            }
+            bool unchanged = reply.ETag is { } etag && exchange.Header("If-None-Match") == etag;
+            await exchange.ReplyAsync(unchanged ? 304 : reply.Status, unchanged ? null : "application/atom+xml; charset=utf-8", unchanged ? string.Empty : reply.Body, reply.ETag is { } given ? $"ETag: {given}\r\n" : string.Empty);
+        }
+
         private async Task HeldAsync(StandInHttp.Exchange exchange)
         {
             if (Volatile.Read(ref answersHeld) is { } held)
@@ -3594,9 +3733,10 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         private async Task SendFileAsync(StandInHttp.Exchange exchange, string file)
         {
-            if (!files.TryGetValue(file, out byte[]? body))
+            bool fails = Failing is { } tag && file.StartsWith(tag + "/", StringComparison.Ordinal);
+            if (fails || !files.TryGetValue(file, out byte[]? body))
             {
-                await exchange.ReplyAsync(404, null, []);
+                await exchange.ReplyAsync(fails ? 500 : 404, null, []);
                 return;
             }
             await exchange.HeadAsync(200, "application/octet-stream", body.Length);

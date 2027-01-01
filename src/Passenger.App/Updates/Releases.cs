@@ -5,6 +5,8 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Packages;
 
@@ -38,6 +40,10 @@ public sealed record ReleaseFeed(Uri Listing, TimeSpan Timeout)
     /// <summary>The latest release's own file, through the link GitHub keeps to the latest release's files, which its API's
     /// limit on questions does not count: GitHub's for GitHub's feed, else the same path on the feed's own host.</summary>
     public Uri Latest => Listing == GitHub ? new Uri(GitHubReleases, $"releases/latest/download/{OwnFile}") : new Uri(Listing, $"/Zaneris/passenger/releases/latest/download/{OwnFile}");
+
+    /// <summary>The Atom feed of the releases, the newest ten, which names previews too and which GitHub's API's limit on
+    /// questions does not count either: GitHub's for GitHub's feed, else the same path on the feed's own host.</summary>
+    public Uri Tags => Listing == GitHub ? new Uri("https://github.com/Zaneris/passenger/releases.atom") : new Uri(Listing, "/Zaneris/passenger/releases.atom");
 
     /// <summary>GitHub's, or the one <c>PASSENGER_RELEASES</c> names (<see cref="EnvironmentValues.Address(string, string)"/>).</summary>
     public static ReleaseFeed Default =>
@@ -116,8 +122,8 @@ public sealed record ListedRelease(string Version, string Tag, Uri Page, IReadOn
 /// <summary>A security release: its version, its tag and what it fixes (<see cref="ReleaseNotes.SecurityOf"/>).</summary>
 public sealed record ListedSecurity(string Version, string Tag, string Fixes);
 
-/// <summary>What GitHub's list says of previews: the newest and the newest security release it holds, null where none is, and
-/// the ETag of the list they were read from.</summary>
+/// <summary>What GitHub's list, or the releases' feed, says of previews: the newest and the newest security release up to it,
+/// null where none is, and the ETag of what they were read from.</summary>
 public sealed record PreviewListing(string ETag, ListedRelease? Latest, ListedSecurity? Security);
 
 /// <summary>What a check keeps of GitHub's list of releases, across restarts: the list as last read and the ETag GitHub
@@ -130,6 +136,10 @@ public sealed record GitHubListing(string? ETag = null, ReleaseListing? Read = n
     /// <summary>The previews as last read, with the ETag of their own list: a Passenger that knows no previews may have kept
     /// a newer list's since, leaving these as they were.</summary>
     public PreviewListing? Previews { get; init; }
+
+    /// <summary>The previews as the releases' feed last named them (<see cref="ReleaseFeed.Tags"/>), with the feed's ETag; null
+    /// where it was not read, or named one not out yet, which the feed may say no more of once it is.</summary>
+    public PreviewListing? Feed { get; init; }
 
     /// <summary>The previews of the list <see cref="ETag"/> names; null where that list was read by a Passenger that knows none.</summary>
     [JsonIgnore]
@@ -146,8 +156,8 @@ public sealed record GitHubListing(string? ETag = null, ReleaseListing? Read = n
 /// <summary>Finds the latest release: its own file first (<see cref="ReleaseFeed.Latest"/>), read through GitHub's download
 /// link, which its API's limit of questions from a network does not count; GitHub's API's list of releases only where that
 /// file can't be read (a release before it carried one), as GitHub asks: with the ETag of the list as last read, and not
-/// again before the moment its answer named (<see cref="GitHubListing"/>). A copy that gets previews asks that list too, as
-/// the link never leads to one. Each a GET as <see cref="OutboundHttp"/> makes it, with no token. Drafts are never offered,
+/// again before the moment its answer named (<see cref="GitHubListing"/>). The link never leads to a preview: a copy that
+/// gets them reads the newest's name in the releases' feed and that one's own file, the list where either is unread. Each a GET as <see cref="OutboundHttp"/> makes it, with no token. Drafts are never offered,
 /// nor any pre-release but a preview (<c>v1.0.0-preview.1</c>), which only such a copy hears of.</summary>
 public static partial class Releases
 {
@@ -160,6 +170,12 @@ public static partial class Releases
 
     /// <summary>The most a release's own file may be: its files' names and one release's notes, some kilobytes.</summary>
     private const long OwnLimit = 1024 * 1024;
+
+    /// <summary>The most the releases' feed may be: ten releases' notes, some hundred kilobytes.</summary>
+    private const long FeedLimit = 2 * 1024 * 1024;
+
+    /// <summary>The most previews a feed names that are asked for their own file.</summary>
+    private const int MostTried = 10;
 
     /// <summary>The format of the release's own file this Passenger reads.</summary>
     public const int OwnFormat = 1;
@@ -217,7 +233,8 @@ public static partial class Releases
         ReleaseAnswer.Newer? stable = null;
         try
         {
-            OwnRead own = await ReadOwnAsync(feed, limit.Token).ConfigureAwait(false);
+            OwnRead own = await ReadOwnAsync(feed.Latest, feed, previews: false, limit.Token).ConfigureAwait(false);
+            Words? unfed = null;
             if (own.Listing is { } listing)
             {
                 ReleaseAnswer latest = Compare(listing, running);
@@ -226,9 +243,17 @@ public static partial class Releases
                 {
                     return new(latest, kept) { Below = SecurityBelow(listing, running) };
                 }
+                asking = feed.Tags;
+                FeedRead read = await ReadFeedAsync(feed, kept.Feed, limit.Token).ConfigureAwait(false);
+                if (read.Previews is { } named)
+                {
+                    return Newest(listing, named, running, previews, $"from {feed.Tags}, as this copy gets previews{read.Noted}", kept with { Feed = read.Kept });
+                }
+                unfed = read.Why;
             }
             Words why = own.Why ?? UpdatesWords.NoAnswerGiven;
-            string because = own.Listing is null ? $"{feed.Latest} could not be read: {why.English}" : "this copy gets previews";
+            string because = own.Listing is null ? $"{feed.Latest} could not be read: {why.English}"
+                : $"this copy gets previews and {feed.Tags} could not be read: {(unfed ?? UpdatesWords.NoAnswerGiven).English}";
             if (kept.Holds(clock.GetUtcNow()) is { } until)
             {
                 Words waits = UpdatesWords.TakesNoQuestions(Moments.Words(until));
@@ -261,41 +286,107 @@ public static partial class Releases
     private static ListedSecurity? SecurityBelow(ReleaseListing stable, string running) =>
         VersionOrder.IsPrerelease(running) && stable.Security is { } security && VersionOrder.Instance.Compare(security.Version, running) < 0 ? security : null;
 
-    /// <summary>The latest release's own file, read, or why not: <see cref="OwnRead.Missing"/> where the latest release
-    /// carries none (one from before the file, or no release at all).</summary>
-    private static async Task<OwnRead> ReadOwnAsync(ReleaseFeed feed, CancellationToken cancel)
+    /// <summary>The newest preview the releases' feed names that is out, by its own file, or why the feed tells of none. The
+    /// feed only names candidates, by version and never in its order or by its links: one whose file is missing (a tag alone,
+    /// a draft, a release taken back) or names another release is passed over for the next; a file GitHub doesn't
+    /// answer for leaves the question open.</summary>
+    private static async Task<FeedRead> ReadFeedAsync(ReleaseFeed feed, PreviewListing? kept, CancellationToken cancel)
     {
-        Words missing = UpdatesWords.NoReleases(Words.Verbatim(feed.Latest.ToString()));
-        (byte[]? bytes, Words? unread) = await OutboundHttp.ReadAsync(Http, feed.Latest, OwnLimit, Words.Verbatim(ReleaseFeed.OwnFile), missing, cancel).ConfigureAwait(false);
+        using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, feed.Tags);
+        if (kept is not null && EntityTagHeaderValue.TryParse(kept.ETag, out EntityTagHeaderValue? etag))
+        {
+            request.Headers.IfNoneMatch.Add(etag);
+        }
+        OutboundAnswer answer = await OutboundHttp.AskAsync(Http, request, FeedLimit, UpdatesWords.ListOfReleases, UpdatesWords.NoReleases(Words.Verbatim(feed.Tags.ToString())), cancel).ConfigureAwait(false);
+        if (answer.Status == HttpStatusCode.NotModified && kept is not null)
+        {
+            return new(kept, kept, null, "; the feed is as it was last read");
+        }
+        if (answer.Bytes is not { } bytes)
+        {
+            return FeedRead.Not(answer.Why ?? UpdatesWords.NoAnswerGiven);
+        }
+        IReadOnlyList<string> versions;
+        try
+        {
+            versions = PreviewsNamed(bytes);
+        }
+        catch (XmlException error)
+        {
+            return FeedRead.Not(UpdatesWords.NotReleases(RefusedException.Of(error)));
+        }
+        string? given = answer.Headers?.ETag?.ToString();
+        List<string> passed = [];
+        foreach (string version in versions)
+        {
+            string tag = $"v{version}";
+            OwnRead own = await ReadOwnAsync(new Uri(feed.Downloads, $"{tag}/{ReleaseFeed.OwnFile}"), feed, previews: true, cancel).ConfigureAwait(false);
+            if (own.Listing is { Latest: { } latest } listing && latest.Tag == tag)
+            {
+                return Told(new PreviewListing(given ?? string.Empty, latest, listing.Security));
+            }
+            if (!own.Answered)
+            {
+                return FeedRead.Not(own.Why ?? UpdatesWords.NoAnswerGiven);
+            }
+            passed.Add($"{tag} ({own.Why?.English ?? $"its file names {own.Listing?.Latest?.Tag}"})");
+        }
+        return Told(new PreviewListing(given ?? string.Empty, null, null));
+
+        FeedRead Told(PreviewListing previews) =>
+            new(previews, given is null || passed.Count > 0 ? null : previews, null, passed.Count == 0 ? string.Empty : $"; passed over {string.Join(", ", passed)}");
+    }
+
+    /// <summary>The previews an Atom feed of releases names by its entries' ids (<c>tag:github.com,2008:Repository/1/v1.0.0-preview.2</c>),
+    /// newest first. Throws an <see cref="XmlException"/> for what is no such feed.</summary>
+    private static IReadOnlyList<string> PreviewsNamed(byte[] bytes)
+    {
+        XNamespace atom = "http://www.w3.org/2005/Atom";
+        using MemoryStream stream = new(bytes);
+        using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        XElement feed = XDocument.Load(reader).Root is { } root && root.Name == atom + "feed" ? root : throw new XmlException();
+        return [.. feed.Elements(atom + "entry").Select(entry => (entry.Element(atom + "id")?.Value ?? string.Empty).Trim())
+            .Select(id => Previewed(id[(id.LastIndexOf('/') + 1)..])).OfType<string>()
+            .Distinct(StringComparer.Ordinal).OrderByDescending(version => version, VersionOrder.Instance).Take(MostTried)];
+    }
+
+    /// <summary>A release's own file at an address, read, or why not: <see cref="OwnRead.Missing"/> where the release carries
+    /// none (one from before the file, or no release at all); a preview's taken where <paramref name="previews"/> says.</summary>
+    private static async Task<OwnRead> ReadOwnAsync(Uri address, ReleaseFeed feed, bool previews, CancellationToken cancel)
+    {
+        Words missing = UpdatesWords.NoReleases(Words.Verbatim(address.ToString()));
+        (byte[]? bytes, Words? unread) = await OutboundHttp.ReadAsync(Http, address, OwnLimit, Words.Verbatim(ReleaseFeed.OwnFile), missing, cancel).ConfigureAwait(false);
         if (bytes is null)
         {
-            return new(null, unread ?? UpdatesWords.NoAnswerGiven, unread == missing);
+            return new(null, unread ?? UpdatesWords.NoAnswerGiven, unread == missing, unread == missing);
         }
         try
         {
             OwnRelease? read = JsonSerializer.Deserialize<OwnRelease>(bytes, Json);
-            return read is null ? new(null, UpdatesWords.NotReleases(Words.Verbatim("null")), false)
-                : read.Format != OwnFormat ? new(null, UpdatesWords.NotReleases(Words.Verbatim($"format {read.Format.ToString(CultureInfo.InvariantCulture)}")), false)
-                : Of(read, feed) is { } listing ? new(listing, null, false)
-                : new(null, UpdatesWords.NotReleases(Words.Verbatim($"tag '{read.Tag}'")), false);
+            return read is null ? new(null, UpdatesWords.NotReleases(Words.Verbatim("null")), false, true)
+                : read.Format != OwnFormat ? new(null, UpdatesWords.NotReleases(Words.Verbatim($"format {read.Format.ToString(CultureInfo.InvariantCulture)}")), false, true)
+                : Of(read, feed, previews) is { } listing ? new(listing, null, false, true)
+                : new(null, UpdatesWords.NotReleases(Words.Verbatim($"tag '{read.Tag}'")), false, true);
         }
         catch (JsonException error)
         {
-            return new(null, UpdatesWords.NotReleases(RefusedException.Of(error)), false);
+            return new(null, UpdatesWords.NotReleases(RefusedException.Of(error)), false, true);
         }
     }
 
     /// <summary>The release a release's own file names, its files downloading from the feed's place for its tag, and the
-    /// newest security release up to it by its notes; null where its tag names no release offered.</summary>
-    private static ReleaseListing? Of(OwnRelease read, ReleaseFeed feed)
+    /// newest security release up to it by its notes; null where its tag names no release offered, a preview only where
+    /// <paramref name="previews"/> are.</summary>
+    private static ReleaseListing? Of(OwnRelease read, ReleaseFeed feed, bool previews)
     {
-        if (read.Tag is not { } tag || Offered(tag) is not { } version)
+        string? VersionOf(string tag) => Offered(tag) ?? (previews ? Previewed(tag) : null);
+        if (read.Tag is not { } tag || VersionOf(tag) is not { } version)
         {
             return null;
         }
         ReleaseFile[] files = [.. (read.Files ?? []).Select(file => file?.Name is { Length: > 0 } name && name is not ("." or "..") && name.IndexOfAny(['/', '\\']) < 0
             ? new ReleaseFile(name, new Uri(feed.Downloads, $"{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(name)}"), file.Size) : null).OfType<ReleaseFile>()];
-        ListedSecurity? security = read.Security is { Tag: { } marked, Notes: { } notes } && Offered(marked) is { } number
+        ListedSecurity? security = read.Security is { Tag: { } marked, Notes: { } notes } && VersionOf(marked) is { } number
             && VersionOrder.Instance.Compare(number, version) <= 0 && ReleaseNotes.SecurityOf(notes) is { } fixes
             ? new ListedSecurity(number, marked, fixes) : null;
         return new ReleaseListing(new ListedRelease(version, tag, new Uri(ReleaseFeed.GitHubReleases, $"releases/tag/{Uri.EscapeDataString(tag)}"), files), security);
@@ -479,7 +570,10 @@ public static partial class Releases
         Tag().Match(tag ?? string.Empty) is { Success: true } version && !version.Groups["label"].Success ? version.Groups["version"].Value : null;
 
     /// <summary>A preview's version ("1.0.0-preview.1"), null for a draft and for any other release.</summary>
-    private static string? Previewed(GitHubRelease release) => !release.Draft && PreviewTag().Match(release.TagName ?? string.Empty) is { Success: true } preview ? preview.Groups[1].Value : null;
+    private static string? Previewed(GitHubRelease release) => release.Draft ? null : Previewed(release.TagName);
+
+    /// <summary>A tag's version where it names a preview, null for any other.</summary>
+    private static string? Previewed(string? tag) => PreviewTag().Match(tag ?? string.Empty) is { Success: true } preview ? preview.Groups[1].Value : null;
 
     private static ReleaseAnswer.Failed Failed(Uri asked, Words reason, string? detail = null) =>
         new(reason, $"could not ask {asked} for the latest release: {detail ?? reason.English}");
@@ -490,7 +584,7 @@ public static partial class Releases
     private static partial Regex Tag();
 
     /// <summary>A preview's tag, as the release workflow takes one (tools/release-common.sh).</summary>
-    [GeneratedRegex(@"^v(\d+\.\d+\.\d+-preview\.[1-9]\d*)$")]
+    [GeneratedRegex(@"\Av([0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*)\z")]
     private static partial Regex PreviewTag();
 
     /// <summary>What a release's own file says (tools/release-file.py): its format, its tag, its files by name and size, and
@@ -501,8 +595,16 @@ public static partial class Releases
 
     private sealed record OwnSecurity(string? Tag, string? Notes);
 
-    /// <summary>The release's own file as a check read it: the release it names, or why not, and whether it was missing.</summary>
-    private sealed record OwnRead(ReleaseListing? Listing, Words? Why, bool Missing);
+    /// <summary>A release's own file as a check read it: the release it names, or why not, whether it was missing, and whether
+    /// it was answered for, missing or not.</summary>
+    private sealed record OwnRead(ReleaseListing? Listing, Words? Why, bool Missing, bool Answered);
+
+    /// <summary>What the releases' feed told: the newest preview (none in it where none is out), what is kept of it for the next
+    /// check, and a word for the log; or why it told nothing.</summary>
+    private sealed record FeedRead(PreviewListing? Previews, PreviewListing? Kept, Words? Why, string Noted)
+    {
+        public static FeedRead Not(Words why) => new(null, null, why, string.Empty);
+    }
 
     /// <summary>What Passenger reads of GitHub's release: its tag and page, whether it is a draft or a pre-release, its
     /// downloads by name, its notes, and when it came out.</summary>
