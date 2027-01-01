@@ -93,7 +93,9 @@ internal static class ShownControls
             }
             within = visual is not ItemsControl;
         }
-        foreach (Visual child in visual.GetVisualChildren())
+        // A list scrolled holds its rows in the order it made them again, not the one they stand in.
+        IEnumerable<Visual> held = visual is VirtualizingPanel ? visual.GetVisualChildren().OrderBy(c => c.Bounds.Y).ThenBy(c => c.Bounds.X) : visual.GetVisualChildren();
+        foreach (Visual child in held)
         {
             Tell(child, view, now, parts, masking, within);
         }

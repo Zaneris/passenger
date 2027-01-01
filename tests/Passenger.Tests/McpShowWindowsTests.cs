@@ -24,6 +24,10 @@ public sealed class McpShowWindowsTests : McpRig
     {
         string folder = Plain("windows");
         File.WriteAllText(Path.Combine(folder, "people.csv"), "Name,Password\nAda,abc\n");
+        foreach (int file in Enumerable.Range(100, 150))
+        {
+            File.WriteAllText(Path.Combine(folder, $"file{file}.txt"), string.Empty);
+        }
         MainWindow window = AgentsWindow(folder, languageServer: false);
         McpClient? client = null;
         try
@@ -39,8 +43,21 @@ public sealed class McpShowWindowsTests : McpRig
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
 
             CallToolResult shown = Shown("explorer");
-            Assert.True(Regex.IsMatch(Text(shown), @"\bRow ""[^""]*Notes\.txt"" \d") && Text(shown).Contains("people.csv", StringComparison.Ordinal), $"The Explorer's files are told as: {Text(shown)}");
+            Assert.True(Regex.IsMatch(Text(shown), @"\bRow ""[^""]*Notes\.txt"" \d") && Text(shown).Contains("file249.txt", StringComparison.Ordinal), $"The Explorer's files are told as: {Text(shown)}");
             Assert.Equal(stood, Stands(window));
+
+            // Gone from its top to its end, a list holds its rows from the last up.
+            Passenger.App.TreeList tree = window.ExplorerView.GetVisualDescendants().OfType<Passenger.App.TreeList>().Single();
+            foreach (int row in (int[])[0, tree.ItemCount - 1])
+            {
+                tree.ScrollIntoView(row);
+                Ui.Settle();
+            }
+            double[] held = [.. tree.GetVisualDescendants().OfType<ListBoxItem>().Where(r => r.IsVisible).Select(r => r.Bounds.Y)];
+            Assert.True(held.Zip(held.Skip(1)).Count(pair => pair.First > pair.Second) > 10, $"The rows are held as they stand, so this tells nothing of their order: {string.Join(", ", held)}");
+            string scrolled = Text(Shown("explorer"));
+            double[] told = [.. Regex.Matches(scrolled, @"\bRow ""[^""]*file\d+\.txt"" [\d.]+,([\d.]+) ").Select(m => double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))];
+            Assert.True(told.Length > 10 && told.SequenceEqual(told.Order()), $"The Explorer's rows are not told from the top down: {scrolled}");
 
             // Off the screen: seen as if it were shown, for the look alone.
             List<bool> seen = [];

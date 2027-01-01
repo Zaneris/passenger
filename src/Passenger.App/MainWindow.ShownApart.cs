@@ -214,7 +214,7 @@ public partial class MainWindow
         string title = $"{shown.Title.English}, a tool window";
         if (InPlace(shown) is { } place)
         {
-            return ShownControls.Of(place, title, how.Scale, masking, readable) with { Notes = how.Dark is null && how.Size is null ? [] : ["It is on the person's screen, so it is drawn as it stands there: neither theme nor size changes it"] };
+            return ShownControls.Of(place, title, how.Scale, masking, readable) with { Notes = how.Dark is null && how.Size is null ? [] : ["It shows in Passenger's window, so it is drawn as it stands there: neither theme nor size changes it"] };
         }
         if (shown.Id == ToolWindowIds.Terminal && terminal?.ActiveTab is null)
         {
