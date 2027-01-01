@@ -69,6 +69,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             t => t.A_control_named_anew_takes_its_texts_along_in_every_language_as_does_an_edit_after_an_older_rename());
         Flow.StepApart("a hand edit of the designer code is drawn and what it cannot draw is said at its line", () => new WinFormsDesignerTests(app), t => t.A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line());
         Flow.StepApart("only what the code sets is bold and a values part a flag and a colour are written", () => new WinFormsDesignerTests(app), t => t.Only_what_the_code_sets_is_bold_and_a_values_part_a_flag_and_a_colour_are_written());
+        Flow.StepApart("a form given a font is refused nothing for a line that failed before", () => new WinFormsDesignerTests(app), t => t.A_form_given_a_font_is_refused_nothing_for_a_line_that_failed_before());
         Flow.StepApart("a timer from the toolbox goes to the tray and is chosen there", () => new WinFormsDesignerTests(app), t => t.A_timer_from_the_toolbox_goes_to_the_tray_and_is_chosen_there());
         Flow.StepApart("a lists items are written a line an item and a menu item is added under the help menu", () => new WinFormsDesignerTests(app), t => t.A_lists_items_are_written_a_line_an_item_and_a_menu_item_is_added_under_the_help_menu());
         Flow.StepApart("a split container from the toolbox takes a button into its second panel", () => new WinFormsDesignerTests(app), t => t.A_split_container_from_the_toolbox_takes_a_button_into_its_second_panel());
@@ -2767,6 +2768,24 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Ui.WaitFor(() => properties.Typing is { IsFocused: true }, $"Enter to open {from}'s (Name) to type");
         window.KeyTextInput(name);
         Ui.Press(window, "ENTER");
+    }
+
+    private void A_form_given_a_font_is_refused_nothing_for_a_line_that_failed_before()
+    {
+        string file = app.PathOf("MainForm.Designer.cs");
+        const string Scaled = "        AutoScaleDimensions = new SizeF(7F, 15F);\n";
+        string was = File.ReadAllText(file).ReplaceLineEndings("\n");
+        Assert.Contains(Scaled, was);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        // A list has no such row; the line giving the font comes right behind the one that fails.
+        File.WriteAllText(file, was.Replace(Scaled, Scaled + "        List.SelectedIndex = 99;\n        Font = new Font(\"Segoe UI\", 9F);\n", StringComparison.Ordinal));
+        Ui.WaitFor(() => pane.Design.Notes.Count > 0, "the line that fails to be told of");
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        Given(window, pane, string.Empty, "Font", "Segoe UI, 12pt");
+        Ui.WaitFor(() => (window.EditorArea.TextOf(file)?.ToString() ?? File.ReadAllText(file)).Contains("        Font = new Font(\"Segoe UI\", 12F);", StringComparison.Ordinal),
+            () => $"the font to be written, where the status bar says \"{window.Status}\"");
+        window.Close();
     }
 
     private void A_toolbox_item_added_by_enter_is_written_where_the_designer_writes_it_and_undo_takes_it_back()

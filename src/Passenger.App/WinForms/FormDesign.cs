@@ -468,7 +468,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 }
             }
             IReadOnlyList<string> usings = [.. source.Usings, .. based?.Usings ?? [], .. global.Count > 0 ? global : UsingsWithout(files)];
-            IReadOnlyList<DesignerStatement> statements = [.. source.Statements.OrderBy(s => fontFirst && s is { Act: DesignerAct.Assign, Target: "", Member: "Font" } ? 0 : 1),
+            IReadOnlyList<DesignerStatement> statements = [.. InOrder(source.Statements, fontFirst).Select(at => source.Statements[at]),
                 .. source.Known(files.Language.Handled(code.ToString(), files.Class)).Select(Hooking)];
             return new FormDesignRequest
             {
@@ -1000,7 +1000,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         string trial = TextEdit.Applied(was, EditsOf(was, files.Declared, made));
         bool refonted = edit is { Kind: DesignEditKinds.Set, Components: [""], Member: { } changed } && changed.Split('.')[0] == "Font";
         FormDesignReply? tried = await TrialAsync(trial, fontFirst: refonted);
-        if (tried is not null && await BackgroundWork.Run(() => Failing(was, trial, files.Declared, tried, drawn)) is var (thrown, by))
+        if (tried is not null && await BackgroundWork.Run(() => Failing(was, trial, files.Declared, tried, drawn, fontFirst: refonted)) is var (thrown, by))
         {
             hindered = new DesignEdited(Values(edit) && edit.Components.Contains(by) ? Refusals.KeptByOne(control: Words.Verbatim(by), why: thrown) : Refusals.ChangeFailed(thrown), null);
             return null;
@@ -1045,10 +1045,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return last! with { Changes = [], Whole = text == was ? null : text, Resources = resources, Chosen = edit.Components[^1], Together = edit.Components };
     }
 
+    /// <summary>The order statements are sent to the designer in, by their places in the code: that giving the form its font before all others where asked.</summary>
+    private static IEnumerable<int> InOrder(IReadOnlyList<DesignerStatement> statements, bool fontFirst) =>
+        Enumerable.Range(0, statements.Count).OrderBy(at => fontFirst && statements[at] is { Act: DesignerAct.Assign, Target: "", Member: "Font" } ? 0 : 1);
+
     /// <summary>What a change made the form fail with as the designer tried it: a line it brought that threw, or a control there
     /// before that its own code stopped then, with the component it is of. Null where all it brought ran, or could not be run for another reason (a type not
     /// built yet, code the designer doesn't read), which the form's app may well run.</summary>
-    private static (Words Why, string Of)? Failing(string was, string trial, DesignerClass cls, FormDesignReply tried, IReadOnlyList<DesignedBox> drawn)
+    private static (Words Why, string Of)? Failing(string was, string trial, DesignerClass cls, FormDesignReply tried, IReadOnlyList<DesignedBox> drawn, bool fontFirst)
     {
         if (cls.Read(was) is not { } before || cls.Read(trial) is not { } after)
         {
@@ -1057,11 +1061,13 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         FormModel model = after.Model();
         FormCode code = model.Code;
         // Words with no key are Windows Forms' own or the control's, which threw them; a line reading the .resx was tried without what the edit puts there.
-        List<DesignNote> threw = [.. (tried.Notes ?? []).Where(n => n.Message.Key is null && n.Statement < after.Statements.Count && !model.ResourcesRead(after.Statements[n.Statement!.Value]).Any())];
+        int[] sent = [.. InOrder(after.Statements, fontFirst)];
+        List<(DesignNote Note, int At)> threw = [.. (tried.Notes ?? []).Where(n => n.Message.Key is null && n.Statement < sent.Length).Select(n => (n, sent[n.Statement!.Value]))
+            .Where(n => !model.ResourcesRead(after.Statements[n.Item2]).Any())];
         HashSet<string?> had = threw.Count == 0 ? [] : [.. before.Statements.Select(code.Statement)];
-        if (threw.FirstOrDefault(n => !had.Contains(code.Statement(after.Statements[n.Statement!.Value]))) is { } brought)
+        if (threw.FirstOrDefault(n => !had.Contains(code.Statement(after.Statements[n.At]))) is { Note: { } brought, At: var at })
         {
-            return (brought.Message.Said, model.Owner(brought.Statement!.Value));
+            return (brought.Message.Said, model.Owner(at));
         }
         return (tried.Components ?? []).FirstOrDefault(c => c.Stopped is { Key: nameof(DesignerSays.Failed) } && drawn.Any(d => d.Field == c.Field && d.Stopped is null)) is { } stopped
             ? (stopped.Stopped!.Said, stopped.Field) : null;
