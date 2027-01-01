@@ -1862,7 +1862,28 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Assert.Equal(["\n"], Ends(resx));
         // One made new takes the ends the project gives a new file, all of them one.
         Assert.Single(Ends(french));
+        // What changed a .resx alone is taken back on the design and made again, the designer file closed or open in a tab, whose own steps stay.
+        string code = File.ReadAllText(file);
+        foreach (bool isOpen in new[] { false, true })
+        {
+            if (isOpen)
+            {
+                window.OpenFile(file);
+                Ui.Settle();
+                window.OpenFile(app.PathOf("MainForm.cs"));
+                pane = Drawn(window);
+                count = Component(pane, "Count");
+            }
+            Ui.Click(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => !Spoken() && !pane.Design.Editing, () => $"one Undo to take the French text back with the designer file {(isOpen ? "open" : "closed")}, where the status bar says {window.Status}");
+            Ui.Press(window, Ui.Shortcut(EditorActions.Redo));
+            Ui.WaitFor(() => Spoken() && !pane.Design.Editing, () => $"Redo to give it again with the designer file {(isOpen ? "open" : "closed")}, where the status bar says {window.Status}");
+            Assert.Equal(code, File.ReadAllText(file));
+        }
         window.Close();
+
+        bool Spoken() => File.Exists(french) && File.ReadAllText(french).Contains("<value>Compter</value>", StringComparison.Ordinal);
     }
 
     /// <summary>The line ends a file has, each once.</summary>

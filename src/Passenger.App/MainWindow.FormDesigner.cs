@@ -955,8 +955,8 @@ public partial class MainWindow
         await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Paste) { Text = copied, Parent = pane.Holder }, actions![Passenger.Editor.EditorActions.Paste]?.Title);
     }
 
-    /// <summary>Undo or Redo asked in a design: the design's file's own step where it is open, else the last command, where
-    /// it changed that file, taken back unasked, as the design shows what it takes back; true once taken.</summary>
+    /// <summary>Undo or Redo asked in a design: the design's file's own step where it is open, unless a command that changed its .resx came after, else the last
+    /// command, where it changed either, taken back unasked, as the design shows what it takes back; true once taken.</summary>
     private bool UndoDesign(FormDesignPane pane, bool redo)
     {
         if (designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown)
@@ -969,9 +969,16 @@ public partial class MainWindow
             IdeErrors.Observe(OnceMadeAsync(shown.Design));
             return true;
         }
-        string file = shown.Design.Files.Designer;
+        FormFiles files = shown.Design.Files;
+        string file = files.Designer;
         if (Editors.Find(file) is { } open)
         {
+            // A change of a localizable form may write its .resx alone, which is no step of the designer file's.
+            if (Editors.Commands.Latest(open, redo) is { } latest && latest.Texts.All(t => t.Document != open) && Kept(latest))
+            {
+                UndoCommand(redo, null, asks: false);
+                return true;
+            }
             if (!UndoCommand(redo, open, asks: false))
             {
                 if (!(redo ? open.Text.CanRedo : open.Text.CanUndo))
@@ -982,13 +989,15 @@ public partial class MainWindow
             }
             return true;
         }
-        if ((redo ? Editors.Commands.ToRedo(null) : Editors.Commands.ToUndo(null)) is { } command && command.Texts.Any(t => PathNames.Same(t.Path, file)))
+        if ((redo ? Editors.Commands.ToRedo(null) : Editors.Commands.ToUndo(null)) is { } command && (command.Texts.Any(t => PathNames.Same(t.Path, file)) || Kept(command)))
         {
             UndoCommand(redo, null, asks: false);
             return true;
         }
         Refuse(redo ? Refusals.NothingToRedo : Refusals.NothingToUndo);
         return true;
+
+        bool Kept(CommandHistory.Command command) => command.Moves.Count == 0 && command.Texts.Select(t => t.Path).Concat(command.Created.Select(c => c.Path)).Any(path => path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase) && files.Reads(path));
 
         async Task OnceMadeAsync(FormDesign design)
         {
