@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">O criador de perfil está gravando {service} de {name}: Parar encerra a gravação, e Desanexar libera uma execução que nada está gravando</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhuma execução de contêiner em andamento</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhuma execução de contêiner em andamento: primeiro use Executar, Depurar ou Criar Perfil em uma configuração de contêiner</target>

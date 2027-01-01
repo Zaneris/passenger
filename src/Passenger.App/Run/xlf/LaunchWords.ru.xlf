@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Профилировщик записывает {service} из {name}: «Остановить» завершит запись, а «Отключиться» доступно, только когда запись не идёт</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Запуск контейнеров не выполняется</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">Сначала запустите конфигурацию контейнеров в обычном режиме, с отладкой или с профилированием</target>

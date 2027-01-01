@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">探查器正在录制 {name} 的 {service}：“停止”会结束录制，而“分离”只放开没有在录制的运行</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">没有正在进行的容器运行</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">没有正在进行的容器运行：请先对容器配置执行“运行”“调试”或“探查”</target>

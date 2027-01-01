@@ -500,17 +500,8 @@ public sealed partial class BuildRunController
     /// restart under way waited out; else it is the run's end.</summary>
     private async Task FollowContainersAgainAsync(ContainerRun run, int code)
     {
-        string since = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
-        bool up;
-        try
-        {
-            up = await run.StillUpAsync(CancellationToken.None);
-        }
-        catch (Exception unknown) when (unknown is OperationCanceledException or ContainerCommandException or TimeoutException
-            or System.Text.Json.JsonException or FileNotFoundException or System.ComponentModel.Win32Exception)
-        {
-            up = false;
-        }
+        string since = LogMoment();
+        bool up = await KnownUpAsync(run);
         if (followingAgain == run)
         {
             followingAgain = null;
@@ -526,11 +517,49 @@ public sealed partial class BuildRunController
             RunLogEnded(code);
             return;
         }
-        parts.Views.Run.Say(LaunchWords.ServicesFollowedAgain(run.Plan.Name));
-        followedAgainAt = Stopwatch.GetTimestamp();
-        if (Started(session.Runner.Start(cli, run.LogsSince(since), run.Plan.Folder, ContainerEngine.Variables)) is not null)
+        if (!FollowsAgain(run, cli, since))
         {
             RunLogEnded(code);
+        }
+    }
+
+    /// <summary>Whether a run's containers are known to be up (<see cref="ContainerRun.StillUpAsync"/>), an engine that doesn't say taken for none.</summary>
+    private static async Task<bool> KnownUpAsync(ContainerRun run)
+    {
+        try
+        {
+            return await run.StillUpAsync(CancellationToken.None);
+        }
+        catch (Exception unknown) when (unknown is OperationCanceledException or ContainerCommandException or TimeoutException
+            or System.Text.Json.JsonException or FileNotFoundException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    private bool FollowsAgain(ContainerRun run, string cli, string since)
+    {
+        parts.Views.Run.Say(LaunchWords.ServicesFollowedAgain(run.Plan.Name));
+        followedAgainAt = Stopwatch.GetTimestamp();
+        return Started(session.Runner.Start(cli, run.LogsSince(since), run.Plan.Folder, ContainerEngine.Variables)) is null;
+    }
+
+    /// <summary>Now, as a log is asked for from a moment (RFC 3339).</summary>
+    private static string LogMoment() => DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A container run whose log had ended, its services all stopped, of which one was started again: under way again, its log
+    /// followed from <paramref name="since"/>, unless another program has the Run console by now.</summary>
+    private async Task FollowStartedAsync(ContainerRun run, string since)
+    {
+        if (RunsInConsole || Containers != run || !await KnownUpAsync(run) || session.IsEnded || RunsInConsole || Containers != run || run.Engine.Cli is not { } cli)
+        {
+            return;
+        }
+        ran = run.Name;
+        parts.Views.Run.SetRunning(true);
+        if (!FollowsAgain(run, cli, since))
+        {
+            RunLogEnded(0);
         }
     }
 
@@ -650,32 +679,36 @@ public sealed partial class BuildRunController
     /// <summary>The Containers window's Restart, Stop or Remove of the container run's own Compose project, and an agent's,
     /// through the run, as for one of its services: Restart ends its sessions and recording, restarts its other services as
     /// they are and its .NET services as the run's restart does (held again where debugged, attached again); Stop and Remove
-    /// are the run's own Stop, its sessions ended before its containers go. Null once done, else why not.</summary>
-    public async Task<Words?> ProjectActionAsync(string action)
+    /// are the run's own Stop, its sessions ended before its containers go. Start starts those <paramref name="stopped"/> alone, the
+    /// .NET ones as the run's restart does. Null once done, else why not.</summary>
+    public async Task<Words?> ProjectActionAsync(ContainerRun run, string action, IReadOnlyCollection<string> stopped)
     {
         UiThread.Check();
-        if (Containers is not { } run)
-        {
-            return Said(LaunchWords.NoContainerRunUnderWay);
-        }
-        if (action != "restart")
+        bool starts = action == "start";
+        if (action != "restart" && !starts)
         {
             await session.StopContainersAsync(run);
             return null;
         }
-        if (parts.Work.Begin(AppActions.ContainerRestart, LaunchWords.Restarting(run.Plan.ProjectName)) is not { } work)
+        string id = starts ? AppActions.ContainerStart : AppActions.ContainerRestart;
+        if (Untrusted() is { } untrusted)
         {
-            return Said(parts.Work.Busy(AppActions.ContainerRestart));
+            return Said(untrusted);
+        }
+        if (parts.Work.Begin(id, starts ? LaunchWords.Starting(run.Plan.ProjectName) : LaunchWords.Restarting(run.Plan.ProjectName)) is not { } work)
+        {
+            return Said(parts.Work.Busy(id));
         }
         using (work)
         {
             using IDisposable held = BackgroundWork.Scope();
-            List<DotnetService> dotnet = [.. run.Plan.Running];
-            List<string> others = [.. run.Plan.Touched.Where(s => dotnet.All(d => d.Service != s))];
+            string since = LogMoment();
+            List<DotnetService> dotnet = [.. run.Plan.Running.Where(d => !starts || stopped.Contains(d.Service))];
+            List<string> others = [.. run.Plan.Touched.Where(s => run.Plan.Running.All(d => d.Service != s) && (!starts || stopped.Contains(s)))];
             await EndSessionsAsync(run, dotnet);
             try
             {
-                if (await run.RestartOthersAsync(others, work.Stopping) is { } failed)
+                if (await run.RestartOthersAsync(others, work.Stopping, starts) is { } failed)
                 {
                     return Said(failed);
                 }
@@ -684,7 +717,9 @@ public sealed partial class BuildRunController
             {
                 return Said(StoppedRestarting(run.Plan.Name));
             }
-            return Done(await RestartServicesAsync(run, dotnet, work, LaunchWords.RestartFromContainers), LaunchWords.RestartedItsServices(run.Plan.Name));
+            Words? refused = dotnet.Count == 0 ? null : await RestartServicesAsync(run, dotnet, work, starts ? LaunchWords.RestartFromWindow : LaunchWords.RestartFromContainers);
+            await FollowStartedAsync(run, since);
+            return Done(refused, starts ? LaunchWords.StartedService(run.Plan.Name, string.Join(", ", others.Concat(dotnet.Select(d => d.Service)))) : LaunchWords.RestartedItsServices(run.Plan.Name));
         }
     }
 }

@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">プロファイラーが {name} の {service} を記録しています: [停止] で記録を終了します。[デタッチ] で手放せるのは、何も記録していない実行です</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">実行中のコンテナー実行はありません</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">実行中のコンテナー実行はありません: 先にコンテナー構成を実行、デバッグ、またはプロファイルしてください</target>

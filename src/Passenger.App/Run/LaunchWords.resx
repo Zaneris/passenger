@@ -336,10 +336,6 @@
     <value>The profiler records {service} of {name}: Stop ends the recording, and Detach lets go of a run nothing records</value>
     <comment>Detach of a container run one of whose services the profiler records.</comment>
   </data>
-  <data name="NoContainerRunUnderWay" xml:space="preserve">
-    <value>No container run is under way</value>
-    <comment>A Containers window action on the run's own Compose project where no container run is under way.</comment>
-  </data>
   <data name="NoContainerRun" xml:space="preserve">
     <value>No container run is under way: Run, Debug or Profile a container configuration first</value>
     <comment>A service action, or Detach, where no container run is under way.</comment>

@@ -1059,9 +1059,10 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     private Task? stopping;
 
     // Never disposed: a command that took its token may register on it after the run has ended.
-    /// <summary>Canceled as the run is taken down (by whoever asks, whatever started it) or its folder ends: its own
-    /// <c>up</c>, publish and restarts end with it, whichever start or action began them.</summary>
-    private readonly CancellationTokenSource ending = new();
+    /// <summary>Canceled as the run is taken down (by whoever asks, whatever started it), let go of or its folder ends: its own
+    /// <c>up</c>, publish and restarts end with it, whichever start or action began them. One let go of has another, for the starts
+    /// asked of it since.</summary>
+    private CancellationTokenSource ending = new();
 
     /// <summary>Whether an <c>up</c>, the start's or a restart's, was ended before it had made all it would: the engine may
     /// finish a container it was making.</summary>
@@ -1098,7 +1099,8 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     public bool IsComingUp => !UpsEnded.IsCompleted;
 
     /// <summary>Detach: it is no longer under way, as Stop leaves it, taking nothing down: Compose's watch ended, and its
-    /// containers left running as the folder's (<see cref="FolderContainers"/>), which the folder's end takes down.</summary>
+    /// containers left running as the folder's (<see cref="FolderContainers"/>), which the folder's end takes down. A service started
+    /// again since runs unheld, as nothing attaches to it.</summary>
     public void LetGo()
     {
         if (stopping is not null)
@@ -1113,6 +1115,8 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         IsLetGo = true;
         stopping = Task.CompletedTask;
         ending.Cancel();
+        ending = new();
+        HoldNothing();
     }
 
     /// <summary>Done once <see cref="StopAsync"/> has had the engine take it down.</summary>
@@ -1123,6 +1127,10 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
     private readonly HashSet<string> madeHeld = new(StringComparer.Ordinal);
 
     protected override void MadeHeld(string service) => madeHeld.Add(service);
+
+    /// <summary>Whether a service started by the engine alone would not run as the run has it: its container was made held, and
+    /// waits at its start for what attaches, or it was attached to as it ran.</summary>
+    public bool StartsByRun(string service) => madeHeld.Contains(service) || HeldFor(service) is not null || AttachedRunning.Contains(service);
 
     /// <summary>The .NET services it left unstarted (marked Don't start) and has started since, which a Rerun or a start of its
     /// configuration that takes its place starts again with the rest.</summary>
@@ -1686,14 +1694,15 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         }
     }
 
-    /// <summary>Restarts services the run does not build (its backing services) as they are, saying so in the console;
-    /// null once done, else why not. Stop of the run ends it.</summary>
-    public Task<Words?> RestartOthersAsync(IReadOnlyList<string> services, CancellationToken cancel) => services.Count == 0 ? Task.FromResult<Words?>(null)
+    /// <summary>Restarts services the run does not build (its backing services) as they are, or starts those that were stopped
+    /// (<paramref name="start"/>), saying so in the console; null once done, else why not. Stop of the run ends it.</summary>
+    public Task<Words?> RestartOthersAsync(IReadOnlyList<string> services, CancellationToken cancel, bool start = false) => services.Count == 0 ? Task.FromResult<Words?>(null)
         : Restarting(async () =>
         {
             using CancellationTokenSource restartEnding = CancellationTokenSource.CreateLinkedTokenSource(cancel, ending.Token);
-            ChildResult restarted = await StreamAsync([.. Plan.Compose, "restart", "--", .. services], restartEnding.Token);
-            return restarted.Succeeded ? null : LaunchWords.ServicesDidNotRestart(Plan.Name, Words.Verbatim("restart"), ExitCodes.Words(restarted.ExitCode));
+            string command = start ? "start" : "restart";
+            ChildResult restarted = await StreamAsync([.. Plan.Compose, command, "--", .. services], restartEnding.Token);
+            return restarted.Succeeded ? null : LaunchWords.ServicesDidNotRestart(Plan.Name, Words.Verbatim(command), ExitCodes.Words(restarted.ExitCode));
         });
 
     /// <summary>The services' state as the engine says it now, for an agent.</summary>

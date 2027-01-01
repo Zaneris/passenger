@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलर {name} की {service} रिकॉर्ड करता है: रोकें रिकॉर्डिंग ख़त्म करता है, और डिटैच करें ऐसा रन छोड़ता है जिसे कुछ रिकॉर्ड नहीं करता</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">कोई कंटेनर रन नहीं चल रहा</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई कंटेनर रन नहीं चल रहा: पहले कोई कंटेनर कॉन्फ़िगरेशन रन, डीबग या प्रोफ़ाइल करें</target>

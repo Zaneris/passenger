@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Le profileur enregistre {service} de {name} : Arrêter met fin à l’enregistrement, et Détacher ne libère qu’une exécution que rien n’enregistre</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune exécution de conteneurs n’est en cours</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune exécution de conteneurs n’est en cours : exécutez, déboguez ou profilez d’abord une configuration de conteneurs</target>

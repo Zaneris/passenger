@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu {name} çalıştırmasının {service} hizmetini kaydediyor: Durdur kaydı sonlandırır, Ayır ise hiçbir şeyin kaydetmediği bir çalıştırmayı bırakır</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Süren bir kapsayıcı çalıştırması yok</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">Süren bir kapsayıcı çalıştırması yok: önce bir kapsayıcı yapılandırmasını Çalıştırın, Hata Ayıklayın veya Profilini Oluşturun</target>

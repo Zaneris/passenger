@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Il profiler registra {service} di {name}: Arresta termina la registrazione, e Scollega rilascia un’esecuzione che nulla registra</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di container in corso</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di container in corso: esegui, esegui il debug o profila prima una configurazione di container</target>

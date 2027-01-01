@@ -297,7 +297,7 @@ public sealed partial class BuildRunController
     /// <summary>A .NET service of a run, by its name, or why there is none to act on.</summary>
     public (IRunService? Service, Words? WhyNot) ServiceOf(ServiceRun run, string? name)
     {
-        if (run.IsStopped)
+        if (run.IsStopped && run is not ContainerRun { IsLetGo: true })
         {
             return (null, Refusals.NotRunning(run.Name));
         }
@@ -521,6 +521,24 @@ public sealed partial class BuildRunController
             ? Done(await StartLaterAsync(run, service, work, LaunchWords.RestartFromWindow), LaunchWords.StartedService(run.Name, name))
             : Done(await RestartServicesAsync(run, [service], work, LaunchWords.RestartedFromWindow), LaunchWords.RestartedService(run.Name, name)), start);
 
+    /// <summary>The container run a Compose project is of: the one under way, or whose services were all stopped since, else one
+    /// Detach let go of; null for a project of no run's.</summary>
+    public ContainerRun? RunOfProject(string? project) => project is null ? null : Containers is { } run && run.Plan.ProjectName == project ? run
+        : session.RunsLetGo.LastOrDefault(r => r.Plan.ProjectName == project);
+
+    /// <summary>Start or Restart (<paramref name="action"/>) of a service the engine alone would start held at its start, with
+    /// nothing to let it go (<see cref="ContainerRun.StartsByRun"/>): as Restart of a run's service, the run's log followed again
+    /// where it had ended with its services; of a run Detach let go of, unheld. Null once done, else why not.</summary>
+    public async Task<Words?> StartServiceAsync(ContainerRun run, string name, string action)
+    {
+        string since = LogMoment();
+        Words? failed = await OnServiceAsync(run, name, action, async (run, service, work) => action == AppActions.ContainerStart
+            ? Done(await RestartServicesAsync(run, [service], work, LaunchWords.RestartFromWindow), LaunchWords.StartedService(run.Name, name))
+            : Done(await RestartServicesAsync(run, [service], work, LaunchWords.RestartedFromWindow), LaunchWords.RestartedService(run.Name, name)));
+        await FollowStartedAsync(run, since);
+        return failed;
+    }
+
     /// <summary>Profile of one .NET service of a run as it runs: its program where its kind runs it, recorded by the one
     /// recording of a service (<see cref="BuildRunParts.ProfileService"/>), which Stop, a restart and Rerun read first; one
     /// the run left unstarted started now, held for the profiler until it records. The start given, else the service of that
@@ -571,7 +589,7 @@ public sealed partial class BuildRunController
             AppActions.ServiceDebug => "debug",
             AppActions.ServiceAttach => "attach",
             AppActions.ServiceRun => "run",
-            AppActions.ContainerRestart => "restart",
+            AppActions.ContainerRestart or AppActions.ContainerStart => "restart",
             _ => "profile",
         };
         UiThread.Check();
@@ -588,7 +606,7 @@ public sealed partial class BuildRunController
         {
             return Said(ServiceOf(run, name).WhyNot!);
         }
-        if (parts.Work.Begin(action, LaunchWords.ServiceActing(acting, name)) is not { } work)
+        if (parts.Work.Begin(action, action == AppActions.ContainerStart ? LaunchWords.Starting(name) : LaunchWords.ServiceActing(acting, name)) is not { } work)
         {
             return Said(parts.Work.Busy(action));
         }

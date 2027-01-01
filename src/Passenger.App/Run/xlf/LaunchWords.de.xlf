@@ -407,11 +407,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Der Profiler zeichnet {service} von {name} auf: „Beenden“ beendet die Aufzeichnung, und „Trennen“ gibt nur einen Lauf frei, den nichts aufzeichnet</target>
         <note>Detach of a container run one of whose services the profiler records.</note>
       </trans-unit>
-      <trans-unit id="NoContainerRunUnderWay">
-        <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es ist kein Containerlauf im Gange</target>
-        <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
-      </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
         <target state="translated" state-qualifier="leveraged-mt">Es ist kein Containerlauf im Gange: Starte zuerst eine Containerkonfiguration mit „Ausführen“, „Debuggen“ oder „Profil erstellen“</target>
