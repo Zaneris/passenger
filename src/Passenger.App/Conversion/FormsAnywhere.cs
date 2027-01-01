@@ -285,7 +285,7 @@ public sealed class FormsAnywhere(Func<IReadOnlyList<string>, CancellationToken,
     /// <summary>What moves an app of .NET Framework to where the package serves it.</summary>
     public static Words UpgradeFirst { get; } = StepWords.FormsUpgradeFirst(oldest: FormsPackage.Oldest, newest: FormsPackage.Newest, action: ActionTitles.UpgradeFramework);
 
-    /// <summary>What of an app or of what it is built with is there on Windows alone, whatever its .NET: WPF, or a COM component that no build of dotnet's takes a reference to; null where
+    /// <summary>What of an app or of what it is built with is there on Windows alone, whatever its .NET: WPF, or a COM component; null where
     /// nothing is.</summary>
     private static Words? WhyWindows(ProjectModel app, SolutionLook look)
     {

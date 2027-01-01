@@ -325,6 +325,11 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
                 notes.Add(new PlannedNote(model.Path, line, note) { Named = id });
             }
         }
+        // Converted in this same look, the project has been told of it already.
+        if (!model.IsClassic && ModernProject.ComReference(text) is var (component, at))
+        {
+            notes.Add(new PlannedNote(model.Path, at, ConversionWords.ComCarried(component)));
+        }
         if (ModernProject.From(text) is { } leaves && IsOlder(leaves))
         {
             notes.AddRange(ContainerImages.Before(major, model.Folder, look.Read));
@@ -402,7 +407,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         int breaks = of.Notes.Count(n => n.Breaks);
         string from = ModernProject.From(of.Text)!;
         bool older = IsOlder(from);
-        string target = ModernProject.TargetOf(major, of.Forms || of.Wpf, from);
+        string target = ModernProject.TargetOf(major, of.Forms || of.Wpf || ModernProject.ComComponent(of.Text) is not null, from);
         Words what = ConversionWords.ModernTarget(framework: ModernProject.Release(major), from: ModernProject.Left(from));
         IReadOnlyList<string> others = [.. group.Where(p => p != project).Select(Path.GetFileNameWithoutExtension).OfType<string>()];
         Words? why = stays ?? (breaks > 0 ? ConversionWords.ModernBreaks(breaks) : others.Count > 0 ? ConversionWords.ModernTogether(others.Count) : null);

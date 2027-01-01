@@ -303,9 +303,14 @@
         <note>Why a project isn't converted: its project type is another tool's.</note>
       </trans-unit>
       <trans-unit id="LeftCom">
-        <source>It uses the COM component {name}, which only Visual Studio''s build can reference</source>
-        <target state="translated" state-qualifier="leveraged-mt">यह COM कंपोनेंट {name} इस्तेमाल करता है, जिसका संदर्भ सिर्फ़ Visual Studio का बिल्ड ले सकता है</target>
-        <note>Why a project isn't converted.</note>
+        <source>It uses the COM component {name}, which is there on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह COM कंपोनेंट {name} का उपयोग करता है, जो केवल Windows पर होता है</target>
+        <note>Why an app isn't made to run on macOS and Linux too; {name} the component's.</note>
+      </trans-unit>
+      <trans-unit id="ComCarried">
+        <source>{component} is a COM component: Passenger builds the project on Windows, which dotnet build by itself, or a CI server without Visual Studio, can't do</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} एक COM कंपोनेंट है: Passenger इस प्रोजेक्ट को Windows पर बिल्ड करता है, जो अकेला dotnet build या बिना Visual Studio वाला CI सर्वर नहीं कर सकता</target>
+        <note>Something to look at in a project being converted to the SDK's format or moved to a newer .NET, at its line.</note>
       </trans-unit>
       <trans-unit id="LeftComRegistration">
         <source>It registers itself for COM as it builds, which only Visual Studio''s build does</source>

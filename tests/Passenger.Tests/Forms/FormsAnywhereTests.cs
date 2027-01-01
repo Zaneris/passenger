@@ -185,7 +185,7 @@ public sealed class FormsAnywhereTests
         Assert.Contains(Of(proposed, "Old").Notes, n => n.What == ConversionWords.LeftFrameworkElsewhere);
         Assert.Contains(FormsAnywhere.UpgradeFirst, Of(proposed, "Desk").Notes.Select(n => n.What).Append(Of(proposed, "Desk").Left));
 
-        // One with a component of COM's builds with Visual Studio alone, whatever its .NET.
+        // One with a component of COM's stays for Windows alone, whatever its .NET.
         SolutionLook components = look with { Read = path => look.Read(path)?.Replace("</Project>", PathNames.Same(path, till.Path) ? "  <ItemGroup>\n    <COMReference Include=\"Ledger.Interop\" />\n  </ItemGroup>\n</Project>" : "</Project>", StringComparison.Ordinal) };
         SolutionPlan kept = await step.LookAsync(components, PlanChoices.Proposed, TestContext.Current.CancellationToken);
         Assert.Equal(ConversionWords.LeftCom("Ledger.Interop"), Of(kept, "Till").Left);

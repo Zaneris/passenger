@@ -115,6 +115,9 @@ public sealed partial class ClassicConversion
             case "Service" or "AppDesigner":
                 gone.Add(item);
                 return null;
+            case MSBuildNames.COMReference or MSBuildNames.COMFileReference:
+                notes.Add(new PlannedNote(input.Project, ClassicProject.LineOf(item), ConversionWords.ComCarried(include)));
+                return null;
             case MSBuildNames.Analyzer when OfPackage(include) is not null:
                 gone.Add(item);
                 return null;

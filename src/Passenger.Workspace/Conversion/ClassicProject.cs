@@ -126,7 +126,6 @@ public sealed partial class ClassicProject
             {
                 // A workflow's XAML, which another compiler than WPF's makes.
                 "XamlAppDef" => ConversionWords.LeftKind,
-                MSBuildNames.COMReference => ConversionWords.LeftCom(Include(item)),
                 MSBuildNames.EntityDeploy => ConversionWords.LeftModel(Include(item)),
                 _ => null,
             };

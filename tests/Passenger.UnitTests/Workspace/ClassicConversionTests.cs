@@ -185,6 +185,15 @@ public class ClassicConversionTests
             Assert.Contains(content, new Project(Head + Items("    <Page Include=\"Main.xaml\" />\r\n" + content) + End) { Files = { ["Main.xaml"] = Xaml, ["media/day.wmv"] = "" } }.Text(), StringComparison.Ordinal);
             Assert.DoesNotContain("<Content", new Project(Head + Items(Forms + content) + End) { Files = { ["media/day.wmv"] = "" } }.Text(), StringComparison.Ordinal);
         }),
+        ("a COM component is carried as it is, and what builds it is said at its line", () =>
+        {
+            const string com = "    <COMReference Include=\"WMPLib\">\r\n      <Guid>{6BF52A50-394A-11D3-B153-00C04F79FAA6}</Guid>\r\n      <EmbedInteropTypes>True</EmbedInteropTypes>\r\n    </COMReference>\r\n";
+            Converted converted = new Project(Head + Items(com) + End).Convert();
+            Assert.Contains(com, converted.Text, StringComparison.Ordinal);
+            Assert.Equal([(15, ConversionWords.ComCarried("WMPLib"))], converted.Notes.Select(n => (n.Line, n.What)));
+            Converted named = new Project(Head + Items("    <COMFileReference Include=\"Ledger.tlb\" />\r\n") + End).Convert();
+            Assert.Equal([(15, ConversionWords.ComCarried("Ledger.tlb"))], named.Notes.Select(n => (n.Line, n.What)));
+        }),
         ("pages named by a wildcard stay the project's own list", () =>
         {
             string text = new Project(Head + Items("    <Page Include=\"Look*.xaml\" />\r\n") + End) { Files = { ["Look1.xaml"] = Xaml } }.Text();
@@ -201,7 +210,6 @@ public class ClassicConversionTests
 
     [Fact]
     public void What_only_visual_studio_builds_or_nothing_says_leaves_the_project_whole() => Cases.All(
-        ("a COM reference, at its line", () => Left(Items("    <COMReference Include=\"WMPLib\" />\r\n"), ConversionWords.LeftCom("WMPLib"), 15)),
         ("a workflow's XAML, which WPF's build doesn't compile", () => Left(Items("    <XamlAppDef Include=\"Steps.xaml\" />\r\n"), ConversionWords.LeftKind, 15)),
         ("a WPF app run in a browser", () => Left("  <PropertyGroup>\r\n    <HostInBrowser>true</HostInBrowser>\r\n  </PropertyGroup>\r\n", ConversionWords.LeftKind, 15)),
         ("a web project's targets", () => Left("  <Import Project=\"$(VSToolsPath)\\WebApplications\\Microsoft.WebApplication.targets\" />\r\n", ConversionWords.LeftWeb, 14)),

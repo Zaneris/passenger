@@ -57,7 +57,7 @@ public static class ModernProject
     /// <summary>A release as a person reads it: .NET 10.</summary>
     public static Words Release(int major) => Words.Code($".NET {Said(major)}");
 
-    /// <summary>The target framework a project moves to: Windows' own where it uses Windows Forms.</summary>
+    /// <summary>The target framework a project moves to: Windows' own where it uses Windows Forms or what else is Windows' (<paramref name="forms"/>).</summary>
     /// <param name="from">The framework it leaves, whose Windows version, where it names one, it keeps.</param>
     public static string TargetOf(int major, bool forms, string from = "") =>
         $"net{Said(major)}.0{(!FrameworkNames.IsNetFramework(from.Split('-')[0]) && from.IndexOf('-') is > 0 and var at ? from[at..] : forms ? "-windows" : string.Empty)}";
@@ -85,12 +85,16 @@ public static class ModernProject
         }
     }
 
-    /// <summary>The first COM component a project refers to, which only Visual Studio's build can; null where it refers to none.</summary>
-    public static string? ComComponent(string text)
+    /// <summary>The first COM component a project refers to, which is there on Windows alone; null where it refers to none.</summary>
+    public static string? ComComponent(string text) => ComReference(text)?.Name;
+
+    /// <summary>That component with its line, from 1.</summary>
+    internal static (string Name, int Line)? ComReference(string text)
     {
         try
         {
-            return new XmlText(text).Root.Descendants().FirstOrDefault(e => e.Name.LocalName == MSBuildNames.COMReference && e.Parent is { } group && ProjectItems.IsItemGroup(group)) is { } item ? ClassicProject.Include(item) : null;
+            return new XmlText(text).Root.Descendants().FirstOrDefault(e => e.Name.LocalName is MSBuildNames.COMReference or MSBuildNames.COMFileReference && e.Parent is { } group && ProjectItems.IsItemGroup(group)) is { } item
+                ? (ClassicProject.Include(item), ClassicProject.LineOf(item)) : null;
         }
         catch (System.Xml.XmlException)
         {

@@ -261,6 +261,58 @@ public sealed class UpgradeFrameworkTests
         }
     }
 
+    /// <summary>A program that uses a COM component converts with it, and moves on to .NET for Windows, built by Passenger and saying the same on
+    /// Windows each time; elsewhere its files are written alike and its build says what it needs.</summary>
+    [AvaloniaFact]
+    public void A_program_that_uses_a_com_component_converts_and_moves_to_dotnet_with_it()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("upgrade-com-")), file = Path.Combine(folder, "Updates", "Updates.csproj");
+        TestFolders.Write(folder, "Updates/Updates.csproj", Project("Exe", "Updates", "4.7.2", 1, Item("Compile", "Program.cs") + Item("COMReference", "WUApiLib", ("Guid", "{B596CC9F-56E5-419E-A622-E01BB457431E}"),
+            ("VersionMajor", "2"), ("VersionMinor", "0"), ("Lcid", "0"), ("WrapperTool", "tlbimp"), ("EmbedInteropTypes", "True"))));
+        TestFolders.Write(folder, "Updates/Program.cs", "namespace Updates\n{\n    internal static class Program\n    {\n        private static void Main()\n        {\n"
+            + "            System.Console.Write(new WUApiLib.UpdateSession().CreateUpdateSearcher().GetTotalHistoryCount() >= 0);\n        }\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Projects.Count(p => p.IsClassic) == 1, "the project to be evaluated");
+            Flow.Step("it converts, the component as it was", () => Upgraded(stays: true, "<TargetFramework>net472</TargetFramework>"));
+            Flow.Step("it moves to .NET for Windows", () => Upgraded(stays: false, "-windows</TargetFramework>"));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Upgraded(bool stays, string framework)
+        {
+            SolutionStepDialog dialog = Opened(window, null);
+            if (stays)
+            {
+                StayOnFramework(dialog);
+            }
+            ProjectPlan plan = Assert.Single(dialog.Plans);
+            Assert.True(plan.Left is null, $"It stays as it is: {plan.Left?.English}");
+            Assert.Contains(ConversionWords.ComCarried("WUApiLib"), plan.Notes.Select(n => n.What));
+            Task<Words?>? before = window.StepResult;
+            Ui.Click(dialog.Make);
+            Ui.WaitFor(() => window.StepResult != before, "the change to begin");
+            Words? said = Ui.Await(window.StepResult!, "the change and its build", TimeSpan.FromMinutes(6));
+            string written = File.ReadAllText(file);
+            Assert.True(written.Contains(framework, StringComparison.Ordinal) && written.Contains("<COMReference Include=\"WUApiLib\">", StringComparison.Ordinal), written);
+            string log = window.BottomPanel.Build.Document.Snapshot.ToString();
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Contains("PNF0006", log, StringComparison.Ordinal);
+                return;
+            }
+            Assert.DoesNotContain(window.Session.Problems, p => p.Severity == ProblemSeverity.Error);
+            string program = Directory.EnumerateFiles(Path.Combine(folder, "Updates", "bin"), "Updates.exe", SearchOption.AllDirectories).MaxBy(File.GetLastWriteTimeUtc) ?? throw new Xunit.Sdk.XunitException($"{said?.English}\n{log}");
+            ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(program, []), limit: Restore.Limit), "the program to run");
+            Assert.Equal((0, "True"), (ran.ExitCode, ran.Output.Trim()));
+        }
+    }
+
     /// <summary>What an agent leaves out, one project of several that move together naming the choice of them all.</summary>
     private static System.Text.Json.JsonElement Options(params string[] leaveOut) => System.Text.Json.JsonSerializer.SerializeToElement(new { leaveOut });
 

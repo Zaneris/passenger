@@ -253,8 +253,12 @@
     <comment>Why a project isn't converted: its project type is another tool's.</comment>
   </data>
   <data name="LeftCom" xml:space="preserve">
-    <value>It uses the COM component {name}, which only Visual Studio''s build can reference</value>
-    <comment>Why a project isn't converted.</comment>
+    <value>It uses the COM component {name}, which is there on Windows alone</value>
+    <comment>Why an app isn't made to run on macOS and Linux too; {name} the component's.</comment>
+  </data>
+  <data name="ComCarried" xml:space="preserve">
+    <value>{component} is a COM component: Passenger builds the project on Windows, which dotnet build by itself, or a CI server without Visual Studio, can't do</value>
+    <comment>Something to look at in a project being converted to the SDK's format or moved to a newer .NET, at its line.</comment>
   </data>
   <data name="LeftComRegistration" xml:space="preserve">
     <value>It registers itself for COM as it builds, which only Visual Studio''s build does</value>

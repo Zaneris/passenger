@@ -25,6 +25,12 @@ public class ModernProjectTests
     public void A_release_is_supported_three_years_where_that_is_long_and_two_elsewhere() => Cases.All([.. InDecember2026.Select(row => ($".NET {row.Major}", (Action)(() =>
         Assert.Equal(row.Supported, ModernProject.IsSupported(row.Major, new DateTime(2026, 12, 29))))))]);
 
+    [Fact]
+    public void A_com_component_is_seen_however_a_project_refers_to_it() => Cases.All(
+        ("by its registration", () => Assert.Equal("WMPLib", ModernProject.ComComponent(Net48.Replace("<Reference Include=\"System.Deployment\"", "<COMReference Include=\"WMPLib\"", StringComparison.Ordinal)))),
+        ("by its file", () => Assert.Equal("Ledger.tlb", ModernProject.ComComponent(Net48.Replace("<Reference Include=\"System.Deployment\"", "<COMFileReference Include=\"Ledger.tlb\"", StringComparison.Ordinal)))),
+        ("none", () => Assert.Null(ModernProject.ComComponent(Net48))));
+
     /// <summary>By the version its tag has, so not where the tag has none or the image isn't .NET's own.</summary>
     [Fact]
     public void A_dockerfile_tells_the_images_of_an_older_dotnet_with_their_lines()
