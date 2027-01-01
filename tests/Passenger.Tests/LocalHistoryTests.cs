@@ -1402,8 +1402,20 @@ public sealed class LocalHistoryTests : IDisposable
         history.Select(history.Rows[^1]);
         string eighth = string.Concat(Enumerable.Range(1, 8).Reverse().Select(n => $"// {n}\n")) + Original;
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == eighth, "the oldest kept version, the file after the eighth save");
-        Assert.Equal(4, File.ReadAllLines(Path.Combine(again.LocalHistory!.Root, "changes.log")).Length);
+        string root = again.LocalHistory!.Root;
+        Assert.Equal(4, File.ReadAllLines(Path.Combine(root, "changes.log")).Length);
         again.Close();
+
+        // The file shown before the store has read its log, held back here as a busy machine is late with it: known by its saves, it is kept as shown no further.
+        LocalHistory late;
+        using (new FileStream(Path.Combine(root, "changes.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            late = LocalHistory.Open(folder, kept, day);
+            late.ShownToPerson(Path.Combine(folder, "Shop.cs"));
+        }
+        Ui.Settle();
+        Assert.Equal(4, File.ReadAllLines(Path.Combine(root, "changes.log")).Length);
+        late.Release();
 
         string small = TestFolders.Create("history-state-");
         HistoryKeeping bytes = new(Days: 5, Bytes: 16_000) { Clock = Now };

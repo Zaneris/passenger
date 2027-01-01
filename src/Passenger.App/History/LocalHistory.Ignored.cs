@@ -152,10 +152,11 @@ public sealed partial class LocalHistory
         return true;
     }
 
-    /// <summary>Takes in a file's first showing, no news to who looks at the history, under the gate.</summary>
+    /// <summary>Takes in a file's first showing, no news to who looks at the history, under the gate; none of one changed in
+    /// Passenger, which the log may have told only since the file was shown.</summary>
     private bool TakeOpened(HistoryEvent kept)
     {
-        if (!opened.Add(kept.Path!))
+        if (edited.Contains(kept.Path!) || !opened.Add(kept.Path!))
         {
             return false;
         }

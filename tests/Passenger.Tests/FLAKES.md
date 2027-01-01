@@ -3983,3 +3983,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   on 2027-01-01 (run 53181444022): its folder could not be deleted, a `git blame` running in it for 78 s. **The test's clean-up**:
   `TestFolders.Delete` waited on the window's thread for the folder to be free, and the blame waited for that thread to be given
   its input. The thread goes on with its work now while the clean-up waits. In the product nothing holds that thread.
+- `LocalHistoryTests`' `Passengers_sharing_a_state_keep_one_history_within_its_limits`, twice on Windows on 2027-01-01 (runs
+  53183486206 and 53186211863), 5 lines in the store's log where 4 belong. **Local History's fault**, harmless: a file shown before
+  the store had read its log was kept as shown, though the log tells of its saves, in a line nothing lists. It asks again as it
+  keeps it now.
