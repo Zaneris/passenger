@@ -245,7 +245,7 @@
     <!-- An SVG file's picture. -->
     <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <!-- A Markdown preview's Mermaid diagrams, laid out and written as SVG. -->
-    <PackageVersion Include="Meziantou.Framework.Mermaid" Version="1.0.22" />
+    <PackageVersion Include="Meziantou.Framework.Mermaid" Version="1.0.23" />
     <!-- TextMate grammars' tokenizer, with GregsEx's managed regular expressions: colour for every
          language but C#. -->
     <PackageVersion Include="Tint" Version="0.3.0" />
