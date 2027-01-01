@@ -2847,12 +2847,15 @@ public sealed partial class Git
     /// branch and <paramref name="onto"/>, or one a commit it replays changed.</summary>
     public async Task<GitResult> RebaseAsync(string onto, string? branch = null, Signer? signer = null) =>
         await UnfilteredRebaseAsync(onto, branch)
-        ?? await WritingOutAsync(() => RebasedAsync(onto, branch ?? "HEAD"),
+        ?? await WritingOutAsync(() => RebasedAsync(onto, Head(branch)),
             () => RunSignedAsync(["rebase", "--autostash", "--end-of-options", onto, .. branch is null ? Array.Empty<string>() : [branch]], signer, NoEditor));
+
+    /// <summary>A branch's ref, which no tag of its name is taken for; HEAD for none.</summary>
+    private static string Head(string? branch) => branch is null ? "HEAD" : $"refs/heads/{branch}";
 
     private async Task<GitResult?> UnfilteredRebaseAsync(string onto, string? branch)
     {
-        if (!await MayFilterAsync() || await CommitOfAsync(onto) is not { } upon || await CommitOfAsync(branch ?? "HEAD") is not { } rebased)
+        if (!await MayFilterAsync() || await CommitOfAsync(onto) is not { } upon || await CommitOfAsync(Head(branch)) is not { } rebased)
         {
             return null;
         }

@@ -2155,7 +2155,7 @@ public sealed class VcsController : IDisposable
         {
             return Task.FromResult(Report(false, untrusted));
         }
-        return SignedSwitchAsync((repository, signer) => repository.RebaseAsync(current, branch.Name, signer), VcsWords.CheckedOutAndRebased(Words.Verbatim(branch.Name), Words.Verbatim(current)), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
+        return SignedSwitchAsync((repository, signer) => repository.RebaseAsync($"refs/heads/{current}", branch.Name, signer), VcsWords.CheckedOutAndRebased(Words.Verbatim(branch.Name), Words.Verbatim(current)), VcsWords.GitRebase, VcsWords.RebaseStoppedConflicts);
     }
 
     /// <summary>Why Interactively Rebase from Here cannot plan a rebase now: no working tree, or git in the middle of

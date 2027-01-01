@@ -157,6 +157,16 @@ public sealed class VcsBranchTests : VcsRig
         VcsOutcome first = Ui.Landed(window.Vcs.PushAsync(ask: false), "the first push's end");
         Assert.True(first.Succeeded, $"The first push of a branch named like a tag: {first.Message}");
         Assert.Equal(At(clone, "refs/heads/2.0"), At(served, "refs/heads/2.0"));
+
+        // Another branch is rebased onto it, not onto the tag, which stands a commit behind (#4132).
+        TestGit.Run(clone, "switch", "-q", "-c", "topic", "refs/heads/1.0");
+        Commit("Four");
+        TestGit.Run(clone, "switch", "-q", "2.0");
+        Ui.WaitFor(() => window.Vcs.Branch == "2.0" && !window.Vcs.IsBusy, "the branch checked out in the window");
+        BranchInfo topic = Ui.Await(window.Vcs.LocalBranchesAsync(), "the branches").Single(branch => branch.Name == "topic");
+        VcsOutcome rebased = Ui.Landed(window.Vcs.CheckoutAndRebaseAsync(topic), "the rebase's end");
+        Assert.True(rebased.Succeeded, $"Checkout and Rebase onto a branch named like a tag: {rebased.Message}");
+        Assert.Equal(("topic", At(clone, "refs/heads/2.0")), (TestGit.Run(clone, "branch", "--show-current").Trim(), At(clone, "topic~1")));
         window.Close();
 
         void Commit(string subject) => TestGit.Run(clone, "commit", "-q", "--allow-empty", "-m", subject);
