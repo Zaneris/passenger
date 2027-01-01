@@ -566,8 +566,7 @@ public sealed partial class PassengerTools
             {
                 (bool removed, bool sorted) = await window.Assist.Actions.TidyUsings(lsp!, document);
                 done = CSharp.CodeActions.Optimized(removed, sorted).English;
-                document.Save();
-                await LandedAsync(cancel);
+                await SaveLandedAsync(document, cancel);
             }
             return new RefactorAnswer(kind, $"{Relative(document.Path)}: {done}",
                 document.Text.Version == before ? [] : [new RefactorFile(Relative(document.Path), Words(RefactoredChange.Changed), [], done)], []);

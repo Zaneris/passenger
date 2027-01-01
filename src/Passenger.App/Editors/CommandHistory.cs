@@ -1631,12 +1631,14 @@ public sealed class CommandHistory
 
         /// <summary>Makes the changes queued so far (<see cref="Change"/>) off the window's thread, in order, the open files'
         /// changes taken first (<see cref="TakeOpen"/>): the first file the disk refused, with why, the changes after it left
-        /// unmade; else null.</summary>
+        /// unmade; else null. None is written where an open file it changed has another text on disk, whose save would hold back:
+        /// the rest would be on disk without it.</summary>
         public async Task<(string Path, Exception Refused)?> WriteAsync()
         {
             TakeOpen();
             // The gate takes the open files it changed too, whose saves would go over what another program holds.
-            List<string> clearing = [.. queued.Select(q => Now(q.Began)), .. (ownWrites ? WrittenOpen() : Steps()).Select(t => t.Document!.Path)];
+            List<OpenDocument> edited = [.. (ownWrites ? WrittenOpen() : Steps()).Select(t => t.Document!)];
+            List<string> clearing = [.. queued.Select(q => Now(q.Began)), .. edited.Select(d => d.Path)];
             clearing.RemoveAll(cleared.Contains);
             if (clearing.Count > 0 && await editors.ClearAsync(clearing) is { } held)
             {
@@ -1645,6 +1647,14 @@ public sealed class CommandHistory
                 return (clearing.FirstOrDefault(p => editors.HeldElsewhere(p) is not null) ?? clearing[0], new FileRefusedException(held));
             }
             cleared.UnionWith(clearing);
+            // One that took its text from the disk has no save to hold back.
+            edited.RemoveAll(d => !d.IsModified);
+            if (edited.Count > 0 && (await editors.TakeDiskTextsAsync(edited, CancellationToken.None)).Unsaved is [(OpenDocument newer, _), ..])
+            {
+                queued.Clear();
+                Unname();
+                return (newer.Path, new FileRefusedException(EditorWords.ChangedOnDisk));
+            }
             if (queued.Count == 0)
             {
                 Unname();

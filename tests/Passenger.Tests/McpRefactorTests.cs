@@ -278,6 +278,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public virtual string Describe() => \"shape\";\n\n    public int Sides() => 0;\n}\n";
         static string Derived(string name, string body) => $"namespace Shop;\n\npublic class {name} : Shape\n{{\n{body}}}\n";
         const string Own = "    public override string Describe() => \"its own\";\n";
+        const string Typed = "using  System.Text; ";
         const string Uses = "    public int Twice() => Sides() * 2;\n";
         ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Derived("Square", Own)), ("Circle.cs", Derived("Circle", Own)));
         Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = "Square.cs" })), "the agent reading Square.cs");
@@ -313,14 +314,37 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             window.Autosaves = false;
             window.OpenFile(PathOf("Circle.cs"));
             window.EditorArea.CodeEditor.Focus();
-            window.KeyTextInput("// typed ");
+            window.KeyTextInput(Typed);
             Ui.Settle();
             Write("Circle.cs", Derived("Circle", Uses));
             CallToolResult[] reads = [.. Enumerable.Range(0, 2).Select(_ => Await(Waiting.Apart(() => Result(client, McpTools.CodeRead, new() { ["path"] = "Circle.cs" })), "the agent reading Circle.cs, unsaved"))];
-            Assert.All(reads, read => Assert.True(Said(read, 0).Contains("// typed ", StringComparison.Ordinal) && !Said(read, 0).Contains("Twice", StringComparison.Ordinal),
+            Assert.All(reads, read => Assert.True(Said(read, 0).Contains(Typed, StringComparison.Ordinal) && !Said(read, 0).Contains("Twice", StringComparison.Ordinal),
                 $"Circle.cs, its changes unsaved as another program wrote it, is read as:\n{Text(read)}"));
             Assert.True(reads[0].Content.Count == 2 && Said(reads[0], 1).Contains("Circle.cs", StringComparison.Ordinal) && reads[1].Content.Count == 1,
                 $"The agent is to hear once that the disk has another Circle.cs than the one it is answered of: {string.Join("\n--\n", reads.Select(Text))}");
+
+            // A change that reaches it is made in no file, as its save would hold back and leave the rest on disk without it.
+            window.AskConflict = _ => Task.FromResult<bool?>(null);
+            string[] reached = ["Shape.cs", "Square.cs", "Circle.cs"];
+            string[] stood = [.. reached.Select(name => File.ReadAllText(PathOf(name)))];
+            string typed = window.EditorArea.Documents.Single(d => d.Name == "Circle.cs").Text.Snapshot.ToString();
+            CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.CodeRefactor, Place("push_members_down", "Shape.cs", stood[0], "class Sha",
+                new { targets = new[] { "Square", "Circle" }, members = new[] { "Sides" } }))), "the agent's push down into a file that can't be saved");
+            Assert.True(refused.IsError == true && Said(refused, 0).Contains("Circle.cs", StringComparison.Ordinal), $"A push down into a file another program wrote under unsaved changes answered: {Text(refused)}");
+            Assert.Equal(stood, reached.Select(name => File.ReadAllText(PathOf(name))));
+            Assert.Equal(typed, window.EditorArea.Documents.Single(d => d.Name == "Circle.cs").Text.Snapshot.ToString());
+
+            // One beside it is made; and one of it alone stays unsaved, never written over the disk's text, and the agent is told.
+            CallToolResult beside = Await(Waiting.Apart(() => Result(client, McpTools.CodeRefactor, Place("push_members_down", "Shape.cs", stood[0], "class Sha",
+                new { targets = new[] { "Square" }, members = new[] { "Sides" } }))), "the agent's push down beside a file that can't be saved");
+            Assert.True(beside.IsError != true && beside.Content.Count == 1 && !File.ReadAllText(PathOf("Shape.cs")).Contains("Sides", StringComparison.Ordinal),
+                $"A push down beside a file another program wrote under unsaved changes answered: {Text(beside)}");
+            Task<CallToolResult> layingOut = Waiting.Apart(() => Result(client, McpTools.CodeRefactor, new() { ["kind"] = "reformat", ["path"] = "Circle.cs" }));
+            Press(Question(window, "the question for the agent's reformat"), McpWords.AllowUntilClose.English);
+            CallToolResult laidOut = Await(layingOut, "the agent's reformat of a file that can't be saved");
+            Assert.True(laidOut.IsError != true && laidOut.Content.Count == 2 && Said(laidOut, 1).Contains("Circle.cs", StringComparison.Ordinal),
+                $"The agent is to hear that the file it reformatted was left unsaved: {Text(laidOut)}");
+            Assert.Equal(Derived("Circle", Uses), File.ReadAllText(PathOf("Circle.cs")));
             window.EditorArea.Documents.Single(d => d.Name == "Circle.cs").Reload(overUnsaved: true);
             window.Autosaves = true;
         }

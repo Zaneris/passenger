@@ -309,27 +309,49 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<string> SaveAll(CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         int unsaved = Editors.Documents.Count(d => d.IsModified);
-        await SaveLandedAsync(cancel);
         // A read-only file, or one the system refused, keeps its changes, and the agent is told so rather than "Saved".
-        List<OpenDocument> left = [.. Editors.Documents.Where(d => d.IsModified)];
-        if (left.Count > 0)
+        if (await SavedLandedAsync(cancel) is { Count: > 0 } left)
         {
-            string names = string.Join(", ", left.Select(d => FileText.IsReadOnly(d.Path) ? $"{Relative(d.Path)} (read-only)"
-                : Editors.HeldElsewhere(d.Path) is { } held ? $"{Relative(d.Path)} ({Refusals.HeldInGodot(held).English})" : Relative(d.Path)));
-            throw new InvalidOperationException($"Saved {Numbers.Said(unsaved - left.Count)} of {Numbers.Said(unsaved)} files; not saved: {names}");
+            throw new InvalidOperationException($"Saved {Numbers.Said(unsaved - left.Count)} of {Numbers.Said(unsaved)} files; not saved: {Unsaved(left)}");
         }
         return unsaved == 0 ? "Nothing to save" : $"Saved {Plural.Of(unsaved, "file")}";
     });
 
     /// <summary>Saves every changed file and comes back once each save has landed (<see cref="Passenger.App.Editors.EditorArea.LandedAsync"/>)
     /// and what they have the IDE make is made, and each file moved is moved in Git's index too (<see cref="ProjectSession.MovesIndexed"/>), so the agent, its shell and
-    /// what it starts read what was saved and git status shows a rename; a save that never lands fails the call, saying why.</summary>
+    /// what it starts read what was saved and git status shows a rename; a save that never lands fails the call, saying why, and each
+    /// file the call changed that could not be saved is named after the answer, which says it changed.</summary>
     private async Task SaveLandedAsync(CancellationToken cancel)
+    {
+        if ((await SavedLandedAsync(cancel)).Where(d => Files.Value?.Changed(d) == true).ToList() is [_, ..] left)
+        {
+            AgentCall.Current?.TellToo($"Not saved, so changed in Passenger alone and not on disk: {Unsaved(left)}");
+        }
+    }
+
+    /// <summary>As <see cref="SaveLandedAsync(CancellationToken)"/>, of the one file the call changed, saved as the person's Save saves it:
+    /// never over what another program wrote there since, and named after the answer, with why, where it was not.</summary>
+    private async Task SaveLandedAsync(OpenDocument document, CancellationToken cancel)
+    {
+        if (document.IsModified && Editors.SaveSaying(document) is { } why)
+        {
+            AgentCall.Current?.TellToo($"Not saved, so changed in Passenger alone and not on disk: {Relative(document.Path)} ({why.English})");
+        }
+        await LandedAsync(cancel);
+    }
+
+    /// <summary>Files left unsaved as an agent reads them, each with why where Passenger knows it.</summary>
+    private string Unsaved(IEnumerable<OpenDocument> left) => string.Join(", ", left.Select(d => FileText.IsReadOnly(d.Path) ? $"{Relative(d.Path)} (read-only)"
+        : Editors.HeldElsewhere(d.Path) is { } held ? $"{Relative(d.Path)} ({Refusals.HeldInGodot(held).English})" : Relative(d.Path)));
+
+    /// <summary>As <see cref="SaveLandedAsync(CancellationToken)"/>, answering every file left unsaved instead.</summary>
+    private async Task<IReadOnlyList<OpenDocument>> SavedLandedAsync(CancellationToken cancel)
     {
         Editors.SaveAll();
         await Editors.MadeOnSaveAsync(cancel);
         await LandedAsync(cancel);
         await Session.MovesIndexed.WaitAsync(cancel);
+        return [.. Editors.Documents.Where(d => d.IsModified)];
     }
 
     /// <summary>Comes back once each save still landing has (<see cref="Passenger.App.Editors.EditorArea.LandedAsync"/>); one that never lands
@@ -1703,11 +1725,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException(done.Said.English);
         }
-        if (document.IsModified)
-        {
-            document.Save();
-            await LandedAsync(cancel);
-        }
+        await SaveLandedAsync(document, cancel);
         return done.Said.English;
     }
 
@@ -5290,6 +5308,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private sealed class CallFiles(Passenger.App.Editors.EditorArea editors, bool keepChanged, KeptFiles kept)
     {
         private readonly Dictionary<OpenDocument, (IDisposable Hold, int Version)> held = [];
+
+        /// <summary>The files unsaved as the call began, each with the version of its text then.</summary>
+        private readonly Dictionary<OpenDocument, int> unsaved = editors.Documents.Where(d => d.IsModified).ToDictionary(d => d, d => d.Text.Version);
+
+        /// <summary>Whether an unsaved file is so since the call began, or changed since: of the call's doing, or meanwhile.</summary>
+        public bool Changed(OpenDocument document) => !unsaved.TryGetValue(document, out int version) || version != document.Text.Version;
 
         /// <summary>Whether the call has ended and let its files go, so nothing it left running holds one again.</summary>
         public bool Ended { get; private set; }

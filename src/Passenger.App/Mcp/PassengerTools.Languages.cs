@@ -237,8 +237,7 @@ public sealed partial class PassengerTools
             throw new RefusedException(Refusals.PropertyEditedMeanwhile);
         }
         WorkspaceEdits.ApplyTo(Editors, document, placed);
-        document.Save();
-        await LandedAsync(CancellationToken.None);
+        await SaveLandedAsync(document, CancellationToken.None);
         int runs = placed.Count - 1;
         return $"Renamed {old} to {newName} in {Relative(document.Path)}{(runs == 0 ? string.Empty : $", and in {Plural.Of(runs, "script")} that {Plural.Agreeing(runs, "runs", "run")} it")}";
     }
