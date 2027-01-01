@@ -112,6 +112,7 @@ internal static class Program
         ["setups"] = Setups.Ask,
         ["dialogs"] = DialogKeys.Ask,
         ["readers"] = Readers.Ask,
+        ["folders"] = Folders.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

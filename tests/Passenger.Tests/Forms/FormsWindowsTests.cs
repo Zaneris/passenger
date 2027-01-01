@@ -1818,6 +1818,14 @@ public sealed class FormsWindowsTests
         await app.AskAsync($"folder {folder}");
         Assert.StartsWith($"Folder one;Where;{folder};", await hands.ChooseAsync(kind: null, folder));
         await app.SaysAsync($"folder said OK {folder}");
+        // As macOS' panel gives it: Windows has a separator at the end of a disk's own folder alone (asked of it: Win32Asks folders).
+        foreach ((string given, string comes) in new[] { (folder + "/", folder), ("/", "/") })
+        {
+            await app.AskAsync($"folder {folder}");
+            await hands.ChooseAsync(kind: null, given);
+            string said = await app.SaysAsync("folder said OK ");
+            Assert.Equal($"folder said OK {comes}", said);
+        }
 
         // A name with a date in it is no path: it stands in the panel whole.
         await app.AskAsync($"save {folder} 25/12/2026");

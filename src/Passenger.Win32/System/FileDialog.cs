@@ -102,7 +102,8 @@ internal abstract unsafe partial class FileDialog : IFileDialog
             {
                 return Cancelled;
             }
-            Chosen = chosen.Paths;
+            // macOS names a folder with a separator at its end, which Windows has for a disk's own alone.
+            Chosen = For == FilesAskedFor.Folder ? [.. chosen.Paths.Select(Path.TrimEndingDirectorySeparator)] : chosen.Paths;
             Answers.PanelUsed(For == FilesAskedFor.Folder ? Chosen[0] : Path.GetDirectoryName(Chosen[0])!);
             kind = chosen.Kind is { } at ? (uint)at + 1 : kind;
             string? unasked = For == FilesAskedFor.Save ? Named() : null;
