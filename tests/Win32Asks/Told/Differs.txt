@@ -298,3 +298,24 @@ group-keys | low: 5 Down Control+Down | the same
 group-keys | low: none Down Down | the same
 group-keys | low: 5 Down K | an item found by its letter is scrolled to no further than until it shows
 group-keys | tiles: 5 Down K | the same
+saves | encoders | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | encoder TIFF | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | decoders | no TIFF, EMF or WMF is read, so none is listed
+saves | decoder TIFF | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | decoder EMF | a file of drawing steps is not read
+saves | decoder WMF | a file of drawing steps is not read
+saves | saved as Tiff | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | a TIFF with | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | few colors back from Tiff | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | many colors back from Tiff | no TIFF is written or read yet: where an app names no encoder of its own .NET saves a PNG in its place, and says so to the app where it saves to a stream
+saves | saved over the file it was read from | Windows holds the file a picture was read from; here it is free, and the picture is saved
+saves | the same, as another format | as above
+saves | saved by an encoder there is none of | Windows has emptied the file by then; here it stays as it was
+saves | few colors back from Bmp | a pixel that shows nothing has no color of its own here, where Windows keeps white for one that was cleared to Color.Transparent
+saves | few colors back from Jpeg | a pixel that shows nothing has no color of its own here, where Windows keeps white for one that was cleared to Color.Transparent
+saves | few colors back from Png | a pixel that shows nothing has no color of its own here, where Windows keeps white for one that was cleared to Color.Transparent
+saves | few colors back from Gif | a picture of up to 252 colors keeps them, where Windows writes every GIF in the same 252; a pixel that shows nothing has no color of its own here, where Windows keeps white for one that was cleared to Color.Transparent
+saves | many colors back from Gif | the error of a pixel is spread otherwise, to no more on the whole
+gone | a bitmap deleted that is chosen | Windows knows the handle on until the bitmap is no longer chosen; here it is gone at once, and only its pixels stay until then
+gone | another chosen for it | as above
+gone | a brush deleted that is chosen | as above

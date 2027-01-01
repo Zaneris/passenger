@@ -49,6 +49,8 @@ public sealed class Win32AnswersTests
     [InlineData(Menus)]
     [InlineData("strip-boxes")]
     [InlineData(Boxes)]
+    [InlineData("saves")]
+    [InlineData("gone")]
     [InlineData(Dark)]
     [InlineData("controls")]
     [InlineData("theme")]

@@ -1,0 +1,41 @@
+Clear on a picture disposed of = fine
+Clear on it, and then again = fine
+FillRectangle on a picture disposed of = fine
+FillRectangle on it, and then again = fine
+DrawLine on a picture disposed of = fine
+DrawLine on it, and then again = fine
+DrawString on a picture disposed of = fine
+DrawString on it, and then again = fine
+MeasureString on a picture disposed of = fine
+MeasureString on it, and then again = fine
+DrawImage on a picture disposed of = fine
+DrawImage on it, and then again = fine
+TranslateTransform on a picture disposed of = fine
+TranslateTransform on it, and then again = fine
+SetClip on a picture disposed of = fine
+SetClip on it, and then again = fine
+Save and Restore on a picture disposed of = fine
+Save and Restore on it, and then again = fine
+VisibleClipBounds on a picture disposed of = fine
+VisibleClipBounds on it, and then again = fine
+DpiX on a picture disposed of = fine
+DpiX on it, and then again = fine
+SmoothingMode on a picture disposed of = fine
+SmoothingMode on it, and then again = fine
+Flush on a picture disposed of = fine
+Flush on it, and then again = fine
+GetHdc on a picture disposed of = fine
+GetHdc on it, and then again = fine
+Dispose on a picture disposed of = fine
+Dispose on it, and then again = fine
+a texture of a picture disposed of = Color [A=255, R=255, G=0, B=0]
+its clone, its part, its handle, its icon and its place in a list = Color [A=255, R=255, G=0, B=0] Color [A=255, R=255, G=0, B=0] Color [A=255, R=255, G=0, B=0] Color [A=255, R=255, G=0, B=0] Color [A=255, R=255, G=0, B=0]
+its width, its pixel, its clone once it is gone = ArgumentException Parameter is not valid.; ArgumentException Parameter is not valid.; ArgumentException Parameter is not valid.
+a handle deleted whose picture was made = 1, Color [A=255, R=255, G=0, B=0], and again 0
+a bitmap deleted that is chosen = 1, its kind 7, its pixel FF, one set FF00, read FF00
+another chosen for it = False, its kind 7, deleted again 0, chosen again False
+a context deleted with a bitmap chosen = 1, its bitmap Color [A=255, R=255, G=0, B=0], its kind 7, read from it FFFFFFFF, deleted again 0
+a brush deleted that is chosen = 1, its kind 2
+a pattern's bitmap deleted = 1, the pattern's kind 2, deleted 1
+a picture disposed of whose context is out = FF00, fine
+a picture disposed of whose bits are out = ArgumentException Parameter is not valid.

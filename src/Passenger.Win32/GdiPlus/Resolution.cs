@@ -57,6 +57,19 @@ internal static class Resolution
         return [.. png.AsSpan(0, Header), .. chunk, .. png.AsSpan(Header)];
     }
 
+    /// <summary>A JPEG with a resolution of its own, in dots an inch, where its header has room for one.</summary>
+    public static byte[] IntoJpeg(byte[] jpeg, float across, float down)
+    {
+        const int Unit = 13, Across = 14, Down = 16, Header = 20;
+        if (jpeg.Length > Header && jpeg.AsSpan(6, 4).SequenceEqual("JFIF"u8))
+        {
+            jpeg[Unit] = 1;
+            BinaryPrimitives.WriteUInt16BigEndian(jpeg.AsSpan(Across), (ushort)MathF.Round(across));
+            BinaryPrimitives.WriteUInt16BigEndian(jpeg.AsSpan(Down), (ushort)MathF.Round(down));
+        }
+        return jpeg;
+    }
+
     /// <summary>A PNG chunk's check (CRC-32).</summary>
     private static uint Check(ReadOnlySpan<byte> data)
     {

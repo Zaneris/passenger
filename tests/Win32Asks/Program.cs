@@ -62,6 +62,8 @@ internal static class Program
         ["views"] = Views.Ask,
         ["framed"] = Framed.Ask,
         ["settled"] = Settled.Ask,
+        ["saves"] = Saves.Ask,
+        ["gone"] = Gone.Ask,
         ["wide"] = Wide.Ask,
         ["group-keys"] = GroupKeys.Ask,
         ["scroll-menus"] = ScrollMenus.Ask,

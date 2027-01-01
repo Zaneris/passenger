@@ -1,0 +1,117 @@
+using Passenger.Win32;
+using SkiaSharp;
+
+namespace Passenger.UnitTests.Forms;
+
+/// <summary>Pictures a Windows Forms program saves (#3891): as large as it made them on every screen, and the file that was there left as it was where one can't be saved.</summary>
+[Collection(nameof(WindowInputTests))]
+public sealed unsafe class PicturesSavedTests
+{
+    private static readonly Guid Bmp = new("557cf400-1a04-11d3-9a73-0000f81ef32e"), Jpeg = new("557cf401-1a04-11d3-9a73-0000f81ef32e"), Gif = new("557cf402-1a04-11d3-9a73-0000f81ef32e"),
+        Png = new("557cf406-1a04-11d3-9a73-0000f81ef32e");
+
+    [Fact]
+    public void A_picture_is_saved_as_the_program_made_it_or_not_at_all() => Cases.All(
+        ("Its size is the program's at every scale", Its_size_is_the_programs_at_every_scale),
+        ("One that can't be saved leaves the file that was there", One_that_cannot_be_saved_leaves_the_file_that_was_there),
+        ("A GIF holds the colors it has room for", A_GIF_holds_the_colors_it_has_room_for),
+        ("A GIF of many colors is near them", A_GIF_of_many_colors_is_near_them));
+
+    private static void Its_size_is_the_programs_at_every_scale()
+    {
+        foreach (float scale in new[] { 1, 1.5f, 2 })
+        {
+            foreach (Guid encoder in new[] { Bmp, Jpeg, Gif, Png })
+            {
+                Surface surface = Surface.Of(100, 60, scale, opaque: false);
+                surface.Canvas.Clear(SKColors.Teal);
+                nint image = Handles.Add(new GpImage(surface));
+                string file = Path.Combine(Path.GetTempPath(), $"saved-{Guid.NewGuid():N}");
+                try
+                {
+                    Assert.Equal(0, Save(image, file, encoder));
+                    using SKBitmap back = SKBitmap.Decode(file);
+                    Assert.True((back.Width, back.Height) == (100, 60), $"A picture of 100 by 60 is saved as {back.Width} by {back.Height} at a scale of {scale} by {encoder}");
+                    SKColor middle = back.GetPixel(50, 30);
+                    Assert.True(Math.Abs(middle.Green - SKColors.Teal.Green) < 4 && middle.Red < 4, $"It is {middle} in its middle at a scale of {scale} by {encoder}");
+                    Assert.True(surface.Scale == scale, "A picture that was saved is shown less finely from then on");
+                }
+                finally
+                {
+                    ImageCalls.GdipDisposeImage(image);
+                    File.Delete(file);
+                }
+            }
+        }
+    }
+
+    private static void One_that_cannot_be_saved_leaves_the_file_that_was_there()
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"kept-{Guid.NewGuid():N}");
+        nint image = Handles.Add(new GpImage(Surface.Of(10, 10, 1, opaque: false))), wide = Handles.Add(new GpImage(Surface.Of(70_000, 1, 1, opaque: false)));
+        try
+        {
+            File.WriteAllText(file, "what was there");
+            Assert.Throws<ErrorAnsweredException>(() => Save(image, file, Guid.NewGuid()));
+            // No JPEG is as wide.
+            Assert.Throws<NotSupportedException>(() => Save(wide, file, Jpeg));
+            Assert.Equal("what was there", File.ReadAllText(file));
+        }
+        finally
+        {
+            ImageCalls.GdipDisposeImage(image);
+            ImageCalls.GdipDisposeImage(wide);
+            File.Delete(file);
+        }
+    }
+
+    private static int Save(nint image, string file, Guid encoder)
+    {
+        fixed (char* name = file)
+        {
+            return CodecCalls.GdipSaveImageToFile(image, name, &encoder, 0);
+        }
+    }
+
+    /// <summary>Of every size a run may end at, and noise that fills the table of runs again and again.</summary>
+    private static void A_GIF_holds_the_colors_it_has_room_for()
+    {
+        Random random = new(5);
+        for (int round = 0; round < 160; round++)
+        {
+            (int width, int height, int colors) = round < 150 ? (1 + random.Next(40), 1 + random.Next(40), 1 + random.Next(252)) : (200 + random.Next(100), 200, 252);
+            uint[] named = [.. Enumerable.Range(0, colors).Select(_ => 0xFF000000 | (uint)random.Next(1 << 24))];
+            uint[] pixels = [.. Enumerable.Range(0, width * height).Select(_ => named[random.Next(colors)])];
+            uint[] back = Read(GifFile.Write(pixels, width, height), width, height);
+            int alike = pixels.AsSpan().CommonPrefixLength(back);
+            Assert.True(alike == pixels.Length, $"Round {round}, {width} by {height} in {colors} colors: pixel {alike} comes back as another color");
+        }
+    }
+
+    private static void A_GIF_of_many_colors_is_near_them()
+    {
+        const int Side = 128;
+        uint[] pixels = [.. Enumerable.Range(0, Side * Side).Select(at => 0xFF000000 | (uint)((at % Side * 2) << 16) | (uint)((at / Side * 2) << 8) | (uint)(255 - (at % Side)))];
+        uint[] back = Read(GifFile.Write(pixels, Side, Side), Side, Side);
+        // Over any eight by eight the errors make each other good.
+        for (int part = 0; part < 24; part += 8)
+        {
+            for (int y = 0; y < Side; y += 8)
+            {
+                for (int x = 0; x < Side; x += 8)
+                {
+                    int shift = part, left = x, top = y;
+                    double Mean(uint[] of) => Enumerable.Range(0, 64).Average(at => (int)((of[((top + (at / 8)) * Side) + left + (at % 8)] >> shift) & 0xFF));
+                    Assert.True(Math.Abs(Mean(pixels) - Mean(back)) < 12, $"Around {x}, {y} a GIF is {Mean(back):0} where the picture is {Mean(pixels):0}");
+                }
+            }
+        }
+    }
+
+    private static uint[] Read(byte[] file, int width, int height)
+    {
+        using SKBitmap read = SKBitmap.Decode(file) ?? throw new InvalidOperationException("the GIF is none");
+        Assert.Equal((width, height), (read.Width, read.Height));
+        return PixelRows.Part(read, 0, 0, width, height);
+    }
+}
