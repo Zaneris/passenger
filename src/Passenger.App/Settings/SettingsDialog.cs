@@ -361,10 +361,27 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>The Unity project the window's folder is; null for none.</summary>
     private readonly string? unityProject;
 
-    /// <summary>The person's settings with the repository's over them, as the dialog opened on them or last applied them, and
-    /// as "This repository"'s options now stand: what changed between them is written to the repository's file.</summary>
+    /// <summary>The person's settings as the dialog has them with the repository's over them, as the scope was last gone to
+    /// (<see cref="FollowPersons"/>) or applied, and as "This repository"'s options now stand: what changed between them is
+    /// written to the repository's file.</summary>
     private AppSettings repositoryApplied;
     private AppSettings repositoryWorking;
+
+    /// <summary>The write of the repository's file Apply last began.</summary>
+    private Task repositoryWrites = Task.CompletedTask;
+
+    /// <summary>"This repository"'s options as they stand over the person's settings as those now are: what neither the repository's
+    /// file nor its options set follows the person's.</summary>
+    private void FollowPersons()
+    {
+        if (repository is not { } kept || !repositoryWrites.IsCompleted)
+        {
+            return;
+        }
+        Dictionary<string, System.Text.Json.Nodes.JsonNode?> pending = RepositoryPending();
+        repositoryApplied = kept.Over(persons);
+        repositoryWorking = RepositorySettings.With(SettingMembers.Restored(repositoryApplied, [.. repositoryCleared.Select(key => key.Split('.', 2))], persons), pending);
+    }
 
     /// <summary>"You · This repository": whose settings the options show and change, where the window writes the
     /// repository's.</summary>
@@ -385,6 +402,10 @@ public sealed partial class SettingsDialog : IdeWindow
             }
             scope = value;
             Scopes.Choice = value;
+            if (value == SettingsScope.Repository)
+            {
+                FollowPersons();
+            }
             // The rows a repository may set show the scope's values, made again; the rest stay, greyed or not.
             foreach (Option option in options.Where(o => o.Made is not null))
             {
@@ -613,7 +634,8 @@ public sealed partial class SettingsDialog : IdeWindow
             ApplyQuestions();
             if (repository is not null)
             {
-                IdeErrors.Observe(repository.WriteAsync(RepositoryPending(), [.. repositoryCleared]));
+                repositoryWrites = repository.WriteAsync(RepositoryPending(), [.. repositoryCleared]);
+                IdeErrors.Observe(repositoryWrites);
                 repositoryApplied = repositoryWorking;
                 repositoryCleared.Clear();
             }

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
@@ -14,6 +16,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Passenger.Xaml.Features;
 
 namespace Passenger.Tests;
 
@@ -73,6 +76,10 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("a team file git does not track moves in as the folder opens and one it tracks only by the persons move", t => t.A_team_file_git_does_not_track_moves_in_as_the_folder_opens_and_one_it_tracks_only_by_the_persons_move());
         Flow.StepApart<PassengerFolderTests>("team files stay where they are while git cannot say which it tracks", t => t.Team_files_stay_where_they_are_while_git_cannot_say_which_it_tracks());
         Flow.StepApart<PassengerFolderTests>("a repositorys settings say over the persons where it may set them and settings shows and changes them under this repository", t => t.A_repositorys_settings_say_over_the_persons_where_it_may_set_them_and_settings_shows_and_changes_them_under_this_repository());
+        Flow.StepApart<PassengerFolderTests>("a value of the repositorys that does not read leaves the persons own of exactly that member or entry",
+            t => t.A_value_of_the_repositorys_that_does_not_read_leaves_the_persons_own_of_exactly_that_member_or_entry());
+        Flow.StepApart<PassengerFolderTests>("this repository in Settings shows the persons settings as the dialog has them now where the repository sets none",
+            t => t.This_repository_in_Settings_shows_the_persons_settings_as_the_dialog_has_them_now_where_the_repository_sets_none());
         Flow.StepApart<PassengerFolderTests>("a setting the repository gives is changed by nothing in the window which says why", t => t.A_setting_the_repository_gives_is_changed_by_nothing_in_the_window_which_says_why());
         Flow.StepApart<PassengerFolderTests>("every change of a setting a repository may set is an action that says so", t => t.Every_change_of_a_setting_a_repository_may_set_is_an_action_that_says_so());
     }
@@ -237,6 +244,82 @@ public sealed class PassengerFolderTests : IDisposable
             Ui.Settle();
             Assert.True(window.Actions.WhyNot(AppActions.ToggleSolutionAnalysis, window.Actions.Context())?.English.Contains("sets solutionWideAnalysis", StringComparison.Ordinal) != true,
                 "Once its folder was closed, toggling solution-wide analysis was still refused for the repository's settings, which stayed in force with no folder open");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>How settings.json writes settings.</summary>
+    private static readonly JsonSerializerOptions AsKept = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Converters = { new JsonStringEnumConverter() } };
+
+    /// <summary>A text where true or false goes, one template of three that is a number, a choice a later Passenger has and one that is
+    /// misspelt (#4025): each leaves the person's own of that member or entry, the rest of the file in force, and is said.</summary>
+    private void A_value_of_the_repositorys_that_does_not_read_leaves_the_persons_own_of_exactly_that_member_or_entry()
+    {
+        TestGit.Init(folder);
+        JsonObject persons = new()
+        {
+            ["reformatOnSave"] = true, ["sqlKeywords"] = nameof(SqlKeywordCase.Lower),
+            ["liveTemplates"] = new JsonObject { ["mine"] = Template("Mine();"), ["both"] = Template("Mine too();") },
+            ["xamlFormat"] = new JsonObject { ["maxBlankLines"] = 5, ["attributeIndent"] = nameof(XamlAttributeIndent.DoubleIndent), ["spacesAroundEquals"] = true },
+        };
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject
+        {
+            ["version"] = 1, ["reformatOnSave"] = "true", ["optimizeImportsOnSave"] = true, ["sqlKeywords"] = "Sponge",
+            ["liveTemplates"] = new JsonObject { ["both"] = 5, ["team"] = Template("Team();") },
+            ["xamlFormat"] = new JsonObject { ["maxBlankLines"] = "many", ["attributeIndent"] = "Diagonal", ["spaceAfterLastAttribute"] = true },
+        }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        try
+        {
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.You;
+            dialog.Change(_ => persons.Deserialize<AppSettings>(AsKept)!);
+            Assert.Null(dialog.Refused);
+            dialog.Ok();
+            AppSettings now = window.Settings;
+            Assert.True(now is { ReformatOnSave: true, OptimizeImportsOnSave: true, SqlKeywords: SqlKeywordCase.Lower },
+                $"Reformat on save is {now.ReformatOnSave}, Optimize Imports {now.OptimizeImportsOnSave} and SQL's keywords {now.SqlKeywords}, where only what the repository's file says readably is its");
+            Assert.Equal(["Mine too();", "Mine();", "Team();"], now.LiveTemplates.Values.Select(t => t.Text).Order(StringComparer.Ordinal));
+            Assert.True(now.XamlFormat is { MaxBlankLines: 5, AttributeIndent: XamlAttributeIndent.DoubleIndent, SpacesAroundEquals: true, SpaceAfterLastAttribute: true },
+                $"XAML is laid out by {now.XamlFormat}, where the repository's two entries that do not read leave the person's");
+            Ui.WaitFor(() => window.Status?.Contains("xamlFormat.maxBlankLines", StringComparison.Ordinal) == true, () => $"the values passed over said, the status bar saying {window.Status}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static JsonObject Template(string text) => new() { ["text"] = text };
+    }
+
+    /// <summary>A setting changed under You shows so under This repository while the repository sets none of it (#4026), before and
+    /// after Apply, and one changed there then is written alone.</summary>
+    private void This_repository_in_Settings_shows_the_persons_settings_as_the_dialog_has_them_now_where_the_repository_sets_none()
+    {
+        TestGit.Init(folder);
+        TestFolders.Write(Kept, RepositorySettings.FileName, new JsonObject { ["version"] = 1, ["optimizeImportsOnSave"] = true }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        try
+        {
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Scope = SettingsScope.Repository;
+            dialog.Change(s => s with { EnsureFinalLineBreak = !s.EnsureFinalLineBreak });
+            bool breaks = dialog.Working.EnsureFinalLineBreak;
+            dialog.Scope = SettingsScope.You;
+            dialog.Change(s => s with { ReformatOnSave = true, OptimizeImportsOnSave = false, EnsureFinalLineBreak = !breaks });
+            dialog.Scope = SettingsScope.Repository;
+            Assert.True(dialog.Working is { ReformatOnSave: true, OptimizeImportsOnSave: true } && dialog.Working.EnsureFinalLineBreak == breaks,
+                $"This repository shows Reformat on save {dialog.Working.ReformatOnSave}, the repository's Optimize Imports {dialog.Working.OptimizeImportsOnSave} and its change not applied yet {dialog.Working.EnsureFinalLineBreak}");
+            dialog.Change(s => s with { ReformatOnSave = false });
+            dialog.Ok();
+            string file = Path.Combine(Kept, RepositorySettings.FileName);
+            Ui.WaitFor(() => Ui.Shared(file).Contains("reformatOnSave", StringComparison.Ordinal), () => $"This repository's change written, the file holding\n{Ui.Shared(file)}");
+            JsonObject written = (JsonObject)JsonNode.Parse(Ui.Shared(file))!;
+            Assert.Equal(["ensureFinalLineBreak", "optimizeImportsOnSave", "reformatOnSave", "version"], written.Select(m => m.Key).Order(StringComparer.Ordinal));
+            Assert.False(written["reformatOnSave"]!.GetValue<bool>(), "One change under This repository, from what its row showed, was written as another");
         }
         finally
         {

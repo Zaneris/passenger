@@ -645,11 +645,22 @@ internal static class StateFile
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new EnumNames() },
+        Converters = { new EnumNames(strict: false) },
         TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
     };
 
+    /// <summary><see cref="Options"/> for what stands over a person's own: a choice this build does not have reads as none at all.</summary>
+    private static readonly JsonSerializerOptions Strict = StrictOptions();
+
     private static readonly ConcurrentDictionary<string, object> Locks = new(StringComparer.Ordinal);
+
+    private static JsonSerializerOptions StrictOptions()
+    {
+        JsonSerializerOptions strict = new(Options);
+        // The first converter that takes a type is the one used.
+        strict.Converters.Insert(0, new EnumNames(strict: true));
+        return strict;
+    }
 
     /// <summary>The one lock for a file in this process, however many documents (windows) keep it.</summary>
     public static object Lock(string path) => Locks.GetOrAdd(path, _ => new object());
@@ -910,11 +921,72 @@ internal static class StateFile
         return read;
     }
 
-    /// <summary>A file's values passed over, logged and said when they differ from those said last.</summary>
-    private static void Passed(string file, List<Words> passed)
+    /// <summary>A person's document with what another file gives of it over it, member by member, an object's entry by entry: one
+    /// that does not read, or names a choice this build does not have, leaves the person's own of exactly that member or
+    /// entry, said once for the file at <paramref name="path"/>.</summary>
+    public static T Over<T>(string path, T persons, IEnumerable<KeyValuePair<string, JsonNode?>> given) where T : class, new()
     {
-        Words? said = passed.Count == 0 ? null
-            : StateWords.Passed(Words.Verbatim(Path.GetFileName(file)), passed.Skip(1).Aggregate(passed[0], Clauses.Then), passed.Count);
+        JsonObject whole = (JsonObject)JsonSerializer.SerializeToNode(persons, Options)!;
+        JsonTypeInfo shape = Options.GetTypeInfo(typeof(T));
+        List<Words> passed = [];
+        foreach ((string member, JsonNode? value) in given)
+        {
+            if (whole[member] is not JsonObject own || value is not JsonObject entries)
+            {
+                JsonPropertyInfo? property = shape.Properties.FirstOrDefault(p => p.Name == member);
+                if (value is null ? property is not { IsSetNullable: false } : Reads(new JsonObject { [member] = value.DeepClone() }))
+                {
+                    whole[member] = value?.DeepClone();
+                }
+                else
+                {
+                    Passes(member, value, property?.PropertyType);
+                }
+                continue;
+            }
+            foreach ((string entry, JsonNode? set) in entries)
+            {
+                if (Reads(new JsonObject { [member] = new JsonObject { [entry] = set?.DeepClone() } }))
+                {
+                    own[entry] = set?.DeepClone();
+                }
+                else
+                {
+                    Type holder = shape.Properties.First(p => p.Name == member).PropertyType;
+                    Passes($"{member}.{entry}", set, Options.GetTypeInfo(holder) is { Kind: JsonTypeInfoKind.Dictionary, ElementType: { } each } ? each
+                        : Options.GetTypeInfo(holder).Properties.FirstOrDefault(p => p.Name == entry)?.PropertyType);
+                }
+            }
+        }
+        Passed(path, passed, overPersons: true);
+        return Read<T>(null, whole);
+
+        static bool Reads(JsonObject one)
+        {
+            try
+            {
+                return one.Deserialize<T>(Strict) is not null;
+            }
+            catch (Exception wrong) when (DoesNotRead(wrong))
+            {
+                return false;
+            }
+        }
+
+        void Passes(string name, JsonNode? value, Type? type) => passed.Add(StateWords.PassedValue(Words.Verbatim(name), Words.Verbatim(Shown(value)),
+            type is null ? StateWords.AnotherKind : (Nullable.GetUnderlyingType(type) ?? type).IsEnum ? StateWords.KnownChoice : KindOf(type)));
+    }
+
+    /// <summary>A file's values passed over, logged and said when they differ from those said last: the defaults stand in their place, or
+    /// where the file's lie <paramref name="overPersons"/>, the person's own.</summary>
+    private static void Passed(string file, List<Words> passed, bool overPersons = false)
+    {
+        Words? said = null;
+        if (passed.Count > 0)
+        {
+            (Words name, Words values) = (Words.Verbatim(Path.GetFileName(file)), passed.Skip(1).Aggregate(passed[0], Clauses.Then));
+            said = overPersons ? StateWords.PassedOwnStands(name, values, passed.Count) : StateWords.Passed(name, values, passed.Count);
+        }
         lock (Unsaid)
         {
             (Words? Passed, Words? Unread) last = LastSaid.GetValueOrDefault(file);
@@ -1129,21 +1201,26 @@ internal static class StateFile
 
     /// <summary>Enums by name; a name this build does not have (a later build's) reads as no value of the enum, which
     /// the document's Clamped puts back to its default, rather than failing the whole file.</summary>
-    private sealed class EnumNames : JsonConverterFactory
+    /// <param name="strict">Whether such a name fails the value instead, which another's then stands in for.</param>
+    private sealed class EnumNames(bool strict) : JsonConverterFactory
     {
         public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;
 
         public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
-            (JsonConverter)Activator.CreateInstance(typeof(EnumName<>).MakeGenericType(typeToConvert))!;
+            (JsonConverter)Activator.CreateInstance(typeof(EnumName<>).MakeGenericType(typeToConvert), [strict])!;
     }
 
-    private sealed class EnumName<TEnum> : JsonConverter<TEnum> where TEnum : struct, Enum
+    private sealed class EnumName<TEnum>(bool strict) : JsonConverter<TEnum> where TEnum : struct, Enum
     {
         public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType == JsonTokenType.String && Enum.TryParse(reader.GetString(), ignoreCase: true, out TEnum named) && Enum.IsDefined(named))
             {
                 return named;
+            }
+            if (strict)
+            {
+                throw new JsonException();
             }
             reader.Skip();
             return (TEnum)Enum.ToObject(typeof(TEnum), -1);

@@ -89,12 +89,12 @@ public sealed class RepositorySettings : IDisposable
     }
 
     /// <summary>The person's settings with those the repository may set put over them, each object's entries one by one; the
-    /// file's members a repository may not set are said once (<see cref="StateFile.Refused"/>), and a value of the wrong
-    /// kind passed over as the person's file's is.</summary>
+    /// file's members a repository may not set are said once (<see cref="StateFile.Refused"/>), and a value that can't be used
+    /// leaves the person's own (<see cref="StateFile.Over"/>).</summary>
     public AppSettings Over(AppSettings persons)
     {
-        JsonObject whole = (JsonObject)JsonSerializer.SerializeToNode(persons, StateFile.Options)!;
         List<Words> refused = [];
+        List<KeyValuePair<string, JsonNode?>> given = [];
         foreach ((string member, JsonElement value) in Values)
         {
             string? property = AppSettings.PropertyNamed(member);
@@ -107,21 +107,10 @@ public sealed class RepositorySettings : IDisposable
                 refused.Add(why);
                 continue;
             }
-            JsonNode? given = JsonNode.Parse(value.GetRawText());
-            if (whole[member] is JsonObject mine && given is JsonObject theirs)
-            {
-                foreach ((string entry, JsonNode? set) in theirs)
-                {
-                    mine[entry] = set?.DeepClone();
-                }
-            }
-            else
-            {
-                whole[member] = given;
-            }
+            given.Add(new(member, JsonNode.Parse(value.GetRawText())));
         }
         StateFile.Refused(File, refused);
-        return StateFile.Read<AppSettings>(File, whole).Clamped();
+        return StateFile.Over(File, persons, given).Clamped();
     }
 
     /// <summary>What the file sets of a member at a path from its top ("xamlFormat.attributeStyle"), as a person reads it
@@ -172,23 +161,20 @@ public sealed class RepositorySettings : IDisposable
             : [(Path: v.Key, Was: was[v.Key], Asked: asked[v.Key])]).Where(each => !JsonNode.DeepEquals(each.Was, each.Asked)).Select(each => each.Path)];
     }
 
-    /// <summary>Puts the members changed (each a member, or an object's entry, at its path from the top) over the file as it
-    /// is, and takes those <paramref name="removed"/> out of it (an object left empty with them), its .passenger made with its
-    /// .gitignore first.</summary>
-    public async Task WriteAsync(IReadOnlyDictionary<string, JsonNode?> changed, IReadOnlyCollection<string>? removed = null)
+    /// <summary>Settings with members changed, each a member or an object's entry at its path from the top.</summary>
+    public static AppSettings With(AppSettings settings, IReadOnlyDictionary<string, JsonNode?> changed)
     {
-        UiThread.Check();
-        removed ??= [];
-        if (!Writes || (changed.Count == 0 && !removed.Any(Sets)))
+        if (changed.Count == 0)
         {
-            return;
+            return settings;
         }
-        if (!await BackgroundWork.Run(Make))
-        {
-            return;
-        }
-        // As the file has them, one Values leaves out too.
-        JsonObject values = new(document.Value.Values.Select(v => KeyValuePair.Create(v.Key, JsonNode.Parse(v.Value.GetRawText()))));
+        JsonObject values = (JsonObject)JsonSerializer.SerializeToNode(settings, StateFile.Options)!;
+        Put(values, changed);
+        return values.Deserialize<AppSettings>(StateFile.Options)!;
+    }
+
+    private static void Put(JsonObject values, IReadOnlyDictionary<string, JsonNode?> changed)
+    {
         foreach ((string path, JsonNode? set) in changed)
         {
             string[] names = path.Split('.', 2);
@@ -206,6 +192,26 @@ public sealed class RepositorySettings : IDisposable
                 held[names[1]] = set?.DeepClone();
             }
         }
+    }
+
+    /// <summary>Puts the members changed (each a member, or an object's entry, at its path from the top) over the file as it
+    /// is, and takes those <paramref name="removed"/> out of it (an object left empty with them), its .passenger made with its
+    /// .gitignore first.</summary>
+    public async Task WriteAsync(IReadOnlyDictionary<string, JsonNode?> changed, IReadOnlyCollection<string>? removed = null)
+    {
+        UiThread.Check();
+        removed ??= [];
+        if (!Writes || (changed.Count == 0 && !removed.Any(Sets)))
+        {
+            return;
+        }
+        if (!await BackgroundWork.Run(Make))
+        {
+            return;
+        }
+        // As the file has them, one Values leaves out too.
+        JsonObject values = new(document.Value.Values.Select(v => KeyValuePair.Create(v.Key, JsonNode.Parse(v.Value.GetRawText()))));
+        Put(values, changed);
         foreach (string[] names in removed.Select(key => key.Split('.', 2)))
         {
             if (names.Length == 1)

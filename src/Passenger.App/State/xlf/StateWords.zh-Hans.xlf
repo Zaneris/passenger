@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 中 {values}：{count, plural, other {保留默认值}}</target>
         <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
       </trans-unit>
+      <trans-unit id="PassedOwnStands">
+        <source>{file}'s {values}: {count, plural, one {your own setting stands} other {your own settings stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {values}: {count, plural, other {仍使用你自己的设置}}</target>
+        <note>The status bar where a repository's settings file holds values that can't be used, of the wrong kind or a choice this Passenger does not have, and the person's own stay in force; {values} says each, {count} counts them.</note>
+      </trans-unit>
       <trans-unit id="PassedValue">
         <source>{name} is {value}, where {kind} goes</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 为 {value}，但此处应为{kind}</target>
@@ -36,6 +41,11 @@
         <source>another kind of value</source>
         <target state="translated" state-qualifier="leveraged-mt">其他类型的值</target>
         <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="KnownChoice">
+        <source>a choice this Passenger has</source>
+        <target state="translated" state-qualifier="leveraged-mt">此 Passenger 具有的选项</target>
+        <note>What goes where a settings file names a choice this Passenger does not have (one a later version added, or a misspelt one), as the kind of value in PassedValue.</note>
       </trans-unit>
       <trans-unit id="TrueOrFalse">
         <source>true or false</source>

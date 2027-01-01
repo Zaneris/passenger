@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}, {values}: {count, plural, one {vale il suo valore predefinito} other {valgono i loro valori predefiniti}}</target>
         <note>The status bar where values of a state file were of the wrong kind and passed over; {values} says each, {count} counts them.</note>
       </trans-unit>
+      <trans-unit id="PassedOwnStands">
+        <source>{file}'s {values}: {count, plural, one {your own setting stands} other {your own settings stand}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, {values}: {count, plural, one {resta valida la tua impostazione} other {restano valide le tue impostazioni}}</target>
+        <note>The status bar where a repository's settings file holds values that can't be used, of the wrong kind or a choice this Passenger does not have, and the person's own stay in force; {values} says each, {count} counts them.</note>
+      </trans-unit>
       <trans-unit id="PassedValue">
         <source>{name} is {value}, where {kind} goes</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} è {value}, dove va {kind}</target>
@@ -36,6 +41,11 @@
         <source>another kind of value</source>
         <target state="translated" state-qualifier="leveraged-mt">un altro tipo di valore</target>
         <note>The kind of value a state file's unknown setting takes.</note>
+      </trans-unit>
+      <trans-unit id="KnownChoice">
+        <source>a choice this Passenger has</source>
+        <target state="translated" state-qualifier="leveraged-mt">una scelta che questo Passenger ha</target>
+        <note>What goes where a settings file names a choice this Passenger does not have (one a later version added, or a misspelt one), as the kind of value in PassedValue.</note>
       </trans-unit>
       <trans-unit id="TrueOrFalse">
         <source>true or false</source>
