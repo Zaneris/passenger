@@ -170,3 +170,77 @@ SELECT CONVERT(varchar,1.50), CONVERT(varchar,CAST(1.5 AS decimal(9,4))), CONVER
   ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(30), ? varchar(20), ? varchar(20), ? varchar(20)
   | '1.50' | '1.5000' | '0.5' | '-0.5' | '1' | 'AB' | '0x4142' | '4142'
   count 1
+SELECT CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime) a, CAST(CAST('2025-01-31 23:59:59.9983' AS datetime2) AS datetime) b, CAST(CAST('2025-01-31 23:59:59.99833' AS datetime2) AS datetime) c, CAST(CAST('1899-12-31 23:59:59.9999999' AS datetime2) AS datetime) d, CAST(CAST('1753-01-01 23:59:59.9999999' AS datetime2) AS datetime) e, CAST(CAST('1899-12-31 23:59:59.99' AS datetime2) AS datetime) f
+  a datetime, b datetime, c datetime, d datetime, e datetime, f datetime
+  | 2025-02-01 00:00:00.000 | 2025-01-31 23:59:59.997 | 2025-01-31 23:59:59.997 | 1900-01-01 00:00:00.000 | 1753-01-02 00:00:00.000 | 1899-12-31 23:59:59.990
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime)
+  ? datetime
+  | 9999-12-31 23:59:59.997
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.997' AS datetime2) AS datetime) a, CAST(CAST('9999-12-31 23:59:59.998' AS datetime2) AS datetime) b
+  a datetime, b datetime
+  | 9999-12-31 23:59:59.997 | 9999-12-31 23:59:59.997
+  count 1
+CREATE TABLE lasts (d datetime, s smalldatetime, x date); INSERT INTO lasts SELECT CAST('2025-02-28 23:59:59.9999999' AS datetime2), CAST('2025-02-28 23:59:59.9999999' AS datetime2), CAST('2025-02-28 23:59:59.9999999' AS datetime2); SELECT * FROM lasts
+  count 1
+  d datetime, s smalldatetime, x date
+  | 2025-03-01 00:00:00.000 | 2025-03-01 00:00:00.000 | 2025-02-28 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime2(3)) a, CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime2(0)) b, CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS time(3)) c, CAST(CAST('23:59:59.9999999' AS time) AS datetime) d, CAST(CAST('23:59:59.9999999' AS time) AS smalldatetime) e, CAST(CAST('2025-01-31 23:59:59.997' AS datetime) AS smalldatetime) f, CAST(CAST('2025-01-31 23:59:29.998' AS datetime2) AS smalldatetime) g, CAST(CAST('2025-01-31 23:59:29.9999999' AS datetime2) AS smalldatetime) h
+  a datetime2(3), b datetime2(0), c time(3), d datetime, e smalldatetime, f smalldatetime, g smalldatetime, h smalldatetime
+  | 2025-02-01 00:00:00.0000000 | 2025-02-01 00:00:00.0000000 | 23:59:59.9990000 | 1900-01-02 00:00:00.000 | 1900-01-02 00:00:00.000 | 2025-02-01 00:00:00.000 | 2025-01-31 23:59:00.000 | 2025-01-31 23:59:00.000
+  count 1
+SELECT ISDATE('5551234567') a, ISDATE('20240131120000') b, ISDATE('99999999999999999999') c, ISDATE('12345678') d, ISDATE('1/99999999999/2020') e, ISDATE('20240131') f, ISDATE('2024') g, ISDATE('202401') h, ISDATE('20241') i, ISDATE('Jan 99999999999 2020') j
+  a int, b int, c int, d int, e int, f int, g int, h int, i int, j int
+  | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0
+  count 1
+SELECT TRY_CAST('20240131120000' AS datetime) a, TRY_CAST('5551234567' AS date) b, TRY_CAST('5551234567' AS datetime2) c, TRY_CONVERT(datetime, '5551234567', 103) d, TRY_CAST('5551234567' AS smalldatetime) e, TRY_CAST('5551234567' AS time) f
+  a datetime, b date, c datetime2(7), d datetime, e smalldatetime, f time(7)
+  | NULL | NULL | NULL | NULL | NULL | NULL
+  count 1
+SELECT CAST('20240131120000' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('5551234567' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('5551234567' AS smalldatetime)
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT CAST(CAST('2025-01-31 23:59:29.998' AS datetime2) AS smalldatetime) a, CAST(CAST('2025-01-31 23:59:29.9983333' AS datetime2) AS smalldatetime) b, CAST(CAST('2025-01-31 23:59:29.999' AS datetime2) AS smalldatetime) c, CAST(CAST('2025-01-31 23:59:30' AS datetime2) AS smalldatetime) d, CAST(CAST('23:59:29.9999999' AS time) AS smalldatetime) e, CAST(CAST('2025-01-31 23:59:29.997' AS datetime) AS smalldatetime) f, CAST(CAST('2025-01-31 23:59:29.999' AS datetime) AS smalldatetime) g, CAST('2025-01-31 23:59:29.998' AS smalldatetime) h, CAST('2025-01-31 23:59:29.999' AS smalldatetime) i
+  a smalldatetime, b smalldatetime, c smalldatetime, d smalldatetime, e smalldatetime, f smalldatetime, g smalldatetime, h smalldatetime, i smalldatetime
+  | 2025-01-31 23:59:00.000 | 2025-01-31 23:59:00.000 | 2025-01-31 23:59:00.000 | 2025-02-01 00:00:00.000 | 1900-01-01 23:59:00.000 | 2025-01-31 23:59:00.000 | 2025-02-01 00:00:00.000 | 2025-01-31 23:59:00.000 | 2025-02-01 00:00:00.000
+  count 1
+SELECT CAST('9999-12-31 23:59:59.999' AS datetime)
+  ? datetime
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT CAST('9999-12-31 23:59:59.998' AS datetime)
+  ? datetime
+  | 9999-12-31 23:59:59.997
+  count 1
+SELECT CAST('2025-12-31 23:59:59.999' AS datetime) a, CAST('2025-12-31 23:59:59.998' AS datetime) b, CAST('2024-02-28 23:59:59.999' AS datetime) c
+  a datetime, b datetime, c datetime
+  | 2026-01-01 00:00:00.000 | 2025-12-31 23:59:59.997 | 2024-02-29 00:00:00.000
+  count 1
+SELECT CAST('2025-12-31 23:59:59.9999999' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT DATEADD(ms, 2, CAST('9999-12-31 23:59:59.997' AS datetime))
+  ? datetime
+  error 517, 16: Adding a value to a 'datetime' column caused an overflow.
+SELECT DATEADD(ms, 1, CAST('2025-12-31 23:59:59.997' AS datetime)) a, DATEADD(ms, 2, CAST('2025-12-31 23:59:59.997' AS datetime)) b, DATEADD(ms, 3, CAST('2025-12-31 23:59:59.997' AS datetime)) c, DATEADD(ms, -1, CAST('2025-12-31' AS datetime)) d, DATEADD(ms, -2, CAST('2025-12-31' AS datetime)) e, DATEADD(ms, -3, CAST('2025-12-31' AS datetime)) f
+  a datetime, b datetime, c datetime, d datetime, e datetime, f datetime
+  | 2025-12-31 23:59:59.997 | 2026-01-01 00:00:00.000 | 2026-01-01 00:00:00.000 | 2025-12-31 00:00:00.000 | 2025-12-30 23:59:59.997 | 2025-12-30 23:59:59.997
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(3))
+  ? datetime2(3)
+  | 9999-12-31 23:59:59.9990000
+  count 1
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(0))
+  ? datetime2(0)
+  | 9999-12-31 23:59:59.0000000
+  count 1
+SELECT CAST(CAST('2079-06-06 23:59:30' AS datetime2) AS smalldatetime)
+  ? smalldatetime
+  error 242, 16: The conversion of a datetime2 data type to a smalldatetime data type resulted in an out-of-range value.

@@ -388,3 +388,139 @@ UPDATE notes SET said = REPLACE(said, N'fine', N'good'); SELECT id, said, LEN(sa
   | 5 | 'nee' | 3
   | 6 | '' | 0
   count 6
+DECLARE @f float = 3.14159265358979; SELECT CONVERT(varchar(50), @f, 0) a, CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  a varchar(50), b varchar(50), c varchar(50), d varchar(50)
+  | '3.14159' | '3.1415927e+000' | '3.141592653589790e+000' | '3.1415926535897900e+000'
+  count 1
+DECLARE @f real = 3.14159265358979; SELECT CONVERT(varchar(50), @f, 0) a, CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  a varchar(50), b varchar(50), c varchar(50), d varchar(50)
+  | '3.14159' | '3.1415927e+000' | '3.141592741012573e+000' | '3.1415927410125732e+000'
+  count 1
+DECLARE @f float = 0.1; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d, CONVERT(nvarchar(50), @f, 3) e
+  b varchar(50), c varchar(50), d varchar(50), e nvarchar(50)
+  | '1.0000000e-001' | '1.000000000000000e-001' | '1.0000000000000001e-001' | '1.0000000000000001e-001'
+  count 1
+DECLARE @f float = -123456789.125; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), c varchar(50), d varchar(50)
+  | '-1.2345679e+008' | '-1.234567891250000e+008' | '-1.2345678912500000e+008'
+  count 1
+DECLARE @f float = 0; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), c varchar(50), d varchar(50)
+  | '0.0000000e+000' | '0.000000000000000e+000' | '0.0000000000000000e+000'
+  count 1
+DECLARE @f float = 1e300; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), c varchar(50), d varchar(50)
+  | '1.0000000e+300' | '1.000000000000000e+300' | '1.0000000000000001e+300'
+  count 1
+DECLARE @f float = 1e-300; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), c varchar(50), d varchar(50)
+  | '1.0000000e-300' | '1.000000000000000e-300' | '1.0000000000000000e-300'
+  count 1
+DECLARE @f float = 5; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d, CONVERT(varchar(50), @f, 126) e, CONVERT(varchar(50), @f, 128) g, CONVERT(varchar(50), @f, 129) h
+  b varchar(50), c varchar(50), d varchar(50), e varchar(50), g varchar(50), h varchar(50)
+  | '5.0000000e+000' | '5.000000000000000e+000' | '5.0000000000000000e+000' | '5.000000000000000e+000' | '5' | '5'
+  count 1
+DECLARE @f float = 5; SELECT CONVERT(varchar(50), @f, 4)
+  ? varchar(50)
+  | '5'
+  count 1
+DECLARE @f float = 5; SELECT CONVERT(varchar(50), @f, 101)
+  ? varchar(50)
+  | '5'
+  count 1
+DECLARE @f float = 1e15; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), d varchar(50)
+  | '1.0000000e+015' | '1.0000000000000000e+015'
+  count 1
+DECLARE @f float = 123456.789; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), d varchar(50)
+  | '1.2345679e+005' | '1.2345678900000000e+005'
+  count 1
+DECLARE @f real = 0.1; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+  b varchar(50), c varchar(50), d varchar(50)
+  | '1.0000000e-001' | '1.000000014901161e-001' | '1.0000000149011612e-001'
+  count 1
+DECLARE @f float = 2.5; SELECT CONVERT(varchar(10), @f, 1)
+  ? varchar(10)
+  error 232, 16: Arithmetic overflow error for type varchar, value = 2.500000.
+DECLARE @f float = 2.5; SELECT CONVERT(varchar(10), @f, 2)
+  ? varchar(10)
+  error 232, 16: Arithmetic overflow error for type varchar, value = 2.500000.
+SELECT CONVERT(varchar(20), 5, 1) a, CONVERT(varchar(20), 5.25, 1) b, CONVERT(varchar(20), 5, 77) c
+  a varchar(20), b varchar(20), c varchar(20)
+  | '5' | '5.25' | '5'
+  count 1
+DECLARE @m money = 1234567.5678; SELECT CONVERT(varchar(50), @m, 0) a, CONVERT(varchar(50), @m, 1) b, CONVERT(varchar(50), @m, 2) c, CONVERT(varchar(50), @m, 3) d, CONVERT(varchar(50), @m, 4) e, CONVERT(varchar(50), @m, 5) f, CONVERT(varchar(50), @m, 99) g, CONVERT(varchar(50), @m, 101) h, CONVERT(varchar(50), @m, 127) i, CONVERT(varchar(50), @m, 128) j, CONVERT(varchar(50), @m, 129) k, CONVERT(varchar(50), @m, 130) l, CONVERT(varchar(50), @m, 120) m
+  a varchar(50), b varchar(50), c varchar(50), d varchar(50), e varchar(50), f varchar(50), g varchar(50), h varchar(50), i varchar(50), j varchar(50), k varchar(50), l varchar(50), m varchar(50)
+  | '1234567.57' | '1,234,567.57' | '1234567.5678' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57' | '1,234,567.57'
+  count 1
+SELECT CONVERT(varchar(50), CAST(0 AS money), 1) a, CONVERT(varchar(50), CAST(-999.99 AS money), 1) b, CONVERT(varchar(50), CAST(-0.005 AS money), 1) c, CONVERT(varchar(50), CAST(999.995 AS money), 1) d, CONVERT(varchar(50), CAST(-0.001 AS money)) e, CONVERT(varchar(50), CAST(-1000 AS smallmoney), 1) f
+  a varchar(50), b varchar(50), c varchar(50), d varchar(50), e varchar(50), f varchar(50)
+  | '0.00' | '-999.99' | '-0.01' | '1,000.00' | '-0.00' | '-1,000.00'
+  count 1
+DECLARE @r float = 5; SELECT CONVERT(varchar(50), @r, 127) a, CONVERT(varchar(50), @r, 120) b
+  a varchar(50), b varchar(50)
+  | '5' | '5'
+  count 1
+DECLARE @d decimal(10,2) = 1234567.5; SELECT CONVERT(varchar(50), @d, 1) a, CONVERT(varchar(50), @d, 126) b
+  a varchar(50), b varchar(50)
+  | '1234567.50' | '1234567.50'
+  count 1
+SELECT CONVERT(char(2), CAST(123.45 AS decimal(5,2)))
+  ? char(2)
+  error 8115, 16: Arithmetic overflow error converting numeric to data type varchar.
+SELECT CONVERT(nchar(2), CAST(123.45 AS decimal(5,2)))
+  ? nchar(2)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+SELECT CONVERT(char(2), CAST(123.45 AS money))
+  ? char(2)
+  error 234, 16: There is insufficient result space to convert a money value to varchar.
+SELECT CONVERT(nchar(2), CAST(123.45 AS money))
+  ? nchar(2)
+  error 234, 16: There is insufficient result space to convert a money value to nvarchar.
+SELECT CONVERT(char(1), 12345) a, CONVERT(varchar(1), CAST(12 AS smallint)) b
+  a char(1), b varchar(1)
+  | '*' | '*'
+  count 1
+SELECT CONVERT(nchar(1), 12345)
+  ? nchar(1)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+SELECT CONVERT(char(4), CAST(12345 AS bigint))
+  ? char(4)
+  error 8115, 16: Arithmetic overflow error converting expression to data type varchar.
+SELECT CONVERT(nchar(4), 1.5e0) a, CONVERT(char(4), 1.5e0) b
+  a nchar(4), b char(4)
+  | '1.5 ' | '1.5 '
+  count 1
+SELECT CONVERT(nchar(2), 1.5e0)
+  ? nchar(2)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+DECLARE @r real = 3.5; SELECT CONVERT(varchar(50), @r, 126) a
+  a varchar(50)
+  | '3.5000000e+000'
+  count 1
+DECLARE @r float = 3.5; SELECT CONVERT(nvarchar(50), @r, 126) a, CONVERT(nvarchar(50), @r, 130) b, CONVERT(nvarchar(50), @r, 21) c, CONVERT(char(25), @r, 2) d
+  a nvarchar(50), b nvarchar(50), c nvarchar(50), d char(25)
+  | '3.500000000000000e+000' | '3.5' | '3.5' | '3.500000000000000e+000   '
+  count 1
+DECLARE @r float = 2.5; SELECT CONVERT(nvarchar(10), @r, 1)
+  ? nvarchar(10)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+DECLARE @r float = 2.5; SELECT CONVERT(varchar(2), @r)
+  ? varchar(2)
+  error 232, 16: Arithmetic overflow error for type varchar, value = 2.500000.
+DECLARE @r float = -1234567.5; SELECT CONVERT(varchar(5), @r)
+  ? varchar(5)
+  error 232, 16: Arithmetic overflow error for type varchar, value = -1234567.500000.
+DECLARE @r float = 2.5; SELECT TRY_CONVERT(varchar(10), @r, 1) a, TRY_CONVERT(varchar(2), @r) b
+  a varchar(10), b varchar(2)
+  | NULL | NULL
+  count 1
+SELECT CONVERT(varchar(50), CAST(1234.5678 AS money), 126) a, CONVERT(nvarchar(50), CAST(1234.5678 AS smallmoney), 2) b
+  a varchar(50), b nvarchar(50)
+  | '1234.5678' | '1234.5678'
+  count 1
+SELECT CONVERT(varchar(2), 2.5e0); SELECT 1
+  ? varchar(2)
+  count 1
+  error 232, 16: Arithmetic overflow error for type varchar, value = 2.500000.

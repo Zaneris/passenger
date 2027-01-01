@@ -46,3 +46,24 @@ SELECT 'on '+CONVERT(varchar(10),CAST('2024-05-06' AS datetime),103)
 SELECT CASE WHEN ABS(DATEDIFF(second,GETDATE(),SYSDATETIME()))<2 THEN 1 ELSE 0 END, CASE WHEN CURRENT_TIMESTAMP>'2020-01-01' THEN 1 ELSE 0 END, CASE WHEN CAST(GETDATE() AS date)>'2020-01-01' THEN 1 ELSE 0 END
 SELECT CONVERT(varchar,CAST(1.0 AS float)), CONVERT(varchar,CAST(1234567.891 AS float)), CONVERT(varchar,CAST(0.1 AS float)), CONVERT(varchar,CAST(1e100 AS float)), CONVERT(varchar,CAST(1234.5 AS money)), CONVERT(varchar,CAST(1234567.8912 AS money)), CONVERT(varchar,CAST(1234567.8912 AS money),1), CONVERT(varchar,CAST(1234567.8912 AS money),2), CONVERT(varchar,CAST(0.1 AS real)), CONVERT(varchar,CAST(123456 AS float)), CONVERT(varchar,CAST(0.000012 AS float)), CONVERT(varchar,CAST(-0.5 AS float))
 SELECT CONVERT(varchar,1.50), CONVERT(varchar,CAST(1.5 AS decimal(9,4))), CONVERT(varchar,0.5), CONVERT(varchar,-0.5), CONVERT(varchar,CAST(1 AS bit)), CONVERT(varchar(20),0x4142), CONVERT(varchar(20),0x4142,1), CONVERT(varchar(20),0x4142,2)
+-- The last ticks of a day, in the types that hold none of them, and long runs of digits that are no day.
+SELECT CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime) a, CAST(CAST('2025-01-31 23:59:59.9983' AS datetime2) AS datetime) b, CAST(CAST('2025-01-31 23:59:59.99833' AS datetime2) AS datetime) c, CAST(CAST('1899-12-31 23:59:59.9999999' AS datetime2) AS datetime) d, CAST(CAST('1753-01-01 23:59:59.9999999' AS datetime2) AS datetime) e, CAST(CAST('1899-12-31 23:59:59.99' AS datetime2) AS datetime) f
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime)
+SELECT CAST(CAST('9999-12-31 23:59:59.997' AS datetime2) AS datetime) a, CAST(CAST('9999-12-31 23:59:59.998' AS datetime2) AS datetime) b
+CREATE TABLE lasts (d datetime, s smalldatetime, x date); INSERT INTO lasts SELECT CAST('2025-02-28 23:59:59.9999999' AS datetime2), CAST('2025-02-28 23:59:59.9999999' AS datetime2), CAST('2025-02-28 23:59:59.9999999' AS datetime2); SELECT * FROM lasts
+SELECT CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime2(3)) a, CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS datetime2(0)) b, CAST(CAST('2025-01-31 23:59:59.9999999' AS datetime2) AS time(3)) c, CAST(CAST('23:59:59.9999999' AS time) AS datetime) d, CAST(CAST('23:59:59.9999999' AS time) AS smalldatetime) e, CAST(CAST('2025-01-31 23:59:59.997' AS datetime) AS smalldatetime) f, CAST(CAST('2025-01-31 23:59:29.998' AS datetime2) AS smalldatetime) g, CAST(CAST('2025-01-31 23:59:29.9999999' AS datetime2) AS smalldatetime) h
+SELECT ISDATE('5551234567') a, ISDATE('20240131120000') b, ISDATE('99999999999999999999') c, ISDATE('12345678') d, ISDATE('1/99999999999/2020') e, ISDATE('20240131') f, ISDATE('2024') g, ISDATE('202401') h, ISDATE('20241') i, ISDATE('Jan 99999999999 2020') j
+SELECT TRY_CAST('20240131120000' AS datetime) a, TRY_CAST('5551234567' AS date) b, TRY_CAST('5551234567' AS datetime2) c, TRY_CONVERT(datetime, '5551234567', 103) d, TRY_CAST('5551234567' AS smalldatetime) e, TRY_CAST('5551234567' AS time) f
+SELECT CAST('20240131120000' AS datetime)
+SELECT CAST('5551234567' AS date)
+SELECT CAST('5551234567' AS smalldatetime)
+SELECT CAST(CAST('2025-01-31 23:59:29.998' AS datetime2) AS smalldatetime) a, CAST(CAST('2025-01-31 23:59:29.9983333' AS datetime2) AS smalldatetime) b, CAST(CAST('2025-01-31 23:59:29.999' AS datetime2) AS smalldatetime) c, CAST(CAST('2025-01-31 23:59:30' AS datetime2) AS smalldatetime) d, CAST(CAST('23:59:29.9999999' AS time) AS smalldatetime) e, CAST(CAST('2025-01-31 23:59:29.997' AS datetime) AS smalldatetime) f, CAST(CAST('2025-01-31 23:59:29.999' AS datetime) AS smalldatetime) g, CAST('2025-01-31 23:59:29.998' AS smalldatetime) h, CAST('2025-01-31 23:59:29.999' AS smalldatetime) i
+SELECT CAST('9999-12-31 23:59:59.999' AS datetime)
+SELECT CAST('9999-12-31 23:59:59.998' AS datetime)
+SELECT CAST('2025-12-31 23:59:59.999' AS datetime) a, CAST('2025-12-31 23:59:59.998' AS datetime) b, CAST('2024-02-28 23:59:59.999' AS datetime) c
+SELECT CAST('2025-12-31 23:59:59.9999999' AS datetime)
+SELECT DATEADD(ms, 2, CAST('9999-12-31 23:59:59.997' AS datetime))
+SELECT DATEADD(ms, 1, CAST('2025-12-31 23:59:59.997' AS datetime)) a, DATEADD(ms, 2, CAST('2025-12-31 23:59:59.997' AS datetime)) b, DATEADD(ms, 3, CAST('2025-12-31 23:59:59.997' AS datetime)) c, DATEADD(ms, -1, CAST('2025-12-31' AS datetime)) d, DATEADD(ms, -2, CAST('2025-12-31' AS datetime)) e, DATEADD(ms, -3, CAST('2025-12-31' AS datetime)) f
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(3))
+SELECT CAST(CAST('9999-12-31 23:59:59.9999999' AS datetime2) AS datetime2(0))
+SELECT CAST(CAST('2079-06-06 23:59:30' AS datetime2) AS smalldatetime)

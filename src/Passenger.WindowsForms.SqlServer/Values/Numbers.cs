@@ -140,6 +140,9 @@ internal static class Numbers
         return power > 16 ? (figures * Power(power - 16), 0) : (figures, 16 - power);
     }
 
+    /// <summary>A binary fraction with one figure before its point and so many after it, and its power of ten, as the styles of CONVERT have it.</summary>
+    public static string Text(double value, int places) => value.ToString($"e{places.ToString(CultureInfo.InvariantCulture)}", CultureInfo.InvariantCulture);
+
     /// <summary>A binary fraction as SQL Server writes it by itself: six figures, a power of three from a million on and below a ten-thousandth.</summary>
     public static string Text(double value)
     {

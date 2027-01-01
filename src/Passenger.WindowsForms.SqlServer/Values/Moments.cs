@@ -8,7 +8,7 @@ internal static class Moments
 {
     private const long PerDay = 24 * 60 * 60 * 300;
     private const int CenturyTurns = 50;
-    private static readonly DateTime Start = new(1900, 1, 1), FirstOfDateTime = new(1753, 1, 1);
+    private static readonly DateTime Start = new(1900, 1, 1), FirstOfDateTime = new(1753, 1, 1), LastOfDateTime = new(9999, 12, 31, 23, 59, 59, 997);
     private static readonly string[] Months = CultureInfo.InvariantCulture.DateTimeFormat.MonthNames[..12];
 
     /// <summary>A stored value as a moment; a time is on SQL Server's first day.</summary>
@@ -40,16 +40,25 @@ internal static class Moments
                 return time < TimeSpan.TicksPerDay ? time : TimeSpan.TicksPerDay - finest;
             case SqlKind.DateTime2:
                 long ticks = finest == 1 ? moment.Ticks : (moment.Ticks + finest / 2) / finest * finest;
-                return ticks <= DateTime.MaxValue.Ticks ? ticks : null;
+                return ticks <= DateTime.MaxValue.Ticks ? ticks : moment.Ticks / finest * finest;
             case SqlKind.SmallDateTime:
                 double seconds = Math.Round((moment - Start).Ticks / (double)TimeSpan.TicksPerMillisecond / (1000d / 300), MidpointRounding.AwayFromZero) / 300;
                 long minutes = (long)Math.Floor((seconds + 30 + 1e-6) / 60);
                 return minutes is >= 0 and <= ushort.MaxValue * 1440L + 1439 ? minutes : null;
             default:
-                long days = (long)Math.Floor((moment - Start).TotalDays), parts = (moment.TimeOfDay.Ticks * 300 + TimeSpan.TicksPerSecond / 2) / TimeSpan.TicksPerSecond;
+                long days = (moment.Date - Start).Days, parts = (moment.TimeOfDay.Ticks * 300 + TimeSpan.TicksPerSecond / 2) / TimeSpan.TicksPerSecond;
                 return moment < FirstOfDateTime || moment.Year == 9999 && moment.DayOfYear == 365 && parts >= PerDay ? null : days * PerDay + parts;
         }
     }
+
+    /// <summary>A moment of a type finer than a datetime, as one of those takes it: a smalldatetime by its very half minutes, a datetime no later
+    /// than the last there is.</summary>
+    public static DateTime Coarser(DateTime moment, SqlKind to) => to switch
+    {
+        SqlKind.SmallDateTime when moment.Year < LastOfDateTime.Year => new DateTime((moment.Ticks + TimeSpan.TicksPerMinute / 2) / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute),
+        SqlKind.DateTime when moment > LastOfDateTime => LastOfDateTime,
+        _ => moment,
+    };
 
     /// <summary>Days and their fraction since 1900, as a datetime is in a number.</summary>
     public static double Days(object value, SqlKind kind) => kind == SqlKind.SmallDateTime ? (long)value / 1440d : (long)value / (double)PerDay;
@@ -157,6 +166,11 @@ internal static class Moments
             char mark = only.FirstOrDefault(each => each is '-' or '/' or '.');
             string[] parts = mark == default ? [only] : only.Split(mark);
             if (!parts.All(each => each.Length > 0 && each.All(char.IsAsciiDigit)))
+            {
+                return null;
+            }
+            const int Longest = 8;
+            if (parts.Any(each => each.Length > Longest))
             {
                 return null;
             }

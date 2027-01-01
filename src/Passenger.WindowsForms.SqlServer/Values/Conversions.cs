@@ -91,11 +91,13 @@ internal static class Conversions
             return (long)made;
         }
         throw to.Kind is SqlKind.TinyInt or SqlKind.SmallInt && from.IsWhole && from.Kind != SqlKind.BigInt ? new SqlFault(220, $"Arithmetic overflow error for data type {to.Name}, value = {made}.")
-            : (from.IsFloat || from.IsMoney) && isLoud(from, to) && number.Sign > 0 ? new SqlFault(232, $"Arithmetic overflow error for type {to.Name}, value = {Numbers.Text(Numbers.Scaled(number, places, 6), 6)}.")
+            : (from.IsFloat || from.IsMoney) && isLoud(from, to) && number.Sign > 0 ? TooLarge((number, places), to)
             : SqlFault.Overflow(to.Name);
 
         static bool isLoud(SqlType from, SqlType to) => to.Kind != SqlKind.BigInt && (from.IsFloat || to.Kind == SqlKind.TinyInt);
     }
+
+    private static SqlFault TooLarge((BigInteger Number, int Places) value, SqlType to) => new(232, $"Arithmetic overflow error for type {Called(to)}, value = {Numbers.Text(Numbers.Scaled(value.Number, value.Places, 6), 6)}.");
 
     private static int Bytes(SqlType type) => type.Kind switch { SqlKind.Bit or SqlKind.TinyInt => 1, SqlKind.SmallInt => 2, SqlKind.Int or SqlKind.SmallMoney => 4, _ => 8 };
 
@@ -160,6 +162,7 @@ internal static class Conversions
         if (from.IsMoment)
         {
             DateTime moment = Moments.Read(value, from.Kind);
+            moment = from.Kind is SqlKind.DateTime or SqlKind.SmallDateTime ? moment : Moments.Coarser(moment, to.Kind);
             return Moments.Keep(moment, to) ?? throw new SqlFault(242, $"The conversion of a {Called(from)} data type to a {to.Name} data type resulted in an out-of-range value.");
         }
         if (from.IsBinary)
@@ -295,15 +298,19 @@ internal static class Conversions
                 { IsBinary: true } when style is Marked or Bare => text[..(room - room % 2)],
                 { IsText: true } or { IsBinary: true } or { IsMoment: true } => text[..room],
                 _ when isShort && !to.IsWide => "*",
-                { Kind: SqlKind.Decimal } when !to.IsWide => throw SqlFault.Overflow("numeric", to.Name),
-                { IsMoney: true } when !to.IsWide => throw new SqlFault(234, $"There is insufficient result space to convert a money value to {to.Name}."),
+                { Kind: SqlKind.Decimal } when !to.IsWide => throw SqlFault.Overflow("numeric", Called(to)),
+                { IsMoney: true } => throw new SqlFault(234, $"There is insufficient result space to convert a money value to {Called(to)}."),
                 { Kind: SqlKind.UniqueIdentifier } when !to.IsWide => throw new SqlFault(8170, "Insufficient result space to convert uniqueidentifier value to char."),
-                _ => throw SqlFault.Overflow(to.Name),
+                { IsFloat: true } when !to.IsWide => throw TooLarge(Numbers.Figures((double)value), to),
+                _ => throw SqlFault.Overflow(Called(to)),
             };
         }
         // A money stands at the end of a char, everything else at its start.
         return !to.IsFilled ? text : from.IsMoney ? text.PadLeft(room) : text.PadRight(room);
     }
+
+    /// <summary>The style of XML's texts, in which nothing of a number is lost.</summary>
+    private const int WholeStyle = 126;
 
     private static string Whole(object value, SqlType from, SqlType to, int style)
     {
@@ -312,7 +319,7 @@ internal static class Conversions
             case string text:
                 return to.IsWide || !from.IsWide ? text : Collation.Narrow(text);
             case double number:
-                return Numbers.Text(number);
+                return style is > 0 and <= 3 or WholeStyle ? Numbers.Text(number, style switch { 1 => 7, 3 => 16, _ => from.Kind == SqlKind.Real && style == WholeStyle ? 7 : 15 }) : Numbers.Text(number);
             case byte[] bytes when from.Kind == SqlKind.UniqueIdentifier:
                 return new Guid(Unordered(bytes)).ToString().ToUpperInvariant();
             case byte[] bytes when from.IsBinary:
@@ -328,8 +335,13 @@ internal static class Conversions
         {
             return Numbers.Text(whole, from.Scale);
         }
-        string figures = style == 2 ? Numbers.Text(whole, 4) : Numbers.Text(Numbers.Scaled(whole, 4, 2), 2);
-        if (style == 1)
+        if (style is 2 or WholeStyle)
+        {
+            return Numbers.Text(whole, 4);
+        }
+        // One that rounds to nothing is still less than nothing.
+        string figures = $"{(whole.Sign < 0 ? "-" : string.Empty)}{Numbers.Text(Numbers.Scaled(BigInteger.Abs(whole), 4, 2), 2)}";
+        if (style != 0)
         {
             for (int at = figures.Length - 6; at > (whole.Sign < 0 ? 1 : 0); at -= 3)
             {

@@ -86,3 +86,41 @@ CREATE TABLE notes (id int PRIMARY KEY, said nvarchar(50)); INSERT INTO notes VA
 SELECT id FROM notes WHERE said LIKE N'%👍%' ORDER BY id
 SELECT id FROM notes WHERE said LIKE N'fine%' ORDER BY id
 UPDATE notes SET said = REPLACE(said, N'fine', N'good'); SELECT id, said, LEN(said) FROM notes ORDER BY id
+-- A float and a money by the styles of CONVERT, and a number there is no room for.
+DECLARE @f float = 3.14159265358979; SELECT CONVERT(varchar(50), @f, 0) a, CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f real = 3.14159265358979; SELECT CONVERT(varchar(50), @f, 0) a, CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 0.1; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d, CONVERT(nvarchar(50), @f, 3) e
+DECLARE @f float = -123456789.125; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 0; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 1e300; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 1e-300; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 5; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d, CONVERT(varchar(50), @f, 126) e, CONVERT(varchar(50), @f, 128) g, CONVERT(varchar(50), @f, 129) h
+DECLARE @f float = 5; SELECT CONVERT(varchar(50), @f, 4)
+DECLARE @f float = 5; SELECT CONVERT(varchar(50), @f, 101)
+DECLARE @f float = 1e15; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 123456.789; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 3) d
+DECLARE @f real = 0.1; SELECT CONVERT(varchar(50), @f, 1) b, CONVERT(varchar(50), @f, 2) c, CONVERT(varchar(50), @f, 3) d
+DECLARE @f float = 2.5; SELECT CONVERT(varchar(10), @f, 1)
+DECLARE @f float = 2.5; SELECT CONVERT(varchar(10), @f, 2)
+SELECT CONVERT(varchar(20), 5, 1) a, CONVERT(varchar(20), 5.25, 1) b, CONVERT(varchar(20), 5, 77) c
+DECLARE @m money = 1234567.5678; SELECT CONVERT(varchar(50), @m, 0) a, CONVERT(varchar(50), @m, 1) b, CONVERT(varchar(50), @m, 2) c, CONVERT(varchar(50), @m, 3) d, CONVERT(varchar(50), @m, 4) e, CONVERT(varchar(50), @m, 5) f, CONVERT(varchar(50), @m, 99) g, CONVERT(varchar(50), @m, 101) h, CONVERT(varchar(50), @m, 127) i, CONVERT(varchar(50), @m, 128) j, CONVERT(varchar(50), @m, 129) k, CONVERT(varchar(50), @m, 130) l, CONVERT(varchar(50), @m, 120) m
+SELECT CONVERT(varchar(50), CAST(0 AS money), 1) a, CONVERT(varchar(50), CAST(-999.99 AS money), 1) b, CONVERT(varchar(50), CAST(-0.005 AS money), 1) c, CONVERT(varchar(50), CAST(999.995 AS money), 1) d, CONVERT(varchar(50), CAST(-0.001 AS money)) e, CONVERT(varchar(50), CAST(-1000 AS smallmoney), 1) f
+DECLARE @r float = 5; SELECT CONVERT(varchar(50), @r, 127) a, CONVERT(varchar(50), @r, 120) b
+DECLARE @d decimal(10,2) = 1234567.5; SELECT CONVERT(varchar(50), @d, 1) a, CONVERT(varchar(50), @d, 126) b
+SELECT CONVERT(char(2), CAST(123.45 AS decimal(5,2)))
+SELECT CONVERT(nchar(2), CAST(123.45 AS decimal(5,2)))
+SELECT CONVERT(char(2), CAST(123.45 AS money))
+SELECT CONVERT(nchar(2), CAST(123.45 AS money))
+SELECT CONVERT(char(1), 12345) a, CONVERT(varchar(1), CAST(12 AS smallint)) b
+SELECT CONVERT(nchar(1), 12345)
+SELECT CONVERT(char(4), CAST(12345 AS bigint))
+SELECT CONVERT(nchar(4), 1.5e0) a, CONVERT(char(4), 1.5e0) b
+SELECT CONVERT(nchar(2), 1.5e0)
+DECLARE @r real = 3.5; SELECT CONVERT(varchar(50), @r, 126) a
+DECLARE @r float = 3.5; SELECT CONVERT(nvarchar(50), @r, 126) a, CONVERT(nvarchar(50), @r, 130) b, CONVERT(nvarchar(50), @r, 21) c, CONVERT(char(25), @r, 2) d
+DECLARE @r float = 2.5; SELECT CONVERT(nvarchar(10), @r, 1)
+DECLARE @r float = 2.5; SELECT CONVERT(varchar(2), @r)
+DECLARE @r float = -1234567.5; SELECT CONVERT(varchar(5), @r)
+DECLARE @r float = 2.5; SELECT TRY_CONVERT(varchar(10), @r, 1) a, TRY_CONVERT(varchar(2), @r) b
+SELECT CONVERT(varchar(50), CAST(1234.5678 AS money), 126) a, CONVERT(nvarchar(50), CAST(1234.5678 AS smallmoney), 2) b
+SELECT CONVERT(varchar(2), 2.5e0); SELECT 1
