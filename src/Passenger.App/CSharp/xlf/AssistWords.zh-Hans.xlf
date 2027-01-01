@@ -778,9 +778,14 @@
         <note>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</note>
       </trans-unit>
       <trans-unit id="BoundNameMissing">
-        <source>{model} has no property ''{name}'', so this name in [Bind] does nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">{model} 没有属性“{name}”，因此 [Bind] 中的这个名称不起作用</target>
-        <note>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")], which lists the properties a sent form may fill in. {model} the class (Order), {name} the name written.</note>
+        <source>{model} has no property ''{name}'', so this name does nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">{model} 没有属性“{name}”，因此这个名称不起作用</target>
+        <note>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</note>
+      </trans-unit>
+      <trans-unit id="BoundTwinMissing">
+        <source>{metadata} gives attributes to ''{name}'', which {model} has no property of</source>
+        <target state="translated" state-qualifier="leveraged-mt">{metadata} 为“{name}”提供了特性，但 {model} 没有这个属性</target>
+        <note>A warning in C# code on ASP.NET's [MetadataType(typeof(OrderMetadata))], which names the class whose members hold the attributes of the model's properties of the same names. {metadata} that class (OrderMetadata), {name} its member, {model} the model (Order).</note>
       </trans-unit>
       <trans-unit id="BoundNameCased">
         <source>ASP.NET Core doesn''t find ''{name}'': the property is ''{property}'', and [Bind] tells letter case apart</source>

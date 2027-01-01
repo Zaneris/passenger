@@ -24,7 +24,10 @@ public sealed class FrameworkViewsTests : FileColoursFolder
         namespace System.Web.Mvc
         {
             public abstract class ControllerBase { }
-            public abstract class Controller : ControllerBase { public string View() { return ""; } public string View(string viewName) { return ""; } public string RedirectToAction(string actionName) { return ""; } }
+            public abstract class Controller : ControllerBase { public string View() { return ""; } public string View(string viewName) { return ""; } public string RedirectToAction(string actionName) { return ""; }
+                public bool TryUpdateModel<TModel>(TModel model, string[] includeProperties) where TModel : class { return true; }
+                public bool TryUpdateModel<TModel>(TModel model, string prefix, string[] includeProperties, string[] excludeProperties) where TModel : class { return true; }
+                public void UpdateModel<TModel>(TModel model, string[] includeProperties) where TModel : class { } }
             public class NonActionAttribute : System.Attribute { }
             public sealed class BindAttribute : System.Attribute { public string Include { get; set; } public string Exclude { get; set; } public string Prefix { get; set; } }
             public class ActionNameAttribute : System.Attribute { public ActionNameAttribute(string name) { } }
@@ -307,52 +310,118 @@ public sealed class FrameworkViewsTests : FileColoursFolder
     [AvaloniaFact]
     public void A_models_property_is_renamed_in_what_a_form_may_fill_in_too()
     {
-        WriteSite("<p></p>\n");
-        TestFolders.Write(folder, "Models/Order.cs", Models);
-        TestFolders.Write(folder, "Controllers/OrdersController.cs", Binding);
-        MainWindow window = Ui.OpenFolder(PathNames.Canonical(folder), autosaves: false);
-        string models = PathNames.Canonical(Path.Combine(folder, "Models", "Order.cs"));
-        string controller = PathNames.Canonical(Path.Combine(folder, "Controllers", "OrdersController.cs"));
-        try
+        string missing = AssistWords.BoundNameMissing(model: Words.Verbatim("Order"), name: Words.Verbatim("Id")).English;
+        string cased = AssistWords.BoundNameCased(name: Words.Verbatim("text"), property: Words.Verbatim("Text")).English;
+        using BoundSite site = Bound(Models, Binding);
+        Flow.Step("a name the model has no property of is marked, one of another letter case only where ASP.NET tells it apart", () => site.Marked(site.Controller, missing, cased));
+        Flow.Step("the property renamed takes its names along: whatever their letter case, in a constant, for a collection, and none of another model's", () =>
         {
-            window.OpenFile(controller);
-            Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the site's code to be read", TimeSpan.FromMinutes(3));
-            string missing = AssistWords.BoundNameMissing(model: Words.Verbatim("Order"), name: Words.Verbatim("Id")).English;
-            string cased = AssistWords.BoundNameCased(name: Words.Verbatim("text"), property: Words.Verbatim("Text")).English;
-            Flow.Step("a name the model has no property of is marked, one of another letter case only where ASP.NET tells it apart", () => Marked(missing, cased));
-            Flow.Step("the property renamed takes its names along: whatever their letter case, in a constant, for a collection, and none of another model's", () =>
-            {
-                Renames("override string Ti", "Title", "Name");
-                Holds(Models.Replace("override string Title", "override string Name", StringComparison.Ordinal).Replace("abstract string Title", "abstract string Name", StringComparison.Ordinal).Replace("Price, Title", "Price, Name", StringComparison.Ordinal),
-                    Binding.Replace("Id,title , Price", "Id,Name , Price", StringComparison.Ordinal).Replace("+ \"Title\"", "+ \"Name\"", StringComparison.Ordinal));
-                Marked(missing, cased);
-            });
-            Flow.Step("one Undo puts all of it back", () =>
-            {
-                // A change over several files is taken back only once the person says so.
-                int asked = 0;
-                window.Confirm = (_, _, _) => Task.FromResult(++asked > 0);
-                window.EditorArea.CodeEditor.Focus();
-                Ui.Run(window, Passenger.Editor.EditorActions.Undo);
-                Holds(Models, Binding);
-                Assert.True(asked == 1, $"The rename took {asked} steps of Undo to be taken back whole");
-                Ui.ResetPrompts(window);
-            });
-            Flow.Step("a record's property is renamed so from its parameter, a name of another letter case left as ASP.NET Core leaves it", () =>
-            {
-                Renames("Note(string Te", "Text", "Body");
-                Holds(Models.Replace("string Text", "string Body", StringComparison.Ordinal), Binding.Replace("\"Text,text\"", "\"Body,text\"", StringComparison.Ordinal));
-                Marked(missing, AssistWords.BoundNameMissing(model: Words.Verbatim("Note"), name: Words.Verbatim("text")).English);
-            });
-        }
-        finally
+            site.Renames("override string Ti", "Title", "Name");
+            site.Holds(Models.Replace("override string Title", "override string Name", StringComparison.Ordinal).Replace("abstract string Title", "abstract string Name", StringComparison.Ordinal).Replace("Price, Title", "Price, Name", StringComparison.Ordinal),
+                Binding.Replace("Id,title , Price", "Id,Name , Price", StringComparison.Ordinal).Replace("+ \"Title\"", "+ \"Name\"", StringComparison.Ordinal));
+            site.Marked(site.Controller, missing, cased);
+        });
+        Flow.Step("one Undo puts all of it back", () => site.Undone(Models, Binding));
+        Flow.Step("a record's property is renamed so from its parameter, a name of another letter case left as ASP.NET Core leaves it", () =>
         {
-            window.Close();
+            site.Renames("Note(string Te", "Text", "Body");
+            site.Holds(Models.Replace("string Text", "string Body", StringComparison.Ordinal), Binding.Replace("\"Text,text\"", "\"Body,text\"", StringComparison.Ordinal));
+            site.Marked(site.Controller, missing, AssistWords.BoundNameMissing(model: Words.Verbatim("Note"), name: Words.Verbatim("text")).English);
+        });
+    }
+
+    private const string Spoken = """
+        using System.ComponentModel.DataAnnotations;
+
+        namespace Microsoft.AspNetCore.Mvc { public class ModelMetadataTypeAttribute : System.Attribute { public ModelMetadataTypeAttribute(System.Type type) { } } }
+
+        [MetadataType(typeof(GoodMetadata))]
+        public class Good { public string Title { get; set; } public int Price { get; set; } }
+
+        public class GoodMetadata
+        {
+            [Required] public object Title { get; set; }
+
+            [Required] public object Gone;
+
+            internal object Kept { get; set; }
         }
 
-        void Renames(string after, string old, string name)
+        [Microsoft.AspNetCore.Mvc.ModelMetadataType(typeof(PartMetadata))]
+        public class Part { public string Label { get; set; } }
+
+        public class PartMetadata { [Required] public object Label; }
+
+        """;
+
+    private const string Updating = """
+        using System.Web.Mvc;
+
+        public class GoodsController : Controller
         {
-            window.OpenFile(models);
+            private static readonly string[] Edited = { "Title" };
+
+            public string Save(Good good) { TryUpdateModel(good, new[] { "title", "Price" }); return ""; }
+
+            public string Edit(Good good) { TryUpdateModel(good, "Title", Edited, new string[] { "Pric" }); return ""; }
+
+            public string Both(Good good) { UpdateModel(good, new[] { "Title, Price" }); return ""; }
+        }
+
+        """;
+
+    /// <summary>The class that holds a model's attributes has its members renamed with the model's properties, from either of the two, and the
+    /// names TryUpdateModel and UpdateModel are given follow (#3884); one of either that the model has no property of is marked.</summary>
+    [AvaloniaFact]
+    public void A_models_property_is_renamed_in_the_class_of_its_attributes_and_in_an_updates_names_too()
+    {
+        using BoundSite site = Bound(Spoken, Updating);
+        Flow.Step("a name of neither is passed over: an update takes each string whole, and a member for no property is marked at the model", () =>
+        {
+            site.Marked(site.Controller, [.. ((string[])["Pric", "Title, Price"]).Select(name => AssistWords.BoundNameMissing(model: Words.Verbatim("Good"), name: Words.Verbatim(name)).English)]);
+            site.Opened(site.Model);
+            site.Marked(site.Model, AssistWords.BoundTwinMissing(metadata: Words.Verbatim("GoodMetadata"), model: Words.Verbatim("Good"), name: Words.Verbatim("Gone")).English);
+        });
+        Flow.Step("renamed from the model, the member that holds its attributes and its names follow, a prefix of the same word left", () =>
+        {
+            site.Renames("Good { public string Ti", "Title", "Name");
+            site.Holds(Spoken.Replace("string Title", "string Name", StringComparison.Ordinal).Replace("object Title", "object Name", StringComparison.Ordinal),
+                Updating.Replace("{ \"Title\" }", "{ \"Name\" }", StringComparison.Ordinal).Replace("\"title\"", "\"Name\"", StringComparison.Ordinal));
+        });
+        Flow.Step("one Undo puts all of it back", () => site.Undone(Spoken, Updating));
+        Flow.Step("renamed from the member that holds the attributes, a field here, the model's property is what is renamed", () =>
+        {
+            site.Renames("PartMetadata { [Required] public object La", "Label", "Caption");
+            site.Holds(Spoken.Replace("string Label", "string Caption", StringComparison.Ordinal).Replace("object Label", "object Caption", StringComparison.Ordinal), Updating);
+        });
+    }
+
+    /// <summary>A site open at its controller, with a file of models.</summary>
+    private BoundSite Bound(string models, string controller)
+    {
+        WriteSite("<p></p>\n");
+        TestFolders.Write(folder, "Models/Models.cs", models);
+        TestFolders.Write(folder, "Controllers/BoundController.cs", controller);
+        MainWindow window = Ui.OpenFolder(PathNames.Canonical(folder), autosaves: false);
+        BoundSite site = new(window, PathNames.Canonical(Path.Combine(folder, "Models", "Models.cs")), PathNames.Canonical(Path.Combine(folder, "Controllers", "BoundController.cs")));
+        site.Opened(site.Controller);
+        Ui.WaitFor(() => window.CSharpService?.IsReady == true, "the site's code to be read", TimeSpan.FromMinutes(3));
+        return site;
+    }
+
+    private sealed class BoundSite(MainWindow window, string model, string controller) : IDisposable
+    {
+        public string Model => model;
+
+        public string Controller => controller;
+
+        public void Dispose() => window.Close();
+
+        public void Opened(string file) => window.OpenFile(file);
+
+        public void Renames(string after, string old, string name)
+        {
+            Opened(model);
             Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
             Ui.Run(window, AppActions.Rename);
             Ui.WaitFor(() => window.Assist.Renaming == old, () => $"the rename box: {window.Status}", TimeSpan.FromMinutes(1));
@@ -360,14 +429,29 @@ public sealed class FrameworkViewsTests : FileColoursFolder
             Ui.Press(window, "ENTER");
         }
 
-        void Holds(string model, string code) => Ui.WaitFor(() => Now(models) == model && Now(controller) == code, () => $"the model and what binds it:\n{Now(models)}\n{Now(controller)}\n{window.Status}", TimeSpan.FromMinutes(1));
+        public void Holds(string models, string code) =>
+            Ui.WaitFor(() => Now(model) == models && Now(controller) == code, () => $"the model and what names it:\n{Now(model)}\n{Now(controller)}\n{window.Status}", TimeSpan.FromMinutes(1));
 
-        // Passenger's own marks, which alone are worded; .NET's analyzers have theirs in the file too.
-        void Marked(params string[] said) => Ui.WaitFor(() => Own().Order().SequenceEqual(said.Order()), () => $"what binds nothing marked: {string.Join("; ", Own())}", TimeSpan.FromMinutes(1));
+        /// <summary>A change over several files is taken back only once the person says so, and here at once.</summary>
+        public void Undone(string models, string code)
+        {
+            int asked = 0;
+            window.Confirm = (_, _, _) => Task.FromResult(++asked > 0);
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Holds(models, code);
+            Assert.True(asked == 1, $"The rename took {asked} steps of Undo to be taken back whole");
+            Ui.ResetPrompts(window);
+        }
 
-        IEnumerable<string> Own() => window.EditorArea.Find(controller)!.Markers.Where(m => m.Worded is not null).Select(m => m.Message);
+        /// <summary>Passenger's own marks, which alone are worded; .NET's analyzers have theirs in the file too.</summary>
+        public void Marked(string file, params string[] said)
+        {
+            string[] Own() => [.. window.EditorArea.Find(file)!.Markers.Where(m => m.Worded is not null).Select(m => m.Message).Order()];
+            Ui.WaitFor(() => Own().SequenceEqual(said.Order()), () => $"what names no property marked: {string.Join("; ", Own())}", TimeSpan.FromMinutes(1));
+        }
 
-        string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
+        private string Now(string path) => window.EditorArea.Find(path)?.Text.Snapshot.ToString() ?? File.ReadAllText(path);
     }
 
     private void WriteSite(string view)

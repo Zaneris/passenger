@@ -187,9 +187,10 @@ internal sealed partial class CodeActions
     }
 
     /// <summary>Whether a rename of what a C# file declares may carry anything, told without the server: the file is a Godot
-    /// or Unity project's, a designer's own words name it, or a project that can use it holds XAML.</summary>
+    /// or Unity project's, a designer's own words name it, or a project that can use it is a web one or holds XAML.</summary>
     private async Task<bool> MayCarryAsync(CSharpService csharp, string path, string old, string name) =>
         csharp.GodotOf?.Invoke(path) is not null || context.UnityOf(path) is not null || DesignedRenames(path, old, name).Count > 0
+            || csharp.ProjectsNow?.Invoke() is { } now && csharp.ProjectsUsing(path).Any(user => now.Any(p => (p.IsWeb || p.IsWebApplication) && PathNames.Same(p.Path, user)))
             || (context.Xaml?.Invoke() is { } xaml && await xaml.HoldsXamlAsync(csharp.ProjectsUsing(path)));
 
     /// <summary>Whether a name is these members' alone in the type holding them, whose other parts and overloads the edit's

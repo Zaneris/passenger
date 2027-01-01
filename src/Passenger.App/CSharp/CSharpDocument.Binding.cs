@@ -8,11 +8,12 @@ public sealed partial class CSharpDocument
 {
     private const string BindingDiagnosticSource = "Passenger.Binding";
 
-    /// <summary>The names in the file's <c>[Bind]</c>s that ASP.NET finds no property for, each a warning where it stands: the code builds,
-    /// and the field is silently not filled in. Asked only of a file that writes the attribute.</summary>
+    /// <summary>The names the file gives ASP.NET for a model (<c>[Bind]</c>, TryUpdateModel, the class of its <c>[MetadataType]</c>) that it finds
+    /// no property for, each a warning where it stands: the code builds, and the field is silently not filled in, or not checked. Asked only of a
+    /// file that gives any.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> BindingFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (!lsp.IsCSharp || !Holds(["Bind"]))
+        if (!lsp.IsCSharp || !Holds(["Bind", "UpdateModel", "MetadataType"]))
         {
             return [];
         }
@@ -28,6 +29,7 @@ public sealed partial class CSharpDocument
         }
         return [.. missing.Select(m => Own(BindingDiagnosticSource, m.Cased is { } cased
                 ? AssistWords.BoundNameCased(name: Words.Verbatim(m.Name), property: Words.Verbatim(cased))
+                : m.Metadata is { } metadata ? AssistWords.BoundTwinMissing(metadata: Words.Verbatim(metadata), model: Words.Verbatim(m.Model), name: Words.Verbatim(m.Name))
                 : AssistWords.BoundNameMissing(model: Words.Verbatim(m.Model), name: Words.Verbatim(m.Name)),
             new LspRange(new LspPosition(m.Start.Line, m.Start.Character), new LspPosition(m.End.Line, m.End.Character)), m))];
     }

@@ -8,8 +8,8 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>Where the folder's <c>[Bind]</c>s name a property that is to be renamed: a name left behind builds, and the field is silently no
-/// longer filled in, or, left out by Exclude, filled in again.</summary>
+/// <summary>Where the folder's C# names a property that is to be renamed for ASP.NET's model binding, in a string or as the member that holds its
+/// attributes: a name left behind builds, and the field is silently no longer filled in, or what it may hold no longer checked.</summary>
 public sealed class BoundNames : IExtensionWorkspaceMessageHandler<BoundNamesAsked, BoundNamesFound>
 {
     public async Task<BoundNamesFound> ExecuteAsync(BoundNamesAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -37,8 +37,25 @@ public sealed class BoundNames : IExtensionWorkspaceMessageHandler<BoundNamesAsk
                     }
                 }
             }
+            foreach (MetadataTwin twin in await MetadataTwin.InAsync(document, cancellationToken).ConfigureAwait(false))
+            {
+                if (BoundList.PropertiesOf(twin.Model).Where(p => p.Name == property.Name).SelectMany(BoundList.Kin).Any(asked.Contains)
+                    && twin.Members.FirstOrDefault(m => m.Name == property.Name) is { } member)
+                {
+                    places.AddRange(await PlacesOfAsync(member, solution, cancellationToken).ConfigureAwait(false));
+                }
+            }
         }
         return new BoundNamesFound([.. places.DistinctBy(static p => (p.Path, p.Start))]);
+    }
+
+    /// <summary>Where a member is declared and used in the solution's own files.</summary>
+    private static async Task<IEnumerable<CodePlace>> PlacesOfAsync(ISymbol member, Solution solution, CancellationToken cancel)
+    {
+        IEnumerable<ReferencedSymbol> found = await SymbolFinder.FindReferencesAsync(member, solution, cancel).ConfigureAwait(false);
+        return [.. member.Locations.Concat(found.SelectMany(static f => f.Locations).Where(static l => l.Document is not SourceGeneratedDocument).Select(static l => l.Location))
+            .Where(static l => l.IsInSource && l.SourceTree!.FilePath.Length > 0).Select(static l => l.GetLineSpan())
+            .Select(static l => new CodePlace(l.Path, SyntaxReads.PlaceOf(l.StartLinePosition), SyntaxReads.PlaceOf(l.EndLinePosition)))];
     }
 }
 
@@ -64,7 +81,65 @@ public sealed class BoundChecks : IExtensionDocumentMessageHandler<BoundChecksAs
                 }
             }
         }
+        foreach (MetadataTwin twin in (await MetadataTwin.InAsync(document, cancellationToken).ConfigureAwait(false)).Where(static t => BoundList.IsWhole(t.Model)))
+        {
+            HashSet<string> had = [.. BoundList.PropertiesOf(twin.Model).Select(static p => p.Name)];
+            missing.AddRange(twin.Members.Where(m => !had.Contains(m.Name)).Select(m => new BoundMissing(m.Name, twin.Model.Name, null, SyntaxReads.PlaceAt(text, twin.Given.Start), SyntaxReads.PlaceAt(text, twin.Given.End))
+            {
+                Metadata = twin.Metadata.Name,
+            }));
+        }
         return new BoundChecksFound(missing);
+    }
+}
+
+/// <summary>The model's property that a member of the class holding its attributes speaks for, which a rename begun there is of.</summary>
+public sealed class TwinModel : IExtensionWorkspaceMessageHandler<TwinModelAsked, TwinModelFound>
+{
+    public async Task<TwinModelFound> ExecuteAsync(TwinModelAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        Dictionary<string, IPropertySymbol> spoken = new(StringComparer.Ordinal);
+        foreach (Document document in context.Solution.Projects.SelectMany(static p => p.Documents))
+        {
+            foreach (MetadataTwin twin in await MetadataTwin.InAsync(document, cancellationToken).ConfigureAwait(false))
+            {
+                if (twin.Members.FirstOrDefault(m => m.GetDocumentationCommentId() == message.Id) is { } member
+                    && BoundList.PropertiesOf(twin.Model).FirstOrDefault(p => p.Name == member.Name && p.Locations.Any(static l => l.IsInSource)) is { } property)
+                {
+                    spoken.TryAdd(twin.Model.ToDisplayString(), property);
+                }
+            }
+        }
+        return new TwinModelFound(spoken.Count == 1 ? SymbolNames.Named(context.Solution, spoken.Values.Single()) : null);
+    }
+}
+
+/// <summary>A class and the one that holds its members' attributes for it, where the attribute naming that one is written
+/// (<c>[MetadataType(typeof(OrderMetadata))]</c>, ASP.NET Core's <c>[ModelMetadataType]</c>).</summary>
+internal sealed record MetadataTwin(INamedTypeSymbol Model, INamedTypeSymbol Metadata, TextSpan Given)
+{
+    /// <summary>The members that speak for the model's properties of their names: public ones, a field as well as a property.</summary>
+    public IEnumerable<ISymbol> Members => BoundList.Bases(Metadata).SelectMany(static t => t.GetMembers())
+        .Where(static m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsImplicitlyDeclared: false } and (IPropertySymbol { IsIndexer: false } or IFieldSymbol));
+
+    public static async Task<IReadOnlyList<MetadataTwin>> InAsync(Document document, CancellationToken cancel)
+    {
+        if (await BoundList.ReadAsync(document, ["MetadataType"], static root => root.DescendantNodes().OfType<AttributeSyntax>().Where(static a => BoundList.NameOf(a) is "MetadataType" or "ModelMetadataType"), cancel).ConfigureAwait(false)
+            is not (var named, { } model))
+        {
+            return [];
+        }
+        List<MetadataTwin> twins = [];
+        foreach (AttributeSyntax attribute in named)
+        {
+            if (model.GetTypeInfo(attribute, cancel).Type?.ToDisplayString() is "System.ComponentModel.DataAnnotations.MetadataTypeAttribute" or "Microsoft.AspNetCore.Mvc.ModelMetadataTypeAttribute"
+                && attribute.Parent?.Parent is TypeDeclarationSyntax declared && model.GetDeclaredSymbol(declared, cancel) is { } type
+                && attribute.ArgumentList?.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax { Type: var holder } && model.GetTypeInfo(holder, cancel).Type is INamedTypeSymbol metadata)
+            {
+                twins.Add(new MetadataTwin(type, metadata, holder.Span));
+            }
+        }
+        return twins;
     }
 }
 
@@ -72,8 +147,9 @@ public sealed class BoundChecks : IExtensionDocumentMessageHandler<BoundChecksAs
 /// which a rename follows by itself), and the span of what gives it in the attribute.</summary>
 internal sealed record BoundName(string Value, SyntaxTree? Tree, TextSpan Span, TextSpan Given);
 
-/// <summary>The names a <c>[Bind]</c> gives ASP.NET's model binding and the types whose properties they are, read as each framework reads
-/// them: MVC 5's Include and Exclude, in any letter case; ASP.NET Core's arguments, in the property's own. Each is split at its commas.</summary>
+/// <summary>The names a <c>[Bind]</c>, or a call of MVC 5's TryUpdateModel or UpdateModel, gives ASP.NET's model binding and the types whose
+/// properties they are, read as each framework reads them: MVC 5's in any letter case, ASP.NET Core's in the property's own; an attribute's split at
+/// their commas, a call's each whole.</summary>
 internal sealed class BoundList
 {
     private const string Framework = "System.Web.Mvc.BindAttribute";
@@ -99,21 +175,28 @@ internal sealed class BoundList
 
     public required IReadOnlyList<BoundName> Names { get; init; }
 
+    /// <summary>The nodes of a document that <paramref name="chosen"/> takes, and its semantic model, read only where its text has one of the
+    /// words and a node is taken; null otherwise.</summary>
+    public static async Task<(IReadOnlyList<SyntaxNode> Nodes, SemanticModel Model)?> ReadAsync(Document document, string[] words, Func<SyntaxNode, IEnumerable<SyntaxNode>> chosen, CancellationToken cancel)
+    {
+        if (document.Project.Language != LanguageNames.CSharp)
+        {
+            return null;
+        }
+        string text = (await document.GetTextAsync(cancel).ConfigureAwait(false)).ToString();
+        return words.Any(word => text.Contains(word, StringComparison.Ordinal)) && await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is { } root
+            && chosen(root).ToArray() is { Length: > 0 } nodes && await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is { } model ? (nodes, model) : null;
+    }
+
     public static async Task<IReadOnlyList<BoundList>> InAsync(Document document, CancellationToken cancel)
     {
-        SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
-        if (document.Project.Language != LanguageNames.CSharp || !text.ToString().Contains("Bind", StringComparison.Ordinal)
-            || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root)
+        if (await ReadAsync(document, ["Bind", "UpdateModel"], static root => root.DescendantNodes().Where(static n => n is AttributeSyntax attribute && NameOf(attribute) is "Bind"
+            || n is InvocationExpressionSyntax call && SyntaxReads.CalledBy(call) is "TryUpdateModel" or "UpdateModel"), cancel).ConfigureAwait(false) is not (var named, { } model))
         {
             return [];
         }
-        AttributeSyntax[] named = [.. root.DescendantNodes().OfType<AttributeSyntax>().Where(static a => NameOf(a) is "Bind")];
-        if (named.Length == 0 || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model)
-        {
-            return [];
-        }
-        List<BoundList> lists = [];
-        foreach (AttributeSyntax attribute in named)
+        List<BoundList> lists = [.. named.OfType<InvocationExpressionSyntax>().Select(call => OfCall(model, call, cancel)).OfType<BoundList>()];
+        foreach (AttributeSyntax attribute in named.OfType<AttributeSyntax>())
         {
             string? type = model.GetTypeInfo(attribute, cancel).Type?.ToDisplayString();
             if (type is Framework or Core
@@ -154,6 +237,30 @@ internal sealed class BoundList
         };
     }
 
+    /// <summary>The names a call gives to fill in, or to leave out, of the model given it: null for a method of another's.</summary>
+    private static BoundList? OfCall(SemanticModel model, InvocationExpressionSyntax call, CancellationToken cancel)
+    {
+        if (model.GetSymbolInfo(call, cancel).Symbol is not IMethodSymbol { TypeArguments: [var filled], ContainingType: var type } method || type.ToDisplayString() != "System.Web.Mvc.Controller")
+        {
+            return null;
+        }
+        ITypeSymbol[] models = [.. ModelsOf(filled)];
+        return new BoundList
+        {
+            Alike = StringComparer.OrdinalIgnoreCase,
+            Models = models,
+            Derives = false,
+            IsKnown = models.All(IsWhole),
+            Names = [.. ((string[])["includeProperties", "excludeProperties"]).Select(parameter => SyntaxReads.Argument(call, method, parameter)).OfType<ExpressionSyntax>()
+                .SelectMany(given => StringsIn(Followed(given, model, cancel))).SelectMany(given => NamesIn(given, model, cancel, isSplit: false))],
+        };
+    }
+
+    /// <summary>What a local or a field of the file's own is first given, where an argument is one; the argument itself otherwise.</summary>
+    private static ExpressionSyntax Followed(ExpressionSyntax given, SemanticModel model, CancellationToken cancel) =>
+        given is IdentifierNameSyntax && model.GetSymbolInfo(given, cancel).Symbol is { } held && held is ILocalSymbol or IFieldSymbol { IsReadOnly: true }
+            && held.DeclaringSyntaxReferences.FirstOrDefault(r => r.SyntaxTree == model.SyntaxTree)?.GetSyntax(cancel) is VariableDeclaratorSyntax { Initializer.Value: var value } ? value : given;
+
     /// <summary>The properties a name may be: the models' own, else those of what derives from them where <see cref="Derives"/>.</summary>
     public async Task<IReadOnlyList<IPropertySymbol>> PropertiesAsync(string name, Solution solution, CancellationToken cancel)
     {
@@ -189,13 +296,13 @@ internal sealed class BoundList
         }
     }
 
-    private static IEnumerable<IPropertySymbol> PropertiesOf(ITypeSymbol type)
+    public static IEnumerable<IPropertySymbol> PropertiesOf(ITypeSymbol type)
     {
         IEnumerable<ITypeSymbol> declaring = type.TypeKind == TypeKind.Interface ? type.AllInterfaces.Prepend(type) : Bases(type);
         return declaring.SelectMany(static t => t.GetMembers().OfType<IPropertySymbol>()).Where(static p => p is { IsIndexer: false, IsStatic: false });
     }
 
-    private static IEnumerable<ITypeSymbol> Bases(ITypeSymbol type)
+    public static IEnumerable<ITypeSymbol> Bases(ITypeSymbol type)
     {
         for (ITypeSymbol? at = type; at is not null; at = at.BaseType)
         {
@@ -237,7 +344,7 @@ internal sealed class BoundList
     }
 
     /// <summary>Whether all a type may have is seen: a class or a struct that derives from nothing unknown, and that isn't asked at run time what it has.</summary>
-    private static bool IsWhole(ITypeSymbol type) => type is { TypeKind: TypeKind.Class or TypeKind.Struct, SpecialType: SpecialType.None } && !IsBoundByOwnCode(type)
+    public static bool IsWhole(ITypeSymbol type) => type is { TypeKind: TypeKind.Class or TypeKind.Struct, SpecialType: SpecialType.None } && !IsBoundByOwnCode(type)
         && Bases(type).All(static t => t.TypeKind != TypeKind.Error) && !type.AllInterfaces.Any(static i => i.Name is "ICustomTypeDescriptor" or "IDynamicMetaObjectProvider" or "IFormCollection")
         && Bases(type).All(static t => t.Name is not "NameValueCollection");
 
@@ -245,7 +352,7 @@ internal sealed class BoundList
         a.AttributeClass is { } type && Bases(type).Any(static t => t.Name is "CustomModelBinderAttribute" or "ModelBinderAttribute"));
 
     /// <summary>The name an attribute is written by, without its namespace and its "Attribute".</summary>
-    private static string NameOf(AttributeSyntax attribute)
+    public static string NameOf(AttributeSyntax attribute)
     {
         string name = attribute.Name.GetLastToken().ValueText;
         return name.EndsWith(nameof(Attribute), StringComparison.Ordinal) ? name[..^nameof(Attribute).Length] : name;
@@ -256,12 +363,13 @@ internal sealed class BoundList
     {
         ImplicitArrayCreationExpressionSyntax { Initializer.Expressions: var items } => items,
         ArrayCreationExpressionSyntax { Initializer.Expressions: var items } => items,
+        InitializerExpressionSyntax { Expressions: var items } => items,
         CollectionExpressionSyntax { Elements: var items } => items.OfType<ExpressionElementSyntax>().Select(static e => e.Expression),
         _ => [given],
     };
 
-    /// <summary>The names between a string's commas, each with the one literal that holds it whole, where one does.</summary>
-    private static IEnumerable<BoundName> NamesIn(ExpressionSyntax given, SemanticModel model, CancellationToken cancel)
+    /// <summary>The names between a string's commas, or the string as one, each with the one literal that holds it whole, where one does.</summary>
+    private static IEnumerable<BoundName> NamesIn(ExpressionSyntax given, SemanticModel model, CancellationToken cancel, bool isSplit = true)
     {
         StringBuilder whole = new();
         List<(int From, int To, SyntaxTree Tree, int At)> written = [];
@@ -274,10 +382,10 @@ internal sealed class BoundList
             whole.Append(text);
         }
         int start = 0;
-        foreach (string between in whole.ToString().Split(','))
+        foreach (string between in isSplit ? whole.ToString().Split(',') : [whole.ToString()])
         {
-            string name = between.Trim();
-            int from = start + (between.Length - between.TrimStart().Length), to = from + name.Length;
+            string name = isSplit ? between.Trim() : between;
+            int from = start + between.IndexOf(name, StringComparison.Ordinal), to = from + name.Length;
             start += between.Length + 1;
             if (name.Length > 0 && !name.Contains(Unread))
             {

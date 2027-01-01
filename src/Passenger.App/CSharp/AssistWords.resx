@@ -633,8 +633,12 @@
     <comment>Why Rename refuses an ASP.NET MVC action's new name, after "Rename was not applied: ". {controller} the controller's name without "Controller" (Home), {name} the new name.</comment>
   </data>
   <data name="BoundNameMissing" xml:space="preserve">
-    <value>{model} has no property ''{name}'', so this name in [Bind] does nothing</value>
-    <comment>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")], which lists the properties a sent form may fill in. {model} the class (Order), {name} the name written.</comment>
+    <value>{model} has no property ''{name}'', so this name does nothing</value>
+    <comment>A warning in C# code on a name in ASP.NET's [Bind(Include = "Title,Price")] or TryUpdateModel(order, new[] { "Title" }), which list the properties a sent form may fill in. {model} the class (Order), {name} the name written.</comment>
+  </data>
+  <data name="BoundTwinMissing" xml:space="preserve">
+    <value>{metadata} gives attributes to ''{name}'', which {model} has no property of</value>
+    <comment>A warning in C# code on ASP.NET's [MetadataType(typeof(OrderMetadata))], which names the class whose members hold the attributes of the model's properties of the same names. {metadata} that class (OrderMetadata), {name} its member, {model} the model (Order).</comment>
   </data>
   <data name="BoundNameCased" xml:space="preserve">
     <value>ASP.NET Core doesn''t find ''{name}'': the property is ''{property}'', and [Bind] tells letter case apart</value>

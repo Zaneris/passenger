@@ -790,6 +790,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return await RenameActionAsync(action, name, renameFiles, patience);
         }
+        // The member that holds the attributes of a model's property is renamed from that property, which it follows.
+        if (document.Language == Languages.Language.CSharp && await context.Languages.CSharp.TwinModelAsync(context.Now(document), at.Offset) is { Path: { } model, At: { } its } spoken)
+        {
+            return await RenameDeclaredAsync(new Passenger.Xaml.Metadata.SourcePlace(model, its.Line, its.Character), spoken.Name, name, renameFiles, patience);
+        }
         // A named element's field is made from its XAML, so it is renamed as the element is, there and in the code-behind.
         IReadOnlyList<LspLocation> definitions = document.Language == Languages.Language.CSharp ? await context.Now(document).DefinitionAsync(at.Offset) : [];
         if (document.Language == Languages.Language.CSharp && await context.Languages.Xaml.NamedElementOfAsync(document, definitions, at.Offset) is { Path: { } elementFile } element)

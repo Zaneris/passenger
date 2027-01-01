@@ -6,10 +6,17 @@ namespace Passenger.Roslyn.Extension;
 /// ASP.NET's model binding is asked for.</summary>
 public sealed record BoundNamesAsked([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("id")] string Id);
 
-/// <summary>Where a <c>[Bind]</c>'s strings name the property, each name alone between its commas.</summary>
+/// <summary>Where strings name the property, each name alone between its commas, and the class that holds its model's attributes has it again.</summary>
 public sealed record BoundNamesFound([property: JsonPropertyName("places")] IReadOnlyList<CodePlace> Places);
 
-/// <summary>Asks a document which names in its <c>[Bind]</c>s the model has no property of.</summary>
+/// <summary>A member of a class that holds a model's attributes (<c>[MetadataType]</c>), by its documentation id and the file that declares it:
+/// the model's property it speaks for is asked for.</summary>
+public sealed record TwinModelAsked([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("id")] string Id);
+
+/// <summary>That property; null for a member of any other class, and where more than one model takes its attributes there.</summary>
+public sealed record TwinModelFound([property: JsonPropertyName("property")] NamedSymbol? Property);
+
+/// <summary>Asks a document which names it gives for a model the model has no property of.</summary>
 public sealed record BoundChecksAsked;
 
 public sealed record BoundChecksFound([property: JsonPropertyName("missing")] IReadOnlyList<BoundMissing> Missing);
@@ -21,4 +28,9 @@ public sealed record BoundMissing(
     [property: JsonPropertyName("model")] string Model,
     [property: JsonPropertyName("cased")] string? Cased,
     [property: JsonPropertyName("start")] Place Start,
-    [property: JsonPropertyName("end")] Place End);
+    [property: JsonPropertyName("end")] Place End)
+{
+    /// <summary>The class that holds the model's attributes, where it is the one that has the name.</summary>
+    [JsonPropertyName("metadata")]
+    public string? Metadata { get; init; }
+}

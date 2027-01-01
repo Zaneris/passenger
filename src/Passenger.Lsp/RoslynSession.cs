@@ -685,6 +685,12 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         Server.ExtensionProblem is null
             ? (await ExtensionAsync<Roslyn.Extension.BoundNamesFound>(Roslyn.Extension.Handlers.BoundNames, new Roslyn.Extension.BoundNamesAsked(path, id), cancel).ConfigureAwait(false)).Places : [];
 
+    /// <summary>The model's property that a member of the class holding its attributes speaks for (Passenger's extension's
+    /// <see cref="Roslyn.Extension.TwinModel"/>); null for any other member, or when the server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.NamedSymbol?> TwinModelAsync(string path, string id, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.TwinModelFound>(Roslyn.Extension.Handlers.TwinModel, new Roslyn.Extension.TwinModelAsked(path, id), cancel).ConfigureAwait(false)).Property : null;
+
     /// <summary>What completion offers at a place (an offset of the file) in a XAML page's x:Code (Passenger's extension's
     /// <see cref="Roslyn.Extension.XamlCodeCompletion"/>); null when the server has no extension to ask.</summary>
     public async Task<Roslyn.Extension.MauiCompletions?> XamlCodeCompletionAsync(string path, string text, Roslyn.Extension.XamlCode code, int at, CancellationToken cancel = default) =>
@@ -1489,7 +1495,7 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.LayerBreak>> LayersBrokenAsync(Roslyn.Extension.LayerRules rules, CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.LayersBroken>(Roslyn.Extension.Handlers.LayerChecks, new Roslyn.Extension.LayersAsked(rules), cancel).ConfigureAwait(false)).Broken;
 
-    /// <summary>The names in the document's <c>[Bind]</c>s that the model has no property of (Passenger's extension's
+    /// <summary>The names the document gives for a model that the model has no property of (Passenger's extension's
     /// <see cref="Roslyn.Extension.BoundChecks"/>).</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.BoundMissing>> BoundMissingAsync(CancellationToken cancel = default) =>
         (await ExtensionAsync<Roslyn.Extension.BoundChecksFound>(Roslyn.Extension.Handlers.BoundChecks, new Roslyn.Extension.BoundChecksAsked(), cancel).ConfigureAwait(false)).Missing;
