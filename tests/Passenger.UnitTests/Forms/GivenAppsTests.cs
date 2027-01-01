@@ -122,8 +122,9 @@ public sealed class GivenAppsTests
         Assert.Equal(published, Path.GetDirectoryName(Path.GetDirectoryName(aside)));
         Assert.False(Directory.Exists(bundle));
 
-        // Nothing written: nothing set aside, and no folder made.
+        // Nothing written: nothing set aside, and no folder made; one shipped read-only goes as the others do.
         Publish();
+        File.SetAttributes(Path.Combine(bundle, Own + "shop.db"), FileAttributes.ReadOnly);
         Assert.Empty(EarlierBundle.Clear(bundle, now).Files);
         Assert.False(Directory.Exists(bundle));
         Assert.Single(Directory.GetDirectories(Path.GetDirectoryName(aside)!));

@@ -112,7 +112,7 @@
       <PassengerFormsScripts>$(IntermediateOutputPath)off-windows/scripts</PassengerFormsScripts>
       <PassengerFormsSolution Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">$(SolutionDir.TrimEnd('/\'))</PassengerFormsSolution>
     </PropertyGroup>
-    <Exec Condition="'@(PassengerFormsClientFound)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; scripts &quot;$(MSBuildProjectDirectory)&quot; &quot;$(PassengerFormsSolution)&quot; &quot;$(PassengerFormsScripts)&quot;" StandardOutputImportance="high" />
+    <Exec Condition="'@(PassengerFormsClientFound)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; scripts &quot;$(MSBuildProjectDirectory)&quot; &quot;$(PassengerFormsSolution)&quot; &quot;$(PassengerFormsScripts)&quot; &quot;$(OutDir)Passenger.WindowsForms.SqlServer.scripts&quot;" StandardOutputImportance="high" />
     <ItemGroup Condition="'@(PassengerFormsClientFound)' != ''">
       <PassengerFormsScript Include="$(PassengerFormsScripts)/**/*" />
       <None Include="@(PassengerFormsScript)" Link="Passenger.WindowsForms.SqlServer.scripts/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Visible="false" />

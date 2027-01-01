@@ -25,7 +25,7 @@ public sealed class DatabaseScriptsTests
     [Fact]
     public void A_mirror_has_the_repositorys_scripts_and_follows_what_comes_and_goes()
     {
-        string repository = Directory.CreateTempSubdirectory("scripts-").FullName, project = Path.Combine(repository, "src", "App"), mirror = Path.Combine(project, "obj", "scripts");
+        string repository = Directory.CreateTempSubdirectory("scripts-").FullName, project = Path.Combine(repository, "src", "App"), mirror = Path.Combine(project, "obj", "scripts"), beside = Path.Combine(project, "bin", "scripts");
         Directory.CreateDirectory(Path.Combine(repository, ".git"));
         Write("db/shop.sql", "CREATE DATABASE Shop");
         Write("db/old/shop.sql", "CREATE DATABASE Old");
@@ -33,11 +33,29 @@ public sealed class DatabaseScriptsTests
         Write("src/App/bin/Debug/shop.sql", "CREATE DATABASE Built");
         Write("src/App/a.cs", string.Empty);
         Assert.Equal(["db/old/shop.sql", "db/shop.sql"], Mirrored());
-        Assert.Empty(ScriptFiles.Mirror(project, string.Empty, mirror).New);
+        Assert.Empty(ScriptFiles.Mirror(project, string.Empty, mirror, beside).New);
 
         File.Delete(Path.Combine(repository, "db", "old", "shop.sql"));
         Write("db/shop.sql", "-- none any more");
         Write("db/rows.sql", "CREATE DATABASE Rows");
+        Assert.Equal(["db/rows.sql"], Mirrored());
+
+        // Read-only, as source control may leave every file: what comes of it is the build's to write over and to take away, one of a build before it too.
+        Write("db/shop.sql", "CREATE DATABASE Shop");
+        FileInfo script = new(Path.Combine(repository, "db", "shop.sql")) { IsReadOnly = true }, copy = new(Path.Combine(mirror, "db", "shop.sql")), left = new(Path.Combine(beside, "db", "shop.sql"));
+        Assert.Equal(["db/rows.sql", "db/shop.sql"], Mirrored());
+        Assert.False(copy.IsReadOnly, "the build's copy of a read-only script is read-only");
+        copy.IsReadOnly = true;
+        Directory.CreateDirectory(left.DirectoryName!);
+        script.CopyTo(left.FullName);
+        script.IsReadOnly = false;
+        Write("db/shop.sql", "CREATE DATABASE Shop2");
+        script.IsReadOnly = true;
+        Assert.Equal(["db/rows.sql", "db/shop.sql"], Mirrored());
+        left.Refresh();
+        Assert.Equal(("CREATE DATABASE Shop2", false), (File.ReadAllText(copy.FullName), left.IsReadOnly));
+        script.IsReadOnly = false;
+        script.Delete();
         Assert.Equal(["db/rows.sql"], Mirrored());
 
         // One too long to be looked into is told of at every build, not only at the first.
@@ -45,8 +63,8 @@ public sealed class DatabaseScriptsTests
         {
             dump.SetLength(ScriptText.Longest + 1);
         }
-        Assert.Equal([Path.Combine("db", "dump.sql")], ScriptFiles.Mirror(project, string.Empty, mirror).Unread);
-        Assert.Equal([Path.Combine("db", "dump.sql")], ScriptFiles.Mirror(project, string.Empty, mirror).Unread);
+        Assert.Equal([Path.Combine("db", "dump.sql")], ScriptFiles.Mirror(project, string.Empty, mirror, beside).Unread);
+        Assert.Equal([Path.Combine("db", "dump.sql")], ScriptFiles.Mirror(project, string.Empty, mirror, beside).Unread);
 
         void Write(string name, string text)
         {
@@ -57,7 +75,7 @@ public sealed class DatabaseScriptsTests
 
         string[] Mirrored()
         {
-            ScriptFiles.Mirror(project, string.Empty, mirror);
+            ScriptFiles.Mirror(project, string.Empty, mirror, beside);
             return [.. Directory.EnumerateFiles(mirror, "*", SearchOption.AllDirectories).Select(each => Path.GetRelativePath(mirror, each).Replace('\\', '/')).Order(StringComparer.Ordinal)];
         }
     }

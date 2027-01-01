@@ -9,7 +9,7 @@ namespace Passenger.WindowsForms.Build;
 /// writes those of the projects it references that need it to a folder; <c>tell ASSEMBLY HELPERS</c> changes nothing and says
 /// what will not work so; <c>answered FILE INTO</c> lists the functions Passenger.Win32.dll answers, a line each; <c>packages ANSWERS ASSETS LIST FILE...</c> tells of packages that call what isn't there. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for, and after a semicolon each such assembly that goes with it for this app; <c>answers FILE</c> before the
 /// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>with FILE</c> lists what the app is compiled with (<see cref="BuiltWith"/>); <c>names</c> then gives each assembly
-/// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
+/// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO BESIDE</c> gathers the
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
 /// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names
 /// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>). For a publish, <c>given</c> writes what macOS or Linux wants beside the app
@@ -62,8 +62,8 @@ public static class Program
                         Console.WriteLine($"{By}: {about} is left as it is, so off Windows these fail: {AppEdit.Told(left)}");
                     }
                     return 0;
-                case ["scripts", { } project, { } solution, { } into]:
-                    (IReadOnlyList<string> added, IReadOnlyList<string> unread) = ScriptFiles.Mirror(project, solution, into);
+                case ["scripts", { } project, { } solution, { } into, { } beside]:
+                    (IReadOnlyList<string> added, IReadOnlyList<string> unread) = ScriptFiles.Mirror(project, solution, into, beside);
                     foreach (string script in unread)
                     {
                         Console.WriteLine($"{By}: {script} is over {ScriptText.Longest / 1_000_000} MB or can't be read, so it isn't looked into: where it makes the app's database, that isn't made off Windows");
@@ -93,7 +93,7 @@ public static class Program
                     EarlierBundle.Write(bundle);
                     return 0;
                 default:
-                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [with FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
+                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [with FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO BESIDE, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
                     return 1;
             }
         }

@@ -17,9 +17,13 @@ internal static class ScriptFiles
     /// <param name="project">The project's folder.</param>
     /// <param name="solution">The solution's, where the build knows one.</param>
     /// <param name="into">The mirror.</param>
-    public static (IReadOnlyList<string> New, IReadOnlyList<string> Unread) Mirror(string project, string solution, string into)
+    /// <param name="beside">The folder beside the app the build copies the mirror to next.</param>
+    public static (IReadOnlyList<string> New, IReadOnlyList<string> Unread) Mirror(string project, string solution, string into, string beside)
     {
         into = Path.GetFullPath(into);
+        // A build before this one may have left copies there that are read-only as their scripts are, which MSBuild writes over no more than it deletes them.
+        ReadOnlyMarks.TakeOff(beside);
+        ReadOnlyMarks.TakeOff(into);
         string root = Root(project, solution), list = into + ".list";
         Dictionary<string, (string Stamp, bool Makes)> before = Read(list), now = new(StringComparer.Ordinal);
         List<string> fresh = [], unread = [];
@@ -40,9 +44,10 @@ internal static class ScriptFiles
             if (makes && !(isKnown && File.Exists(copy)))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-                File.Copy(file.FullName, copy, overwrite: true);
-                // As new, or a build passes over one that is older than what it stands in for.
-                File.SetLastWriteTimeUtc(copy, DateTime.UtcNow);
+                // What it says alone, as of now: a copy has the script's read-only mark, and a build passes over one older than what it stands in for.
+                File.Delete(copy);
+                using FileStream from = file.OpenRead(), to = File.Create(copy);
+                from.CopyTo(to);
                 fresh.Add(name);
             }
         }

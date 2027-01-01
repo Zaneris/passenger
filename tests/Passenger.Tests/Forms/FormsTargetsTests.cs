@@ -85,12 +85,18 @@ public sealed class FormsTargetsTests
               <Import Project="{Path.Combine(Debuggees.Root, "src", "Passenger.WindowsForms", "build", "Passenger.WindowsForms.targets")}" />
             </Project>
             """);
+        // Read-only, as Team Foundation's source control leaves every file nobody has checked out.
+        FileInfo shop = new(Path.Combine(repository, "db", "shop.sql")) { IsReadOnly = true }, other = new(Path.Combine(repository, "db", "other.sql")) { IsReadOnly = true };
         await RunAsync("build");
         Assert.Equal(["db/other.sql", "db/shop.sql"], In(output));
 
-        File.Delete(Path.Combine(repository, "db", "other.sql"));
+        other.IsReadOnly = shop.IsReadOnly = false;
+        other.Delete();
+        File.AppendAllText(shop.FullName, "\n-- changed");
+        shop.IsReadOnly = true;
         await RunAsync("build");
         Assert.Equal(["db/shop.sql"], In(output));
+        Assert.Equal(File.ReadAllText(shop.FullName), File.ReadAllText(Path.Combine(output, Beside, "db", "shop.sql")));
         string said = await RunAsync("publish", "-o", published);
         Assert.Contains("warning PWF0003", said, StringComparison.Ordinal);
         Assert.Empty(In(published));
@@ -103,6 +109,7 @@ public sealed class FormsTargetsTests
 
         await RunAsync("publish", "-o", published);
         Assert.Empty(In(published));
+        shop.IsReadOnly = false;
 
         string Made(string name) => Path.Combine(made, name, configuration, name + ".dll");
 

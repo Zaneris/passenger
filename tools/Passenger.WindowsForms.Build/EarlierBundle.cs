@@ -41,6 +41,8 @@ internal static class EarlierBundle
             File.Move(file.FullName, into);
             kept.Add(own);
         }
+        // Windows deletes no read-only file, which a publish there brings along from the sources.
+        ReadOnlyMarks.TakeOff(bundle);
         Directory.Delete(bundle, recursive: true);
         return (kept, aside);
     }
