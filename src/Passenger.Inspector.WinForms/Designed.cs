@@ -25,7 +25,8 @@ internal static class Designed
             ?? throw new Refusal("The designer code's statements did not read");
         List<DesignerStatement> unhooked = change.Unhooked is { } off ? JsonSerializer.Deserialize(off, FormDesignWire.Statements)
             ?? throw new Refusal("The designer code's hooks taken out did not read") : [];
-        List<Control> roots = [.. Application.OpenForms.Cast<Form>().SelectMany(Within).Where(c => c.GetType().FullName is { } name && (name == change.Class || change.Rooted && name.EndsWith("." + change.Class, StringComparison.Ordinal)))];
+        // A form in another one is open by itself too.
+        List<Control> roots = [.. Application.OpenForms.Cast<Form>().SelectMany(Within).Distinct().Where(c => c.GetType().FullName is { } name && (name == change.Class || change.Rooted && name.EndsWith("." + change.Class, StringComparison.Ordinal)))];
         HashSet<XamlProblem> problems = [];
         foreach (Control root in roots)
         {

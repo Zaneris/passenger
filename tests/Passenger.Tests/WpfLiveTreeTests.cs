@@ -357,8 +357,20 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.Contains("Design changes applied: MainForm.Designer.cs (MainForm)", window.Debugger.LastApplied!.Said.English, StringComparison.Ordinal);
         Choose(window, "Counter");
         Assert.Equal("\"Counted\"", Choose(window, "Count").Properties.Single(p => p.Name == "Text").Value);
+        // A form inside another is one of the app's open forms and among the other's controls: a control added comes into it once.
+        Ui.TypeToDebugged(window, "inside");
+        Ui.WaitFor(() => Console().Contains("inside there", StringComparison.Ordinal), "the app to open a form inside another");
+        before = window.Debugger.LastApplied;
+        pane.Choose(string.Empty);
+        WinFormsDesignerTests.AddFromToolbox(window, "Button");
+        Ui.WaitFor(() => window.Debugger.LastApplied is { } now && now != before && now.Said.English.Contains("Design changes", StringComparison.Ordinal), () => $"the button to reach the app, not \"{window.Debugger.LastApplied?.Said}\"; {window.Status}");
+        Ui.TypeToDebugged(window, "buttons");
+        Ui.WaitFor(() => Console().Contains("buttons ", StringComparison.Ordinal), "the app to say how many buttons its forms have");
+        Assert.Contains("buttons 1 1", Console(), StringComparison.Ordinal);
         Stop(window);
         window.Close();
+
+        string Console() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
     }
 
     /// <summary>FormsTreeApp's project, written once for every step that runs it.</summary>
