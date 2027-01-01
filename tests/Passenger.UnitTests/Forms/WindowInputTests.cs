@@ -1143,6 +1143,7 @@ public sealed unsafe class WindowInputTests
         CultureInfo before = CultureInfo.CurrentCulture;
         nint top = Shown().Top;
         ushort* time = stackalloc ushort[8];
+        char* text = stackalloc char[32];
         try
         {
             foreach ((string name, int year, string written) in new[] { ("ar-SA", 1890, "1890"), ("ar-SA", 2200, "2200"), ("fa-IR", 2026, "1404"), ("th-TH", 1890, "2433"), ("en-US", 1890, "1890") })
@@ -1156,7 +1157,6 @@ public sealed unsafe class WindowInputTests
                     Desk.Send(Desk.Of(box)!, Common.DateSetFormat, 0, (nint)form);
                 }
                 Desk.Send(Desk.Of(box)!, Common.DateSetTime, 0, (nint)time);
-                char* text = stackalloc char[32];
                 Desk.Send(Desk.Of(box)!, Wm.GetText, 32, (nint)text);
                 Assert.Equal(written, new string(text));
                 Desk.Send(Desk.Of(months)!, Common.MonthSetSel, 0, (nint)time);
