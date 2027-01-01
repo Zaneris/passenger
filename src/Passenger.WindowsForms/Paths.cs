@@ -105,9 +105,23 @@ public static class Paths
     [InsteadOf(typeof(Path), nameof(Path.GetPathRoot))]
     public static ReadOnlySpan<char> GetPathRoot(ReadOnlySpan<char> path) => IsOwn(path) ? Path.GetPathRoot(path) : path[..WindowsPath.RootOf(path)];
 
+    /// <summary>Between two written for Windows the one Windows gives; where one of them is this system's, both are read as that first, so the person's folder is one by either name.</summary>
     [InsteadOf(typeof(Path), nameof(Path.GetRelativePath))]
-    public static string GetRelativePath(string relativeTo, string path) =>
-        IsOwn(relativeTo) && IsOwn(path) ? Path.GetRelativePath(relativeTo, path) : Path.GetRelativePath(Here.Places.Written(relativeTo), Here.Places.Written(path));
+    public static string GetRelativePath(string relativeTo, string path)
+    {
+        if (IsOwn(relativeTo) && IsOwn(path))
+        {
+            return Path.GetRelativePath(relativeTo, path);
+        }
+        (string folder, string whole) = (Whole(relativeTo), Whole(path));
+        if (folder.StartsWith('/') || whole.StartsWith('/'))
+        {
+            (folder, whole) = (Here.Shown(Here.Places.Written(folder)), Here.Shown(Here.Places.Written(whole)));
+        }
+        return folder.StartsWith('/') && whole.StartsWith('/') ? Path.GetRelativePath(folder, whole).Replace('/', WindowsPath.Separator) : WindowsPath.Relative(folder, whole);
+
+        static string Whole(string path) => path.StartsWith(@"\\", StringComparison.Ordinal) ? path : GetFullPath(path);
+    }
 
     [InsteadOf(typeof(Path), nameof(Path.HasExtension))]
     public static bool HasExtension(string? path) => IsOwn(path) ? Path.HasExtension(path) : WindowsPath.GetExtension(path).Length > 0;

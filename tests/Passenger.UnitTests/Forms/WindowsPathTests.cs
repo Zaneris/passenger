@@ -20,6 +20,17 @@ public sealed partial class WindowsPathTests
         ],
         row => Assert.Equal(row.Whole, Paths.GetFullPath(row.Path, row.Folder)), row => $"'{row.Path}' in {row.Folder}");
 
+    /// <summary>On Windows .NET itself answers these too.</summary>
+    [Fact]
+    public void A_path_is_reached_from_a_folder_as_on_Windows() => Cases.Each<(string Folder, string Path, string Reached)>(
+        [
+            (@"C:\App", @"C:\App\Images\a.png", @"Images\a.png"), (@"C:\App", @"D:\Pics\a.png", @"D:\Pics\a.png"), (@"C:\App", @"C:\app\a.txt", "a.txt"), (@"C:\App\", @"C:\App", "."),
+            (@"C:\App\bin\x", @"C:\App\Data\", @"..\..\Data\"), (@"C:\App\bin", @"C:\App\", ".."), (@"C:\Application", @"C:\App\a", @"..\App\a"), (@"C:\", @"C:\a", "a"), (@"C:\a\..\b", @"C:/b/./c", "c"),
+            (@"C:\Users\someone\Documents", @"C:\Data\a.txt", @"..\..\..\Data\a.txt"), (@"C:\Data", @"C:\Users\someone\a.txt", @"..\Users\someone\a.txt"),
+            (@"\\server\share\in", @"\\server\share\out\a", @"..\out\a"), (@"\\server\share", @"\\server\other\a", @"\\server\other\a"), (@"C:\App", @"\\server\share\a", @"\\server\share\a"),
+        ],
+        row => Assert.Equal(row.Reached, Paths.GetRelativePath(row.Folder, row.Path)), row => $"{row.Path} from {row.Folder}");
+
     [Fact]
     public void A_folder_that_is_no_whole_path_is_refused() => Cases.Each<string>(["Data", @"Data\in", "C:Data", @"\Data"], folder => Assert.Throws<ArgumentException>(() => Paths.GetFullPath("", folder)), folder => folder);
 
@@ -52,6 +63,8 @@ public sealed partial class WindowsPathTests
             if (path.StartsWith(@"C:\", StringComparison.Ordinal) && !path.EndsWith('.') && !path.Contains(@".\", StringComparison.Ordinal) && !path.Contains("./", StringComparison.Ordinal))
             {
                 Same(Path.GetFullPath(path), WindowsPath.FromRoot(path), nameof(Path.GetFullPath), path);
+                string folder = $@"C:\{next.Replace(":", string.Empty, StringComparison.Ordinal)}";
+                Same(Path.GetRelativePath(folder, path), WindowsPath.Relative(Path.GetFullPath(folder), Path.GetFullPath(path)), nameof(Path.GetRelativePath), $"{path}\" from \"{folder}");
             }
         }
         Assert.True(unlike.Count == 0, $"{unlike.Count} texts are read otherwise than by Windows:\n{string.Join('\n', unlike.OrderBy(each => each.Length).Take(40))}");

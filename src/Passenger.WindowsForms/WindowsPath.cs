@@ -140,6 +140,22 @@ public static class WindowsPath
         _ => Joined([folder, path], takesRoots: false),
     };
 
+    /// <summary>How a whole path is reached from a folder's, folders being the same in any letter case; the path itself where it has another root.</summary>
+    public static string Relative(string folder, string path)
+    {
+        (int root, int other) = (RootOf(folder), RootOf(path));
+        if (!folder.AsSpan(0, root).TrimEnd([Separator, Other]).Equals(path.AsSpan(0, other).TrimEnd([Separator, Other]), StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+        (string[] from, string[] to) = (Parts(folder, root), Parts(path, other));
+        int shared = from.Zip(to).TakeWhile(each => each.First.Equals(each.Second, StringComparison.OrdinalIgnoreCase)).Count();
+        string[] steps = [.. Enumerable.Repeat("..", from.Length - shared), .. to[shared..]];
+        return steps.Length == 0 ? "." : string.Join(Separator, steps) + (to.Length > shared && IsSeparator(path[^1]) ? Separator : string.Empty);
+
+        static string[] Parts(string path, int root) => path[root..].Split([Separator, Other], StringSplitOptions.RemoveEmptyEntries);
+    }
+
     /// <summary>A path from a drive's root with each <c>.</c> and <c>..</c> taken as said, never above its root: <c>C:\Data\a</c>.
     /// One from a root with no drive is on <c>C:</c>.</summary>
     public static string FromRoot(string path)
