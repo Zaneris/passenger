@@ -1347,18 +1347,23 @@ public sealed partial class Git
         return BinaryPrimitives.ReadUInt128LittleEndian(hash);
     }
 
-    /// <summary>The branch checked out, or null on a detached head; a <see cref="GitUnreadException"/> where HEAD does not read.</summary>
+    /// <summary>The branch checked out, by its own name whatever tag bears it too, or null on a detached head; a
+    /// <see cref="GitUnreadException"/> where HEAD does not read.</summary>
     public async Task<string?> BranchAsync()
     {
-        GitResult branch = await RunAsync(Root, ["symbolic-ref", "-q", "--short", "HEAD"], answers: [1]);
+        GitResult branch = await RunAsync(Root, ["symbolic-ref", "-q", "HEAD"], answers: [1]);
         // 1 says HEAD, which it read, names a commit rather than a branch.
-        return branch.Code == 1 ? null : Sure(branch).Output.Trim();
+        return branch.Code == 1 ? null : Named(Sure(branch).Output.Trim());
     }
+
+    /// <summary>A branch's own name from its ref's (main, origin/main), never git's short one, which says more beside a tag of its
+    /// name (heads/main).</summary>
+    private static string Named(string refName) => refName.Split('/', 3) is ["refs", _, var name] ? name : refName;
 
     /// <summary>The local branches, the current one first.</summary>
     public async Task<IReadOnlyList<string>> BranchesAsync()
     {
-        GitResult branches = Sure(await RunAsync(Root, ["for-each-ref", "--format=%(HEAD)%(refname:short)", "refs/heads"]));
+        GitResult branches = Sure(await RunAsync(Root, ["for-each-ref", "--format=%(HEAD)%(refname:lstrip=2)", "refs/heads"]));
         List<string> lines = [.. branches.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)];
         return [.. lines.Where(l => l.StartsWith('*')).Select(l => l[1..]), .. lines.Where(l => !l.StartsWith('*')).Select(l => l.TrimStart(' '))];
     }
@@ -2778,17 +2783,17 @@ public sealed partial class Git
         {
             return null;
         }
-        if (await RefAsync($"refs/heads/{branch}", "%(upstream)%00%(upstream:short)") is not { } tracked)
+        if (await RefAsync($"refs/heads/{branch}", "%(upstream)") is not { } tracked)
         {
             if (!await UnbornAsync())
             {
                 throw new GitUnreadException(GitWords.UnreadUnsaid);
             }
             // Before its first commit a branch is listed nowhere, but git names the one it will track, once that is fetched.
-            GitResult named = await RunAsync(Root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], answers: [NotThere]);
-            return named.Succeeded ? named.Output.Trim() : null;
+            GitResult named = await RunAsync(Root, ["rev-parse", "--symbolic-full-name", "@{upstream}"], answers: [NotThere]);
+            return named.Succeeded ? Named(named.Output.Trim()) : null;
         }
-        return tracked.Split('\0') is [{ Length: > 0 } full, { } name] && await RefAsync(full) is not null ? name : null;
+        return tracked.Length > 0 && await RefAsync(tracked) is not null ? Named(tracked) : null;
     }
 
     /// <summary>The remotes' names.</summary>

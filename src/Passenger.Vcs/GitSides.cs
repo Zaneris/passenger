@@ -46,10 +46,10 @@ public sealed partial class Git
             merge is null ? null : (await RemotesHoldingAsync(merge, "refs/remotes")).FirstOrDefault());
     }
 
-    /// <summary>The remotes' branches that have a commit, as git shortens them (origin/main), as last fetched, of those
+    /// <summary>The remotes' branches that have a commit, by their names (origin/main), as last fetched, of those
     /// <paramref name="refs"/> names (git's pattern).</summary>
     private async Task<IReadOnlyList<string>> RemotesHoldingAsync(string commit, string refs) =>
-        [.. Sure(await RunAsync(Root, ["for-each-ref", $"--contains={commit}", "--format=%(symref)%(refname:short)", refs])).Output
+        [.. Sure(await RunAsync(Root, ["for-each-ref", $"--contains={commit}", "--format=%(symref)%(refname:lstrip=2)", refs])).Output
             .Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(name => !name.StartsWith("refs/", StringComparison.Ordinal))];
 
     /// <summary>The default branches the remotes name (each one's HEAD), without the remote's name; none where none was fetched.</summary>

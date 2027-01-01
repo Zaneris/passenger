@@ -37,6 +37,7 @@ public sealed class VcsBranchTests : VcsRig
             scope.Step("open files are saved before a checkout or a rollback and take what git puts there with no question", t => t.Open_files_are_saved_before_a_checkout_or_a_rollback_and_take_what_git_puts_there_with_no_question(scope));
         }
         Flow.StepApart<VcsBranchTests>("update project brings in the upstreams commit and the open file shows it", t => t.Update_project_brings_in_the_upstreams_commit_and_the_open_file_shows_it());
+        Flow.StepApart<VcsBranchTests>("with a tag named as the branch Update Project and Push reach the branch", t => t.With_a_tag_named_as_the_branch_Update_Project_and_Push_reach_the_branch());
     }
 
     /// <summary>Tags, submodules and worktrees opened from a branch or folder: a tag made, signed, pushed, moved and
@@ -120,6 +121,47 @@ public sealed class VcsBranchTests : VcsRig
         Ui.Landed(() => window.Status?.StartsWith("Updated", StringComparison.Ordinal) == true, "the update's end in the status bar");
         Assert.False(window.EditorArea.Active!.IsModified);
         window.Close();
+    }
+
+    /// <summary>A branch 1.0 beside a tag 1.0, whose short name git writes heads/1.0 (#3984): Update Project brings in its upstream's
+    /// commit, Push sends its own, and one that tracks nothing yet goes to the remote under its own name.</summary>
+    private void With_a_tag_named_as_the_branch_Update_Project_and_Push_reach_the_branch()
+    {
+        string served = TestFolders.Create("git-served-");
+        string clone = TestFolders.Create("git-clone-");
+        Git("clone", "-q", "--bare", folder, served);
+        TestGit.Run(served, "branch", "1.0", "main");
+        Git("clone", "-q", "-c", "core.autocrlf=false", "-b", "1.0", served, clone);
+        TestGit.Author(clone);
+        TestGit.Run(clone, "tag", "1.0");
+        File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal));
+        Git("commit", "-q", "-am", "Long");
+        Git("push", "-q", served, "HEAD:refs/heads/1.0");
+
+        MainWindow window = Ui.OpenFolder(clone, languageServer: false);
+        window.OpenFile(Path.Combine(clone, "Shop.cs"));
+        Ui.Settle();
+        Assert.Equal("1.0", window.Vcs.Branch);
+        VcsOutcome updated = Ui.Landed(window.Vcs.UpdateAsync(), "the update's end");
+        Assert.True(updated.Succeeded, $"Update Project on a branch named like a tag: {updated.Message}");
+        Ui.Landed(() => Text(window).Contains("long count", StringComparison.Ordinal), "the upstream's change in the open file");
+
+        Commit("Two");
+        VcsOutcome pushed = Ui.Landed(window.Vcs.PushAsync(ask: false), "the push's end");
+        Assert.True(pushed.Succeeded, $"Push on a branch named like a tag: {pushed.Message}");
+        Assert.Equal(At(clone, "refs/heads/1.0"), At(served, "refs/heads/1.0"));
+
+        TestGit.Run(clone, "switch", "-q", "-c", "2.0");
+        TestGit.Run(clone, "tag", "2.0");
+        Commit("Three");
+        VcsOutcome first = Ui.Landed(window.Vcs.PushAsync(ask: false), "the first push's end");
+        Assert.True(first.Succeeded, $"The first push of a branch named like a tag: {first.Message}");
+        Assert.Equal(At(clone, "refs/heads/2.0"), At(served, "refs/heads/2.0"));
+        window.Close();
+
+        void Commit(string subject) => TestGit.Run(clone, "commit", "-q", "--allow-empty", "-m", subject);
+
+        static string At(string repository, string branch) => TestGit.Run(repository, "rev-parse", branch).Trim();
     }
 
     private void Stashing_puts_every_change_away_unsaved_and_new_files_too_and_unstashing_brings_them_back(SharedScope scope)
