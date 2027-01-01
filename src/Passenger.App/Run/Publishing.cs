@@ -591,6 +591,25 @@ public sealed record PublishState : IStateDocument<PublishState>
         GodotBuilt = (GodotBuilt ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Preset.Length: > 0 }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
     };
 
+    /// <summary>The state with every path of it that a move of a file or folder took along where it is now.</summary>
+    public PublishState Moved(string from, string to)
+    {
+        return this with
+        {
+            Profiles = Carried(Profiles, profile => profile),
+            Outputs = Carried(Outputs, At),
+            Unity = Carried(Unity, export => export with { Folder = At(export.Folder) }),
+            UnityBuilt = Carried(UnityBuilt, export => export with { Folder = At(export.Folder) }),
+            GodotBuilt = Carried(GodotBuilt, export => export with { Path = export.Path is { } game ? At(game) : null }),
+            WithoutAotLinker = [.. WithoutAotLinker.Select(At)],
+            Last = Last is { } last ? At(last) : null,
+        };
+
+        string At(string path) => PathNames.Moved(path, from, to);
+
+        Dictionary<string, T> Carried<T>(Dictionary<string, T> all, Func<T, T> value) => all.ToDictionary(p => At(p.Key), p => value(p.Value), StringComparer.Ordinal);
+    }
+
     private static Dictionary<string, UnityExportKept> Exports(Dictionary<string, UnityExportKept>? read) =>
         (read ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Platform.Length: > 0, Folder.Length: > 0 })
             .ToDictionary(p => p.Key, p => p.Value with { Scenes = [.. (p.Value.Scenes ?? []).Where(s => s is { Length: > 0 })] }, StringComparer.Ordinal);
@@ -623,28 +642,57 @@ public sealed class PublishMemory
     public void Keep(StateDocument<PublishState> state)
     {
         kept = state;
-        foreach ((string project, string profile) in state.Value.Profiles)
+        Take(state.Value);
+    }
+
+    private void Take(PublishState state)
+    {
+        foreach ((string project, string profile) in state.Profiles)
         {
             profiles[project] = profile;
         }
-        foreach ((string project, string folder) in state.Value.Outputs)
+        foreach ((string project, string folder) in state.Outputs)
         {
             outputs[project] = folder;
         }
-        foreach ((string project, UnityExportKept export) in state.Value.Unity)
+        foreach ((string project, UnityExportKept export) in state.Unity)
         {
             unity[project] = export;
         }
-        foreach ((string project, UnityExportKept export) in state.Value.UnityBuilt)
+        foreach ((string project, UnityExportKept export) in state.UnityBuilt)
         {
             unityBuilt[project] = export;
         }
-        foreach ((string project, GodotExportKept export) in state.Value.GodotBuilt)
+        foreach ((string project, GodotExportKept export) in state.GodotBuilt)
         {
             godotBuilt[project] = export;
         }
-        withoutAotLinker.UnionWith(state.Value.WithoutAotLinker);
-        Last = state.Value.Last ?? Last;
+        withoutAotLinker.UnionWith(state.WithoutAotLinker);
+        Last = state.Last ?? Last;
+    }
+
+    /// <summary>Carries what the projects a move of a file or folder took along published with to where they are now.</summary>
+    public void Moved(string from, string to)
+    {
+        UiThread.Check();
+        string?[] paths = [.. profiles.Keys, .. outputs.Keys, .. outputs.Values, .. unity.Keys, .. unityBuilt.Keys, .. unity.Concat(unityBuilt).Select(e => e.Value.Folder),
+            .. godotBuilt.Keys, .. godotBuilt.Values.Select(e => e.Path), .. withoutAotLinker, Last];
+        if (!paths.OfType<string>().Any(p => PathNames.Within(p, from)))
+        {
+            return;
+        }
+        PublishState now = new PublishState
+        {
+            Profiles = new(profiles), Outputs = new(outputs), Unity = new(unity), UnityBuilt = new(unityBuilt), GodotBuilt = new(godotBuilt), WithoutAotLinker = [.. withoutAotLinker], Last = Last,
+        }.Moved(from, to);
+        profiles.Clear();
+        outputs.Clear();
+        unity.Clear();
+        unityBuilt.Clear();
+        godotBuilt.Clear();
+        withoutAotLinker.Clear();
+        Take(now);
+        kept?.Set(kept.Value.Moved(from, to));
     }
 
     /// <summary>Whether a project is published with native AOT by the .NET SDK alone, as the person chose, and not asked of the package again.</summary>

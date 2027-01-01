@@ -15,6 +15,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -52,6 +53,7 @@ public sealed class ExplorerProjectsTests : ExplorerRig
             Flow.Step("Delete on a project in its own folder moves that folder to the Trash only once asked again and one beside its solution leaves the folder", () => Make().Delete_on_a_project_in_its_own_folder_moves_that_folder_to_the_Trash_only_once_asked_again_and_one_beside_its_solution_leaves_the_folder(ref shared));
             Flow.Step("Undo of a project removed with its folder brings back both and redo takes both again", () => Make().Undo_of_a_project_removed_with_its_folder_brings_back_both_and_redo_takes_both_again(ref shared));
             Flow.Step("a folder renamed keeps out of the build the files its project removed by name or by glob and undo puts the project back", () => Make().A_folder_renamed_keeps_out_of_the_build_the_files_its_project_removed_by_name_or_by_glob_and_undo_puts_the_project_back(ref shared));
+            Flow.Step("what was chosen for a project stays with it as its folder is renamed and undo brings both back", () => Make().What_was_chosen_for_a_project_stays_with_it_as_its_folder_is_renamed_and_undo_brings_both_back(ref shared));
             Flow.Step("a programs directives follow the project it names and the program itself moved and one undo puts each back", () => Make().A_programs_directives_follow_the_project_it_names_and_the_program_itself_moved_and_one_undo_puts_each_back(ref shared));
             Flow.Step("a project moved deeper follows its import and hint path and another projects import into it and still builds", () => Make().A_project_moved_deeper_follows_its_import_and_hint_path_and_another_projects_import_into_it_and_still_builds(ref shared));
             Flow.Step("a web projects Properties and wwwroot list first in the file system view once evaluated and refuse delete and rename", () => Make().A_web_projects_Properties_and_wwwroot_list_first_in_the_file_system_view_once_evaluated_and_refuse_delete_and_rename(ref shared));
@@ -201,6 +203,64 @@ public sealed class ExplorerProjectsTests : ExplorerRig
         Assert.Equal(["Undo"], asked);
         Assert.True(Directory.Exists(legacy), $"Undo did not rename Archive back: {window.Status}");
         Assert.Equal(written, File.ReadAllText(project));
+    }
+
+    /// <summary>What the person chose for the projects in a folder renamed (#4286), one unloaded and one's framework, migrations, device
+    /// and publish profile, is theirs still at their new paths, and at the old ones once Undo put the folder back.</summary>
+    private void What_was_chosen_for_a_project_stays_with_it_as_its_folder_is_renamed_and_undo_brings_both_back(ref MainWindow? shared)
+    {
+        string root = PathNames.Canonical(folder);
+        TestFolders.Write(root, "Libs/Lib/Lib.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFrameworks>{TestProjects.Framework};netstandard2.0</TargetFrameworks>\n  </PropertyGroup>\n</Project>\n");
+        TestFolders.Write(root, "Libs/Old/Old.csproj", TestProjects.Library());
+        TestFolders.Write(root, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop.csproj\" />\n  <Project Path=\"Libs/Lib/Lib.csproj\" />\n  <Project Path=\"Libs/Old/Old.csproj\" />\n</Solution>\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        Answer(window);
+        ProjectSession session = window.Session;
+        ProjectModel? At(string place) => session.Workspace?.Projects.FirstOrDefault(p => PathNames.Same(p.Path, Path.Combine(root, place, "Lib", "Lib.csproj")));
+        Ui.WaitFor(() => At("Libs")?.TargetFrameworks.Count == 2, "Lib's two frameworks");
+        ProjectModel lib = At("Libs")!;
+        session.ChooseUnloaded(Path.Combine(root, "Libs", "Old", "Old.csproj"), unloaded: true);
+        session.Frameworks.Choose(lib, "netstandard2.0");
+        session.MigrationEnvironments.Choose(lib, "Staging");
+        session.MigrationFolders.Choose(lib, "Shop", "Data/Migrations");
+        session.MigrationChoices.Choose(lib);
+        session.MigrationChoices.ChooseStartup(lib, lib);
+        session.MigrationChoices.ChooseContext(lib, "Shop");
+        session.Targets.Choose(lib, new Passenger.App.Run.Devices.DeviceTarget(Passenger.App.Run.Devices.TargetPlatform.Android, "emulator-5554", "Pixel 9", Passenger.App.Run.Devices.TargetKind.Emulator, true));
+        session.Publishing.Published(lib.Path, "ToFolder");
+        Chosen("Libs");
+
+        window.ExplorerView.ShowView(ExplorerViewKind.Files);
+        Ui.Settle();
+        Choose("Libs");
+        Ui.Run(window, AppActions.Rename);
+        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+        popup.Text = string.Empty;
+        window.KeyTextInput("Code");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => !window.IsPopupOpen && At("Code") is not null, () => $"the rename to finish: {popup.Problem}, {window.Status}");
+        Chosen("Code");
+        Choose("Code");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => At("Libs") is not null, () => $"Undo to rename the folder back: {window.Status}");
+        Chosen("Libs");
+
+        void Choose(string place)
+        {
+            string path = Path.Combine(root, place);
+            window.ExplorerView.Reveal(path);
+            Ui.Settle();
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == path));
+        }
+
+        void Chosen(string place)
+        {
+            ProjectModel now = At(place)!;
+            Assert.Equal((true, "netstandard2.0", "Staging", "Data/Migrations", now.Path, now.Path, "Shop", "Pixel 9", "ToFolder", now.Path),
+                (session.Unloaded.SetEquals([Path.Combine(root, place, "Old", "Old.csproj")]), session.Frameworks.Of(now), session.MigrationEnvironments.Of(now), session.MigrationFolders.Of(now, "Shop"),
+                    session.MigrationChoices.Project, session.MigrationChoices.StartupOf(now), session.MigrationChoices.ContextOf(now), session.Targets.Of(now)?.Name,
+                    session.Publishing.ProfileOf(now.Path), session.Publishing.Last));
+        }
     }
 
     /// <summary>A file-based program's directives follow what they name: the project its <c>#:project</c> names renamed in

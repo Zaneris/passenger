@@ -111,6 +111,33 @@ public sealed class OpenApiNames
     /// <summary>The document named for a project, or null.</summary>
     public string? Of(string project) => named.GetValueOrDefault(project);
 
+    /// <summary>Carries the names of the projects, and the documents, a move of a file or folder took along to where they are now.</summary>
+    public void Moved(string from, string to)
+    {
+        UiThread.Check();
+        if (!named.Any(n => PathNames.Within(n.Key, from) || PathNames.Within(n.Value, from)))
+        {
+            return;
+        }
+        Carry(named);
+        if (kept is not null)
+        {
+            EndpointsState now = kept.Value;
+            Dictionary<string, string> documents = new(now.OpenApiDocuments, StringComparer.Ordinal);
+            Carry(documents);
+            kept.Set(now with { OpenApiDocuments = documents });
+        }
+
+        void Carry(Dictionary<string, string> all)
+        {
+            PathNames.MoveKeys(all, from, to);
+            foreach ((string project, string document) in all.ToList())
+            {
+                all[project] = PathNames.Moved(document, from, to);
+            }
+        }
+    }
+
     /// <summary>Names a project's document (a path, or a URL on this machine), kept with the folder.</summary>
     public void Name(string project, string document)
     {

@@ -50,6 +50,16 @@ public sealed class EfEnvironmentChoices
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Carries the choices of the projects a move of a file or folder took along to where they are now.</summary>
+    public void Moved(string from, string to)
+    {
+        UiThread.Check();
+        if (PathNames.MoveKeys(chosen, from, to) && kept is { } document)
+        {
+            document.Set(document.Value with { MigrationEnvironments = Kept });
+        }
+    }
+
     /// <summary>The choices made, by startup project, as the folder keeps them.</summary>
     public Dictionary<string, string> Kept => new(chosen, StringComparer.Ordinal);
 

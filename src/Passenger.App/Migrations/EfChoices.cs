@@ -72,6 +72,24 @@ public sealed class EfChoices
         Keep();
     }
 
+    /// <summary>Carries the choices of the projects a move of a file or folder took along to where they are now.</summary>
+    public void Moved(string from, string to)
+    {
+        UiThread.Check();
+        if (!startups.Concat(contexts).Select(c => c.Key).Concat(startups.Values).Append(Project ?? string.Empty).Any(p => PathNames.Within(p, from)))
+        {
+            return;
+        }
+        Project = Project is { } project ? PathNames.Moved(project, from, to) : null;
+        PathNames.MoveKeys(contexts, from, to);
+        PathNames.MoveKeys(startups, from, to);
+        foreach ((string starting, string startup) in startups.ToList())
+        {
+            startups[starting] = PathNames.Moved(startup, from, to);
+        }
+        Keep();
+    }
+
     /// <summary>The choices made, as the folder keeps them.</summary>
     public KeptMigrationChoices Kept => new()
     {

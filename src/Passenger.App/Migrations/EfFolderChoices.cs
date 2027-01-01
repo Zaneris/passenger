@@ -48,6 +48,16 @@ public sealed class EfFolderChoices
         }
     }
 
+    /// <summary>Carries the choices of the projects a move of a file or folder took along to where they are now.</summary>
+    public void Moved(string from, string to)
+    {
+        UiThread.Check();
+        if (PathNames.MoveKeys(chosen, from, to) && kept is { } document)
+        {
+            document.Set(document.Value with { MigrationFolders = Kept });
+        }
+    }
+
     /// <summary>The folders given, by project then context, as the folder keeps them.</summary>
     public Dictionary<string, Dictionary<string, string>> Kept =>
         chosen.ToDictionary(p => p.Key, p => new Dictionary<string, string>(p.Value, StringComparer.Ordinal), StringComparer.Ordinal);

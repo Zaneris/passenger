@@ -2990,7 +2990,36 @@ public sealed class ProjectSession : IAsyncDisposable
         }
         InRepositories.Moved(move.From, move.To);
         LocalHistory?.Moved(move.From, move.To);
+        CarryChoices(move.From, PathNames.Canonical(move.To));
         Followed(move);
+    }
+
+    /// <summary>What the person chose for the projects a move took along, kept by their paths, stays theirs: which are unloaded, their
+    /// framework, migrations, device, publishing and OpenAPI document.</summary>
+    private void CarryChoices(string from, string to)
+    {
+        string[] unloaded = [.. Unloaded.Where(p => PathNames.Within(p, from))];
+        foreach (string project in unloaded)
+        {
+            string now = PathNames.Moved(project, from, to);
+            Unloaded.Remove(project);
+            Unloaded.Add(now);
+            if (filteredOut.Remove(project))
+            {
+                filteredOut.Add(now);
+            }
+        }
+        if (unloaded.Length > 0 && State is { } state)
+        {
+            state.Workspace.Set(state.Workspace.Value with { UnloadedProjects = [.. KeptUnloaded] });
+        }
+        Frameworks.Moved(from, to);
+        MigrationEnvironments.Moved(from, to);
+        MigrationFolders.Moved(from, to);
+        MigrationChoices.Moved(from, to);
+        Targets.Moved(from, to);
+        Publishing.Moved(from, to);
+        OpenApiNames.Moved(from, to);
     }
 
     /// <summary>A folder another program moved, which open files followed: its bookmarks and breakpoints, the recent
