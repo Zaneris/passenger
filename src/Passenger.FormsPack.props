@@ -13,7 +13,7 @@
     <Forms10RuntimePackHash>g8mXWxxmGZm2Wk2qmjth+R0VWR6NxJpq+9UXjegSIjJS43uXv5fdshHbDZrq9ykZi0d54mqMQCIXHZf1g/vZPA==</Forms10RuntimePackHash>
     <!-- The version of the package Passenger.WindowsForms, which a project made in Passenger names and Run offers: its own, the last number for .NET's
          servicing and what is mended, the middle one for what is new. -->
-    <FormsPackageVersion>1.0.0-preview.11</FormsPackageVersion>
+    <FormsPackageVersion>1.0.0-preview.12</FormsPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>
