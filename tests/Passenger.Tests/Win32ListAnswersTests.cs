@@ -6,6 +6,7 @@ public sealed class Win32ListAnswersTests
 {
     [Theory]
     [InlineData("getters")]
+    [InlineData("families")]
     [InlineData("lists")]
     [InlineData("views")]
     [InlineData("view-boxes")]

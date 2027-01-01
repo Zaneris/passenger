@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using SkiaSharp;
 using static Passenger.Win32.Flat;
 
@@ -7,18 +8,28 @@ namespace Passenger.Win32;
 [Answers(Failed = GenericError)]
 internal static unsafe class FontCalls
 {
+    /// <summary>Each family there is for as long as the program runs, by its name: two are equal to .NET, and the fonts of them, where they are at the same address.</summary>
+    private static readonly ConcurrentDictionary<string, Lazy<nint>> Families = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Those asked for by their kind are apart from the ones of their names.</summary>
+    private static readonly Lazy<nint> Plain = new(() => Handles.Add(new GpFamily("Microsoft Sans Serif"))), Serif = new(() => Handles.Add(new GpFamily("Times New Roman"))), Even = new(() => Handles.Add(new GpFamily("Courier New")));
+
+    private static nint Family(string name) => Families.GetOrAdd(name, static each => new Lazy<nint>(() => Handles.Add(new GpFamily(Typefaces.NameOf(each))))).Value;
+
+    private static int Family(string name, nint* into) => Give(into, Family(name));
+
     public static int GdipCreateFontFamilyFromName(char* name, nint collection, nint* family)
     {
         string asked = new(name);
         bool known = Handles.Of<GpCollection>(collection)?.Holds(asked) ?? Typefaces.IsKnown(asked);
-        return known ? Made(new GpFamily(asked), family) : FontFamilyNotFound;
+        return known ? Family(asked, family) : FontFamilyNotFound;
     }
 
-    public static int GdipCloneFontFamily(nint f, nint* to) => Made(new GpFamily(Of<GpFamily>(f).Name), to);
-    public static int GdipDeleteFontFamily(nint f) => Free(f);
-    public static int GdipGetGenericFontFamilySansSerif(nint* f) => Made(new GpFamily("Microsoft Sans Serif"), f);
-    public static int GdipGetGenericFontFamilySerif(nint* f) => Made(new GpFamily("Times New Roman"), f);
-    public static int GdipGetGenericFontFamilyMonospace(nint* f) => Made(new GpFamily("Courier New"), f);
+    public static int GdipCloneFontFamily(nint f, nint* to) => Of<GpFamily>(f) is null ? InvalidParameter : Give(to, f);
+    public static int GdipDeleteFontFamily(nint f) => Of<GpFamily>(f) is null ? InvalidParameter : Ok;
+    public static int GdipGetGenericFontFamilySansSerif(nint* f) => Give(f, Plain.Value);
+    public static int GdipGetGenericFontFamilySerif(nint* f) => Give(f, Serif.Value);
+    public static int GdipGetGenericFontFamilyMonospace(nint* f) => Give(f, Even.Value);
 
     public static int GdipGetFamilyName(nint f, char* into, ushort language)
     {
@@ -51,7 +62,7 @@ internal static unsafe class FontCalls
         *n = Math.Min(most, all.Count);
         for (int i = 0; i < *n; i++)
         {
-            into[i] = Handles.Add(new GpFamily(all[i]));
+            into[i] = Family(all[i]);
         }
         return Ok;
     }
@@ -103,7 +114,7 @@ internal static unsafe class FontCalls
 
     public static int GdipCloneFont(nint f, nint* to) => Made(Of<GpFont>(f) with { }, to);
     public static int GdipDeleteFont(nint f) => Free(f);
-    public static int GdipGetFamily(nint f, nint* family) => Made(Of<GpFont>(f).Family, family);
+    public static int GdipGetFamily(nint f, nint* family) => Family(Of<GpFont>(f).Family.Name, family);
     public static int GdipGetFontSize(nint f, float* s) => Give(s, Of<GpFont>(f).Size);
     public static int GdipGetFontStyle(nint f, int* s) => Give(s, Of<GpFont>(f).Style);
     public static int GdipGetFontUnit(nint f, int* u) => Give(u, Of<GpFont>(f).Unit);

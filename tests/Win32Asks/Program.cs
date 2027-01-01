@@ -29,6 +29,7 @@ internal static class Program
         ["tabs"] = Tabs.Ask,
         ["tab-states"] = TabStates.Ask,
         ["getters"] = Getters.Ask,
+        ["families"] = Families.Ask,
         ["calendar-steps"] = Dates.AskStepping,
         ["metrics"] = Metrics.Ask,
         ["dark"] = Boxes.AskDark,

@@ -50,6 +50,10 @@ internal static class Typefaces
     /// <summary>Whether a font may be made of a family: one of the program's, the machine's or Windows' own.</summary>
     public static bool IsKnown(string family) => Added.ContainsKey(family) || Installed.Value.Contains(family) || Windows.Contains(family);
 
+    /// <summary>A family's name as it writes it itself, however a program did.</summary>
+    public static string NameOf(string family) => Added.Keys.FirstOrDefault(each => each.Equals(family, StringComparison.OrdinalIgnoreCase))
+        ?? (Installed.Value.TryGetValue(family, out string? own) || Windows.TryGetValue(family, out own) ? own : family);
+
     /// <summary>Whether a family's one face is between the regular and the bold carried here, and so is drawn as the regular made heavier, asked for in bold or not.</summary>
     public static bool IsHeavy(string family) => family.Equals(Semibold, StringComparison.OrdinalIgnoreCase);
 

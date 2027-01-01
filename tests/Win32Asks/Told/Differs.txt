@@ -96,7 +96,6 @@ pictures | progress | Windows' bar is caught as it fills
 pictures | status | Windows' bar is caught as it fills
 pictures | date-short | Windows' check box is caught with the mouse over it
 pictures | button-system-long | a second line's words lie a pixel to the right
-pictures | rich-marked | a rich text box shows its words without their marks
 pictures | drawn-text | one bit a pixel letters are not hinted
 pictures | drawn-labels | GDI's text on a bitmap with alpha loses its smooth edges on Windows
 clicks | press on a child of the other window | Windows has the mouse move again once a window comes to the front under it, and takes the move to it and the press as one; here the move is told first and no other after
