@@ -544,7 +544,7 @@ internal sealed partial class Session
         {
             return Run(guarded.TryStatements?.Statements ?? [], hears);
         }
-        catch (SqlFault thrown) when (thrown.IsRunning && !thrown.IsRefusal && !thrown.IsLost && !IsLost && thrown.Number != SqlFault.Stopped)
+        catch (SqlFault thrown) when (thrown.IsRunning && !thrown.IsRefusal && !thrown.IsLost && !IsLost && thrown.Number != SqlFault.Stopped && !isLetGo)
         {
             fault = thrown;
         }

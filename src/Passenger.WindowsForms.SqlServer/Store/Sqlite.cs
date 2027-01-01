@@ -26,9 +26,11 @@ internal sealed unsafe class Sqlite : IDisposable
     private readonly Dictionary<string, nint> ready = new(StringComparer.Ordinal);
     private readonly HashSet<nint> running = [];
     private Exception? thrown;
+    private bool isClosed;
 
     public Sqlite(string file)
     {
+        File = file;
         int code = Native.sqlite3_open_v2(file, out database, Native.ReadWrite | Native.Create | Native.NoMutex, 0);
         if (code != Native.Ok)
         {
@@ -52,6 +54,8 @@ internal sealed unsafe class Sqlite : IDisposable
             throw;
         }
     }
+
+    public string File { get; }
 
     /// <summary>Whether the statement running is no longer wanted: asked now and then as it reads and as it waits for another's write. One that
     /// writes is never stopped within SQLite, which would undo the whole transaction with it: <see cref="Heed"/> does between its rows.</summary>
@@ -149,6 +153,7 @@ internal sealed unsafe class Sqlite : IDisposable
 
     private nint Ready(string sql)
     {
+        ObjectDisposedException.ThrowIf(isClosed, this);
         if (ready.TryGetValue(sql, out nint kept) && !running.Contains(kept))
         {
             return kept;
@@ -416,6 +421,11 @@ internal sealed unsafe class Sqlite : IDisposable
 
     public void Dispose()
     {
+        if (isClosed)
+        {
+            return;
+        }
+        isClosed = true;
         foreach (nint statement in ready.Values)
         {
             _ = Native.sqlite3_finalize(statement);
@@ -424,10 +434,7 @@ internal sealed unsafe class Sqlite : IDisposable
         _ = Native.sqlite3_close_v2(database);
         held.ForEach(each => each.Free());
         held.Clear();
-        if (own.IsAllocated)
-        {
-            own.Free();
-        }
+        own.Free();
     }
 }
 

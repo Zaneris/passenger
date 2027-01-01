@@ -33,6 +33,52 @@ internal sealed class Instance(string folder, string beside, Func<string, string
     /// <summary>What is done to each connection's store as it opens: a test's way to a disk that is full, or to one that ends a transaction.</summary>
     internal Action<Sqlite>? Opening { get; set; }
 
+    /// <summary>The connections there are in this process, and the right to end others, which one has at a time.</summary>
+    private readonly List<Session> sessions = [];
+    private readonly Lock changing = new(), ending = new();
+
+    public void Add(Session session)
+    {
+        lock (changing)
+        {
+            sessions.Add(session);
+        }
+    }
+
+    public void Remove(Session session)
+    {
+        lock (changing)
+        {
+            _ = sessions.Remove(session);
+        }
+    }
+
+    /// <summary>The connections that have a database's file open, but for one.</summary>
+    public List<Session> Inside(string file, Session but)
+    {
+        lock (changing)
+        {
+            return sessions.FindAll(each => each != but && each.IsOf(file));
+        }
+    }
+
+    /// <summary>Ends other connections while no other does: two that end each other would each wait for the other.</summary>
+    public void Alone(Action rests, Action ends)
+    {
+        while (!ending.TryEnter())
+        {
+            rests();
+        }
+        try
+        {
+            ends();
+        }
+        finally
+        {
+            ending.Exit();
+        }
+    }
+
     private Database Master
     {
         get

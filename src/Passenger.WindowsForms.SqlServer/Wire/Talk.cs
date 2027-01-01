@@ -30,7 +30,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
             using (stream)
             {
                 answer = new Writer(stream);
-                while (Rested() && Message(out byte kind, out bool isReset) is { } body && Answered(kind, body, isReset))
+                while (Rested() && Message(out byte kind, out bool isReset) is { } body && InTurn(kind, body, isReset))
                 {
                     answer.End();
                 }
@@ -46,15 +46,44 @@ internal sealed class Talk(Door door, Socket client) : IHears
         }
     }
 
+    /// <summary>Ends the connection under whoever writes to it: an answer its client has left unread would hold up who ends its session.</summary>
+    private void Cut()
+    {
+        try
+        {
+            client.Shutdown(SocketShutdown.Both);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            // Ended already.
+        }
+    }
+
     /// <summary>Waits a little for the app's next word, and puts what it has saved in its place once none comes.</summary>
     private bool Rested()
     {
         const int Moment = 1_000_000;
         if (session is not null && lanes?.HasMore != true && !client.Poll(Moment, SelectMode.SelectRead))
         {
-            session.Settle();
+            lock (session.Work)
+            {
+                session.Settle();
+            }
         }
         return true;
+    }
+
+    /// <summary>Answers while no other connection ends this one.</summary>
+    private bool InTurn(byte kind, byte[] body, bool isReset)
+    {
+        if (session is null)
+        {
+            return Answered(kind, body, isReset);
+        }
+        lock (session.Work)
+        {
+            return Answered(kind, body, isReset);
+        }
     }
 
     private byte[]? Message(out byte kind, out bool isReset)
@@ -109,7 +138,14 @@ internal sealed class Talk(Door door, Socket client) : IHears
         {
             return false;
         }
-        if (session.IsGone)
+        if (session.IsLetGo && !(isReset && File.Exists(first!.File)))
+        {
+            // One its client's pool gives to somebody new is opened anew, as they know nothing of its end.
+            SqlFault killed = Session.IsKilled();
+            answer!.Told(killed.Number, killed.Grade, killed.Message).Done(Token.Done, Token.Failed, 0, 0).End();
+            return false;
+        }
+        if (!session.IsLetGo && session.IsGone)
         {
             // Grave enough for the client to let go of its connection: its next one looks for the file anew.
             answer!.Told(945, 21, $"Database '{session.Database}' cannot be opened due to inaccessible files or insufficient memory or disk space.  See the SQL Server errorlog for details.").Done(Token.Done, Token.Failed, 0, 0).End();
@@ -191,7 +227,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
         {
             first = wanted.Instance.Open(wanted.Name, wanted.File);
             door.Open(first);
-            session = new Session(wanted.Instance, first) { IsStopped = () => lanes?.IsStopped() ?? client.Poll(0, SelectMode.SelectRead) };
+            session = new Session(wanted.Instance, first) { IsStopped = () => lanes?.IsStopped() ?? client.Poll(0, SelectMode.SelectRead), Cut = Cut };
         }
         catch (Exception e) when (e is not (SocketException or ObjectDisposedException))
         {

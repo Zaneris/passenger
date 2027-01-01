@@ -41,6 +41,7 @@ internal sealed partial class Session : IDisposable
     {
         this.instance = instance;
         Enter(database);
+        instance.Add(this);
     }
 
     public string Database { get; private set; }
@@ -72,7 +73,7 @@ internal sealed partial class Session : IDisposable
     private readonly HashSet<string> averages = new(StringComparer.Ordinal);
     private DateTime moment, universal;
 
-    public Func<bool>? IsStopped { set => store.IsStopped = value; }
+    public Func<bool>? IsStopped { set => store.IsStopped = () => isLetGo || value?.Invoke() == true; }
 
     [MemberNotNull(nameof(store), nameof(Catalog), nameof(Database))]
     private void Enter(Database database)
@@ -361,8 +362,9 @@ internal sealed partial class Session : IDisposable
         return message.StartsWith(Near, StringComparison.Ordinal) && message.EndsWith('.') && !message.Contains('\'', StringComparison.Ordinal) ? $"{Near}'{message[Near.Length..^1]}'." : message;
     }
 
-    private static SqlFault Of(SqliteFault fault) => (fault.Code & 0xFF) switch
+    private SqlFault Of(SqliteFault fault) => (fault.Code & 0xFF) switch
     {
+        Native.Interrupted or Native.Busy when isLetGo => IsKilled(),
         Native.Busy or 6 => new SqlFault(1222, "Lock request time out period exceeded."),
         13 => new SqlFault(1105, fault.Message, 17),
         Native.Interrupted => new SqlFault(SqlFault.Stopped, fault.Message, 11),
@@ -745,6 +747,11 @@ internal sealed partial class Session : IDisposable
             case DropDatabaseStatement drop:
                 instance.Drop(drop, Database);
                 return Flow.On;
+            case AlterDatabaseSetStatement set when !set.UseCurrent && IsFirst(set.DatabaseName.Value) && Whose(set) is { } kind:
+                throw new SqlFault(5058, $"Option '{kind}' cannot be set in database '{Instance.First}'.") { IsRunning = true };
+            case AlterDatabaseSetStatement { Termination: { } how } set when Whose(set) is not null:
+                EndOthers(set, how, hears);
+                return Flow.On;
             case var _ when IsForNothing(statement):
                 return Flow.On;
             case ExecuteStatement execute:
@@ -993,7 +1000,7 @@ internal sealed partial class Session : IDisposable
     /// <summary>Puts all that was saved into the database's one file, where nobody is in its way: what a person copies is whole then.</summary>
     public void Settle()
     {
-        if (hasWritten && Depth == 0)
+        if (hasWritten && Depth == 0 && !isLetGo)
         {
             hasWritten = false;
             Settle(store);
@@ -1015,7 +1022,7 @@ internal sealed partial class Session : IDisposable
         store.Patience = patience;
     }
 
-    /// <summary>What a pooled connection is given back as: with nothing open, and nothing set.</summary>
+    /// <summary>What a pooled connection is given back as: with nothing open, and nothing set. One that was ended is opened anew.</summary>
     public void Reset(Database first)
     {
         LetGoOfAll();
@@ -1025,13 +1032,23 @@ internal sealed partial class Session : IDisposable
         }
         (isCounted, isPadded, isShapeOnly, AsksKeys, HoldsReads, insertsNumbers, LastIdentity, ScopeIdentity, LastError) = (true, true, false, false, false, null, null, null, 0);
         (isDoomed, isAborting) = (false, false);
-        if (!first.Name.Equals(Database, StringComparison.OrdinalIgnoreCase))
+        if (isLetGo || !first.Name.Equals(Database, StringComparison.OrdinalIgnoreCase))
         {
             Enter(first);
+            isLetGo = false;
         }
     }
 
     public void Dispose()
+    {
+        instance.Remove(this);
+        lock (Work)
+        {
+            Close();
+        }
+    }
+
+    private void Close()
     {
         LetGoOfAll();
         try

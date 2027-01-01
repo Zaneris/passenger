@@ -69,6 +69,8 @@ internal sealed partial class Session
             store.Run($"DROP TABLE IF EXISTS temp.{Catalog.Quoted(table.Name)}");
             _ = ownNumbers.Remove(table.Name);
         }
+        // A transaction may be undone once the batch is over, and has nothing to keep then.
+        ended.Tables.Clear();
     }
 
     /// <summary>Undoes something with a batch's own tables left as they are: they are variables, and no part of a transaction. A trigger's two are

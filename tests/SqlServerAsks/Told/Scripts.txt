@@ -41,3 +41,14 @@ execute sp_addextendedproperty 'MS_Description', 'its name', 'schema', 'dbo', 't
 EXEC sys.sp_db_vardecimal_storage_format N'Cases', N'ON'
 IF (1 = FULLTEXTSERVICEPROPERTY('IsFullTextInstalled')) begin EXEC [Cases].[dbo].[sp_fulltext_database] @action = 'enable' end
 SET NUMERIC_ROUNDABORT OFF; SET ANSI_WARNINGS ON; SET ARITHABORT ON; SET CONCAT_NULL_YIELDS_NULL ON
+ALTER DATABASE master SET SINGLE_USER WITH ROLLBACK IMMEDIATE
+  error 5058, 16: Option 'SINGLE_USER' cannot be set in database 'master'.
+ALTER DATABASE master SET SINGLE_USER
+  error 5058, 16: Option 'SINGLE_USER' cannot be set in database 'master'.
+ALTER DATABASE master SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE
+  error 5058, 16: Option 'READ_COMMITTED_SNAPSHOT' cannot be set in database 'master'.
+ALTER DATABASE Cases SET SINGLE_USER WITH ROLLBACK IMMEDIATE
+ALTER DATABASE Cases SET MULTI_USER
+BEGIN TRAN; ALTER DATABASE Cases SET SINGLE_USER WITH ROLLBACK IMMEDIATE
+  error 226, 16: ALTER DATABASE statement not allowed within multi-statement transaction.
+IF @@TRANCOUNT > 0 ROLLBACK

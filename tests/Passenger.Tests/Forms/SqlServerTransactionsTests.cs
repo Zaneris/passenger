@@ -84,6 +84,70 @@ public sealed class SqlServerTransactionsTests
         Assert.Equal(0L, beneath.One("SELECT COUNT(*) FROM \"~numbers\""));
     }
 
+    /// <summary>A batch's own table is gone with it, and the transaction it was run in is undone as any other, by the client or by who has the connection next.</summary>
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_transaction_in_which_a_variable_held_a_table_is_undone_too(string client)
+    {
+        const string Gathers = "DECLARE @t TABLE (id int IDENTITY, v int); INSERT INTO @t (v) VALUES (7); INSERT INTO log(who) SELECT v FROM @t; SELECT COUNT(*) FROM log";
+        SqlServerRig rig = Rig();
+        using (DbConnection connection = rig.Made(Client(client), Shop))
+        {
+            SqlServerRig.Do(connection, "CREATE TABLE log (id int IDENTITY PRIMARY KEY, who varchar(20))");
+            using (DbTransaction undone = connection.BeginTransaction())
+            {
+                Assert.Equal(1, Ask(undone, Gathers));
+                undone.Rollback();
+            }
+            SqlServerRig.Do(connection, "INSERT INTO log(who) VALUES ('kept')");
+            Assert.Equal(1, Count(connection));
+            SqlServerRig.Do(connection, $"BEGIN TRANSACTION; {Gathers}");
+        }
+        using DbConnection next = rig.Again(Client(client), Shop);
+        Assert.Equal((1, 0), (Count(next), (int)SqlServerRig.Ask(next, "SELECT @@TRANCOUNT")!));
+    }
+
+    /// <summary>SET SINGLE_USER WITH ROLLBACK IMMEDIATE, by which an app or its script has a database to itself before it drops it: whoever else is in it is ended, at work, reading or idle in a pool.</summary>
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_database_is_taken_from_everybody_else_and_dropped(string client)
+    {
+        const string Take = "ALTER DATABASE Shop SET SINGLE_USER WITH ROLLBACK IMMEDIATE";
+        SqlServerRig rig = Rig();
+        using (DbConnection pooled = rig.Made(Client(client), Shop))
+        {
+            SqlServerRig.Do(pooled, "CREATE TABLE log (id int IDENTITY PRIMARY KEY, who varchar(max))");
+            SqlServerRig.Do(pooled, "INSERT INTO log(who) VALUES (REPLICATE(CAST('x' AS varchar(max)), 4000000))");
+        }
+        using DbConnection writes = rig.Again(Client(client), Shop, "Pooling=False"), reads = rig.Again(Client(client), Shop, "Pooling=False"), master = rig.Open(Client(client), SqlServerRig.LocalServer);
+        using DbTransaction open = writes.BeginTransaction();
+        _ = Ask(open, "INSERT INTO log(who) VALUES ('open')");
+        using DbCommand half = SqlServerRig.Command(reads, "SELECT who FROM log WITH (NOLOCK)");
+        DbDataReader reader = half.ExecuteReader(CommandBehavior.SequentialAccess);
+        Assert.True(reader.Read());
+
+        Assert.Equal(5070, SqlServerRig.Refused(() => SqlServerRig.Do(master, "ALTER DATABASE Shop SET SINGLE_USER WITH NO_WAIT")));
+        Assert.Equal(3702, SqlServerRig.Refused(() => SqlServerRig.Do(master, "DROP DATABASE Shop")));
+        SqlServerRig.Do(master, Take);
+        // The older client says so as it lets go of the half it hasn't read.
+        _ = Record.Exception(reader.Dispose);
+        Assert.NotEqual(0, SqlServerRig.Refused(() => Ask(open, "INSERT INTO log(who) VALUES ('more')")));
+        Assert.Equal(ConnectionState.Closed, writes.State);
+        Assert.ThrowsAny<Exception>(open.Commit);
+        using (DbConnection again = rig.Again(Client(client), Shop))
+        {
+            Assert.Equal(1, Count(again));
+        }
+
+        SqlServerRig.Do(master, $"{Take}; DROP DATABASE Shop");
+        Assert.False(File.Exists(rig.File(Shop)));
+        SqlServerRig.Do(master, "CREATE DATABASE Shop");
+        // The pool's own, which knew the one before.
+        using DbConnection anew = rig.Again(Client(client), Shop);
+        SqlServerRig.Do(anew, "CREATE TABLE log (id int); INSERT INTO log VALUES (1)");
+        Assert.Equal(1, Count(anew));
+    }
+
     /// <summary>What a trigger undoes is all of its app's own transaction, which the client knows is over; the next is one as any other.</summary>
     [Theory]
     [MemberData(nameof(Clients))]
