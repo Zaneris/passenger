@@ -10,6 +10,9 @@ namespace Passenger.Tests.Forms;
 [Collection(Beside.Name)]
 public sealed class FormsClipboardTests
 {
+    /// <summary>The app's format no other program gets, which its author is told.</summary>
+    internal const string ForItselfAlone = "FormsApp rows";
+
     internal const string OwnSaid = "clips own 01020300 order 12 Añez sound False";
 
     private static string Rich => OperatingSystem.IsMacOS() ? "public.rtf" : "text/rtf";
@@ -73,8 +76,8 @@ public sealed class FormsClipboardTests
             Assert.Equal("clips rows none text '' in one byte a letter 'Grüße'", await SaidAsync(app, "rows-said"));
         });
         await app.AskAsync("close");
-        // Its author is told which of the app's formats no other program gets.
-        Assert.Contains("FormsApp rows", Assert.Single(await app.ErrorsAsync(), line => line.Length > 0), StringComparison.Ordinal);
+        Assert.Contains(await app.ErrorsAsync(), line => line.Contains(ForItselfAlone, StringComparison.Ordinal));
+        Assert.Equal(0, await app.EndsAsync(ForItselfAlone));
     }
 
     [Fact]
@@ -95,10 +98,16 @@ public sealed class FormsClipboardTests
         await UntilSaidAsync(two, "said", "clips text 'a bold word' rich with bold");
         await CopiedAsync(two, "grid");
         await UntilSaidAsync(one, "said", "Größe");
+        // What one has for itself alone is its own until the other puts something there.
+        await CopiedAsync(one, "rows");
+        await UntilSaidAsync(two, "rows-said", "rows none text ''");
+        Assert.Contains("rows 3", await SaidAsync(one, "rows-said"), StringComparison.Ordinal);
+        await CopiedAsync(two, "rich");
+        await UntilSaidAsync(one, "rows-said", "rows none text 'a bold word'");
         foreach (FormsAppRun each in new[] { one, two })
         {
             await each.AskAsync("close");
-            Assert.Equal(0, await each.EndsAsync());
+            Assert.Equal(0, await each.EndsAsync(ForItselfAlone));
         }
     }
 

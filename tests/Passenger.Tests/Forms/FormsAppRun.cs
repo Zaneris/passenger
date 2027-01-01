@@ -212,12 +212,13 @@ internal sealed class FormsAppRun : IAsyncDisposable
         return [.. errors];
     }
 
-    public async Task<int> EndsAsync()
+    /// <param name="tells">A part of what its author is told that the test brings about, which is then no error.</param>
+    public async Task<int> EndsAsync(string? tells = null)
     {
         await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Most.Scaled(), TestContext.Current.CancellationToken);
         await heard;
         // A machine with no graphics card has its libraries say so as a web page is shown.
-        string[] own = [.. errors.Where(line => line.Length > 0 && !line.StartsWith("libEGL warning: ", StringComparison.Ordinal))];
+        string[] own = [.. errors.Where(line => line.Length > 0 && !line.StartsWith("libEGL warning: ", StringComparison.Ordinal) && (tells is null || !line.Contains(tells, StringComparison.Ordinal)))];
         Assert.True(own.Length == 0, $"the app's errors: {string.Join('\n', own)}");
         return process.ExitCode;
     }

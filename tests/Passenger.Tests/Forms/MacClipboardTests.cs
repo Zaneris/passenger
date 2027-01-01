@@ -151,6 +151,16 @@ public sealed class MacClipboardTests
                     await FormsClipboardTests.UntilSaidAsync(two, "own-said", FormsClipboardTests.OwnSaid);
                     await FormsClipboardTests.CopiedAsync(two, "sound");
                     await FormsClipboardTests.UntilSaidAsync(one, "own-said", "sound True");
+                }),
+                Part("what an app copies for itself alone is its own, and nothing to another program, until that puts something there", async () =>
+                {
+                    await FormsClipboardTests.CopiedAsync(one, "rows");
+                    await UntilAsync(() => OnBoardAsync("stands"), "windows-forms-own");
+                    Assert.Equal(string.Empty, await SaysAsync("/usr/bin/pbpaste", null));
+                    await FormsClipboardTests.UntilSaidAsync(two, "rows-said", "rows none text ''");
+                    await FormsClipboardTests.UntilSaidAsync(one, "rows-said", "rows 3");
+                    await SaysAsync("/usr/bin/pbcopy", "from elsewhere");
+                    await FormsClipboardTests.UntilSaidAsync(one, "rows-said", "rows none text 'from elsewhere'");
                 }));
         }
         finally
@@ -163,6 +173,6 @@ public sealed class MacClipboardTests
             }
             TestContext.Current.TestOutputHelper?.WriteLine(string.Join('\n', stood));
         }
-        Assert.Equal((0, 0), (await one.EndsAsync(), await two.EndsAsync()));
+        Assert.Equal((0, 0), (await one.EndsAsync(FormsClipboardTests.ForItselfAlone), await two.EndsAsync()));
     }
 }
