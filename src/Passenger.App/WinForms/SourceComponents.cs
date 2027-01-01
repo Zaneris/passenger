@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.WinForms;
@@ -26,7 +27,7 @@ internal static class SourceComponents
             {
                 try
                 {
-                    kept = (stamp, language.Components(File.ReadAllText(file)));
+                    kept = (stamp, language.Components(FileText.Load(file)?.Text ?? string.Empty));
                 }
                 catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
                 {

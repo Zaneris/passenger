@@ -681,10 +681,14 @@ public sealed class TestFinder
         IReadOnlySet<string> attributes = reading.Project is { } project && own.TryGetValue(project, out IReadOnlySet<string>? derived) ? derived : reading.Attributes;
         if (reading.Gut is { } gut)
         {
-            return GutScripts.Read(FileText.Decoded(File.ReadAllBytes(file)), gut, file, attributes, GutScripts.ConfigOf(gut)).Tests;
+            return GutScripts.Read(TextOf(file, File.ReadAllBytes(file)), gut, file, attributes, GutScripts.ConfigOf(gut)).Tests;
         }
         return Parse(file, reading.Project is { } its && readWith.TryGetValue(its, out CSharpParseOptions? symbols) ? symbols : reading.Symbols, attributes, kept);
     });
+
+    /// <summary>A closed file's text as the editor would read it: one with no byte order mark that is no UTF-8 in its .editorconfig's
+    /// 8-bit encoding, else the system's. One that looks binary declares nothing.</summary>
+    private static string TextOf(string file, byte[] bytes) => FileText.FromBytes(bytes, configured: () => EditorConfig.For(file).Charset)?.Text ?? string.Empty;
 
     /// <summary>A closed C# file's tests: those the cache kept where the file and what it is read with are as they were,
     /// else parsed from the bytes its stamp was taken of, and kept. A worker's.</summary>
@@ -698,7 +702,7 @@ public sealed class TestFinder
             return read;
         }
         Interlocked.Increment(ref parsed);
-        FileTests tests = TestsAtCaret.Read(FileText.Decoded(bytes), symbols, attributes);
+        FileTests tests = TestsAtCaret.Read(TextOf(file, bytes), symbols, attributes);
         kept?.Keep(file, stamp, with, tests);
         return tests;
     }

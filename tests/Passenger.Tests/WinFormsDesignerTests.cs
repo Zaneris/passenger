@@ -1641,8 +1641,14 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Ui.WaitFor(() => tools.Rows.Any(r => r.Entry?.Name == "Button"), () => $"the Toolbox to list Windows Forms' controls, not \"{tools.Said}\"");
         Assert.DoesNotContain(tools.Rows, r => r.Entry?.Name == "OrderLine");
         File.WriteAllText(app.PathOf("OrderLine.cs"), "namespace FormsTreeApp;\n\npublic class OrderLine : UserControl\n{\n}\n");
+        // One as an older editor saved it, 8-bit with no mark, is named by its letters (#4280).
+        string eight = app.PathOf("Zaehler.cs");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(eight)!, ".editorconfig"), "[Zaehler.cs]\ncharset = latin1\n");
+        File.WriteAllBytes(eight, System.Text.Encoding.Latin1.GetBytes("namespace FormsTreeApp;\n\npublic class Zähler : UserControl\n{\n}\n"));
         ToolboxEntry? Listed() => tools.Rows.FirstOrDefault(r => r.Entry?.Name == "OrderLine")?.Entry;
         Ui.WaitFor(() => Listed() is { Unbuilt: true }, "the control just written to be in the Toolbox, waiting for a build");
+        Ui.WaitFor(() => tools.Rows.Any(r => r.Entry is { Name: "Zähler", Unbuilt: true }), "the control of an 8-bit file by its name");
+        File.Delete(eight);
         string before = File.ReadAllText(file);
         AddFromToolbox(window, "OrderLine");
         Ui.WaitFor(() => window.Status == FormWords.BuildToUse("OrderLine").Shown, () => $"the control to say it waits for a build, not \"{window.Status}\"");
