@@ -344,6 +344,8 @@ public sealed partial class CodeEditor
     private RowSpan? ShownSpan(RowSlot slot) =>
         slot.Span is { } span && slot.Index < rowsShown.Count && rowsShown[slot.Index] == span && frameText is not null ? span : null;
 
+    private bool IsShown(int line) => shownLines is { } named && line >= named.First && line <= named.Last;
+
     /// <summary>A row the frame shows and what lies on it, at the top of its own visual: behind the text the current
     /// line, the tints, changes, uses, braces, selections and matches; over it links and squiggles; after it the fold's
     /// placeholder and the annotations.</summary>
@@ -359,7 +361,7 @@ public sealed partial class CodeEditor
         double from = TextLeft - scroll.X + span.Indent;
         Gap[] gaps = GapsOn(span);
 
-        if (frameCaretLineMarked && caretLines.Contains(line))
+        if ((frameCaretLineMarked && caretLines.Contains(line)) || IsShown(line))
         {
             context.FillRectangle(palette.CurrentLine, new Rect(gutter, y, width - gutter, lineHeight));
         }
@@ -533,7 +535,7 @@ public sealed partial class CodeEditor
         }
         bool caret = caretLines.Contains(line);
         key.Add(caret);
-        key.Add(caret && frameCaretLineMarked);
+        key.Add((caret && frameCaretLineMarked) || IsShown(line));
         if (frameTints is not null && frameTints.TryGetValue(line, out IBrush? change))
         {
             key.Add(change);

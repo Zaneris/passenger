@@ -505,7 +505,7 @@ public sealed class MarkdownPreview : ScrollViewer
         }
         if (FileOf(path) is { } file)
         {
-            area.OpenLinked(file);
+            area.OpenLinked(file, ToolWindows.LinkedLines.OfFragment(anchor));
         }
     }
 

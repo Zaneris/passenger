@@ -142,9 +142,9 @@ public sealed partial class EditorArea : UserControl
     public Godot.GodotProjectPages? GodotPages { get; set; }
 
     /// <summary>A link to a file clicked in a Markdown file's preview, for the window to open it in the editor.</summary>
-    public event EventHandler<string>? FileLinkClicked;
+    public event EventHandler<ToolWindows.ProgramFileLink>? FileLinkClicked;
 
-    internal void OpenLinked(string path) => FileLinkClicked?.Invoke(this, path);
+    internal void OpenLinked(string path, ToolWindows.LinkedLines? lines = null) => FileLinkClicked?.Invoke(this, new ToolWindows.ProgramFileLink(path, lines));
 
     /// <summary>The merge of a file in conflict asked for by the banner over it, for the window to open its merge window.</summary>
     public event EventHandler<OpenDocument>? MergeRequested;

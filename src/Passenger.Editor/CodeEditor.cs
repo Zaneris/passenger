@@ -701,6 +701,65 @@ public sealed partial class CodeEditor : Control, IDrawsText
         BringAcross(range);
     }
 
+    /// <summary>How long the lines a link named stay marked.</summary>
+    private static readonly TimeSpan ShownLinesMarked = TimeSpan.FromSeconds(3);
+
+    /// <summary>The lines a link named, marked for a moment as the caret's line is; null for none.</summary>
+    private (int First, int Last)? shownLines;
+
+    private DispatcherTimer? shownLinesEnd;
+
+    /// <summary>The lines marked as a link's, while they are (<see cref="ShowLines"/>).</summary>
+    public (int First, int Last)? ShownLines => shownLines;
+
+    /// <summary>After a jump to a link's first line: as many of the lines to its last as fit brought into view, the first never out
+    /// of it, and all of them marked for a moment, without a selection that typing would replace; an edit ends the mark.</summary>
+    public void ShowLines(int first, int last)
+    {
+        last = Math.Min(last, document.Snapshot.LineCount - 1);
+        if (last <= first)
+        {
+            return;
+        }
+        shownLines = (first, last);
+        shownLinesEnd ??= new DispatcherTimer(ShownLinesMarked, DispatcherPriority.Background, (_, _) => LetGoOfShownLines());
+        shownLinesEnd.Stop();
+        shownLinesEnd.Start();
+        if (pendingGoTo is null)
+        {
+            BringLines(first, last);
+        }
+        RedrawChanged();
+    }
+
+    private void LetGoOfShownLines()
+    {
+        shownLinesEnd?.Stop();
+        if (shownLines is not null)
+        {
+            shownLines = null;
+            RedrawChanged();
+        }
+    }
+
+    /// <summary>Scrolls down until the last line's end is in sight, or the first is the first one seen.</summary>
+    private void BringLines(int first, int last)
+    {
+        TextSnapshot text = document.Snapshot;
+        int from = text.GetLineStart(first);
+        int end = text.GetLine(last).End;
+        double top = RowOfOffset(text, from, LeansBack(from)).Row * metrics.LineHeight;
+        double foot = (RowOfOffset(text, end, LeansBack(end)).Row + 1) * metrics.LineHeight;
+        double y = Math.Min(foot - (Viewport.Height - horizontal.DesiredSize.Height), top);
+        Span<int> lines = stackalloc int[MostStickyLines];
+        // The headings pinned over the view's first rows would stand on the first line.
+        y = Math.Min(y, top - (StickyAt(y, lines) * metrics.LineHeight));
+        if (y > scroll.Y)
+        {
+            ScrollTo(new Vector(scroll.X, y));
+        }
+    }
+
     /// <summary>Scrolls a range that would end past the view's right edge across, to stand <see cref="LeadIn"/> characters in
     /// from its left, or as far as its line's end lets it; one in sight stays where it is.</summary>
     public void BringAcross(TextRange range)
@@ -816,6 +875,7 @@ public sealed partial class CodeEditor : Control, IDrawsText
     /// decorations, which every editor showing it reads, or with ones of this editor's own.</summary>
     public void Show(TextDocument shown, SelectionSet carets, Vector offset, bool wrapped = false, DocumentDecorations? decorated = null)
     {
+        LetGoOfShownLines();
         ShowText(shown, decorated);
         softWrap = wrapped;
         if (!wrapped)
@@ -1025,6 +1085,10 @@ public sealed partial class CodeEditor : Control, IDrawsText
                 int length = document.Snapshot.Length;
                 ScrollToPlace(Math.Min(waiting.Start, length));
                 BringAcross(TextRange.FromBounds(Math.Min(waiting.Start, length), Math.Min(waiting.End, length)));
+                if (shownLines is { } named)
+                {
+                    BringLines(named.First, Math.Min(named.Last, document.Snapshot.LineCount - 1));
+                }
             });
         }
         // The gutter's width, and with it the caret's x, follows the text's line count and the font.
@@ -1212,6 +1276,7 @@ public sealed partial class CodeEditor : Control, IDrawsText
     private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
     {
         FollowLineShape(e);
+        LetGoOfShownLines();
         guides.Edited(e.Edits.Count > 0 ? e.Edits[0].Start : 0);
         codeMap.Follow(e);
         // What was offered to choose among is the text left behind.

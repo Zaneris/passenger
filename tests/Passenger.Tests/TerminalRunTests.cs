@@ -17,6 +17,7 @@ using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Terminal;
+using Passenger.Text;
 using static Passenger.Tests.TerminalRig;
 
 namespace Passenger.Tests;
@@ -104,6 +105,7 @@ public sealed class TerminalRunTests
         Flow.StepApart<TerminalRunTests>("words a program links to a web address are a link a click opens", t => t.Words_a_program_links_to_a_web_address_are_a_link_a_click_opens());
         Flow.StepApart<TerminalRunTests>("words a program links to a file are a link only on this machine and a click asks the disk", t => t.Words_a_program_links_to_a_file_are_a_link_only_on_this_machine_and_a_click_asks_the_disk());
         Flow.StepApart<TerminalRunTests>("what a program's link opens is told from its address alone", t => t.What_a_programs_link_opens_is_told_from_its_address_alone());
+        Flow.StepApart<TerminalRunTests>("a link to a file's lines opens at the first with the rest in view and marked", t => t.A_link_to_a_files_lines_opens_at_the_first_with_the_rest_in_view_and_marked());
         Flow.StepApart<TerminalRunTests>("a path naming another machine in the terminal or a console is never asked of the disk", t => t.A_path_naming_another_machine_in_the_terminal_or_a_console_is_never_asked_of_the_disk());
         Flow.StepApart<TerminalRunTests>("a relative path printed while ssh runs in front of the shell is no link until the shell is back", t => t.A_relative_path_printed_while_ssh_runs_in_front_of_the_shell_is_no_link_until_the_shell_is_back());
     }
@@ -794,11 +796,62 @@ public sealed class TerminalRunTests
         Assert.Equal(new WebLink(new Uri("https://example.com/a")), MainWindow.ProgramLink("https://example.com/a"));
         string here = OperatingSystem.IsWindows() ? @"C:\work\x.txt" : "/work/x.txt";
         Assert.Equal(new ProgramFileLink(here), MainWindow.ProgramLink(OperatingSystem.IsWindows() ? "file://localhost/C:/work/x.txt" : "file://localhost/work/x.txt"));
+        Assert.Equal(new ProgramFileLink(missing, new LinkedLines(new TextPosition(356, 0), 369)), MainWindow.ProgramLink(new Uri(missing).AbsoluteUri + "#L357-L370"));
+        Assert.Equal(new ProgramFileLink(missing, new LinkedLines(new TextPosition(356, 4), null)), MainWindow.ProgramLink(new Uri(missing).AbsoluteUri + "#L357C5"));
+        Assert.Equal(new ProgramFileLink(missing), MainWindow.ProgramLink(new Uri(missing).AbsoluteUri + "#a-heading"));
         foreach (string none in (string[])["file://otherhost/share/x", "file:////otherhost/share/y", "file:///%5C%5Cotherhost%5Cshare%5Cz", "file:///%2F%2Fotherhost/z",
             "file://127.0.0.2/x", "file:///%5C%5C%3F%5CC:%5Cx", "file:///%5C%5C.%5Cpipe%5Cx", "file:///net/otherhost/x", "mailto:someone@example.com", "x-apple.systempreferences:", "not an address"])
         {
             Assert.True(MainWindow.ProgramLink(none) is null, $"{none} is a link, which drawing it or a click on it would take to another host, a share or a device");
         }
+    }
+
+    /// <summary>A link to lines 240 to 263 (#3994), as an agent makes one (agy's file:///…#L240-L263, one whose # was escaped into the
+    /// name, one with :240-263 after it) or as the terminal finds it written: its first line in view with the caret, the
+    /// range's last too where it fits, its lines marked and none selected, and an edit ends the mark. Of a range longer than the
+    /// view the first line stays in sight; a file named as such a link is written is opened itself.</summary>
+    private void A_link_to_a_files_lines_opens_at_the_first_with_the_rest_in_view_and_marked()
+    {
+        InFolder(folder =>
+        {
+            string code = Path.Combine(folder, "Long.txt");
+            File.WriteAllText(code, string.Concat(Enumerable.Range(1, 600).Select(n => $"line {n}\n")));
+            string address = new Uri(code).AbsoluteUri;
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            ConsoleLinks written = new() { FilePaths = true, Folders = () => [folder] };
+            Ui.WaitFor(() => written.In("see Long.txt:240-263 there").Length == 1 && written.In("see Long.txt#L240-L263 there").Length == 1, "the path in the terminal's line asked of the disk");
+            foreach (LinkTarget link in new[]
+            {
+                MainWindow.ProgramLink(address + "#L240-L263")!, MainWindow.ProgramLink(address + "%23L240-L263")!, MainWindow.ProgramLink(address + ":240-263")!,
+                written.In("see Long.txt:240-263 there")[0].Target, written.In("see Long.txt#L240-L263 there")[0].Target,
+            })
+            {
+                window.OpenLink(link);
+                Ui.WaitFor(() => window.EditorArea.CodeEditor.ShownLines is not null, () => $"{link} opened at its lines ({window.Status})");
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                TextSnapshot text = editor.Document.Snapshot;
+                Assert.Equal((239, 262), editor.ShownLines);
+                Assert.True(editor.Selections is { Count: 1, Primary: { IsEmpty: true } caret } && text.GetPosition(caret.Caret) == new TextPosition(239, 0), $"{link} left the carets at {editor.Selections}");
+                Assert.True(InView(editor, 239) && InView(editor, 262), $"{link} shows its first line: {InView(editor, 239)}, its last: {InView(editor, 262)}");
+                window.KeyTextInput("x");
+                Assert.True(editor.ShownLines is null, "The lines a link named stay marked in a text edited since");
+                Ui.Press(window, Ui.Command("Z"));
+                window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            }
+
+            window.OpenLink(MainWindow.ProgramLink(address + "#L100-L400")!);
+            Ui.WaitFor(() => window.EditorArea.CodeEditor.ShownLines == (99, 399), "a range longer than the view opened");
+            Assert.True(InView(window.EditorArea.CodeEditor, 99) && !InView(window.EditorArea.CodeEditor, 399), "The first line of a range longer than the view is out of sight");
+
+            string named = Path.Combine(folder, "Odd.txt#L3");
+            File.WriteAllText(named, "one\n");
+            window.OpenLink(MainWindow.ProgramLink(new Uri(folder).AbsoluteUri + "/Odd.txt%23L3")!);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(named), "a file whose own name ends as a link's lines do");
+            window.Close();
+        });
+
+        static bool InView(CodeEditor editor, int line) =>
+            editor.PointOf(editor.Document.Snapshot.GetLineStart(line)).Y is var y && y >= 0 && y + 10 <= editor.Bounds.Height;
     }
 
     /// <summary>What TerminalCases' found-paths case writes: paths naming another machine as program output writes them,
