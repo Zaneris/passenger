@@ -76,13 +76,26 @@ public static class Ef6
         string name = read?.Connections.FirstOrDefault(c => c.Context == of).Name ?? of;
         try
         {
-            return XDocument.Load(config).Root?.Element("connectionStrings")?.Elements("add").FirstOrDefault(a => name.Equals((string?)a.Attribute("name"), StringComparison.OrdinalIgnoreCase))
+            return ConnectionsIn(config)?.Elements("add").FirstOrDefault(a => name.Equals((string?)a.Attribute("name"), StringComparison.OrdinalIgnoreCase))
                 is { } found && (string?)found.Attribute("connectionString") is { Length: > 0 } value ? (name, value, ProviderOf((string?)found.Attribute("providerName"))) : null;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or XmlException)
         {
             return null;
         }
+    }
+
+    /// <summary>A configuration's connection strings, in it or in the file of their own its <c>configSource</c> names, which .NET Framework
+    /// takes below the configuration's folder alone.</summary>
+    private static XElement? ConnectionsIn(string config)
+    {
+        XElement? section = XDocument.Load(config).Root?.Element("connectionStrings");
+        if ((string?)section?.Attribute("configSource") is not { Length: > 0 } source)
+        {
+            return section;
+        }
+        string folder = Path.GetDirectoryName(config)!, file = Path.GetFullPath(source.Replace('\\', '/'), folder);
+        return PathNames.IsUnder(file, folder) && XDocument.Load(file).Root is { Name.LocalName: "connectionStrings" } apart ? apart : null;
     }
 
     /// <summary>A connection's provider by the package that brings it to Entity Framework 6: .NET Framework's own client of SQL

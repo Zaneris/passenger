@@ -75,11 +75,14 @@ internal static partial class Ef6VisualBasic
             else if (stepping)
             {
                 int first = at;
+                bool quoted = IsOpen(said);
                 StringBuilder statement = new(said);
-                while (Depth(statement.ToString()) > 0 && at + 1 < lines.Length)
+                while ((quoted || Depth(statement.ToString()) > 0) && at + 1 < lines.Length)
                 {
                     written[++at] = string.Empty;
-                    statement.Append(' ').Append(Code(lines[at]).Trim());
+                    string next = Code(lines[at], quoted).Trim();
+                    quoted ^= IsOpen(next);
+                    statement.Append(' ').Append(next);
                 }
                 written[first] = Step(statement.ToString());
             }
@@ -105,10 +108,12 @@ internal static partial class Ef6VisualBasic
         return string.Join('\n', written);
     }
 
-    /// <summary>A line without its comment.</summary>
-    private static string Code(string line)
+    /// <summary>Whether a line ends within a text the next goes on with, or ends one begun before it.</summary>
+    private static bool IsOpen(string line) => line.Count(c => c == '"') % 2 != 0;
+
+    /// <summary>A line without its comment, one that may begin within a text (<paramref name="quoted"/>).</summary>
+    private static string Code(string line, bool quoted = false)
     {
-        bool quoted = false;
         for (int i = 0; i < line.Length; i++)
         {
             quoted ^= line[i] == '"';

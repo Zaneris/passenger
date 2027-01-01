@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Migrations;
@@ -80,6 +81,17 @@ public sealed class Ef6Tests
             Assert.Equal("""{"providerName":"EntityFramework.SqlServer","databaseName":"Shop","dataSource":"db.local,1444"}""", Ef6.Info(shop));
             Assert.Equal("Npgsql", Ef6.ConnectionOf(config, read, "AuditContext")!.Value.Provider);
             Assert.Null(Ef6.ConnectionOf(config, read, "OtherContext"));
+
+            // Kept in a file of their own, as .NET Framework reads them: below the configuration's folder alone.
+            string kept = XDocument.Load(config).Root!.Element("connectionStrings")!.ToString();
+            Directory.CreateDirectory(Path.Combine(folder, "Config"));
+            File.WriteAllText(Path.Combine(folder, "Config", "connections.config"), kept);
+            File.WriteAllText(config, "<configuration><connectionStrings configSource=\"Config\\connections.config\" /></configuration>");
+            Assert.Equal(shop, Ef6.ConnectionOf(config, read, "Shop.Data.ShopContext"));
+            File.WriteAllText(config, "<configuration><connectionStrings configSource=\"..\\connections.config\" /></configuration>");
+            Assert.Null(Ef6.ConnectionOf(config, read, "Shop.Data.ShopContext"));
+            File.WriteAllText(config, "<configuration><connectionStrings configSource=\"gone.config\" /></configuration>");
+            Assert.Null(Ef6.ConnectionOf(config, read, "Shop.Data.ShopContext"));
         }
         finally
         {
@@ -277,6 +289,11 @@ public sealed class Ef6Tests
                         AlterColumn("dbo.Blogs", "Name", Function(c) c.String(maxLength := 40)) ' shorter, "cut"
                         DropColumn("dbo.Blogs", "Owner")
                         Sql("UPDATE dbo.Blogs SET Name = ""x"" WHERE Age = 0")
+                        Sql("UPDATE dbo.Blogs
+                             SET Name = 'unknown', Note = ""it's ("" WHERE Name IS NULL") ' it's said
+                        Dim sql = "UPDATE dbo.Blogs
+                             SET Name = 'x'"
+                        DropColumn("dbo.Blogs", "Legacy")
                     End Sub
 
                     Public Overrides Sub Down()
@@ -291,7 +308,7 @@ public sealed class Ef6Tests
         SyntaxNode root = CSharpSyntaxTree.ParseText(Ef6VisualBasic.AsCSharp(second), cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken);
         Assert.Empty(root.GetDiagnostics());
         EfSteps up = EfLosses.Of(root, EfLosses.Up);
-        Assert.Equal([(EfLossKind.Narrowed, "dbo.Blogs.Name"), (EfLossKind.Column, "dbo.Blogs.Owner")], up.Losses.Select(l => (l.Kind, l.Place)));
+        Assert.Equal([(EfLossKind.Narrowed, "dbo.Blogs.Name"), (EfLossKind.Column, "dbo.Blogs.Owner"), (EfLossKind.Column, "dbo.Blogs.Legacy")], up.Losses.Select(l => (l.Kind, l.Place)));
         Assert.Equal(["dbo.Tags", "dbo.Blogs.Age"], up.Makes);
         Assert.Equal([(EfLossKind.Column, "dbo.Blogs.Age"), (EfLossKind.Table, "dbo.Tags")], EfLosses.Of(root, EfLosses.Down).Losses.Select(l => (l.Kind, l.Place)));
     }
