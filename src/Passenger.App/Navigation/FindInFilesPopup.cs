@@ -22,7 +22,11 @@ namespace Passenger.App.Navigation;
 /// named scopes by their keys, each shown by its words (<paramref name="ScopeWords"/>); a directory inside the open
 /// folder (<paramref name="Folder"/>) is shown from it.</summary>
 public sealed record FindChoices(SearchScope Start, IReadOnlyList<SearchedProject> Projects, IReadOnlyList<string> Directories,
-    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords, string? Folder);
+    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords, string? Folder)
+{
+    /// <summary>What a search waits for before it begins (the folder's files being listed); null for nothing.</summary>
+    public Func<Words?>? Waits { get; init; }
+}
 
 /// <summary>Find in Files (and Replace in Files): the query with Match case, Words and Regex (Alt+C, Alt+O, Alt+X), the
 /// scope (Solution, Project, Directory with Recursively, or a named Scope: Alt+U, Alt+P, Alt+D, Alt+S, Alt+Y) and the
@@ -55,6 +59,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private readonly Func<SearchQuery, SearchScope, Action<IReadOnlyList<SearchMatch>>, CancellationToken, Task<FilesFound>> search;
     private readonly Func<string, TextSnapshot?> textOf;
     private readonly Func<string, CSharpParseOptions> parseOptions;
+    private readonly Func<Words?>? waits;
     private readonly TextBox query;
     private readonly TextBlock title;
     private readonly TextBox replacement;
@@ -113,6 +118,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         this.search = search;
         this.textOf = textOf;
         this.parseOptions = parseOptions;
+        waits = choices.Waits;
         // The project the scope names is the one shown, though the folder has it no more, never another in its place.
         SearchedProject[] offered = choices.Start is { Kind: SearchScopeKind.Project, Project: { Length: > 0 } kept } && !choices.Projects.Any(p => p.Path == kept)
             ? [.. choices.Projects, new SearchedProject(ProjectModel.Unevaluated(kept), ProjectCover.Gone)] : [.. choices.Projects];
@@ -471,13 +477,16 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         asking?.Cancel();
     }
 
+    /// <summary>What it says while a search is under way with nothing found yet.</summary>
+    private Words Searches => waits?.Invoke() ?? NavigationWords.Searching;
+
     /// <summary>A change to what is asked: the older query's matches go at once, so none is replaced for what is no longer
     /// asked, and a query that finds nothing says why now (an empty one nothing) rather than that it searches.</summary>
     private void Retype()
     {
         asking?.Cancel();
         SearchQuery asked = Query;
-        Show(FilesFound.None, asked.Text.Length == 0 ? string.Empty : FileSearch.Problem(asked) ?? Problem(Scope) ?? NavigationWords.Searching, null);
+        Show(FilesFound.None, asked.Text.Length == 0 ? string.Empty : FileSearch.Problem(asked) ?? Problem(Scope) ?? Searches, null);
         typing.Restart();
     }
 
@@ -534,7 +543,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             Show(FilesFound.None, problem, (asked, where));
             return;
         }
-        Show(FilesFound.None, NavigationWords.Searching, null);
+        Show(FilesFound.None, Searches, null);
         counting.Stop();
         countedAt = 0;
         Arrivals arrivals = new(this, cancel);

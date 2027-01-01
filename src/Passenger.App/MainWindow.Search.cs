@@ -41,7 +41,10 @@ public partial class MainWindow
             open.TakeKeys();
             return open;
         }
-        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder);
+        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder)
+        {
+            Waits = () => session.Index.NotYetListed,
+        };
         SearchQuery start = text is null ? FindStart() : new SearchQuery(text);
         Navigation.FindInFilesPopup popup = new((query, scope, came, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches, came: came), Editors.TextOf, path => Editors.ParseOptions(path), replace, start, choices, settings.Ligatures)
         {
@@ -530,9 +533,14 @@ public partial class MainWindow
         return reached.Task;
     }
 
-    private Task<FilesFound> SearchFiles(SearchQuery query, SearchScope scope, CancellationToken cancellation, int most, bool lines = true,
+    /// <summary>The folder's text searched, once its files are listed: a search begun as it opens waits for them, rather than find nothing.</summary>
+    private async Task<FilesFound> SearchFiles(SearchQuery query, SearchScope scope, CancellationToken cancellation, int most, bool lines = true,
         Action<IReadOnlyList<SearchMatch>>? came = null)
     {
-        return FileSearch.FindAsync(session.Index.Root ?? Folder!, session.Index.Files, Place(scope), query, Editors.Texts(), cancellation, most, lines, came);
+        if (session.Index.NotYetListed is not null)
+        {
+            await session.Index.LandedAsync(cancellation);
+        }
+        return await FileSearch.FindAsync(session.Index.Root ?? Folder!, session.Index.Files, Place(scope), query, Editors.Texts(), cancellation, most, lines, came);
     }
 }

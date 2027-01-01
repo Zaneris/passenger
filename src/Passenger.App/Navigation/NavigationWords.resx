@@ -76,6 +76,10 @@
     <value>{name} could not be read from the C# language server</value>
     <comment>A source generator's document the C# language server did not give; {name} is its name.</comment>
   </data>
+  <data name="FilesStillListed" xml:space="preserve">
+    <value>The folder's files are still being listed</value>
+    <comment>In Go to File, Go to Everything and Find in Files in the first moments after a large folder opens, in place of their results or under them: the results come once the list is made.</comment>
+  </data>
   <data name="ServerNotReady" xml:space="preserve">
     <value>the C# language server is not ready: {state}</value>
     <comment>Why Go to Symbol finds nothing yet; {state} is what the server is doing.</comment>

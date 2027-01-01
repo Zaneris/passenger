@@ -27,6 +27,19 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
         this.shown = shown;
         this.beside = beside;
         QueryChanged();
+        AttachedToVisualTree += (_, _) => index.Walked += OnWalked;
+        DetachedFromVisualTree += (_, _) => index.Walked -= OnWalked;
+    }
+
+    /// <summary>The folder's files listed, or listed again: the query finds among them what it did not before, the row chosen staying chosen.</summary>
+    private void OnWalked(object? sender, EventArgs e)
+    {
+        FileHit? chosen = Selected;
+        QueryChanged();
+        if (chosen is not null && Rows.Contains(chosen))
+        {
+            Selected = chosen;
+        }
     }
 
     /// <summary>The place a line after the file's name asked for ("Foo.cs:20", "Foo.cs:20:4", counted from one, as a
@@ -58,7 +71,8 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
         IEnumerable<string> found = query.Trim().Length == 0 ? [] : index.Search(query, beside: beside).Select(p => Path.Combine(root, p));
         // The recent ones the folder's files don't hold, or known by another name (a query console by its connection), after those.
         IEnumerable<string> paths = found.Concat(recent.Listed(query, shown, root)).Distinct(Core.PathNames.Comparer);
-        Show([.. paths.Select(p => new FileHit(p, recent.PlaceOf(p, root)))], query.Trim().Length == 0 ? NavigationWords.NoRecentFiles : SharedWords.NothingMatches);
+        Show([.. paths.Select(p => new FileHit(p, recent.PlaceOf(p, root)))], query.Trim().Length == 0 ? NavigationWords.NoRecentFiles : index.NotYetListed ?? SharedWords.NothingMatches);
+        NoteUnder(query.Trim().Length > 0 && Rows.Count > 0 ? index.NotYetListed : null);
     }
 
     /// <summary>A file's row: its icon, its name and its folder at the row's end, as every popup row's detail.</summary>

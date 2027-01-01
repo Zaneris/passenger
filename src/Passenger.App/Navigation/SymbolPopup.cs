@@ -194,6 +194,17 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
 
     protected override Control Row() => text is null ? ReusedRow() : GroupedRow(text.Ligatures);
 
+    /// <summary>What it searches has more in it now (the folder's files listed): asks again, the row chosen staying chosen.</summary>
+    public async Task AgainAsync()
+    {
+        SymbolRow? chosen = Selected;
+        await Refresh();
+        if (chosen is not null && IsSettled && Rows.Contains(chosen))
+        {
+            Selected = chosen;
+        }
+    }
+
     private async Task Refresh()
     {
         asking?.Cancel();

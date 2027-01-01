@@ -1,4 +1,5 @@
 using System.IO.Enumeration;
+using Passenger.App.Navigation;
 using Passenger.Core;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -38,6 +39,12 @@ public sealed class FileIndex
     /// <summary>Walks begun (and closes), by which a landing finds itself overtaken.</summary>
     private int walks;
 
+    /// <summary>Whether a walk of the folder has landed, which alone gives it files.</summary>
+    private bool listed;
+
+    /// <summary>What the next walk waits for before it begins (<see cref="HoldNextWalk"/>); null when nothing.</summary>
+    private (Task Until, TaskCompletionSource Reached)? held;
+
     /// <summary>How many of the newest walk's walk and changes have not landed.</summary>
     private int waiting;
 
@@ -57,6 +64,10 @@ public sealed class FileIndex
 
     /// <summary>Whether it lists every file now: its walk landed with none since under way, and stopped at no limit.</summary>
     public bool IsWhole => Root is not null && waiting == 0 && !cut;
+
+    /// <summary>What a search over its files says while the folder's first walk is under way, which has yet to give it any: <see cref="Walked"/>
+    /// tells of its end; null once it has landed.</summary>
+    public Words? NotYetListed => Root is not null && !listed && IsWalking ? NavigationWords.FilesStillListed : null;
 
     /// <summary>Done once no walk or change is under way, so its files are the folder's; at once where none is.</summary>
     public async Task LandedAsync(CancellationToken cancel)
@@ -87,8 +98,16 @@ public sealed class FileIndex
         int walk = ++walks;
         waiting = 1;
         int most = limit;
-        Then(walk, BackgroundWork.Unheld(() => Listing.Of(Walk(root, most), most)), Task.CompletedTask, listing =>
+        Task before = Task.CompletedTask;
+        if (held is { } hold)
         {
+            held = null;
+            hold.Reached.TrySetResult();
+            before = hold.Until;
+        }
+        Then(walk, BackgroundWork.Unheld(() => Listing.Of(Walk(root, most), most)), before, listing =>
+        {
+            listed = true;
             if (listing is not null)
             {
                 (files, letters, count, deepest, cut) = (listing.Files, listing.Letters, listing.Count, listing.Deepest, listing.Cut);
@@ -96,6 +115,15 @@ public sealed class FileIndex
             }
             Walked?.Invoke(this, EventArgs.Empty);
         });
+    }
+
+    /// <summary>The next walk lands once <paramref name="until"/> has ended, as a slow disk keeps it, for a test of what the searches say
+    /// meanwhile: done once that walk is asked for.</summary>
+    public Task HoldNextWalk(Task until)
+    {
+        TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        held = (until, reached);
+        return reached.Task;
     }
 
     /// <summary>Files and folders the folder watcher saw come or go, by their canonical paths: each taken out with what was
@@ -147,7 +175,7 @@ public sealed class FileIndex
         files = [];
         letters = [];
         count = deepest = 0;
-        cut = false;
+        cut = listed = false;
         shown = null;
     }
 
@@ -156,7 +184,7 @@ public sealed class FileIndex
     private void Then<T>(int walk, Task<T> read, Task after, Action<T?> land) where T : class
     {
         // Held through the read, then by the crossing, which lets go of what it can never deliver.
-        IDisposable held = BackgroundWork.Scope();
+        IDisposable holding = BackgroundWork.Scope();
         TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         landed = done.Task;
         IdeErrors.Observe(read);
@@ -182,7 +210,7 @@ public sealed class FileIndex
         void Let()
         {
             done.TrySetResult();
-            held.Dispose();
+            holding.Dispose();
         }
     }
 

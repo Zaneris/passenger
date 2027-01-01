@@ -420,7 +420,14 @@ public sealed class Navigator
             return;
         }
         symbolFiles = new(StringComparer.Ordinal);
-        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), nothingYet: nothingYet, text: text, without: SymbolsWithout);
+        Workspace.FileIndex? files = text is null ? null : Session.Index;
+        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), nothingYet: nothingYet, text: text, without: () => files?.NotYetListed ?? SymbolsWithout());
+        if (files is not null)
+        {
+            EventHandler walked = (_, _) => IdeErrors.Observe(popup.AgainAsync());
+            popup.AttachedToVisualTree += (_, _) => files.Walked += walked;
+            popup.DetachedFromVisualTree += (_, _) => files.Walked -= walked;
+        }
         parts.Popups.Show(popup, row =>
         {
             if (row is { Kind: SymbolRow.FindAllKind })

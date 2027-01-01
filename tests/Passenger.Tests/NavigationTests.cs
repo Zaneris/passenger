@@ -30,6 +30,7 @@ public sealed class NavigationTests : IDisposable
         Flow.StepApart<NavigationTests>("Go to File with a slash in twenty thousand files copies nothing for a file and takes either slash", t => t.Go_to_file_with_a_slash_in_twenty_thousand_files_copies_nothing_for_a_file_and_takes_either_slash());
         Flow.StepApart<NavigationTests>("Go to File with a line after the name opens the file at that line and column", t => t.Go_to_file_with_a_line_after_the_name_opens_the_file_at_that_line_and_column());
         Flow.StepApart<NavigationTests>("Go to lists say what is not there before anything is typed, and show in bold what matched in a name", t => t.Go_to_lists_say_what_is_not_there_before_typing_and_show_in_bold_what_matched_in_a_name());
+        Flow.StepApart<NavigationTests>("the searches over a folder's files say they are still being listed, and find once they are", t => t.The_searches_over_a_folders_files_say_they_are_still_being_listed_and_find_once_they_are());
         Flow.StepApart<NavigationTests>("Go to File with nothing typed offers the files opened before this one", t => t.Go_to_file_with_nothing_typed_offers_the_files_opened_before_this_one());
         Flow.StepApart<NavigationTests>("every list of recent files finds one by its folder and leaves out one deleted till an undo brings it back", t => t.Every_list_of_recent_files_finds_one_by_its_folder_and_leaves_out_one_deleted_till_an_undo_brings_it_back());
         Flow.StepApart<NavigationTests>("Go to Line takes a line and column counted from one", t => t.Go_to_line_takes_a_line_and_column_counted_from_one());
@@ -301,6 +302,47 @@ public sealed class NavigationTests : IDisposable
                         .Where(r => r.Properties.Typeface.Weight == Avalonia.Media.FontWeight.Bold).Select(r => r.Text.ToString())))]) is [var only] && only == bold,
                     () => $"{list} to show '{bold}' of OrderBook.cs bold, where it shows [{string.Join(", ", shown)}]");
             }
+            Ui.Press(window, "ESCAPE");
+        }
+        window.Close();
+    }
+
+    /// <summary>A search begun while the folder is first walked, as a large one just opened is, never says that nothing matches, and its
+    /// results come with the list, no key pressed again (#4252).</summary>
+    private void The_searches_over_a_folders_files_say_they_are_still_being_listed_and_find_once_they_are()
+    {
+        Write("src/OrderBook.cs", "class OrderBook { }");
+        MainWindow window = Open();
+        Ui.Settle();
+        Passenger.App.Workspace.FileIndex index = window.Session.Index;
+        string root = index.Root!, listed = Passenger.App.Navigation.NavigationWords.FilesStillListed.Shown;
+        foreach (string list in new[] { AppActions.GoToFile, AppActions.GoToEverything, AppActions.FindInFiles })
+        {
+            TaskCompletionSource walked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            index.Clear();
+            Task held = index.HoldNextWalk(walked.Task);
+            index.Build(root);
+            Assert.True(held.IsCompleted, "The walk was not held, so this shows nothing");
+            try
+            {
+                Ui.Press(window, Ui.Shortcut(list), settle: false);
+                Ui.PumpUntil(() => window.Popup is not null, $"{list}'s popup");
+                window.KeyTextInput("OrderBook");
+                Ui.PumpUntil(() => window.Popup!.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == listed), $"{list} to say that the files are still being listed");
+                Assert.DoesNotContain(window.Popup!.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == SharedWords.NothingMatches.Shown);
+            }
+            finally
+            {
+                walked.TrySetResult();
+            }
+            Ui.WaitFor(() => window.Popup switch
+            {
+                Passenger.App.Navigation.GoToFilePopup file => file.Rows.Any(r => r.Name == "OrderBook.cs"),
+                Passenger.App.Navigation.SymbolPopup everything => everything.Rows.Any(r => r.Name == "OrderBook.cs"),
+                Passenger.App.Navigation.FindInFilesPopup text => text.Found.Matches.Count == 1,
+                _ => false,
+            }, $"{list} to find OrderBook once the files are listed");
+            Assert.DoesNotContain(window.Popup!.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == listed);
             Ui.Press(window, "ESCAPE");
         }
         window.Close();

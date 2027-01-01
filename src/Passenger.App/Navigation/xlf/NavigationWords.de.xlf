@@ -82,6 +82,11 @@
         <target state="translated">{name} konnte nicht vom C#-Sprachserver gelesen werden</target>
         <note>A source generator's document the C# language server did not give; {name} is its name.</note>
       </trans-unit>
+      <trans-unit id="FilesStillListed">
+        <source>The folder's files are still being listed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Dateien des Ordners werden noch aufgelistet</target>
+        <note>In Go to File, Go to Everything and Find in Files in the first moments after a large folder opens, in place of their results or under them: the results come once the list is made.</note>
+      </trans-unit>
       <trans-unit id="ServerNotReady">
         <source>the C# language server is not ready: {state}</source>
         <target state="translated">der C#-Sprachserver ist nicht bereit: {state}</target>
