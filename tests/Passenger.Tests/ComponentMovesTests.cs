@@ -313,6 +313,13 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Named("an area", "Orchard/Areas/Books", "Accounts", [("\"Books\"", "\"Accounts\"")], null);
         Named("a folder a constant names", "Orchard/Pages/Cellars", "Cave", [], "AuthorizeFolder(Cellars)");
 
+        // Named as no page any more, nothing protects it: the calls stay as written, and both are said to be lost.
+        Assert.Null(Ui.Await(window.RenameAsync(app.PathOf("Orchard/Pages/Vaults/Till.cshtml"), "T.txt"), "the page's rename to a text"));
+        Ui.Settle();
+        Assert.Equal(Files["Orchard/Doors.cs"], Read(window, "Orchard/Doors.cs"));
+        Assert.All((string[])["AuthorizePage(\"/Vaults/Till\", \"Keepers\")", "AuthorizeFolder(\"/Vaults\")"], call => Assert.Contains(call, window.MovedPagesSaid, StringComparison.Ordinal));
+        Undone(window);
+
         // The page's own call goes with it, its folder's does not.
         Put(window, "Orchard/Pages/Vaults/Till.cshtml", "Orchard/Pages", copy: false);
         Holds("a page out of a protected folder", [("/Vaults/Till", "/Till")], "AuthorizeFolder(\"/Vaults\")");

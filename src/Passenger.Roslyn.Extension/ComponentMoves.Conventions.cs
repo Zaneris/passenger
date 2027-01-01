@@ -131,10 +131,11 @@ internal sealed partial class ComponentMoves
         }
     }
 
-    /// <summary>What a .cshtml file is to the calls, by where it lies: below its project's folder of pages, or an area's.</summary>
+    /// <summary>What a .cshtml file is to the calls, by where it lies: below its project's folder of pages, or an area's. Nothing, for a
+    /// page renamed to a file of another kind: no call names that.</summary>
     private PagePlace? PlaceOf(string path, Project project)
     {
-        if (PathNames.Relative(path, Path.GetDirectoryName(project.FilePath!)!) is not { } below)
+        if (!IsPage(path) || PathNames.Relative(path, Path.GetDirectoryName(project.FilePath!)!) is not { } below)
         {
             return null;
         }
