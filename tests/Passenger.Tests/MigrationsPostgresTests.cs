@@ -121,6 +121,12 @@ public sealed class MigrationsPostgresTests
                 $"The IDE's log has the database's password:\n{string.Join('\n', log.Split('\n').Where(l => l.Contains(Password, StringComparison.Ordinal)))}");
             Assert.DoesNotContain(Password, window.BottomPanel.Build.Document.Snapshot.ToString(), StringComparison.Ordinal);
 
+            // In another environment dotnet ef leaves the run's database out, so the window names it no more.
+            Assert.NotNull(window.Migrations.Database);
+            Assert.Null(window.Migrations.ChooseEnvironment("Staging"));
+            Assert.Null(window.Migrations.Database);
+            Ui.WaitFor(() => window.Migrations.Busy is null, () => $"the window quiet in Staging ({Said(window)})", TimeSpan.FromMinutes(2));
+
             // Stopped, the run's database is no connection any more, with no Refresh.
             Docker.Stopped(window, project, "Stop to take the shop down", "com.docker.compose.service=web");
             Ui.WaitFor(() => !window.Database.Busy && !window.Database.Sources.Any(s => s.Id == found.Id || s.Id == reports.Id), () => $"the run's databases gone from the connections ({window.Database.Said})");

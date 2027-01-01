@@ -53,6 +53,7 @@ public sealed partial class MigrationsController
         }
         // Beside the startup project's, whose folder has everything it loads.
         string output = Path.GetDirectoryName(PathNames.Canonical(starts[Host.CarriedProperties.TargetPath]))!;
+        HoldToPressed();
         Database = null;
         return (new EfSetting(project, startup, framework, output, environment, Context, new EfTool(EfToolPlace.Package, version, program), version)
         {
@@ -152,8 +153,24 @@ public sealed partial class MigrationsController
                 return new EfOutcome(1, string.Empty, [$"The migration '{ids[^1]}' has already been applied to the database."], [], []);
             }
             string[] files = [.. FilesOf(last, ofEf6: true).Distinct(PathNames.Comparer)];
-            await BackgroundWork.Run(() => Array.ForEach(files, File.Delete));
-            return Answered(Files(EfMigrationFile.WrittenName(last.File) ?? last.File, last.File, null));
+            // All of them or none: a file kept read-only, as some version control has them, stops it before the first goes.
+            Words? kept = await BackgroundWork.Run(() =>
+            {
+                if (files.FirstOrDefault(f => File.Exists(f) && File.GetAttributes(f).HasFlag(FileAttributes.ReadOnly)) is { } locked)
+                {
+                    return Refusals.ReadOnly(Path.GetFileName(locked));
+                }
+                try
+                {
+                    Array.ForEach(files, File.Delete);
+                    return null;
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    return RefusedException.Of(error);
+                }
+            });
+            return kept is not null ? EfOutcome.Unstarted(kept) : Answered(Files(EfMigrationFile.WrittenName(last.File) ?? last.File, last.File, null));
         }
 
         static JsonObject Files(string? migration, string? designer, string? resources) =>

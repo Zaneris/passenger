@@ -425,6 +425,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return;
         }
         timesChosen++;
+        Database = null;
         Context = name;
         Migrations = [];
         Listed = false;
@@ -468,6 +469,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         told = null;
         checks.Clear();
         Elsewhere = null;
+        Database = null;
         LetGoOfOpened();
     }
 
@@ -1216,6 +1218,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             environment = new Dictionary<string, string>(environment.Concat(database.Environment).GroupBy(e => e.Key).Select(g => g.Last()));
         }
+        HoldToPressed();
         Database = database?.Where;
         // The run's working folder once built, which a build makes where it is the output folder.
         folder = Directory.Exists(folder) ? folder : startup.Folder;

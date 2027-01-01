@@ -172,6 +172,11 @@ public sealed partial class MigrationsController
         {
             if (Directory.Exists(aside.Folder))
             {
+                // A copy of a read-only file is one too, which Windows lets nobody delete.
+                foreach (string copy in Directory.EnumerateFiles(aside.Folder))
+                {
+                    File.SetAttributes(copy, FileAttributes.Normal);
+                }
                 Directory.Delete(aside.Folder, recursive: true);
             }
         }

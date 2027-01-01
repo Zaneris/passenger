@@ -76,6 +76,20 @@ public sealed class Ef6MigrationsTests : MigrationsRig
                 Ui.WaitFor(() => window.Migrations.Busy is null && Rows(window).Single(r => r.Name == "AddPrice").Applied == false, () => $"AddPrice rolled back ({Held(window)})", Slow);
                 Assert.Equal(["Id", "Name"], Columns(server!, database));
             });
+            Flow.Step("one of whose files is read-only stays whole, the file named", () =>
+            {
+                string[] made = Files(folder, "Migrations");
+                string held = Path.Combine(folder, "Migrations", made.Single(f => f.EndsWith("_AddPrice.cs", StringComparison.Ordinal)));
+                File.SetAttributes(held, FileAttributes.ReadOnly);
+                Words kept = Refusals.ReadOnly(Path.GetFileName(held));
+                Tool(window, AppActions.RemoveLastMigration);
+                Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question of a read-only migration", Slow), MigrationsWords.Remove.Shown);
+                Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Failure?.Said.English.Contains(kept.English, StringComparison.Ordinal) == true,
+                    () => $"Remove Last to name the read-only file ({Held(window)})", Slow);
+                Assert.Equal(made, Files(folder, "Migrations"));
+                Listed(folder);
+                File.SetAttributes(held, FileAttributes.Normal);
+            });
             Flow.Step("the last is removed with its lines in the project, and Undo brings both back", () =>
             {
                 string[] made = Files(folder, "Migrations");
