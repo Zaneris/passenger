@@ -475,10 +475,12 @@ public sealed class CommandHistory
     }
 
     /// <summary>Whether taking a command back (or making it again, given true) frees a place before what it brings back from
-    /// the Trash comes there: taken back, a move's end and a copy go first; made again, a move's start and a deletion.</summary>
+    /// the Trash comes there: taken back, a move's end, a copy and what a part put there go first; made again, a move's start
+    /// and a deletion.</summary>
     private static bool FreedFirst(Command command, string path, bool redo) => redo
         ? command.Deleted.Any(d => PathNames.Same(d.Path, path)) || command.Moves.Any(m => PathNames.Same(m.From, path))
-        : command.Copied.Any(c => PathNames.Same(c.Path, path)) || command.Moves.Any(m => PathNames.Same(m.To, path));
+        : command.Copied.Any(c => PathNames.Same(c.Path, path)) || command.Moves.Any(m => PathNames.Same(m.To, path))
+            || command.Deleted.Any(d => d.InTheWay && PathNames.Same(d.Path, path));
 
     /// <summary>A command's parts that go first put, taking it back or making it again, and the way back from them begun
     /// (<paramref name="redo"/> saying which): why not, where one is refused, or where what it puts changed while they were
@@ -592,11 +594,17 @@ public sealed class CommandHistory
     /// (<see cref="TakenBackAsync"/>).</summary>
     private async Task<Words?> RedoAsync(Command command, IReadOnlyDictionary<string, Look> looks, Func<Func<Words?>, Words?> moving)
     {
+        List<Func<Task<Words?>>> cleared = [];
+        if (await DeletedAgainAsync(command, inTheWay: true, cleared) is { } stays)
+        {
+            return await TakenBackAsync(stays, cleared);
+        }
         (Words? unput, List<Func<Task<Words?>>> done) = await FirstPutAsync(command, redo: true, looks);
         if (unput is not null)
         {
-            return unput;
+            return await TakenBackAsync(unput, cleared);
         }
+        done.InsertRange(0, cleared);
         List<FilePut> writes =
         [
             .. command.Created.Select(c => Text(c.Path, c.Text, null, c.Stored)),
@@ -605,13 +613,9 @@ public sealed class CommandHistory
         Step(command, redo: true);
         done.Add(() => Task.FromResult(Restep(command, redo: false)));
         // Before the moves, so one the command moved another over is free for it.
-        foreach (Trashing deleted in command.Deleted)
+        if (await DeletedAgainAsync(command, inTheWay: false, done) is { } kept)
         {
-            if (await ToTrashAsync(deleted) is { } kept)
-            {
-                return await TakenBackAsync(kept, done);
-            }
-            done.Add(() => FromTrashAsync(deleted));
+            return await TakenBackAsync(kept, done);
         }
         if (await PutFilesAsync(EditorWords.RedoNamed(command.Name), writes, done) is { } unwritten)
         {
@@ -653,6 +657,21 @@ public sealed class CommandHistory
         foreach (Trashing copied in command.Copied)
         {
             copied.Left = await BackgroundWork.Run(() => MadeFolders.Stamps(copied.Path));
+        }
+        return null;
+    }
+
+    /// <summary>What a command deleted moved to the Trash again, what stood in the way of its first parts or the rest
+    /// (<see cref="Trashing.InTheWay"/>), each way back added to <paramref name="done"/>: why one was not, null once each is.</summary>
+    private async Task<Words?> DeletedAgainAsync(Command command, bool inTheWay, List<Func<Task<Words?>>> done)
+    {
+        foreach (Trashing deleted in command.Deleted.Where(d => d.InTheWay == inTheWay))
+        {
+            if (await ToTrashAsync(deleted) is { } kept)
+            {
+                return kept;
+            }
+            done.Add(() => FromTrashAsync(deleted));
         }
         return null;
     }
@@ -1103,6 +1122,10 @@ public sealed class CommandHistory
         /// its move to the Trash finds again first: a copy's as the copy made it, a deletion's once Undo put it back, null
         /// until then.</summary>
         internal Dictionary<string, (long Length, DateTime Written)>? Left { get; set; }
+
+        /// <summary>Whether it stood where a part that goes first (<see cref="Part.First"/>) puts something: it goes to the
+        /// Trash before the parts, and comes back once they are taken back.</summary>
+        public bool InTheWay { get; internal set; }
     }
 
     /// <summary>Something besides files a command changed (a run configuration's changes kept with the folder), named as the
@@ -1374,6 +1397,10 @@ public sealed class CommandHistory
                 deletions.Add(new Trashing(began, went));
             }
         }
+
+        /// <summary>What the command moved to the Trash by now stood in the way of its parts that go first
+        /// (<see cref="Trashing.InTheWay"/>).</summary>
+        public void ClearedTheWay() => deletions.ForEach(deleted => deleted.InTheWay = true);
 
         /// <summary>Moves back out of the Trash what the command moved there from a path now (<see cref="Deleted"/>), as Undo
         /// would, which leaves the command: null once back, else why not, where it stays for Undo to bring back.</summary>

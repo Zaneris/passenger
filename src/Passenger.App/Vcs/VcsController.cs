@@ -3022,11 +3022,12 @@ public sealed class VcsController : IDisposable
         }
     }
 
-    /// <summary>Puts files back as the last commit has them, the unversioned ones moved to the Trash once git has put
-    /// back the rest (<see cref="MoveToTrash"/>); the open ones take their text from disk again, once <paramref name="after"/>
-    /// has taken what it will of them. <paramref name="before"/> is run once what is open is saved, before anything goes back,
-    /// which nothing does where it says why not.</summary>
-    public async Task<VcsOutcome> RollbackAsync(IReadOnlyList<FileChange> changes, Func<Task<Words?>>? before = null, Action? after = null)
+    /// <summary>Puts files back as the last commit has them, the unversioned ones moved to the Trash once git has put back
+    /// the rest (<see cref="MoveToTrash"/>), what stands in the way of one before it (<see cref="Git.InTheWay"/>); the open ones
+    /// take their text from disk again, once <paramref name="after"/> has taken what it will of them. <paramref name="before"/>
+    /// is run with what was in the way once that is gone and what is open saved, before anything goes back, which nothing does
+    /// where it says why not.</summary>
+    public async Task<VcsOutcome> RollbackAsync(IReadOnlyList<FileChange> changes, Func<IReadOnlyList<string>, Task<Words?>>? before = null, Action? after = null)
     {
         if (git is not { } repository)
         {
@@ -3046,22 +3047,33 @@ public sealed class VcsController : IDisposable
             {
                 return Report(false, unsaved);
             }
-            if (before is not null && await before() is { } unkept)
+            using IDisposable? named = Activity?.Invoke(VcsWords.RollbackActivity);
+            IReadOnlyList<string> inTheWay = await BackgroundWork.Run(() => repository.InTheWay(changes));
+            if (await TrashedAsync(inTheWay) is { Count: > 0 } kept)
             {
+                await RefreshAsync();
+                return Report(false, kept.Aggregate(Clauses.Below));
+            }
+            if (before is not null && await before(inTheWay) is { } unkept)
+            {
+                await RefreshAsync();
                 return Report(false, unkept);
             }
-            using IDisposable? named = Activity?.Invoke(VcsWords.RollbackActivity);
             GitResult rolled = await repository.RollbackAsync(changes);
-            List<string> unversioned = [.. changes.Where(c => c.Kind is ChangeKind.Unversioned).Select(c => c.Path)];
-            IReadOnlyList<Words> stayed = unversioned.Count == 0 ? []
-                : MoveToTrash is { } trash ? await trash(VcsWords.RollbackNamed(Plural.Listed(Words.Names([.. changes.Select(c => c.Name)]))), unversioned)
-                : [.. unversioned.Select(p => VcsWords.LeftNoTrash(Words.Verbatim(Path.GetFileName(p))))];
+            // A name given back is the last commit's file by now, whatever was listed there.
+            HashSet<string> back = new(changes.Where(c => c.Kind is not ChangeKind.Unversioned).SelectMany(c => c.From is { } from ? new[] { from, c.Path } : [c.Path]), PathNames.Comparer);
+            IReadOnlyList<Words> stayed = await TrashedAsync([.. changes.Where(c => c.Kind is ChangeKind.Unversioned && !back.Contains(c.Path)
+                && !inTheWay.Any(way => PathNames.Within(c.Path, way))).Select(c => c.Path)]);
             after?.Invoke();
             ReloadOpenFiles();
             await RefreshAsync();
             Words[] said = [.. rolled.Succeeded ? [] : new[] { rolled.Said }, .. stayed];
             return said.Length == 0 ? Report(true, VcsWords.RolledBack(changes.Count)) : Report(false, said.Aggregate(Clauses.Below));
         }, refused => refused);
+
+        async Task<IReadOnlyList<Words>> TrashedAsync(IReadOnlyList<string> paths) => paths.Count == 0 ? []
+            : MoveToTrash is { } trash ? await trash(VcsWords.RollbackNamed(Plural.Listed(Words.Names([.. changes.Select(c => c.Name)]))), paths)
+            : [.. paths.Select(p => VcsWords.LeftNoTrash(Words.Verbatim(Path.GetFileName(p))))];
     }
 
     /// <summary>Runs a change to the working tree unless another is still running, which it refuses, answering with what

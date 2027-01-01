@@ -74,7 +74,7 @@ public sealed class LandedFiles(string kept)
             {
                 Directory.CreateDirectory(kept);
                 Held holds = HeldAt(path, Copy("before"), throughLinks);
-                holding.Add(new Landed(path, holds, holds) { ThroughLinks = throughLinks });
+                holding.Add(new Landed(path, holds, holds) { ThroughLinks = throughLinks, Folders = holds.IsNothing ? FoldersLacking(path) : [] });
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -82,6 +82,17 @@ public sealed class LandedFiles(string kept)
             }
         }
         return null;
+    }
+
+    /// <summary>The folders over a path that are not there, the highest first, which whatever makes the file makes.</summary>
+    private static IReadOnlyList<string> FoldersLacking(string path)
+    {
+        List<string> lacking = [];
+        for (string? over = Path.GetDirectoryName(path); over is not null && !Directory.Exists(over); over = Path.GetDirectoryName(over))
+        {
+            lacking.Insert(0, over);
+        }
+        return lacking;
     }
 
     /// <summary>Lets go of what some of those files held: what becomes of them is kept elsewhere (the Trash).</summary>
@@ -182,6 +193,9 @@ public sealed class LandedFiles(string kept)
         landed.Add(new Landed(path, new Held(before), new Held(after)) { ThroughLinks = true });
     }
 
+    /// <summary>What goes from its place before these are put there again (to the Trash), and so is not in their way.</summary>
+    public IReadOnlyList<string> GoneFirst { get; set; } = [];
+
     /// <summary>Why they cannot be taken back (or made again, given true) now, naming the first file not as that needs it;
     /// null when each is.</summary>
     public Words? Unlike(bool redo)
@@ -195,7 +209,7 @@ public sealed class LandedFiles(string kept)
                 string? link = file.ThroughLinks ? null : LinkAt(file.Path);
                 if (held.IsNothing && !file.ModeAlone)
                 {
-                    if (link is not null || File.Exists(file.Path))
+                    if ((link is not null || File.Exists(file.Path)) && !(redo && GoneFirst.Contains(file.Path, PathNames.Comparer)))
                     {
                         return EditorWords.AlreadyThere(name);
                     }

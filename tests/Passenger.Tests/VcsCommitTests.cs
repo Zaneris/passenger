@@ -35,6 +35,7 @@ public sealed class VcsCommitTests : VcsRig
         scope.Step("rollback puts back a file another program was reading and deletes a new one it held once they are let go", t => t.Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go(scope));
         scope.Step("one undo takes a rollback back whole and the question says so", t => t.One_undo_takes_a_rollback_back_whole_and_the_question_says_so(scope));
         scope.Step("undo of a rollback gives an open file its bytes again and one that stood where git has a link", t => t.Undo_of_a_rollback_gives_an_open_file_its_bytes_again_and_one_that_stood_where_git_has_a_link(scope));
+        scope.Step("a rollback gives back each name something else took since and one undo brings that back", t => t.A_rollback_gives_back_each_name_something_else_took_since_and_one_undo_brings_that_back(scope));
         scope.Step("rollback keeps a new file another program added to git on disk and says so first", t => t.Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first(scope));
         scope.Step("blank lines added at the end of a file show an added bar and a difference and roll back", t => t.Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back(scope));
         scope.Step("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(scope));
@@ -712,6 +713,70 @@ public sealed class VcsCommitTests : VcsRig
             Assert.Equal(VcsWords.IgnoringLine(name, decides, line.ToString(System.Globalization.CultureInfo.InvariantCulture), ".gitignore", pattern).Shown, window.Status);
             Assert.Equal(line - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
         }
+    }
+
+    /// <summary>A rollback leaves every file the last commit has as it has it where something else took its name since: a new
+    /// file at a renamed file's old name and the file of a removal from the index alone, both rows chosen, and, their rows
+    /// not chosen, a folder at a file's name and a file where a folder was. One Undo brings each back with what it held, and
+    /// Redo rolls back again (#4224).</summary>
+    private void A_rollback_gives_back_each_name_something_else_took_since_and_one_undo_brings_that_back(SharedScope scope)
+    {
+        string At(params string[] parts) => Path.Combine([folder, .. parts]);
+        (string Path, string Text)[] committed = [(At("Order.cs"), "class Order { }\n"), (At("local.json"), "{}\n"), (At("notes"), "notes\n"), (At("docs", "deep", "guide.md"), "a guide\n")];
+        foreach ((string path, string text) in committed)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Names to take");
+        Git("mv", "Order.cs", "OrderBase.cs");
+        Git("rm", "-q", "--cached", "local.json");
+        File.Delete(At("notes"));
+        Directory.Delete(At("docs"), recursive: true);
+        (string Path, string Text)[] since = [(At("OrderBase.cs"), "class Order { }\n"), (At("Order.cs"), "class Order : OrderBase { }\n"), (At("local.json"), "{ \"mine\": 1 }\n"),
+            (At("notes", "today.txt"), "today\n"), (At("docs"), "a file now\n")];
+        Directory.CreateDirectory(At("notes"));
+        foreach ((string path, string text) in since)
+        {
+            File.WriteAllText(path, text);
+        }
+        string before = Git("status", "--porcelain");
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
+        Ui.Landed(() => window.Vcs.Changes.Count == 8, () => $"the four changes and the four new files listed, not [{Listed()}]");
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.ShowToolWindow(ToolWindowIds.Commit);
+        Ui.Settle();
+        foreach (CommitRow row in window.CommitView.Rows.OfType<CommitRow>())
+        {
+            row.IsChosen = row.Change.Kind is not ChangeKind.Unversioned || row.Change.Name is "Order.cs" or "local.json";
+        }
+
+        RollbackChosen(window);
+        Ui.Landed(() => Git("status", "--porcelain").Length == 0, () => $"every file as the last commit has it, not [{Git("status", "--porcelain")}]: {window.Status}");
+        Rolled();
+
+        window.ShowToolWindow(ToolWindowIds.Explorer);
+        window.ExplorerView.Reveal(PathNames.Canonical(At("Shop.cs")));
+        Ui.Settle();
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == PathNames.Canonical(At("Shop.cs"))));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Landed(() => Git("status", "--porcelain") == before, () => $"one Undo to bring back what stood there, not [{Git("status", "--porcelain")}]: {window.Status}");
+        Assert.All(since, file => Assert.Equal(file.Text, File.ReadAllText(file.Path)));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(trash));
+
+        Ui.Run(window, EditorActions.Redo);
+        Ui.Landed(() => Git("status", "--porcelain").Length == 0, () => $"Redo to roll back again, not [{Git("status", "--porcelain")}]: {window.Status}");
+        Rolled();
+
+        void Rolled()
+        {
+            Ui.Settle();
+            Assert.All(committed, file => Assert.True(File.Exists(file.Path) && File.ReadAllText(file.Path) == file.Text, $"{file.Path} is not as the last commit has it: {window.Status}"));
+            Assert.False(File.Exists(At("OrderBase.cs")), "The rollback of a rename left the file at its new name");
+        }
+
+        string Listed() => string.Join(", ", window.Vcs.Changes.Select(c => $"{c.Name} ({c.Kind})"));
     }
 
     /// <summary>Rollback of a new file another program added to Git (git add, or a merge's), which no commit holds, keeps

@@ -3181,6 +3181,36 @@ public sealed partial class Git
         return GitResult.Refusal(reasons.Aggregate(Clauses.Below), restored.Succeeded ? 1 : restored.Code, restored.Output);
     }
 
+    /// <summary>What stands where a rollback of changes gives the last commit's files back, none of them: anything at a name a
+    /// rename or a removal left, a folder at a file's name, a file or a link where a file's folder was. Git writes over each,
+    /// or deletes it with all it holds, without a word (<see cref="RollbackAsync"/>). A folder that is a repository is a
+    /// submodule's, which stays.</summary>
+    public IReadOnlyList<string> InTheWay(IReadOnlyList<FileChange> changes)
+    {
+        HashSet<string> tracked = new(changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Deleted)).Select(c => c.Path), PathNames.Comparer);
+        HashSet<string> ways = new(PathNames.Comparer), looked = new(PathNames.Comparer);
+        foreach (FileChange change in changes.Where(c => c.Kind is not (ChangeKind.Unversioned or ChangeKind.Added) && !c.Submodule.HasFlag(SubmoduleChange.Submodule)))
+        {
+            string path = change.From ?? change.Path;
+            bool isFolder = Directory.Exists(path) && !IsLink(path);
+            bool left = change.From is not null || change.Kind is ChangeKind.Deleted;
+            if (isFolder ? !Path.Exists(Path.Combine(path, ".git")) : left && !tracked.Contains(path) && (File.Exists(path) || IsLink(path)))
+            {
+                ways.Add(path);
+            }
+            for (string? over = Path.GetDirectoryName(path); over is not null && PathNames.IsUnder(over, Root) && looked.Add(over); over = Path.GetDirectoryName(over))
+            {
+                if (!tracked.Contains(over) && (File.Exists(over) || IsLink(over)))
+                {
+                    ways.Add(over);
+                }
+            }
+        }
+        return [.. ways];
+
+        static bool IsLink(string path) => FileLinks.Is(new FileInfo(path));
+    }
+
     /// <summary>What the index holds of files, as <see cref="PutIndexAsync"/> puts it back: each entry, and that a file has none.</summary>
     public async Task<string> IndexOfAsync(IReadOnlyList<string> paths)
     {

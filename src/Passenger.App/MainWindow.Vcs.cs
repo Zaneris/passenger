@@ -1554,14 +1554,16 @@ public partial class MainWindow
         string state = StateFolder;
         string aside = MadeFolders.Aside(state, git.Root);
         LandedFiles landed = new(aside);
-        string before = string.Empty;
+        string? before = null;
         using CommandHistory.Recording made = Editors.Commands.RecordWrites(title);
         rollingBack = made;
         VcsOutcome outcome;
         try
         {
-            outcome = await vcs.RollbackAsync(changes, async () =>
+            outcome = await vcs.RollbackAsync(changes, async inTheWay =>
             {
+                made.ClearedTheWay();
+                landed.GoneFirst = inTheWay;
                 before = await git.IndexOfAsync(paths);
                 foreach (string path in shown)
                 {
@@ -1583,16 +1585,17 @@ public partial class MainWindow
             IdeErrors.Write($"What the rollback left in {path} is not kept for Undo: {why.Message}");
         }
         (string after, Words? unread) = await IndexAsync();
-        if (landed.Paths.Count == 0 && (before == after || unread is not null))
+        // Nothing read before it is nothing it changed: it was refused before its first write.
+        if (landed.Paths.Count == 0 && (before is null || before == after || unread is not null))
         {
             MadeFolders.Forget(aside);
             return outcome;
         }
         CommandHistory.Part files = LandedPart(landed, aside, title);
         made.Also(new CommandHistory.Part(landed.Paths.Count == 0 ? VcsWords.IndexPart : files.Name, files.Blocked,
-            async redo => await files.Put(redo) ?? (unread is null ? await PutIndexAsync(redo ? after : before) : null))
+            async redo => await files.Put(redo) ?? (unread is null ? await PutIndexAsync(redo ? after : before!) : null))
         {
-            Read = async redo => await files.Read!(redo) ?? (unread is null ? await IndexMovedAsync(redo ? before : after) : null),
+            Read = async redo => await files.Read!(redo) ?? (unread is null ? await IndexMovedAsync(redo ? before! : after) : null),
             Dropped = files.Dropped,
             First = true,
         });
