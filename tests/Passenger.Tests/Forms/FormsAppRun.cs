@@ -99,7 +99,10 @@ internal sealed class FormsAppRun : IAsyncDisposable
         {
             // Only what tells a program where it is: its windows are the X server's all the same.
             start.Environment["WAYLAND_DISPLAY"] = "nobody";
-            start.Environment["DBUS_SESSION_BUS_ADDRESS"] = Bus.Value;
+        }
+        if (seen && Bus.Value is { } bus)
+        {
+            start.Environment["DBUS_SESSION_BUS_ADDRESS"] = bus;
         }
         if (printServer is not null)
         {

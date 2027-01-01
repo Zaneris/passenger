@@ -20,6 +20,11 @@ internal sealed class StandInPortal : IPathMethodHandler, IAsyncDisposable
     /// <summary>Whether the person agrees to what they are asked.</summary>
     public bool Agrees { get; set; } = true;
 
+    /// <summary>Whether it takes what it is asked and answers nothing, as one that can't start; and whether it becomes so once it is to show a dialog for files.</summary>
+    public bool IsSilent { get; set; }
+
+    public bool IsSilentOnceAsked { get; set; }
+
     /// <summary>How often an app without a name asked, which is told that it needs one.</summary>
     public int Refused { get; private set; }
 
@@ -92,8 +97,22 @@ internal sealed class StandInPortal : IPathMethodHandler, IAsyncDisposable
         Message asked = context.Request;
         Reader reader = asked.GetBodyReader();
         string sender = asked.SenderAsString!.TrimStart(':').Replace('.', '_');
+        IsSilent |= IsSilentOnceAsked && asked.MemberAsString is "OpenFile" or "SaveFile";
+        if (IsSilent)
+        {
+            // Kept with no answer: one that ends here is answered that there is no such method.
+            context.DisposesAsynchronously = true;
+            return ValueTask.CompletedTask;
+        }
         switch (asked.MemberAsString)
         {
+            case "Get" when reader.ReadString() == "org.freedesktop.portal.FileChooser":
+                using (MessageWriter writer = context.CreateReplyWriter("v"))
+                {
+                    writer.WriteVariantUInt32(4);
+                    context.Reply(writer.CreateMessage());
+                }
+                break;
             case "Register":
                 App = reader.ReadString();
                 named.Add(sender);

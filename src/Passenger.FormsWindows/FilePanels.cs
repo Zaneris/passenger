@@ -16,7 +16,7 @@ internal static class FilePanels
         FilesChosen chosen = new([], null);
         try
         {
-            chosen = await ChosenAsync(over.StorageProvider, PanelKeys.Over(over), asked);
+            chosen = await FilesPortal.AskAsync(over, panels => ChosenAsync(panels, PanelKeys.Over(over), asked));
         }
         catch (Exception e)
         {
