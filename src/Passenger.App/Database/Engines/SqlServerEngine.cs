@@ -6,6 +6,8 @@ namespace Passenger.App.Database;
 /// <summary>SQL Server and Azure SQL, through Microsoft.Data.SqlClient.</summary>
 public sealed partial class SqlServerEngine : SqlEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.SqlServer;
+
     public override DatabaseKind Kind => DatabaseKind.SqlServer;
 
     public override Words Title => Words.Verbatim("SQL Server");

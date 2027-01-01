@@ -5,6 +5,8 @@ namespace Passenger.App.Database;
 /// <summary>MySQL and MariaDB, through MySqlConnector: a database is its one schema.</summary>
 public sealed partial class MySqlEngine : SqlEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.MySql;
+
     public override DatabaseKind Kind => DatabaseKind.MySql;
 
     public override Words Title => DatabaseWords.MySqlOrMariaDb;

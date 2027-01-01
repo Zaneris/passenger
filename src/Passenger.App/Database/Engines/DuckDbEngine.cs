@@ -5,6 +5,8 @@ namespace Passenger.App.Database;
 /// <summary>DuckDB: a file of its own, or a database in memory, through DuckDB.NET and the engine Passenger downloads.</summary>
 public sealed partial class DuckDbEngine : SqlEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.DuckDb;
+
     public override DatabaseKind Kind => DatabaseKind.DuckDb;
 
     public override Words Title => Words.Verbatim("DuckDB");

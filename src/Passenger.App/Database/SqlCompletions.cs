@@ -158,7 +158,7 @@ public static class SqlCompletions
             ? DatabaseWords.CompletionColumnOf(only, same.First().Column.Type) : DatabaseWords.CompletionColumnOfMore(same.First().Table, same.Select(c => c.Table).Distinct().Count() - 1)));
 
     /// <summary>A name as the database reads it: as written where it is a plain name (lower case alone for PostgreSQL, which
-    /// folds the rest, upper case alone for Snowflake, which folds it the other way), else in the database's quotes.</summary>
+    /// folds the rest, upper case alone for Snowflake, which folds it the other way) and none it reserves, else in the database's quotes.</summary>
     public static string Quoted(string name, DatabaseKind kind)
     {
         if (kind.Engine.ReadsFieldsAsWritten)
@@ -168,7 +168,7 @@ public static class SqlCompletions
         bool plain = name.Length > 0 && (char.IsLetter(name[0]) || name[0] == '_') && name.All(c => char.IsLetterOrDigit(c) || c == '_')
             && (kind.Engine.UnquotedNames != UnquotedNames.FoldedLower || !name.Any(char.IsUpper))
             && (kind.Engine.UnquotedNames != UnquotedNames.FoldedUpper || !name.Any(char.IsLower))
-            && !Common.Contains(name, StringComparer.OrdinalIgnoreCase);
+            && !Common.Contains(name, StringComparer.OrdinalIgnoreCase) && !kind.Engine.Reserves.Contains(name);
         return plain ? name : SqlText.QuotedName(kind, name);
     }
 

@@ -17,6 +17,8 @@ public enum HeldReadWay
 /// and how its pages, counts, plans and writes are asked (<see cref="DatabaseClient"/>), stand in its driver part.</summary>
 public abstract partial class SqlEngine : DatabaseEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.Postgres;
+
     public sealed override bool SpeaksSql => true;
 
     /// <summary>The types every one of them names alike, and what each takes.</summary>

@@ -6,6 +6,8 @@ namespace Passenger.App.Database;
 /// <summary>SQLite: a file of its own, opened through Microsoft.Data.Sqlite.</summary>
 public sealed partial class SqliteEngine : SqlEngine
 {
+    public override IReadOnlySet<string> Reserves => ReservedWords.Sqlite;
+
     public override DatabaseKind Kind => DatabaseKind.Sqlite;
 
     public override Words Title => Words.Verbatim("SQLite");

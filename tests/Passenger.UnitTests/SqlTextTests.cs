@@ -600,6 +600,14 @@ public sealed class SqlTextTests
         // Sent as written, never taken for the console's own COMMIT.
         Assert.True(SqlText.Prepares("prepare transaction 'x'", DatabaseKind.Postgres) && SqlText.TransactionOf("PREPARE TRANSACTION 'x'", DatabaseKind.Postgres) is null);
         Assert.False(SqlText.Prepares("PREPARE transactions AS SELECT 1", DatabaseKind.Postgres));
+        // What completion writes for a name is what the database reads as it: quoted where the word is reserved there, and nowhere else.
+        Cases.Each(new (DatabaseKind Kind, string Name, string Written)[]
+        {
+            (DatabaseKind.SqlServer, "Order", "[Order]"), (DatabaseKind.SqlServer, "User", "[User]"), (DatabaseKind.SqlServer, "Key", "[Key]"), (DatabaseKind.SqlServer, "Status", "Status"),
+            (DatabaseKind.MySql, "order", "`order`"), (DatabaseKind.MySql, "key", "`key`"), (DatabaseKind.MySql, "user", "user"),
+            (DatabaseKind.Postgres, "order", "\"order\""), (DatabaseKind.Postgres, "user", "\"user\""), (DatabaseKind.Postgres, "key", "key"), (DatabaseKind.Postgres, "Status", "\"Status\""),
+            (DatabaseKind.Sqlite, "Group", "\"Group\""), (DatabaseKind.Sqlite, "Key", "Key"), (DatabaseKind.DuckDb, "table", "\"table\""), (DatabaseKind.DuckDb, "name", "name"),
+        }, row => Assert.Equal(row.Written, SqlCompletions.Quoted(row.Name, row.Kind)), row => $"{row.Kind}: {row.Name}");
         // The tables whose every row a text's statements reach, each named as written, one read beside others in brackets.
         Cases.Each(new (DatabaseKind Kind, string Sql, string Tables)[]
         {
