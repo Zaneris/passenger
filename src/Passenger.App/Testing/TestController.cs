@@ -585,6 +585,7 @@ public sealed class TestController : IAsyncDisposable
         try
         {
             await ListedAsync(stop.Token);
+            ReadNow();
             if ((build || runner is null) && await DiscoverCore(workspace, build, stop.Token, ProjectsOf(choice)) is { } problem)
             {
                 return Came(problem);
@@ -738,7 +739,13 @@ public sealed class TestController : IAsyncDisposable
             {
                 working?.Say(Counted(TestingWords.ReadingCoverage));
                 Action<Words> said = UiThread.Marshal(log);
-                CoverageReport report = await BackgroundWork.Run(() => coverage.Read(said));
+                (Editors.OpenTexts texts, DateTime at) = read;
+                CoverageReport report = await BackgroundWork.Run(() =>
+                {
+                    CoverageReport measured = coverage.Read(said);
+                    measured.Measured = AsRead(measured, texts, at);
+                    return measured;
+                });
                 Measured(report, coverage.Unmeasured);
                 tally = Clauses.Then(tally, report.Said);
             }
@@ -901,6 +908,30 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>The coverage measured changed: a run with coverage ended, or it was cleared.</summary>
     public event EventHandler? CoverageChanged;
+
+    /// <summary>The open files' texts as the editor has them; none without a window.</summary>
+    public Func<Editors.OpenTexts> OpenTexts { get; init; } = () => Editors.OpenTexts.None;
+
+    /// <summary>The open files' texts as the tests' build read them, or as the run began where nothing was built, and when.</summary>
+    private (Editors.OpenTexts Texts, DateTime At) read = (Editors.OpenTexts.None, DateTime.MinValue);
+
+    private void ReadNow() => read = (OpenTexts(), DateTime.UtcNow);
+
+    /// <summary>The files a report names as they were measured: an open one's text as it was read, any other's the disk's where nothing wrote it
+    /// since. A worker's.</summary>
+    private static Dictionary<string, MeasuredFile> AsRead(CoverageReport report, Editors.OpenTexts texts, DateTime at)
+    {
+        Dictionary<string, MeasuredFile> files = new(PathNames.Comparer);
+        foreach ((string path, IReadOnlyList<CoveredLine> lines) in report.Files)
+        {
+            if ((texts.Open(path) ?? (FileStamp.WrittenAt(path) <= at ? texts.TextOf(path) : null)) is { } text)
+            {
+                Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, text);
+                files[path] = new MeasuredFile(CoverageReport.Placed(lines, compiled), TestReachState.LinesOf(text.ToString()), compiled);
+            }
+        }
+        return files;
+    }
 
     /// <summary>Takes a run's coverage in, what it left out said in the run's output.</summary>
     private void Measured(CoverageReport report, IReadOnlyList<Words> unmeasured)
@@ -1108,10 +1139,17 @@ public sealed class TestController : IAsyncDisposable
     {
         Action<Words> said = quiet ? _ => { } : log;
         bool Within(ProjectModel project) => scope is null || scope.Contains(project.Path);
+        Task<Run.BuildOutcome> BuiltAsync(IReadOnlyList<string> building)
+        {
+            Task<Run.BuildOutcome> built = this.build(building, cancel);
+            // Begun, the build has saved every file, which it reads as it is now.
+            ReadNow();
+            return built;
+        }
         (IReadOnlyList<ProjectModel> every, List<(ProjectModel Project, string Framework)> declaring) = Testing();
         // A game of GDScript alone has nothing to build for GUT's tests.
         if (build && Building([.. every.Where(Within), .. declaring.Select(d => d.Project).Where(Within)]) is { Count: > 0 } building
-            && await this.build(building, cancel) is { Succeeded: false } unbuilt)
+            && await BuiltAsync(building) is { Succeeded: false } unbuilt)
         {
             return unbuilt.Message;
         }

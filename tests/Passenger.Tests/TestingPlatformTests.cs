@@ -584,6 +584,12 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
             "the three projects' tests read from the code");
 
         Assert.True(window.Perform(AppActions.CoverAllTests));
+        // A line typed above the code as the tests built of it run (#4249).
+        Ui.PumpUntil(() => window.Tests.RunMethods.Count > 0, "the tests to be built and to run", TimeSpan.FromSeconds(300));
+        Assert.True(window.Tests.IsBusy, $"The run ended before anything could be typed: {window.BottomPanel.Tests.Status}");
+        editor.Focus();
+        editor.GoTo(new TextPosition(0, 0));
+        Ui.Press(window, "ENTER", settle: false);
         Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Coverage is not null, () => $"the run with coverage: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(300));
         // The xUnit v3 project's fact and theory rows ran under Coverlet too, where its copy ids them otherwise than the build.
         Assert.True(System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern};", ";") == "Tests passed: 7, failed: 0 of 7; 72% of lines (8 of 11), 75% of branches (3 of 4) run",
@@ -592,6 +598,8 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
             $"The xUnit v3 project's tests did not run under Coverlet: Triples {Method(window, "Triples")!.State}, Triples_each's rows [{string.Join(", ", Method(window, "Triples_each")!.Children.Select(r => $"{r.Name} {r.State}"))}]");
         EditorGutter gutter = editor.Gutter!;
         CoveredLines lines = gutter.Coverage.Lines!;
+        Assert.True(lines.At(5) is { State: CoverageState.Covered } && lines.At(4) is null, $"The marks don't stand a line further down, as the code does since the run built it: {lines.At(4)}, {lines.At(5)}");
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
         // Lines from zero: Twice's, Sign's if (one branch each project's), Sign's last (its zero never), Never's and Thrice's.
         Assert.Equal(CoverageState.Covered, lines.At(20)?.State);
         Assert.Equal(CoverageState.Covered, lines.At(4)?.State);
@@ -651,6 +659,20 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.Null(lines.At(4));
         Assert.Equal(CoverageState.Covered, lines.At(5)?.State);
         Assert.Equal(CoverageState.Missed, lines.At(18)?.State);
+        // Saved so, closed and opened again, and with one line changed, which then has none.
+        Assert.True(window.Perform(AppActions.Save), $"Save could not run: {window.Status}");
+        Ui.Settle();
+        Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Find(shapes)!), "The file's tab did not close");
+        string[] written = File.ReadAllLines(shapes);
+        written[18] += " // Changed";
+        File.WriteAllLines(shapes, written);
+        window.OpenFile(shapes);
+        Ui.Settle();
+        editor = window.EditorArea.CodeEditor;
+        gutter = editor.Gutter!;
+        lines = gutter.Coverage.Lines!;
+        Assert.True(lines.At(5) is { State: CoverageState.Covered } && lines.At(4) is null && lines.At(18) is null,
+            $"Opened again, the file's marks don't stand on the lines measured: {lines.At(4)}, {lines.At(5)}, and {lines.At(18)} on the one changed");
 
         // Exported as one Cobertura report, where the person names.
         string exported = Path.Combine(solution, "coverage.cobertura.xml");

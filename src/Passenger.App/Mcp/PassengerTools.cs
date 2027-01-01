@@ -2605,13 +2605,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private async Task<CoverageInfo> CoverageOfAsync(Testing.CoverageReport measured, IReadOnlyList<Words> unmeasured, int room, CancellationToken cancel)
     {
         Passenger.App.Editors.OpenTexts texts = Editors.Texts();
-        Dictionary<string, Lsp.ServerLines?> compiled = await BackgroundWork.Run(
-            () => measured.Files.Keys.ToDictionary(path => path, path => CSharp.ServerPlaces.CompiledIn(path, texts), PathNames.Comparer), cancel);
+        Dictionary<string, IReadOnlyList<Testing.CoveredLine>> marks = await BackgroundWork.Run(() => measured.Files.Keys.ToDictionary(path => path,
+            path => texts.Text(path) is { } now ? measured.Marks(path, Testing.TestReachState.LinesOf(now)) : [], PathNames.Comparer), cancel);
         List<CoveredFile> files = [];
         foreach ((string path, IReadOnlyList<Testing.CoveredLine> counted) in measured.Files)
         {
             Testing.CoverageCounts counts = counted.Aggregate(default(Testing.CoverageCounts), (c, l) => c.Plus(l));
-            IReadOnlyList<Testing.CoveredLine> lines = Testing.CoverageReport.Placed(counted, compiled[path]);
+            IReadOnlyList<Testing.CoveredLine> lines = marks[path];
             List<string> missed = [];
             for (int at = 0; at < lines.Count; at++)
             {
