@@ -1,3 +1,7 @@
+a button that nobody sees = of no form: Focusable; in a hidden panel: Focusable; hidden in a panel: Invisible, Focusable; in a panel: Focusable
+an edit box that nobody sees = of no form: Focusable; in a hidden panel: Focusable; hidden in a panel: Invisible, Focusable; in a panel: Focusable
+a list that nobody sees = of no form: Focusable; in a hidden panel: Focusable; hidden in a panel: Focusable; in a panel: Focusable
+a panel that nobody sees = of no form: Focusable; in a hidden panel: Focusable; hidden in a panel: Invisible, Focusable; in a panel: Focusable
 form = Client "Readers" value none is Focusable at 0,0 860x620 keys none does none help none none, holds 0
 form, walked = type 50032 "Readers" value none on True takes keys True has them  secret False read only  toggled , holds 0
 ok = PushButton "OK" value none is Focused, Focusable at 10,40 80x25 keys "Alt+o" does "Press" help none none, holds 0

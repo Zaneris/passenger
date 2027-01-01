@@ -18,8 +18,31 @@ internal static class Readers
     /// <summary>A control an app draws itself, which says no more of itself than it must.</summary>
     private sealed class Drawn : Control;
 
+    /// <summary>What a control says of itself that nobody sees, by itself or by what it lies in.</summary>
+    private static void OfUnseen()
+    {
+        using Form form = new() { StartPosition = FormStartPosition.Manual, Location = new Point(200, 200) };
+        Panel hidden = new() { Visible = false }, shown = new();
+        form.Controls.Add(hidden);
+        form.Controls.Add(shown);
+        form.Show();
+        foreach ((string kind, Func<Control> made) in new (string, Func<Control>)[] { ("a button", () => new Button()), ("an edit box", () => new TextBox()), ("a list", () => new ListBox()), ("a panel", () => new Panel()) })
+        {
+            List<string> told = [];
+            foreach ((string where, Control? holder, bool isSeen) in new (string, Control?, bool)[] { ("of no form", null, true), ("in a hidden panel", hidden, true), ("hidden in a panel", shown, false), ("in a panel", shown, true) })
+            {
+                using Control one = made();
+                (one.Parent, one.Visible) = (holder, isSeen);
+                _ = one.Handle;
+                told.Add($"{where}: {one.AccessibilityObject.State}");
+            }
+            Program.Tell($"{kind} that nobody sees", string.Join("; ", told));
+        }
+    }
+
     public static void Ask()
     {
+        OfUnseen();
         using Form form = new() { Text = "Readers", Name = "form", StartPosition = FormStartPosition.Manual, Location = new Point(60, 40), ClientSize = new Size(860, 620), AutoScaleMode = AutoScaleMode.None };
         shown = form;
         form.Controls.AddRange([.. Simple(), .. Boxes(), .. Lists(), .. Rest()]);

@@ -79,7 +79,7 @@ internal static class SystemSays
             return RowAt(window, row - 1) is { } place ? off | RowState(window, row - 1, place) : null;
         }
         nint mark = kind is SaidKinds.CheckBox or SaidKinds.Radio ? Desk.Send(window, Bm.GetCheck) : 0;
-        return off | (Desk.Focus == window.Handle ? SaidStates.Focused : 0) | (window.IsShown ? 0 : SaidStates.Invisible) | (mark == 1 ? SaidStates.Checked : mark == 2 ? SaidStates.Mixed : 0)
+        return off | (Desk.Focus == window.Handle ? SaidStates.Focused : 0) | (window.IsVisible ? 0 : SaidStates.Invisible) | (mark == 1 ? SaidStates.Checked : mark == 2 ? SaidStates.Mixed : 0)
             | (kind is SaidKinds.Text or SaidKinds.Image or SaidKinds.Group ? 0 : SaidStates.Focusable) | (kind is SaidKinds.Text or SaidKinds.ProgressBar || (kind == SaidKinds.Edit && window.Has(EditStyle.ReadOnly)) ? SaidStates.ReadOnly : 0)
             | (kind == SaidKinds.Edit && window.Has(EditStyle.Password) ? SaidStates.Protected : 0)
             | (window.State is TaskToggle toggle ? toggle.IsOpen ? SaidStates.Expanded : SaidStates.Collapsed : 0)
