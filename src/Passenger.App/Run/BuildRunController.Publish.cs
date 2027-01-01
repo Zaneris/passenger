@@ -232,11 +232,7 @@ public sealed partial class BuildRunController
         string staging = State.StateStore.CacheIn(parts.StateFolder(), "aspire-publish", ContainerLabels.FolderValue(request.Project));
         try
         {
-            if (Directory.Exists(staging))
-            {
-                Directory.Delete(staging, recursive: true);
-            }
-            Directory.CreateDirectory(staging);
+            await BackgroundWork.Run(() => PublishedEnv.Clear(staging));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

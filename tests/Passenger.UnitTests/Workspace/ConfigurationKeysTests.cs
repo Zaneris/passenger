@@ -55,6 +55,15 @@ public sealed class ConfigurationKeysTests
             string[] readings = [.. DotEnvFiles.Readings("KEY=\"begin\\qone\n  second line\n\"\n").Select(r => r.Value)];
             Assert.All((string[])["begin\\qone\n  second line\n", "begin\\qone", "beginqone", "second line"], known => Assert.Contains(known, readings));
         }),
+        ("one a tool makes anew keeps what was filled in, and takes the tool's word for the rest", () => Cases.Each<(string There, string Made, string? Before, string Filled)>(
+        [
+            ("PW=\n", "PW=\n", null, "PW=\n"),
+            ("# mine\nPW=\"a # b\" # kept\n", "# Parameter pw\nPW=\n", "PW=\n", "# mine\nPW=\"a # b\" # kept\n"),
+            ("IMAGE=api:1\nPORT=80\n", "IMAGE=api:2\nPORT=90\n", "IMAGE=api:1\nPORT=70\n", "IMAGE=api:2\nPORT=80\n"),
+            ("IMAGE=api:1\n", "IMAGE=api:2\n", null, "IMAGE=api:1\n"),
+            ("PW=", "PW=\n\n# The key,\n# long\nKEY=k\nTAG=\n", null, "PW=\n# The key,\n# long\nKEY=k\nTAG=\n"),
+            ("PW=\nOWN=1\n", "PW=given\n", null, "PW=given\nOWN=1\n"),
+        ], row => Assert.Equal(row.Filled, DotEnvFiles.Filled(row.There, row.Made, row.Before)))),
         ("a file is one by its name", () => Cases.Each<(string Name, bool Is)>(
         [
             (".env", true), (".env.local", true), (".env.example", false), (".env.sample", false), (".environment", false), ("shop.env", false),

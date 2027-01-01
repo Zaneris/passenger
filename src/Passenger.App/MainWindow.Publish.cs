@@ -244,8 +244,8 @@ public partial class MainWindow
 
     /// <summary>Lands the files a folder holds in another (an AppHost's publishers' output, in the order of their paths), each
     /// byte for byte, whatever it holds: those in the open folder as one command of global undo named by the title
-    /// (<see cref="LandInFolderAsync"/>), a file there already written over; any other folder's with
-    /// <see cref="AtomicFile.Write"/>. The files written, or why not.</summary>
+    /// (<see cref="LandInFolderAsync"/>), a file there already written over, but for what a person filled in of a .env
+    /// (<see cref="PublishedEnv"/>); any other folder's with <see cref="AtomicFile.Write"/>. The files written, or why not.</summary>
     private async Task<(IReadOnlyList<string> Written, Words? Problem)> LandFilesAsync(string from, string to, Words title)
     {
         List<(string From, string To)> files;
@@ -263,6 +263,31 @@ public partial class MainWindow
         {
             return ([], null);
         }
+        string[] filledIn = [.. written.Where(DotEnvFiles.Is)];
+        if (SaveBeforeWriting(filledIn) is { } unsaved)
+        {
+            return ([], unsaved);
+        }
+        if (await UnlandedAsync(filledIn) is { } unlanded)
+        {
+            return ([], RefusedException.Of(unlanded));
+        }
+        try
+        {
+            return await LandTakenAsync(await BackgroundWork.Run(() => PublishedEnv.Filled(files, from)), written, to, title);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return ([], RefusedException.Of(error));
+        }
+        finally
+        {
+            await BackgroundWork.Run(() => PublishedEnv.Forget(from));
+        }
+    }
+
+    private async Task<(IReadOnlyList<string> Written, Words? Problem)> LandTakenAsync(IReadOnlyList<(string From, string To)> files, IReadOnlyList<string> written, string to, Words title)
+    {
         if (Folder is { } open && (PathNames.IsUnder(to, open) || PathNames.Same(to, open)))
         {
             return await LandInFolderAsync(files, to, title) is { } refused ? ([], refused) : (written, null);

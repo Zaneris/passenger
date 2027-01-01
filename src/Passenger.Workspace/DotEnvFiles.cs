@@ -28,7 +28,7 @@ public static partial class DotEnvFiles
     /// written over several, as an output prints them one by one, and each line of the file read by itself.</summary>
     public static IEnumerable<(string Key, string Value)> Readings(string? text)
     {
-        foreach ((FileKey variable, string written) in Read(text))
+        foreach ((FileKey variable, string written, _) in Read(text))
         {
             string[] readings = [variable.Value, written, Unescaped(written, unknown: false)];
             foreach (string reading in readings.Distinct(StringComparer.Ordinal))
@@ -49,9 +49,59 @@ public static partial class DotEnvFiles
         }
     }
 
+    /// <summary>A file a tool makes anew (<paramref name="made"/>) over the one <paramref name="there"/>, which a person fills in: theirs as it
+    /// is, with the variables it lacks after it, each with the comment over it. A value of the one there gives way only where
+    /// it is blank, or stands as the tool last made it (<paramref name="before"/>, null where that isn't known).</summary>
+    public static string Filled(string there, string made, string? before)
+    {
+        Dictionary<string, string> news = Values(made), was = Values(before);
+        StringBuilder filled = new(there);
+        HashSet<string> held = new(StringComparer.Ordinal);
+        foreach ((FileKey variable, _, (int Start, int End) after) in Read(there).Reverse())
+        {
+            held.Add(variable.Key);
+            string value = there[after.Start..after.End].Trim();
+            if (news.TryGetValue(variable.Key, out string? now) && now != value && (value.Length == 0 || was.GetValueOrDefault(variable.Key) == value))
+            {
+                filled.Remove(after.Start, after.End - after.Start).Insert(after.Start, now);
+            }
+        }
+        foreach ((FileKey variable, _, (int Start, int End) after) in Read(made))
+        {
+            if (held.Add(variable.Key))
+            {
+                int from = Over(made, variable.Start);
+                filled.Append(filled.Length > 0 && filled[^1] != '\n' ? "\n" : string.Empty).Append(made, from, after.End - from).Append('\n');
+            }
+        }
+        return filled.ToString();
+
+        static Dictionary<string, string> Values(string? text)
+        {
+            Dictionary<string, string> values = new(StringComparer.Ordinal);
+            foreach ((FileKey variable, _, (int Start, int End) after) in Read(text))
+            {
+                values[variable.Key] = text![after.Start..after.End].Trim();
+            }
+            return values;
+        }
+
+        // Where the comment right over a place's line begins, else the line.
+        static int Over(string text, int at)
+        {
+            int line = text.LastIndexOf('\n', Math.Max(0, at - 1)) + 1;
+            while (line > 0 && text.LastIndexOf('\n', Math.Max(0, line - 2)) + 1 is int above && above < line && text.AsSpan(above, line - above).TrimStart() is ['#', ..])
+            {
+                line = above;
+            }
+            return line;
+        }
+    }
+
     /// <summary>Each variable with its value as written, without the quotes round it: one in quotes up to the quote that
-    /// closes it, on a later line too, whatever follows; any other, or one nothing closes, up to its line's end or a comment.</summary>
-    private static IEnumerable<(FileKey Variable, string Written)> Read(string? text)
+    /// closes it, on a later line too, whatever follows; any other, or one nothing closes, up to its line's end or a comment;
+    /// and where all after its '=' stands.</summary>
+    private static IEnumerable<(FileKey Variable, string Written, (int Start, int End) After)> Read(string? text)
     {
         text ??= string.Empty;
         int next = 0;
@@ -62,8 +112,8 @@ public static partial class DotEnvFiles
             int end = from < text.Length && text[from] is '"' or '\'' ? End(text, from) : 0;
             string written = end > 0 ? text[(from + 1)..end] : Unquoted(value.Value.Trim());
             string read = end == 0 ? written : text[from] is '"' ? Unescaped(written, unknown: true) : written.Replace("\\'", "'", StringComparison.Ordinal);
-            yield return (new FileKey(name.Value, name.Index, name.Index + name.Length, read), written);
             next = end > 0 ? end + 1 : value.Index + value.Length;
+            yield return (new FileKey(name.Value, name.Index, name.Index + name.Length, read), written, (value.Index, next));
         }
     }
 
