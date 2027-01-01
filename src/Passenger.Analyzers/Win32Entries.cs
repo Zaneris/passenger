@@ -10,6 +10,7 @@ namespace Passenger.Analyzers;
 /// ordinal order of the names, and Entries.Fill, which writes their addresses to the native library's table in that order.
 /// An entry lets no exception leave it: one is given to Failures.Of with the function's name, and the function answers the
 /// class's Failed. What failed, where the answer says so (LastError), is left where .NET reads it for the program. One marked [Same], whose answer never varies, says so to Failures.Same at its first call.
+/// One with places it gives texts in ([GivesText]) is there again for each of them .NET may read back itself, and for both: its name with their places after it, each after an underscore.
 /// What the program's own code threw while the answer had called it is no failure of the answer: Failures.Leaves hands it on to whoever called one marked [HandsOn].</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class Win32Entries : IIncrementalGenerator
@@ -22,7 +23,7 @@ public sealed class Win32Entries : IIncrementalGenerator
             (node, _) => node is ClassDeclarationSyntax, (found, _) => new EquatableEntries(EntriesOf((INamedTypeSymbol)found.TargetSymbol, found.Attributes[0])));
         context.RegisterSourceOutput(classes.Collect(), (output, found) =>
         {
-            Entry[] entries = [.. found.SelectMany(each => each.Entries).Distinct().OrderBy(each => each.Name, StringComparer.Ordinal)];
+            Entry[] entries = [.. found.SelectMany(each => each.Entries).Distinct().OrderBy(each => each.Name + each.Turned, StringComparer.Ordinal)];
             if (entries.Length > 0)
             {
                 output.AddSource("Entries.g.cs", SourceText.From(Written(entries), Encoding.UTF8));
@@ -36,13 +37,20 @@ public sealed class Win32Entries : IIncrementalGenerator
         foreach (IMethodSymbol method in type.GetMembers().OfType<IMethodSymbol>().Where(m => m.IsStatic && m.DeclaredAccessibility == Accessibility.Public && m.MethodKind == MethodKind.Ordinary))
         {
             string returned = method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            string parameters = string.Join(", ", method.Parameters.Select((p, at) => $"{(Has(p, "HasText") ? $"[global::{Home}HasText] " : string.Empty)}{p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)} a{at}"));
+            string parameters = string.Join(", ", method.Parameters.Select((p, at) => $"{Mark(p, "HasText")}{Mark(p, "GivesText")}{p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)} a{at}"));
             string arguments = string.Join(", ", method.Parameters.Select((_, at) => $"a{at}"));
             string types = string.Concat(method.Parameters.Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ", ")) + returned;
             bool same = Has(method, "Same");
             bool handsOn = Has(method, "HandsOn");
-            yield return new Entry(method.Name, $"global::{type.ToDisplayString()}.{method.Name}({arguments})", returned, parameters, types, same, handsOn, (int)failed);
+            int[] gives = [.. method.Parameters.Where(p => Has(p, "GivesText")).Select(p => p.Ordinal)];
+            foreach (int[] turned in (int[][])[[], .. gives.Select(each => (int[])[each]), .. gives.Length > 1 ? [gives] : (int[][])[]])
+            {
+                yield return new Entry(method.Name, string.Concat(turned.Select(each => $"_{each}")), $"global::{type.ToDisplayString()}.{method.Name}({arguments})", string.Join(", ", turned.Select(each => $"(nint)a{each}")),
+                    returned, parameters, types, same, handsOn, (int)failed);
+            }
         }
+
+        static string Mark(IParameterSymbol parameter, string mark) => Has(parameter, mark) ? $"[global::{Home}{mark}] " : string.Empty;
     }
 
     private static bool Has(ISymbol told, string mark) => told.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == $"{Home}{mark}Attribute");
@@ -64,15 +72,24 @@ public sealed class Win32Entries : IIncrementalGenerator
         text.AppendLine("        public static void Fill(nint* table)").AppendLine("        {");
         for (int at = 0; at < entries.Length; at++)
         {
-            text.Append("            table[").Append(at).Append("] = (nint)(delegate* unmanaged<").Append(entries[at].Types).Append(">)&").Append(entries[at].Name).AppendLine(";");
+            text.Append("            table[").Append(at).Append("] = (nint)(delegate* unmanaged<").Append(entries[at].Types).Append(">)&").Append(entries[at].Name).Append(entries[at].Turned).AppendLine(";");
         }
         text.AppendLine("        }");
         foreach (Entry entry in entries)
         {
             bool answers = entry.Returned != "void";
             text.AppendLine().AppendLine("        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]");
-            text.Append("        public static ").Append(entry.Returned).Append(' ').Append(entry.Name).Append('(').Append(entry.Parameters).AppendLine(")");
-            text.AppendLine("        {").AppendLine("            global::Passenger.Win32.LastError.Begin();").AppendLine("            try").AppendLine("            {");
+            text.Append("        public static ").Append(entry.Returned).Append(' ').Append(entry.Name).Append(entry.Turned).Append('(').Append(entry.Parameters).AppendLine(")");
+            text.AppendLine("        {").AppendLine("            global::Passenger.Win32.LastError.Begin();");
+            if (entry.Places.Length > 0)
+            {
+                text.AppendLine("            (nint, nint) turned = global::Passenger.Win32.OneByte.Turned;");
+            }
+            text.AppendLine("            try").AppendLine("            {");
+            if (entry.Places.Length > 0)
+            {
+                text.Append("                global::Passenger.Win32.OneByte.Turned = (").Append(entry.Places).Append(entry.Places.Contains(",") ? string.Empty : ", 0").AppendLine(");");
+            }
             if (entry.Same)
             {
                 text.Append("                global::Passenger.Win32.Failures.Same(\"").Append(entry.Name).AppendLine("\");");
@@ -84,13 +101,13 @@ public sealed class Win32Entries : IIncrementalGenerator
             {
                 text.Append("                return unchecked((").Append(entry.Returned).Append(")(global::Passenger.Win32.Failures.Answer(e, ").Append(entry.Failed).AppendLine(")));");
             }
-            text.AppendLine("            }").AppendLine("            finally").AppendLine("            {").AppendLine("                global::Passenger.Win32.LastError.Leave();").AppendLine("            }").AppendLine("        }");
+            text.AppendLine("            }").AppendLine("            finally").AppendLine("            {").Append(entry.Places.Length > 0 ? "                global::Passenger.Win32.OneByte.Turned = turned;\n" : string.Empty).AppendLine("                global::Passenger.Win32.LastError.Leave();").AppendLine("            }").AppendLine("        }");
         }
         return text.AppendLine("    }").AppendLine("}").ToString();
     }
 
-    /// <summary>One function's entry, its signature as the generated code writes it.</summary>
-    private record struct Entry(string Name, string Call, string Returned, string Parameters, string Types, bool Same, bool HandsOn, int Failed);
+    /// <summary>One function's entry, its signature as the generated code writes it, and the places of it that .NET reads back.</summary>
+    private record struct Entry(string Name, string Turned, string Call, string Places, string Returned, string Parameters, string Types, bool Same, bool HandsOn, int Failed);
 
     /// <summary>A class's entries, equal where each is, so an edit of a method's body generates nothing again.</summary>
     private sealed class EquatableEntries(IEnumerable<Entry> entries) : IEquatable<EquatableEntries>

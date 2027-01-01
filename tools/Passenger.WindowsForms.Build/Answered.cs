@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 
@@ -7,7 +8,7 @@ namespace Passenger.WindowsForms.Build;
 /// address, which is a handle's or a number's as well.</summary>
 internal sealed class Answered
 {
-    private const string Entries = "Passenger.Win32.Entries", Marked = "System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute", HasText = "HasTextAttribute";
+    private const string Entries = "Passenger.Win32.Entries", Entry = "System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute", HasText = "HasTextAttribute", GivesText = "GivesTextAttribute";
 
     private readonly MetadataReader metadata;
     private readonly Dictionary<string, MethodDefinition> entries;
@@ -19,7 +20,7 @@ internal sealed class Answered
         metadata = new PEReader(new MemoryStream(answers)).GetMetadataReader();
         shapes = new Shapes(metadata);
         TypeDefinition type = metadata.TypeDefinitions.Select(metadata.GetTypeDefinition).FirstOrDefault(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}" == Entries);
-        entries = type.GetMethods().Select(metadata.GetMethodDefinition).Where(method => method.GetCustomAttributes().Any(each => Members.TypeOf(metadata, metadata.GetCustomAttribute(each)) == Marked))
+        entries = type.GetMethods().Select(metadata.GetMethodDefinition).Where(method => method.GetCustomAttributes().Any(each => Members.TypeOf(metadata, metadata.GetCustomAttribute(each)) == Entry))
             .ToDictionary(method => metadata.GetString(method.Name), StringComparer.Ordinal);
     }
 
@@ -33,13 +34,22 @@ internal sealed class Answered
     {
         MethodDefinition own = entries[function];
         MethodSignature<Shape> ours = own.DecodeSignature(shapes, null), theirs = import.DecodeSignature(new Shapes(app), null);
-        HashSet<int> told = [.. own.GetParameters().Select(metadata.GetParameter).Where(each => each.GetCustomAttributes().Any(IsText)).Select(each => each.SequenceNumber - 1)];
+        IReadOnlyList<int> told = Marked(own, HasText);
         return IsApart(ours.ReturnType, false, app, theirs.ReturnType)
             || ours.ParameterTypes.Zip(theirs.ParameterTypes).Index().Any(each => IsApart(each.Item.First, told.Contains(each.Index), app, each.Item.Second));
+    }
 
-        // The mark is a type of Passenger.Win32's own.
-        bool IsText(CustomAttributeHandle handle) => metadata.GetCustomAttribute(handle).Constructor is { Kind: HandleKind.MethodDefinition } made
-            && metadata.GetString(metadata.GetTypeDefinition(metadata.GetMethodDefinition((MethodDefinitionHandle)made).GetDeclaringType()).Name) == HasText;
+    /// <summary>A function of one byte a letter as it is there for an import whose texts at some places .NET reads back itself: by its name alone where it gives none there.</summary>
+    public string For(string function, IReadOnlyCollection<int> turned) =>
+        function + string.Concat(Marked(entries[function], GivesText).Where(turned.Contains).Select(at => string.Create(CultureInfo.InvariantCulture, $"_{at}")));
+
+    /// <summary>The places of the parameters with a mark, which is a type of Passenger.Win32's own.</summary>
+    private IReadOnlyList<int> Marked(MethodDefinition own, string mark)
+    {
+        return [.. own.GetParameters().Select(metadata.GetParameter).Where(each => each.GetCustomAttributes().Any(IsIt)).Select(each => each.SequenceNumber - 1)];
+
+        bool IsIt(CustomAttributeHandle handle) => metadata.GetCustomAttribute(handle).Constructor is { Kind: HandleKind.MethodDefinition } made
+            && metadata.GetString(metadata.GetTypeDefinition(metadata.GetMethodDefinition((MethodDefinitionHandle)made).GetDeclaringType()).Name) == mark;
     }
 
     private bool IsApart(Shape ours, bool isTold, MetadataReader app, Shape theirs)

@@ -25,6 +25,10 @@ public sealed class OneByteImportsTests
         [StructLayout(LayoutKind.Sequential)] struct Bytes { public int A, B, C, D, E, F, G, H, I, J, K; public byte First, Last, Default, Break; }
         [StructLayout(LayoutKind.Sequential)] struct Letters { public int A, B, C, D, E, F, G, H, I, J, K; public char First, Last, Default, Break; }
         [StructLayout(LayoutKind.Sequential)] struct Screen { public int Size, A, B, C, D, E, F, G, H, I; }
+        [StructLayout(LayoutKind.Sequential)] struct Shown { public IntPtr Icon; public int At; public uint How; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string Kind; }
+        [StructLayout(LayoutKind.Sequential)] struct Told { public Face In; }
+        delegate int Hears(ref Told font, IntPtr metrics, uint kind, IntPtr given);
+        delegate int Takes(IntPtr font, IntPtr metrics, uint kind, IntPtr given);
         enum What : uint { Ever }
         """;
 
@@ -62,6 +66,13 @@ public sealed class OneByteImportsTests
         ("a structure without its text", "[DllImport(\"user32\")] static extern bool GetMonitorInfo(IntPtr screen, ref Screen into);", "GetMonitorInfoW"),
         ("a structure's text, which another import has at an address", "[DllImport(\"gdi32\")] static extern IntPtr CreateFontIndirect(ref Face font); [DllImport(\"gdi32\")] static extern int EnumFontFamiliesEx(IntPtr context, ref Face font, IntPtr each, IntPtr given, What none); [DllImport(\"user32\")] static extern bool GetMenuItemInfo(ref Face menu, uint item, bool by, ref Item into);",
             "CreateFontIndirectA EnumFontFamiliesExA GetMenuItemInfoA"),
+        ("a key's name .NET turns, its class at an address", "[DllImport(\"advapi32.dll\")] static extern int RegEnumKeyEx(IntPtr key, uint index, StringBuilder name, ref uint nameRoom, IntPtr reserved, IntPtr lpClass, IntPtr lpcbClass, out long written);", "RegEnumKeyExA_2"),
+        ("a value's name .NET turns, what it holds at an address", "[DllImport(\"advapi32.dll\")] static extern int RegEnumValue(IntPtr key, uint index, StringBuilder name, ref uint nameRoom, IntPtr reserved, IntPtr type, IntPtr data, IntPtr dataRoom);", "RegEnumValueA_2"),
+        ("what it holds turned, its name in bytes", "[DllImport(\"advapi32.dll\")] static extern int RegEnumValue(IntPtr key, uint index, byte[] name, ref uint nameRoom, IntPtr reserved, IntPtr type, [Out] char[] data, IntPtr dataRoom);", "RegEnumValueA_6"),
+        ("a text turned by the function of one byte's name, its file at an address", "[DllImport(\"kernel32\")] static extern uint GetPrivateProfileStringA(string section, string key, IntPtr otherwise, StringBuilder into, uint room, string file);", "GetPrivateProfileStringA_3"),
+        ("texts in place within a structure, the file by its item", "[DllImport(\"shell32.dll\")] static extern IntPtr SHGetFileInfo(IntPtr item, uint attributes, ref Shown into, uint size, uint what);", "SHGetFileInfoA_2"),
+        ("a font at an address, those found told in a structure", "[DllImport(\"gdi32\")] static extern int EnumFontFamiliesEx(IntPtr context, IntPtr font, Hears each, IntPtr given, What none);", "EnumFontFamiliesExA_2"),
+        ("the same told at an address", "[DllImport(\"gdi32\")] static extern int EnumFontFamiliesEx(IntPtr context, IntPtr font, Takes each, IntPtr given, What none);", "EnumFontFamiliesExA"),
     ];
 
     private static readonly Answered Ours = new(File.ReadAllBytes(typeof(Answers).Assembly.Location));

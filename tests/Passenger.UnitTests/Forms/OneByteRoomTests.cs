@@ -135,6 +135,54 @@ public sealed unsafe class OneByteRoomTests : IDisposable
             .Where(name => name.EndsWith('A') && typeof(Entries).GetMethod(name[..^1] + "W") is not null).Order(StringComparer.Ordinal), filling.Select(each => each.Name).Concat(Reading).Order(StringComparer.Ordinal)))]);
     }
 
+    /// <summary>.NET reads what it turns itself as UTF-8, for which it makes three bytes' room a letter, and in place within a structure the one it says: a text too long for that ends in a whole letter (#4302).</summary>
+    [Fact]
+    public void A_text_that_NET_reads_back_itself_is_whole_in_the_room_it_makes_for_it()
+    {
+        const int NameAt = 16, NameRoom = 260, Shown = 360;
+        string file = new string('\u00FC', 200) + ".zzz";
+        Cases.All(
+        [
+            ("a place of its own", () => InWindow("Edit", 0, box =>
+            {
+                foreach (int room in (int[])[1, 2, 3, Word.Length, Word.Length + 1, 100])
+                {
+                    (int told, byte[] given) = Watch(room * 3, at => Turned(at, () => OneByteWindowCalls.GetWindowTextA(box, at, room)));
+                    string whole = Word[..Math.Min(Word.Length, room - 1)];
+                    Assert.Equal((whole.Length, whole), (told, Encoding.UTF8.GetString(given, 0, Array.IndexOf(given, (byte)0))));
+                }
+            })),
+            ("a value of the registry's", () => InRegistry(key => Lend("ProductName", name =>
+            {
+                uint length = 200;
+                uint* room = &length;
+                (int told, byte[] given) = Watch(600, at => Turned(at, () => OneByteRegistryCalls.RegQueryValueExA(key, (byte*)name, null, null, at, room)));
+                Assert.Equal((0, RuntimeInformation.OSDescription), (told, Encoding.UTF8.GetString(given, 0, Array.IndexOf(given, (byte)0))));
+                return 0;
+            }))),
+            ("a place within a structure", () => Lend(file, name =>
+            {
+                (int told, byte[] given) = Watch(Shown, at => Turned(at, () => (int)OneByteShellCalls.SHGetFileInfoA((byte*)name, 0, (MachineCalls.FileTold*)at, Shown, 0x210)));
+                Assert.NotEqual(0, told);
+                Assert.Equal(new string('\u00FC', (NameRoom - 1) / 2), Encoding.UTF8.GetString(given, NameAt, Array.IndexOf(given, (byte)0, NameAt) - NameAt));
+                return 0;
+            })),
+        ]);
+
+        static int Turned(byte* place, Func<int> asks)
+        {
+            OneByte.Turned = ((nint)place, 0);
+            try
+            {
+                return asks();
+            }
+            finally
+            {
+                OneByte.Turned = default;
+            }
+        }
+    }
+
     /// <summary>A printer's settings and names lie in memory of the program's that outlives the dialog, and are handed in again: their texts are of one byte there, all else nearer for it.</summary>
     [Fact]
     public void A_printer_chosen_is_kept_in_letters_of_one_byte_and_taken_back_so()

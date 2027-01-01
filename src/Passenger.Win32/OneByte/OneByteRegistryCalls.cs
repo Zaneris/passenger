@@ -49,7 +49,7 @@ internal static unsafe class OneByteRegistryCalls
     public static int RegQueryInfoKeyA(nint key, byte* className, int* classRoom, nint reserved, int* keys, int* keyRoom, int* classMost, int* values, int* nameRoom, int* valueRoom, int* security, int* written) =>
         RegistryCalls.RegQueryInfoKeyW(key, null, classRoom, reserved, keys, keyRoom, classMost, values, nameRoom, valueRoom, security, written);
 
-    public static int RegEnumKeyExA(nint key, int index, byte* name, int* room, int* reserved, byte* className, int* classRoom, long* written)
+    public static int RegEnumKeyExA(nint key, int index, [GivesText] byte* name, int* room, int* reserved, byte* className, int* classRoom, long* written)
     {
         char* wide = stackalloc char[MostLetters];
         int length = MostLetters, told = RegistryCalls.RegEnumKeyExW(key, index, wide, &length, reserved, null, classRoom, written);
@@ -67,14 +67,14 @@ internal static unsafe class OneByteRegistryCalls
 
     private delegate int Reads(int* kind, byte* data, uint* length);
 
-    public static int RegQueryValueExA(nint key, byte* name, int* reserved, int* kind, [HasText] byte* data, uint* length)
+    public static int RegQueryValueExA(nint key, byte* name, int* reserved, int* kind, [HasText, GivesText] byte* data, uint* length)
     {
         using Lent named = Lent.Of(name);
         nint at = (nint)named.At;
         return Value((told, made, room) => RegistryCalls.RegQueryValueExW(key, (char*)at, reserved, told, made, room), kind, data, length);
     }
 
-    public static int RegEnumValueA(nint key, int index, byte* name, int* room, nint reserved, int* kind, [HasText] byte* data, int* length)
+    public static int RegEnumValueA(nint key, int index, [GivesText] byte* name, int* room, nint reserved, int* kind, [HasText, GivesText] byte* data, int* length)
     {
         char* wide = stackalloc char[MostLetters];
         int had = MostLetters, told = RegistryCalls.RegEnumValueW(key, index, wide, &had, reserved, null, null, null);
@@ -99,6 +99,7 @@ internal static unsafe class OneByteRegistryCalls
             return told;
         }
         byte[] bytes = new byte[size + sizeof(char)];
+        char[]? letters = null;
         fixed (byte* made = bytes)
         {
             told = reads(&of, made, &size);
@@ -114,7 +115,7 @@ internal static unsafe class OneByteRegistryCalls
             {
                 // Each letter's byte lies before the letters still to be read.
                 size /= sizeof(char);
-                char[] letters = new ReadOnlySpan<char>(made, (int)size).ToArray();
+                letters = new ReadOnlySpan<char>(made, (int)size).ToArray();
                 OneByte.Write(letters, bytes);
             }
         }
@@ -123,7 +124,11 @@ internal static unsafe class OneByteRegistryCalls
         {
             *length = size;
         }
-        if (data != null && room >= size)
+        if (data != null && room >= size && letters is not null && OneByte.IsTurned(data))
+        {
+            OneByte.Turn(letters, data);
+        }
+        else if (data != null && room >= size)
         {
             bytes.AsSpan(0, (int)size).CopyTo(new Span<byte>(data, (int)size));
         }

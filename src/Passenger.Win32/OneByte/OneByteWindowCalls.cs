@@ -47,9 +47,9 @@ internal static unsafe class OneByteWindowCalls
         return WindowCalls.FindWindowExW(holder, after, kind.At, named.At);
     }
 
-    public static int GetClassNameA(nint handle, byte* into, int room) => OneByte.Fill(into, room, (made, most) => WindowCalls.GetClassNameW(handle, made, most));
+    public static int GetClassNameA(nint handle, [GivesText] byte* into, int room) => OneByte.Fill(into, room, (made, most) => WindowCalls.GetClassNameW(handle, made, most));
 
-    public static int GetWindowTextA(nint handle, byte* into, int room) => OneByte.Fill(into, room, (made, most) => WindowCalls.GetWindowTextW(handle, made, most));
+    public static int GetWindowTextA(nint handle, [GivesText] byte* into, int room) => OneByte.Fill(into, room, (made, most) => WindowCalls.GetWindowTextW(handle, made, most));
 
     [HandsOn]
     public static int SetWindowTextA(nint handle, byte* text)
@@ -58,7 +58,7 @@ internal static unsafe class OneByteWindowCalls
         return WindowCalls.SetWindowTextW(handle, given.At);
     }
 
-    public static uint GetDlgItemTextA(nint window, int id, byte* into, int most) => (uint)OneByte.Fill(into, most, (made, room) => (int)ByHandWindowCalls.GetDlgItemTextW(window, id, made, room));
+    public static uint GetDlgItemTextA(nint window, int id, [GivesText] byte* into, int most) => (uint)OneByte.Fill(into, most, (made, room) => (int)ByHandWindowCalls.GetDlgItemTextW(window, id, made, room));
 
     public static int SetDlgItemTextA(nint window, int id, byte* text)
     {
@@ -92,7 +92,7 @@ internal static unsafe class OneByteWindowCalls
         return (how & (Picture | Drawn | SystemMenu.Line)) != 0 ? default : Lent.Of(text);
     }
 
-    public static int GetMenuStringA(nint menu, uint item, byte* into, int most, uint how) => OneByte.Fill(into, most, (made, room) => MenuCalls.GetMenuStringW(menu, item, made, room, how));
+    public static int GetMenuStringA(nint menu, uint item, [GivesText] byte* into, int most, uint how) => OneByte.Fill(into, most, (made, room) => MenuCalls.GetMenuStringW(menu, item, made, room, how));
 
     public static int GetMenuItemInfoA(nint menu, uint item, int byPlace, MenuCalls.ItemDescribed* into)
     {
@@ -112,7 +112,7 @@ internal static unsafe class OneByteWindowCalls
         return answered;
     }
 
-    public static int GetMonitorInfoA(nint monitor, MonitorDescribed* into)
+    public static int GetMonitorInfoA(nint monitor, [GivesText] MonitorDescribed* into)
     {
         const int Plain = 40;
         MonitorDescribed told = new() { Size = (uint)sizeof(MonitorDescribed) };
@@ -126,7 +126,7 @@ internal static unsafe class OneByteWindowCalls
     }
 
     /// <summary>Of all that is asked here only fonts have texts in them, alone or in what the system draws its frames and icons with.</summary>
-    public static int SystemParametersInfoA(uint action, uint parameter, [HasText] void* into, uint update)
+    public static int SystemParametersInfoA(uint action, uint parameter, [HasText, GivesText] void* into, uint update)
     {
         const uint IconTitleFont = 0x1F, NonClientMetrics = 0x29, IconMetrics = 0x2D;
         const int IconsSize = 108;
@@ -162,5 +162,5 @@ internal static unsafe class OneByteWindowCalls
     public static uint RegisterClipboardFormatA(byte* name) => RegisterWindowMessageA(name);
 
     /// <summary>Where there is room for an end alone not even that is written.</summary>
-    public static int GetClipboardFormatNameA(uint format, byte* into, int room) => room <= 1 ? 0 : OneByte.Fill(into, room, (made, most) => MessageCalls.GetClipboardFormatNameW(format, made, most));
+    public static int GetClipboardFormatNameA(uint format, [GivesText] byte* into, int room) => room <= 1 ? 0 : OneByte.Fill(into, room, (made, most) => MessageCalls.GetClipboardFormatNameW(format, made, most));
 }

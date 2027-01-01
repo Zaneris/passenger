@@ -10,13 +10,13 @@ internal static unsafe class OneByteSystemCalls
     /// <summary>A name given where the program says how much room there is, or how much it takes.</summary>
     private static int Named(byte* into, uint* room, FillsWithRoom asks) => OneByte.Fill(into, (int)Math.Min(*room, int.MaxValue), (made, _) => asks(made, room));
 
-    public static int GetComputerNameA(byte* into, int* room) => Named(into, (uint*)room, (made, most) => KernelCalls.GetComputerNameW(made, (int*)most));
+    public static int GetComputerNameA([GivesText] byte* into, int* room) => Named(into, (uint*)room, (made, most) => KernelCalls.GetComputerNameW(made, (int*)most));
 
-    public static int GetUserNameA(byte* into, uint* room) => Named(into, room, ByHandCalls.GetUserNameW);
+    public static int GetUserNameA([GivesText] byte* into, uint* room) => Named(into, room, ByHandCalls.GetUserNameW);
 
-    public static int GetDefaultPrinterA(byte* into, uint* room) => Named(into, room, SpoolCalls.GetDefaultPrinterW);
+    public static int GetDefaultPrinterA([GivesText] byte* into, uint* room) => Named(into, room, SpoolCalls.GetDefaultPrinterW);
 
-    public static uint GetModuleFileNameA(nint module, byte* into, uint most) => (uint)OneByte.Fill(into, (int)Math.Min(most, int.MaxValue), (made, room) => (int)KernelCalls.GetModuleFileNameW(module, made, (uint)room));
+    public static uint GetModuleFileNameA(nint module, [GivesText] byte* into, uint most) => (uint)OneByte.Fill(into, (int)Math.Min(most, int.MaxValue), (made, room) => (int)KernelCalls.GetModuleFileNameW(module, made, (uint)room));
 
     public static nint GetModuleHandleA(byte* name)
     {
@@ -104,7 +104,7 @@ internal static unsafe class OneByteSystemCalls
         }
     }
 
-    public static int DocumentPropertiesA(nint owner, nint opened, byte* device, PrintMode* into, PrintMode* given, uint asks)
+    public static int DocumentPropertiesA(nint owner, nint opened, byte* device, [GivesText] PrintMode* into, PrintMode* given, uint asks)
     {
         const uint Gives = 0x2;
         using Lent named = Lent.Of(device);

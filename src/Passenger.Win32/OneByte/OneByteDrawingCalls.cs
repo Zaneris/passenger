@@ -39,7 +39,7 @@ internal static unsafe class OneByteDrawingCalls
         return Contexts.CreateFontIndirectW(described == null ? null : &wide);
     }
 
-    public static int GetObjectA(nint handle, int size, [HasText] void* into)
+    public static int GetObjectA(nint handle, int size, [HasText, GivesText] void* into)
     {
         if (Handles.Of<GdiObject>(handle) is not GdiFont font)
         {
@@ -56,7 +56,7 @@ internal static unsafe class OneByteDrawingCalls
     }
 
     /// <summary>Unlike the one of two bytes a letter it doesn't count the end it writes.</summary>
-    public static int GetTextFaceA(nint context, int most, byte* into)
+    public static int GetTextFaceA(nint context, int most, [GivesText] byte* into)
     {
         if (into == null)
         {
@@ -76,21 +76,22 @@ internal static unsafe class OneByteDrawingCalls
         return answered;
     }
 
-    public static int EnumFontFamiliesExA(nint context, FontDescribed* asked, delegate* unmanaged<FontTold*, MetricsTold*, uint, nint, int> each, nint given, uint none)
+    public static int EnumFontFamiliesExA(nint context, FontDescribed* asked, [GivesText] delegate* unmanaged<FontTold*, MetricsTold*, uint, nint, int> each, nint given, uint none)
     {
         FontDescribed wide = asked == null ? default : LetteredShapes.FontOf(asked);
+        bool isTurned = OneByte.IsTurned(each);
         return ByHandDrawingCalls.EachFont(asked == null ? null : &wide, (font, metrics, kind) =>
         {
             const int NewsAt = 56, WideNewsAt = 60;
             byte* described = stackalloc byte[LetteredShapes.Narrowed(sizeof(FontTold), LetteredShapes.Listed)], measured = stackalloc byte[NewsAt + sizeof(MetricsTold) - WideNewsAt];
-            LetteredShapes.Narrow(font, sizeof(FontTold), LetteredShapes.Listed, described, int.MaxValue);
+            LetteredShapes.Narrow(font, sizeof(FontTold), LetteredShapes.Listed, described, int.MaxValue, isTurned);
             LetteredShapes.Give(metrics->Metrics, measured);
             Buffer.MemoryCopy((byte*)metrics + WideNewsAt, measured + NewsAt, sizeof(MetricsTold) - WideNewsAt, sizeof(MetricsTold) - WideNewsAt);
             return each((FontTold*)described, (MetricsTold*)measured, kind, given);
         });
     }
 
-    public static int EnumFontFamiliesA(nint context, byte* family, delegate* unmanaged<FontTold*, MetricsTold*, uint, nint, int> each, nint given)
+    public static int EnumFontFamiliesA(nint context, byte* family, [GivesText] delegate* unmanaged<FontTold*, MetricsTold*, uint, nint, int> each, nint given)
     {
         FontDescribed asked = FontDescribed.Of(OneByte.Read(family) ?? string.Empty, 0, 0, italic: false);
         FontDescribed* narrow = stackalloc FontDescribed[1];

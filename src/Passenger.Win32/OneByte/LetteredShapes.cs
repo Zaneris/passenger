@@ -16,8 +16,10 @@ internal static unsafe class LetteredShapes
     /// <summary>How large a structure is with one byte a letter.</summary>
     public static int Narrowed(int size, Text[] texts) => size - texts.Sum(each => each.Letters);
 
-    /// <summary>Gives a program a structure as far as it has room for it, and of the place of each text what that takes with its end.</summary>
-    public static void Narrow(void* from, int size, Text[] texts, void* into, int room)
+    public static void Narrow(void* from, int size, Text[] texts, void* into, int room) => Narrow(from, size, texts, into, room, OneByte.IsTurned(into));
+
+    /// <summary>Gives a program a structure as far as it has room for it, and of the place of each text what that takes with its end: of one .NET reads back, as much as its place holds.</summary>
+    public static void Narrow(void* from, int size, Text[] texts, void* into, int room, bool isTurned)
     {
         Span<byte> given = new(into, Math.Min(Narrowed(size, texts), Math.Max(0, room)));
         int read = 0, written = 0;
@@ -26,9 +28,17 @@ internal static unsafe class LetteredShapes
             Copy(given, new ReadOnlySpan<byte>((byte*)from + read, each.At - read));
             (read, written) = (each.At, written + each.At - read);
             ReadOnlySpan<char> text = new((byte*)from + read, each.Letters);
-            byte[] letters = new byte[text.IndexOf('\0') is >= 0 and int end ? end + 1 : text.Length];
-            OneByte.Write(text[..letters.Length], letters);
-            Copy(given, letters);
+            int length = text.IndexOf('\0') is >= 0 and int end ? end : text.Length;
+            byte[] letters = new byte[isTurned ? each.Letters : Math.Min(length + 1, each.Letters)];
+            if (isTurned)
+            {
+                Copy(given, letters.AsSpan(0, OneByte.Turn(text[..length], letters.AsSpan(0, each.Letters - 1)) + 1));
+            }
+            else
+            {
+                OneByte.Write(text[..letters.Length], letters);
+                Copy(given, letters);
+            }
             (read, written) = (read + (each.Letters * sizeof(char)), written + each.Letters);
         }
         Copy(given, new ReadOnlySpan<byte>((byte*)from + read, size - read));

@@ -53,17 +53,28 @@ internal static unsafe class ProfileCalls
         return Give(text.AsSpan(), isList, into, room);
     }
 
-    public static uint GetPrivateProfileStringA(byte* section, byte* key, byte* otherwise, byte* into, uint room, byte* file)
+    public static uint GetPrivateProfileStringA(byte* section, byte* key, byte* otherwise, [GivesText] byte* into, uint room, byte* file)
     {
         (string text, bool isList) = Asked(TextOf(section), TextOf(key), TextOf(otherwise), TextOf(file));
-        return Give<byte>(Bytes(text), isList, into, room);
+        return Give(text, isList, into, room);
     }
 
-    private static byte[] Bytes(string text)
+    private static uint Give(string text, bool isList, byte* into, uint room)
     {
-        byte[] made = new byte[text.Length];
-        OneByte.Write(text, made);
-        return made;
+        if (OneByte.IsTurned(into))
+        {
+            // No more than it takes: a room may be said that nobody has.
+            char[] made = new char[Math.Min(room, text.Length + 2)];
+            fixed (char* letters = made)
+            {
+                uint given = Give(text.AsSpan(), isList, letters, (uint)made.Length);
+                OneByte.Turn(made, into);
+                return given;
+            }
+        }
+        byte[] bytes = new byte[text.Length];
+        OneByte.Write(text, bytes);
+        return Give<byte>(bytes, isList, into, room);
     }
 
     public static uint GetPrivateProfileIntW(char* section, char* key, int otherwise, char* file) => Number(TextOf(section), TextOf(key), otherwise, TextOf(file));
@@ -95,13 +106,13 @@ internal static unsafe class ProfileCalls
 
     public static uint GetPrivateProfileSectionW(char* section, char* into, uint room, char* file) => Give(LinesOf(TextOf(section), TextOf(file)).AsSpan(), true, into, room);
 
-    public static uint GetPrivateProfileSectionA(byte* section, byte* into, uint room, byte* file) => Give<byte>(Bytes(LinesOf(TextOf(section), TextOf(file))), true, into, room);
+    public static uint GetPrivateProfileSectionA(byte* section, [GivesText] byte* into, uint room, byte* file) => Give(LinesOf(TextOf(section), TextOf(file)), true, into, room);
 
     private static string LinesOf(string? section, string? file) => string.Concat(ProfileFile.Of(file ?? string.Empty).Lines(section ?? string.Empty).Select(line => line + '\0'));
 
     public static uint GetPrivateProfileSectionNamesW(char* into, uint room, char* file) => Give(Asked(null, null, null, TextOf(file)).Text.AsSpan(), true, into, room);
 
-    public static uint GetPrivateProfileSectionNamesA(byte* into, uint room, byte* file) => Give<byte>(Bytes(Asked(null, null, null, TextOf(file)).Text), true, into, room);
+    public static uint GetPrivateProfileSectionNamesA([GivesText] byte* into, uint room, byte* file) => Give(Asked(null, null, null, TextOf(file)).Text, true, into, room);
 
     public static int WritePrivateProfileStringW(char* section, char* key, char* value, char* file) => Write(TextOf(section), TextOf(key), TextOf(value), TextOf(file));
 

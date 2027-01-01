@@ -7,7 +7,7 @@ namespace Passenger.WindowsForms.Build;
 
 /// <summary>The functions of Windows' an app calls by hand (DllImport). Most are there twice, for letters of one byte and of two, by an A or a W at the name's end,
 /// which .NET adds on Windows alone. Elsewhere an import is given the one of two wherever .NET turns each of its texts, and the one of one where the app takes one apart
-/// itself. Which of an assembly's imports have to say so is found here, with what they hand over.</summary>
+/// itself, as it is there for what .NET reads back beside that. Which of an assembly's imports have to say so is found here, with what they hand over.</summary>
 internal static class Imports
 {
     /// <summary>An import to be given another name, and letters of two bytes where it is wide.</summary>
@@ -69,9 +69,9 @@ internal static class Imports
                     : each.Handed.Lettered.First(elsewhere.ContainsKey) is var shared ? $"its {metadata.GetString(metadata.GetTypeDefinition(shared).Name)} goes to {elsewhere[shared]} with letters of one byte" : string.Empty;
                 yield return new Import(each.Row, each.Method, each.Was, each.Was, false, [], [], $"{each.Was}, as {why}");
             }
-            else if (each.Was != one)
+            else if (answered.For(one, Handed.Turned(metadata, metadata.GetMethodDefinition(each.Method))) is var name && each.Was != name)
             {
-                yield return new Import(each.Row, each.Method, each.Was, one, false, [], []);
+                yield return new Import(each.Row, each.Method, each.Was, name, false, [], []);
             }
         }
     }
@@ -134,9 +134,7 @@ internal static class Imports
             }
             return new Handed([.. structures], [.. lettered], texts);
 
-            bool IsOne(BlobHandle told) => IsOf(told, OneByte) || IsOf(told, ByTheSystem);
-
-            bool IsOf(BlobHandle told, byte kind) => !told.IsNil && metadata.GetBlobReader(told).ReadByte() == kind;
+            bool IsOne(BlobHandle told) => IsOf(metadata, told, OneByte) || IsOf(metadata, told, ByTheSystem);
 
             void Add(TypeDefinitionHandle handle)
             {
@@ -171,16 +169,45 @@ internal static class Imports
                     {
                         texts.Add(each);
                     }
-                    Kinds of = new();
-                    string kind = field.DecodeSignature(of, null);
-                    bool isText = kind is "System.String" or "System.Char" or "System.Char[]" or "System.Text.StringBuilder" || IsOf(field.GetMarshallingDescriptor(), InPlace);
-                    if (isText && (type.Attributes & TypeAttributes.StringFormatMask) == TypeAttributes.AnsiClass)
+                    (bool isText, List<TypeDefinitionHandle> own) = TextIn(metadata, field);
+                    if (isText && IsLettered(type))
                     {
                         lettered.Add(handle);
                     }
-                    of.Own.ForEach(Add);
+                    own.ForEach(Add);
                 }
             }
+        }
+
+        /// <summary>Which of a method's parameters, by their places, are places for texts of one byte a letter that .NET reads back itself: in them, in a structure, or in what is called back.</summary>
+        public static IReadOnlyList<int> Turned(MetadataReader metadata, MethodDefinition method)
+        {
+            Shapes shapes = new(metadata);
+            return [.. method.DecodeSignature(shapes, null).ParameterTypes.Index().Where(each => IsTurned(each.Item)).Select(each => each.Index)];
+
+            bool IsTurned(Shape shape) => shape.Kind == ShapeKind.Buffer || Has(shape) || (shape.Kind == ShapeKind.Callback
+                && metadata.GetTypeDefinition(shape.Own).GetMethods().Select(metadata.GetMethodDefinition).Any(each => metadata.GetString(each.Name) == "Invoke" && each.DecodeSignature(shapes, null).ParameterTypes.Any(Has)));
+
+            bool Has(Shape shape) => (shape.Kind == ShapeKind.Pointer ? shape.To! : shape) is { Kind: ShapeKind.Structure, Own: var own } && HasLetters(own, []);
+
+            bool HasLetters(TypeDefinitionHandle handle, HashSet<TypeDefinitionHandle> seen)
+            {
+                TypeDefinition type = metadata.GetTypeDefinition(handle);
+                return seen.Add(handle) && type.GetFields().Select(metadata.GetFieldDefinition).Where(field => (field.Attributes & FieldAttributes.Static) == 0).Select(field => TextIn(metadata, field))
+                    .Any(each => (each.IsText && IsLettered(type)) || each.Own.Any(within => HasLetters(within, seen)));
+            }
+        }
+
+        private static bool IsOf(MetadataReader metadata, BlobHandle told, byte kind) => !told.IsNil && metadata.GetBlobReader(told).ReadByte() == kind;
+
+        private static bool IsLettered(TypeDefinition type) => (type.Attributes & TypeAttributes.StringFormatMask) == TypeAttributes.AnsiClass;
+
+        /// <summary>Whether a structure's field is a text, and the types of the assembly's own it names.</summary>
+        private static (bool IsText, List<TypeDefinitionHandle> Own) TextIn(MetadataReader metadata, FieldDefinition field)
+        {
+            Kinds of = new();
+            string kind = field.DecodeSignature(of, null);
+            return (kind is "System.String" or "System.Char" or "System.Char[]" or "System.Text.StringBuilder" || IsOf(metadata, field.GetMarshallingDescriptor(), InPlace), of.Own);
         }
     }
 

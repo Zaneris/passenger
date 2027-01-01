@@ -149,6 +149,59 @@ internal static class ByHand
         public string Device;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Shown
+    {
+        public IntPtr Icon;
+        public int At;
+        public uint How;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string Name;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
+        public string Kind;
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern IntPtr SHGetFileInfo(IntPtr path, uint attributes, ref Shown into, uint size, uint what);
+
+    [DllImport("advapi32.dll")]
+    private static extern int RegEnumKeyEx(IntPtr key, uint index, StringBuilder name, ref uint nameRoom, IntPtr reserved, IntPtr lpClass, IntPtr lpcbClass, out long written);
+
+    [DllImport("advapi32.dll")]
+    private static extern int RegEnumValue(IntPtr key, uint index, StringBuilder name, ref uint nameRoom, IntPtr reserved, IntPtr type, IntPtr data, ref uint dataRoom);
+
+    /// <summary>Texts that .NET turns beside one at an address, which the program takes apart itself or has none for.</summary>
+    private static void RunMixed()
+    {
+        const string Own = @"Software\FormsApp by hand", Word = "Grüße";
+        const uint ByName = 0x210;
+        using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Own))
+        {
+            key.CreateSubKey(Word).Dispose();
+            key.SetValue("Größe", Word);
+            // A name that fills its room but for the end.
+            StringBuilder name = new(Word.Length + 1);
+            uint room = (uint)name.Capacity, dataRoom = 20;
+            int told = RegEnumKeyEx(key.Handle.DangerousGetHandle(), 0, name, ref room, 0, 0, 0, out _);
+            Program.Say($"a key {told} {name} of {room}");
+            IntPtr data = Marshal.AllocHGlobal((int)dataRoom);
+            room = (uint)name.Capacity;
+            told = RegEnumValue(key.Handle.DangerousGetHandle(), 0, name, ref room, 0, 0, data, ref dataRoom);
+            byte[] bytes = new byte[dataRoom];
+            Marshal.Copy(data, bytes, 0, bytes.Length);
+            Marshal.FreeHGlobal(data);
+            Program.Say($"a value {told} {name} of {room}, in bytes {Encoding.Latin1.GetString(bytes).TrimEnd('\0')} of {dataRoom}");
+        }
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(Own);
+        IntPtr path = Marshal.StringToHGlobalAnsi($"{Word}.zzz");
+        Shown shown = default;
+        SHGetFileInfo(path, 0, ref shown, (uint)Marshal.SizeOf<Shown>(), ByName);
+        Marshal.FreeHGlobal(path);
+        Program.Say($"a file {shown.Name}");
+    }
+
     public static void Run()
     {
         using Form form = new() { Text = "Grüße 你好" };
@@ -168,5 +221,6 @@ internal static class ByHand
         Program.Say($"of a class {new string(kind, 0, length).StartsWith("WindowsForms", StringComparison.Ordinal)}, themed {SetWindowTheme(window, "Explorer", null)}");
         Screen screen = new() { Size = Marshal.SizeOf<Screen>() };
         Program.Say($"screen {GetMonitorInfo(MonitorFromWindow(window, 2), ref screen)} {screen.Device.StartsWith(@"\\.\", StringComparison.Ordinal)} {screen.Right > screen.Left}");
+        RunMixed();
     }
 }

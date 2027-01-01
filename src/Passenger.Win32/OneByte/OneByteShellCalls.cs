@@ -4,7 +4,7 @@ namespace Passenger.Win32;
 [Answers(Failed = 0)]
 internal static unsafe class OneByteShellCalls
 {
-    public static uint DragQueryFileA(nint files, uint which, byte* into, uint room) => (uint)OneByte.Fill(into, (int)Math.Min(room, int.MaxValue), (made, most) => (int)ShellCalls.DragQueryFileW(files, which, made, (uint)most));
+    public static uint DragQueryFileA(nint files, uint which, [GivesText] byte* into, uint room) => (uint)OneByte.Fill(into, (int)Math.Min(room, int.MaxValue), (made, most) => (int)ShellCalls.DragQueryFileW(files, which, made, (uint)most));
 
     [Same]
     public static nint ExtractAssociatedIconA(nint instance, byte* file, ushort* index) => IconCalls.ExtractAssociatedIconW(instance, null, index);
@@ -22,7 +22,7 @@ internal static unsafe class OneByteShellCalls
         return IconCalls.SHDefExtractIconW(named.At, index, flags, large, small, size);
     }
 
-    public static nint SHGetFileInfoA(byte* file, uint attributes, MachineCalls.FileTold* into, uint size, uint what)
+    public static nint SHGetFileInfoA(byte* file, uint attributes, [GivesText] MachineCalls.FileTold* into, uint size, uint what)
     {
         const uint ByItem = 0x8;
         int narrow = LetteredShapes.Narrowed(sizeof(MachineCalls.FileTold), LetteredShapes.File);

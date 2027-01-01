@@ -23,6 +23,12 @@ internal enum ShapeKind
 
     Structure,
 
+    /// <summary>A place for a text that .NET turns itself.</summary>
+    Buffer,
+
+    /// <summary>What a function calls back.</summary>
+    Callback,
+
     /// <summary>One whose size isn't known here.</summary>
     Unknown,
 }
@@ -131,14 +137,14 @@ internal sealed class Shapes(MetadataReader metadata) : ISignatureTypeProvider<S
         string basis = type.BaseType.Kind == HandleKind.TypeReference ? Names.Reference(reader, (TypeReferenceHandle)type.BaseType) : string.Empty;
         return basis switch
         {
-            "System.MulticastDelegate" => Shape.Plain(AddressSize),
+            "System.MulticastDelegate" => new Shape(ShapeKind.Callback, AddressSize, AddressSize, null, handle),
             "System.Enum" => type.GetFields().Select(reader.GetFieldDefinition).First(field => (field.Attributes & FieldAttributes.Static) == 0).DecodeSignature(this, null) with { Kind = ShapeKind.Plain },
             _ => new Shape(ShapeKind.Structure, 0, 0, null, handle),
         };
     }
 
     public Shape GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) =>
-        Known.GetValueOrDefault(Names.Reference(reader, handle)) ?? new Shape(ShapeKind.Unknown, 0, 1);
+        Names.Reference(reader, handle) is "System.Text.StringBuilder" ? new Shape(ShapeKind.Buffer, AddressSize, AddressSize) : Known.GetValueOrDefault(Names.Reference(reader, handle)) ?? new Shape(ShapeKind.Unknown, 0, 1);
 
     public Shape GetTypeFromSpecification(MetadataReader reader, object? context, TypeSpecificationHandle handle, byte rawTypeKind) => reader.GetTypeSpecification(handle).DecodeSignature(this, context);
 
@@ -146,7 +152,7 @@ internal sealed class Shapes(MetadataReader metadata) : ISignatureTypeProvider<S
 
     public Shape GetByReferenceType(Shape elementType) => GetPointerType(elementType);
 
-    public Shape GetSZArrayType(Shape elementType) => GetPointerType(elementType);
+    public Shape GetSZArrayType(Shape elementType) => elementType.Kind == ShapeKind.Letter ? new Shape(ShapeKind.Buffer, AddressSize, AddressSize, elementType) : GetPointerType(elementType);
 
     public Shape GetArrayType(Shape elementType, ArrayShape shape) => GetPointerType(elementType);
 

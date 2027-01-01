@@ -26,6 +26,11 @@ internal sealed class HandsOnAttribute : Attribute;
 [AttributeUsage(AttributeTargets.Parameter)]
 internal sealed class HasTextAttribute : Attribute;
 
+/// <summary>A place a function of one byte a letter gives a text in, or what it calls back with one. It is there once more for each of these .NET reads back itself, by the function's name
+/// and their places among its parameters: off Windows .NET takes UTF-8 for it (<see cref="OneByte.IsTurned"/>).</summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+internal sealed class GivesTextAttribute : Attribute;
+
 /// <summary>The answers put in place of the system libraries a program names in its P/Invokes: the native library whose
 /// exports are the functions answered, its table filled once.</summary>
 public static unsafe class Answers

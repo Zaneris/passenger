@@ -1,11 +1,12 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Unicode;
 
 namespace Passenger.Win32;
 
 /// <summary>Texts as the functions of one byte a letter hand them over (their names end in A). What they give is of the page programs are told they have
 /// (<see cref="LetterCalls.Western"/>), one byte for each letter; what they are given is that too, or UTF-8 where it reads as such, which is what .NET makes of a text for
-/// them off Windows.</summary>
+/// them off Windows. Where .NET reads back itself what they give, that is UTF-8 as well.</summary>
 internal static unsafe class OneByte
 {
     /// <summary>The most letters asked for at once, whatever room a program says it has.</summary>
@@ -14,6 +15,14 @@ internal static unsafe class OneByte
     private static readonly UTF8Encoding Strict = new(false, throwOnInvalidBytes: true);
 
     private static readonly Encoding Page = LetterCalls.PageOf(LetterCalls.Western);
+
+    /// <summary>The places of the call under way, two at most, whose texts .NET reads back itself, as the package's build step saw by the program's import.</summary>
+    [ThreadStatic]
+    private static (nint, nint) turned;
+
+    public static (nint, nint) Turned { get => turned; set => turned = value; }
+
+    public static bool IsTurned(void* place) => place != null && ((nint)place == turned.Item1 || (nint)place == turned.Item2);
 
     public static string Read(ReadOnlySpan<byte> bytes)
     {
@@ -41,6 +50,16 @@ internal static unsafe class OneByte
         }
     }
 
+    /// <summary>Writes letters for .NET to read, which has made room for three bytes each; how many bytes they take.</summary>
+    public static int Turn(ReadOnlySpan<char> text, byte* into) => Turn(text, new Span<byte>(into, checked(text.Length * 3)));
+
+    /// <summary>As many whole letters for .NET to read as there is room for.</summary>
+    public static int Turn(ReadOnlySpan<char> text, Span<byte> into)
+    {
+        Utf8.FromUtf16(text, into, out _, out int written);
+        return written;
+    }
+
     /// <summary>Writes as much of a text as there is room for, its end after it; how many letters of it.</summary>
     public static int Put(ReadOnlySpan<char> text, byte* into, int room)
     {
@@ -49,6 +68,11 @@ internal static unsafe class OneByte
             return 0;
         }
         int length = Math.Min(text.Length, room - 1);
+        if (IsTurned(into))
+        {
+            into[Turn(text[..length], into)] = 0;
+            return length;
+        }
         Write(text[..length], new Span<byte>(into, length));
         into[length] = 0;
         return length;
