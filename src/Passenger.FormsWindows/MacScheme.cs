@@ -80,8 +80,12 @@ internal static unsafe partial class MacScheme
         if (answer is null)
         {
             const int NoHost = -1003;
-            nint domain = Words("NSURLErrorDomain"), failure = objc_msgSend(objc_getClass("NSError"), sel_registerName("errorWithDomain:code:userInfo:"), domain, NoHost, 0);
+            // With the address, by which a page that isn't there is told as one that failed (MacFailures): without it nobody hears of it, and the program waits for good.
+            nint domain = Words("NSURLErrorDomain"), name = Words("NSErrorFailingURLKey");
+            nint at = objc_msgSend(objc_getClass("NSDictionary"), sel_registerName("dictionaryWithObject:forKey:"), Send(Send(task, "request"), "URL"), name);
+            nint failure = objc_msgSend(objc_getClass("NSError"), sel_registerName("errorWithDomain:code:userInfo:"), domain, NoHost, at);
             Send(domain, "release");
+            Send(name, "release");
             End(task, () => objc_msgSend(task, sel_registerName("didFailWithError:"), failure));
             return;
         }
