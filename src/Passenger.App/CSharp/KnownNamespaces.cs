@@ -49,11 +49,15 @@ public sealed class KnownNamespaces
     public Words? Short(string message) => ShortNames.Of(message, names.Contains) is string said && said != message ? Words.Verbatim(said) : null;
 
     /// <summary>What a diagnostic says to the person: Passenger's own words as they are, else the server's, short.</summary>
-    public Words? Worded(Diagnostic diagnostic) => diagnostic.Worded ?? Short(MessageFlow.Of(diagnostic.Message));
+    public Words? Worded(Diagnostic diagnostic) => diagnostic.Worded ?? (IsOfNamespaces(diagnostic.Code) ? null : Short(MessageFlow.Of(diagnostic.Message)));
+
+    /// <summary>Whether a problem is about a namespace and its folder: both it names are whole, the one expected known
+    /// to no code yet.</summary>
+    private static bool IsOfNamespaces(string? code) => code == RoslynNames.NamespaceOfFolder;
 
     /// <summary>A build's problem as it is shown: one of C# code with its types short, any other as it is.</summary>
     public Problem Told(Problem problem) =>
-        problem.Worded is null or { IsVerbatim: true } && IsOfCode(problem) ? problem with { Worded = Short(problem.Message) } : problem;
+        problem.Worded is null or { IsVerbatim: true } && IsOfCode(problem) && !IsOfNamespaces(problem.Code) ? problem with { Worded = Short(problem.Message) } : problem;
 
     private static bool IsOfCode(Problem problem) => problem.Code is ['C', 'S', >= '0' and <= '9', ..]
         || RazorFiles.Is(problem.Path) || ".cs".Equals(Path.GetExtension(problem.Path), StringComparison.OrdinalIgnoreCase);

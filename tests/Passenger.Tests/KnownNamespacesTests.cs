@@ -34,5 +34,15 @@ public sealed class KnownNamespacesTests
         Assert.Equal("Cannot convert from 'Order' to 'List<int>'", more.Told(few.Told(In("Program.cs", "CS1503"))).Shown);
     }
 
+    [Fact]
+    public void A_problem_about_a_namespace_keeps_the_ones_it_names_whole()
+    {
+        const string Folder = "IDE0130", Said = "Namespace \"Acme.Shops.Web\" does not match folder structure, expected \"Acme.Orders.Models\"";
+        KnownNamespaces known = KnownNamespaces.None.With(["Acme.Shops", "Acme.Orders"]);
+        Assert.Equal(Said, known.Told(In("Program.cs", Folder) with { Message = Said }).Shown);
+        Assert.Null(known.Worded(new Passenger.Lsp.Diagnostic { Message = Said, Code = Folder }));
+        Assert.NotNull(known.Worded(new Passenger.Lsp.Diagnostic { Message = Whole, Code = "CS1503" }));
+    }
+
     private static Problem In(string? path, string code) => new(ProblemSeverity.Error, Whole, code, path, new TextPosition(0, 0), "App");
 }

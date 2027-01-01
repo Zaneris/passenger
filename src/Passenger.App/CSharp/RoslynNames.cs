@@ -53,6 +53,9 @@ internal static class RoslynNames
     /// <summary>The diagnostic of a using nothing needs.</summary>
     public const string UnnecessaryUsing = "IDE0005";
 
+    /// <summary>A namespace that is not the one its file's folder asks for.</summary>
+    public const string NamespaceOfFolder = "IDE0130";
+
     /// <summary>The compiler's warnings of a local never used and of a local function never called, which it gives no
     /// unnecessary tag.</summary>
     public static readonly IReadOnlyList<string> UnusedLocals = ["CS0168", "CS8321"];
