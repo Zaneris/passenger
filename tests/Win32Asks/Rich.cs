@@ -4,7 +4,7 @@ namespace Win32Asks;
 
 /// <summary>What Windows Forms' rich text box holds and tells its program of as a program writes in it, colored line after colored line, and as a person types,
 /// by the system's own keys and mouse (SendInput): after each step the text, what is chosen and how that looks, and the events in their order.</summary>
-internal static unsafe class Rich
+internal static unsafe partial class Rich
 {
     private const ushort Back = 0x08, Tab = 0x09, Enter = 0x0D, Shift = 0x10, Control = 0x11, End = 0x23, Home = 0x24, Right = 0x27, Down = 0x28, Delete = 0x2E;
     private const uint LeftDown = 0x2, LeftUp = 0x4;
@@ -13,7 +13,19 @@ internal static unsafe class Rich
 
     private static RichTextBox box = null!;
 
-    public static void Ask()
+    public static void Ask() => Asked(form =>
+    {
+        Written();
+        Looks();
+        Typed();
+        Links();
+        Keys();
+        Files();
+        Long(form);
+    });
+
+    /// <summary>The box in its form, told of by <see cref="Step"/>.</summary>
+    private static void Asked(Action<Form> asks)
     {
         using Form form = new() { Text = "Rich", StartPosition = FormStartPosition.Manual, Location = new Point(200, 200), ClientSize = new Size(420, 330), TopMost = true };
         box = new RichTextBox { Name = "rich", Bounds = new Rectangle(10, 10, 220, 100), Font = new Font("Segoe UI", 9) };
@@ -27,13 +39,7 @@ internal static unsafe class Rich
         form.Controls.Add(box);
         form.Show();
         form.Activate();
-        Written();
-        Looks();
-        Typed();
-        Links();
-        Keys();
-        Files();
-        Long(form);
+        asks(form);
     }
 
     private static string Shown(string text) => text.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal).Replace("\t", "\\t", StringComparison.Ordinal);

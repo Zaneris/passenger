@@ -36,6 +36,7 @@ internal static class Program
         ["tasks"] = Tasks.Ask,
         ["sentences"] = Sentences.Ask,
         ["rich"] = Rich.Ask,
+        ["rich-changes"] = Rich.AskChanges,
         ["drags"] = Drags.Ask,
         ["rich-drags"] = RichDrags.Ask,
         ["helps"] = Helps.Ask,

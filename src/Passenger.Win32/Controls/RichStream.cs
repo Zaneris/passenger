@@ -42,7 +42,9 @@ internal static unsafe class RichStream
             }
             all.Write(piece, 0, got);
         }
-        string text = EncodingOf(format).GetString(all.ToArray());
+        byte[] given = all.ToArray();
+        ReadOnlySpan<byte> mark = Encoding.UTF8.Preamble;
+        string text = (format & (Rich | Unicode)) == 0 && given.AsSpan().StartsWith(mark) ? Encoding.UTF8.GetString(given.AsSpan(mark.Length)) : EncodingOf(format).GetString(given);
         return (text.TrimEnd('\0'), (format & Rich) != 0 && text.StartsWith(Opening, StringComparison.Ordinal));
     }
 
@@ -67,5 +69,6 @@ internal static unsafe class RichStream
         return at;
     }
 
-    private static Encoding EncodingOf(int format) => (format & Unicode) != 0 ? Encoding.Unicode : Encoding.Latin1;
+    /// <summary>Rich text is told a byte a character, which says itself what one beyond the first 128 is; plain text is in the system's set of letters.</summary>
+    private static Encoding EncodingOf(int format) => (format & Unicode) != 0 ? Encoding.Unicode : (format & Rich) != 0 ? Encoding.Latin1 : LetterCalls.PageOf(LetterCalls.Western);
 }

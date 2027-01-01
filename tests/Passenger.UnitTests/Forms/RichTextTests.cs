@@ -29,12 +29,80 @@ public sealed class RichTextTests
                 "'Plain ' Arial 12; 'bold' Arial 12 bold; ' ' Arial 12; 'red' Arial 12 0000FF; '|' Arial 12; 'fixed' Courier New 10"),
             (@"{\rtf1\ansi{\fonttbl{\f0\fnil\fcharset0{\*\fname Other;}Calibri;}}{\*\generator Some program;}{\info{\title None}}\f0 a{\i b{\b c}d}e}", "'a' Calibri 9; 'b' Calibri 9 italic; 'c' Calibri 9 bold italic; 'd' Calibri 9 italic; 'e' Calibri 9"),
             ("{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0 A;}{\\f1\\fcharset204 B;}{\\f2\\fcharset134 C;}}\\f0 Gr\\'fc\\'dfe\\f1\\'ef\\'f0\\f2\\'c4\\'e3}", "'Grüße' A 9; 'пр' B 9; '你' C 9"),
+            (@"{\rtf1\ansi caf\'e9{\*\bkmkstart here}{\*\bkmkend here} on\'e9{\header above}\'e9{\b b\'e9}{\footnote below} end}", "'café onéé' Segoe UI 9; 'bé' Segoe UI 9 bold; ' end' Segoe UI 9"),
             (@"{\rtf1\uc1 \u8364?\u-10179?\u-8704?\{x\}\\\~y\line z\tab\bullet}", "'€\uD83D\uDE00{x}\\\u00A0y\vz\t\u2022' Segoe UI 9"),
             (@"{\rtf1\highlight1 none{\colortbl;\red1\green2\blue3;}\highlight1 x\plain y}", "'none' Segoe UI 9; 'x' Segoe UI 9 on 030201; 'y' Segoe UI 9"),
             ("{\\rtf1 cut {\\b in the mid", "'cut ' Segoe UI 9; 'in the mid' Segoe UI 9 bold"), ("{\\rtf1 \\", ""), ("{\\rtf1 \\'4", "'4' Segoe UI 9"), (@"{\rtf1}}} after", "' after' Segoe UI 9"), (@"{\rtf1\u99999999999999?z}", "'?z' Segoe UI 9"),
         ],
         row => Assert.Equal(row.Runs, RunsOf(RichText.Read(row.Rich, Plain))),
         row => row.Rich);
+
+    /// <summary>The paragraphs of a text by where each begins, as Windows' box tells them of the same.</summary>
+    [Fact]
+    public void Each_paragraph_has_its_own_stance_also_where_the_last_is_ended() => Cases.Each<(string Rich, string Stances)>(
+        [
+            (@"{\rtf1\ansi Items:\par\par{\pntext\f0\'B7\tab}{\*\pn\pnlvlblt\pnf0\pnindent0{\pntxtb\'B7}}\fi-200\li200 last\par}", "0:1 7:1 8:1 bullet"),
+            (@"{\rtf1\ansi Items:\par\par\pard\qc last\par}", "0:1 7:1 8:3"), (@"{\rtf1\ansi Items:\par\par\pard\qc last}", "0:1 7:1 8:3"),
+            (@"{\rtf1\ansi Items:\par\pard\qc\par\pard last\par}", "0:1 7:3 8:1"), (@"{\rtf1\ansi Items:\par\pard\qc last\par\par\pard\par}", "0:1 7:3 12:3 13:1"), (@"{\rtf1\ansi\qc\par}", "0:3"),
+        ],
+        row =>
+        {
+            RichText.Of read = RichText.Read(row.Rich, Plain);
+            Assert.True(read.Stances.All(run => run.Length >= 0) && read.Stances.Sum(run => run.Length) == read.Text.Length, "the paragraphs are more or fewer characters than the text");
+            IEnumerable<int> begins = Enumerable.Range(0, read.Text.Length + 1).Where(at => at == 0 || read.Text[at - 1] == '\n');
+            Assert.Equal(row.Stances, string.Join(' ', begins.Select(at => At(read.Stances, at) is var has ? $"{at}:{has.Side}{(has.HasBullet ? " bullet" : "")}" : "")));
+        },
+        row => row.Rich);
+
+    private static T At<T>(IReadOnlyList<(int Length, T Has)> runs, int character)
+    {
+        foreach ((int length, T has) in runs)
+        {
+            if ((character -= length) < 0)
+            {
+                return has;
+            }
+        }
+        return runs[^1].Has;
+    }
+
+    /// <summary>A list that counts how often one of its items is asked for.</summary>
+    private sealed class Counted<T>(IReadOnlyList<T> all) : IReadOnlyList<T>
+    {
+        public int Asked { get; private set; }
+
+        public int Count => all.Count;
+
+        public T this[int index]
+        {
+            get
+            {
+                Asked++;
+                return all[index];
+            }
+        }
+
+        public IEnumerator<T> GetEnumerator() => Enumerable.Range(0, Count).Select(index => this[index]).GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    [Fact]
+    public void Writing_a_log_costs_as_many_steps_more_as_it_has_lines_more()
+    {
+        const int Lines = 500, Times = 4;
+        (int few, int many) = (Steps(Lines), Steps(Times * Lines));
+        Assert.True(many <= few * (Times + 1), $"{Lines} lines each of its own color took {few} steps to write and {Times * Lines} took {many}, so copying a long log holds its window up");
+
+        static int Steps(int lines)
+        {
+            const string Line = "line\n";
+            Counted<(int From, int To, Look Has)> looks = new([.. Enumerable.Range(0, lines).Select(i => (i * Line.Length, (i + 1) * Line.Length, Plain with { Color = (uint)i }))]);
+            Counted<(int From, int To, Stance Has)> stances = new([.. Enumerable.Range(0, lines + 1).Select(i => (i * Line.Length, (i + 1) * Line.Length, new Stance { Start = i }))]);
+            RichText.Write(string.Concat(Enumerable.Repeat(Line, lines)), looks, stances, from: 0, isWhole: true);
+            return looks.Asked + stances.Asked;
+        }
+    }
 
     [Fact]
     public void What_it_writes_comes_back_as_it_was()
@@ -74,18 +142,6 @@ public sealed class RichTextTests
                 (Stance stood, Stance stands) = (stances.First(run => at < run.To).Has, At(read.Stances, at));
                 Assert.True(stood with { Tabs = [] } == stands with { Tabs = [] } && stood.Tabs.SequenceEqual(stands.Tabs), $"the paragraph of character {at} of text {i} stood as {stood} and stands as {stands}, written as {rich}");
             }
-        }
-
-        static T At<T>(IReadOnlyList<(int Length, T Has)> runs, int character)
-        {
-            foreach ((int length, T has) in runs)
-            {
-                if ((character -= length) < 0)
-                {
-                    return has;
-                }
-            }
-            return runs[^1].Has;
         }
     }
 

@@ -38,6 +38,9 @@ internal static class RichText
         private State now = new(plain, unsaid, 0, false, 1);
         private int page = LetterCalls.Western;
         private int passing;
+
+        /// <summary>How the last paragraph stood as the text's own group ended, which goes for one that is not ended itself.</summary>
+        private Stance? ended;
         private int paragraph;
         private int at;
 
@@ -49,11 +52,14 @@ internal static class RichText
                 switch (c)
                 {
                     case '{':
+                        // Letters given as numbers before it are of the group it is in, and come before one passed over.
+                        Written();
                         groups.Push(now);
                         Open();
                         break;
                     case '}':
                         Written();
+                        ended = groups.Count == 1 ? now.Stance : ended;
                         now = groups.Count > 0 ? groups.Pop() : now;
                         break;
                     case '\\':
@@ -67,13 +73,17 @@ internal static class RichText
                 }
             }
             Written();
-            // The last paragraph's end is the text's.
+            // The last paragraph's end is the text's, which goes by what that paragraph has.
             if (text.Length > 0 && text[^1] == '\n')
             {
                 text.Length--;
                 looks[^1] = (looks[^1].Length - 1, looks[^1].Has);
+                stances[^1] = (stances[^1].Length - 1, stances[^1].Has);
             }
-            Ends(now.Stance);
+            else
+            {
+                Ends(ended ?? now.Stance);
+            }
             return new Of(text.ToString(), looks, stances);
         }
 
@@ -91,7 +101,7 @@ internal static class RichText
             }
             else
             {
-                foreach (string none in new[] { "\\*", "\\stylesheet", "\\info", "\\pict", "\\header", "\\footer", "\\object", "\\fldinst", "\\pntext", "\\nonshppict" })
+                foreach (string none in new[] { "\\*", "\\stylesheet", "\\info", "\\pict", "\\header", "\\footer", "\\footnote", "\\object", "\\fldinst", "\\pntext", "\\nonshppict" })
                 {
                     if (group.StartsWith(none, StringComparison.Ordinal))
                     {
@@ -383,7 +393,7 @@ internal static class RichText
     public static string Write(string text, IReadOnlyList<(int From, int To, Look Has)> looks, IReadOnlyList<(int From, int To, Stance Has)> stances, int from, bool isWhole, Stance? unsaid = null)
     {
         List<string> fonts = [.. looks.Select(run => run.Has.Font).Distinct(StringComparer.Ordinal).DefaultIfEmpty("Segoe UI")];
-        List<uint> colors = [.. looks.SelectMany(run => new[] { run.Has.Color, run.Has.Back }).OfType<uint>().Distinct()];
+        Dictionary<uint, int> colors = looks.SelectMany(run => new[] { run.Has.Color, run.Has.Back }).OfType<uint>().Distinct().Index().ToDictionary(each => each.Item, each => each.Index + 1);
         StringBuilder rich = new("{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat{\\fonttbl");
         foreach ((int number, string font) in fonts.Index())
         {
@@ -395,7 +405,7 @@ internal static class RichText
         if (colors.Count > 0)
         {
             rich.Append("{\\colortbl ;");
-            foreach (uint color in colors)
+            foreach (uint color in colors.Keys)
             {
                 rich.Append(CultureInfo.InvariantCulture, $"\\red{color & 0xFF}\\green{(color >> 8) & 0xFF}\\blue{(color >> 16) & 0xFF};");
             }
@@ -403,20 +413,29 @@ internal static class RichText
         }
         rich.Append("\\viewkind4\\uc1 \r\n");
         Look? before = null;
-        int at = 0;
+        // The runs are gone through once beside the paragraphs, as a log has as many of one as of the other.
+        (int at, int run, int stands) = (0, 0, 0);
         while (true)
         {
-            Stance stance = stances.Where(run => run.From - from <= at && at < run.To - from).Select(run => run.Has).FirstOrDefault() ?? unsaid ?? new Stance();
-            Stand(rich, stance, unsaid?.Side ?? Stance.Left);
-            int ends = text.IndexOf('\n', at), to = ends < 0 ? text.Length : ends;
-            foreach ((int begins, int stops, Look look) in looks)
+            while (stands < stances.Count && stances[stands].To - from <= at)
             {
+                stands++;
+            }
+            Stand(rich, stands < stances.Count && stances[stands].From - from <= at ? stances[stands].Has : unsaid ?? new Stance(), unsaid?.Side ?? Stance.Left);
+            int ends = text.IndexOf('\n', at), to = ends < 0 ? text.Length : ends;
+            for (; run < looks.Count; run++)
+            {
+                (int begins, int stops, Look look) = looks[run];
                 (int first, int last) = (Math.Max(at, begins - from), Math.Min(to, stops - from));
                 if (first < last)
                 {
                     Dress(rich, before, look, fonts, colors);
                     Words(rich, text.AsSpan(first, last - first));
                     before = look;
+                }
+                if (stops - from > to)
+                {
+                    break;
                 }
             }
             if (ends < 0)
@@ -448,7 +467,7 @@ internal static class RichText
         rich.Append(rich[^1] == '}' ? string.Empty : " ");
     }
 
-    private static void Dress(StringBuilder rich, Look? before, Look look, List<string> fonts, List<uint> colors)
+    private static void Dress(StringBuilder rich, Look? before, Look look, List<string> fonts, Dictionary<uint, int> colors)
     {
         const int HalfPoint = 10;
         StringBuilder marks = new();
@@ -457,8 +476,8 @@ internal static class RichText
         On("ul", before?.IsUnderlined ?? false, look.IsUnderlined);
         On("strike", before?.IsStruck ?? false, look.IsStruck);
         On("protect", before?.IsProtected ?? false, look.IsProtected);
-        Numbered("cf", before?.Color is { } color ? colors.IndexOf(color) + 1 : 0, look.Color is { } its ? colors.IndexOf(its) + 1 : 0);
-        Numbered("highlight", before?.Back is { } back ? colors.IndexOf(back) + 1 : 0, look.Back is { } behind ? colors.IndexOf(behind) + 1 : 0);
+        Numbered("cf", before?.Color is { } color ? colors[color] : 0, look.Color is { } its ? colors[its] : 0);
+        Numbered("highlight", before?.Back is { } back ? colors[back] : 0, look.Back is { } behind ? colors[behind] : 0);
         Numbered("f", before is null ? -1 : fonts.IndexOf(before.Font), fonts.IndexOf(look.Font));
         Numbered("fs", before is null ? -1 : before.Size / HalfPoint, look.Size / HalfPoint);
         if (marks.Length > 0)

@@ -254,6 +254,11 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
             case Em.ReplaceSel:
                 isSilent = w == 0;
                 Put(l == 0 ? string.Empty : new string((char*)l), Unknown);
+                if (isSilent)
+                {
+                    // What was done before stood by places that are others now, and Windows lets go of it too.
+                    done.Clear();
+                }
                 (isSilent, goesOn) = (false, false);
                 return 0;
             case Em.GetTextLengthEx:
@@ -388,11 +393,19 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 nint? pasted = base.Answer(message, w, l);
                 name = Unknown;
                 return pasted;
-            case Wm.Clear:
+            case Wm.Cut:
                 name = Cutting;
                 nint? cut = base.Answer(message, w, l);
                 name = Unknown;
                 return cut;
+            case Wm.Clear:
+                // By itself it is called nothing, and as the second half of a cut that.
+                if (!ReadOnly && start < end && !IsRefused())
+                {
+                    Put(string.Empty, name);
+                    goesOn = false;
+                }
+                return 0;
             case Wm.LeftButtonDown when Uses(message, w, l, new Point((short)l, (short)(l >> 16))):
                 return 0;
             case Wm.LeftButtonDown when IsThird(new Point((short)l, (short)(l >> 16))):
