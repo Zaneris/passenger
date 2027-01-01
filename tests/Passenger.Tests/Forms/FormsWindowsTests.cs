@@ -1115,6 +1115,14 @@ public sealed class FormsWindowsTests
             await app.AskAsync("clipped");
             await app.SaysAsync("clipped text '' picture 3x2 FF0AC81E files ");
         });
+        await Flow.StepAsync("it has the app's size from a screen of another scale too", async () =>
+        {
+            foreach (int percent in new[] { 150, 200, 100 })
+            {
+                await hands.OfDeskAsync($"scale Forms_app {percent}");
+                await CopiesAsync("copy-picture", "picture 3x2");
+            }
+        });
         await Flow.StepAsync("a picture another program copied is pasted", async () =>
         {
             Assert.Equal("picture 4x3", await hands.OfDeskAsync("clip-put a picture"));
