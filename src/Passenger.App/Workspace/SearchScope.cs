@@ -248,12 +248,15 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
 
     public SearchScopeKind Scope { get; init; }
 
+    [KeptPath]
     public string? Project { get; init; }
 
+    [KeptPath]
     public string? Directory { get; init; }
 
     public string? Named { get; init; }
 
+    [KeptPath]
     public List<string> RecentDirectories { get; init; } = [];
 
     public SearchQuery? Query { get; init; }

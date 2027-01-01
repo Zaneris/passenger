@@ -12,7 +12,7 @@ public sealed class PinnedValue(string path, int line, string expression) : Anch
 }
 
 /// <summary>An expression pinned as kept: its file, its line from zero and the expression.</summary>
-public sealed record KeptPin(string Path, int Line, string Expression);
+public sealed record KeptPin([property: KeptPath] string Path, int Line, string Expression);
 
 /// <summary>A folder's pinned values: Pin to Line keeps an expression after a line of a file, read again at each stop. A pin
 /// in an open file moves with its line, by an anchor in its text; one expression is pinned to a line once.</summary>

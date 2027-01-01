@@ -9,10 +9,13 @@ namespace Passenger.App.Migrations;
 /// project and the context of each, all by path.</summary>
 public sealed record KeptMigrationChoices
 {
+    [KeptPath]
     public string? Project { get; init; }
 
+    [KeptPath(Values = true)]
     public Dictionary<string, string> Startups { get; init; } = [];
 
+    [KeptPath]
     public Dictionary<string, string> Contexts { get; init; } = [];
 
     /// <summary>The choices without those that name nothing.</summary>

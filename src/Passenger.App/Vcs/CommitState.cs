@@ -27,10 +27,12 @@ public sealed record CommitState : IStateDocument<CommitState>
     public bool GroupsByDirectory { get; init; }
 
     /// <summary>The messages committed from the Commit window, newest first, each once, by the repository's top folder.</summary>
+    [KeptPath]
     public Dictionary<string, List<string>> Messages { get; init; } = [];
 
     /// <summary>The files unticked in the Commit window, each whole or some of its changes, by the repository's top folder:
     /// left out of its commits until ticked again, or until their changes are gone for good (<see cref="HeldBack"/>).</summary>
+    [KeptPath]
     public Dictionary<string, List<HeldFile>> Held { get; init; } = [];
 
     /// <summary>The stashes a checkout made that are unstashed as the branch they were made on is checked out again.</summary>
@@ -64,7 +66,7 @@ public sealed record CommitState : IStateDocument<CommitState>
 
 /// <summary>A stash a checkout made of the changes on <paramref name="Branch"/> in the repository whose top is
 /// <paramref name="Repository"/>, by its commit, to unstash as that branch is checked out again.</summary>
-public sealed record ReturningStash(string Repository, string Branch, string Stash);
+public sealed record ReturningStash([property: KeptPath] string Repository, string Branch, string Stash);
 
 /// <summary>A file held back from the Commit window's commits, by its path from the repository's top as git names it: whole,
 /// or only the changes of it whose hashes are <paramref name="Changes"/> (<see cref="HeldBack.ChangesOf"/>), each held while

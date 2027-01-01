@@ -7,6 +7,7 @@ namespace Passenger.App.Testing;
 public sealed record SessionTest
 {
     /// <summary>The project file, as its tests' <see cref="TestItem.Project"/> names it.</summary>
+    [KeptPath]
     public string Project { get; init; } = string.Empty;
 
     /// <summary>A class's or a method's full name; null for the project's every test.</summary>

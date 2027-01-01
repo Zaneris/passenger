@@ -544,21 +544,28 @@ public static class PubXml
 /// Unity or Godot project's game, and the project published last, which Publish Again publishes where none is meant.</summary>
 public sealed record PublishState : IStateDocument<PublishState>
 {
+    [KeptPath]
     public Dictionary<string, string> Profiles { get; init; } = [];
 
+    [KeptPath(Values = true)]
     public Dictionary<string, string> Outputs { get; init; } = [];
 
+    [KeptPath]
     public Dictionary<string, UnityExportKept> Unity { get; init; } = [];
 
     /// <summary>The export each Unity project's player was last built by.</summary>
+    [KeptPath]
     public Dictionary<string, UnityExportKept> UnityBuilt { get; init; } = [];
 
     /// <summary>The export each Godot project's game was last built by.</summary>
+    [KeptPath]
     public Dictionary<string, GodotExportKept> GodotBuilt { get; init; } = [];
 
     /// <summary>The projects published with native AOT on Windows without the package that links them there, as the person chose.</summary>
+    [KeptPath]
     public IReadOnlyList<string> WithoutAotLinker { get; init; } = [];
 
+    [KeptPath]
     public string? Last { get; init; }
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
@@ -582,11 +589,11 @@ public sealed record PublishState : IStateDocument<PublishState>
 
 /// <summary>A Unity project's export as its folder keeps it: the platform by its name, the scenes chosen in their order,
 /// whether it was a development build, the folder it went to, and what started once it was built.</summary>
-public sealed record UnityExportKept(string Platform, IReadOnlyList<string> Scenes, bool Development, string Folder, UnityAfterExport Then);
+public sealed record UnityExportKept(string Platform, IReadOnlyList<string> Scenes, bool Development, [property: KeptPath] string Folder, UnityAfterExport Then);
 
 /// <summary>A Godot project's export as its folder keeps it: its preset, whether it was a debug build, and where the game went
 /// (null for the preset's own place).</summary>
-public sealed record GodotExportKept(string Preset, bool Debug, string? Path);
+public sealed record GodotExportKept(string Preset, bool Debug, [property: KeptPath] string? Path);
 
 /// <summary>The session's memory of what each project last published with, kept with the folder when its window keeps
 /// state (<see cref="PublishState"/>). A UI-thread object.</summary>

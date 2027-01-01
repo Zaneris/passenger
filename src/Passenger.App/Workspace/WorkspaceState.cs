@@ -19,26 +19,32 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     public List<KeptEditorWindow> EditorWindows { get; init; } = [];
 
     /// <summary>The files opened lately, the latest first, for Recent Files and Go to File.</summary>
+    [KeptPath]
     public List<string> RecentFiles { get; init; } = [];
 
     /// <summary>The projects unloaded in the Solution view, by path.</summary>
+    [KeptPath]
     public List<string> UnloadedProjects { get; init; } = [];
 
     /// <summary>The target framework chosen for each multi-targeted project, by its path (<see cref="TargetFrameworkChoices"/>).</summary>
+    [KeptPath]
     public Dictionary<string, string> TargetFrameworks { get; init; } = [];
 
     /// <summary>The environment the Migrations window runs dotnet ef in for each startup project chosen in it, by its path
     /// (<see cref="Migrations.EfEnvironmentChoices"/>).</summary>
+    [KeptPath]
     public Dictionary<string, string> MigrationEnvironments { get; init; } = [];
 
     /// <summary>The folder Add Migration was last given for each context, by its project's path then the context's name
     /// (<see cref="Migrations.EfFolderChoices"/>).</summary>
+    [KeptPath]
     public Dictionary<string, Dictionary<string, string>> MigrationFolders { get; init; } = [];
 
     /// <summary>The project, startup projects and contexts chosen in the Migrations window (<see cref="Migrations.EfChoices"/>).</summary>
     public Migrations.KeptMigrationChoices MigrationChoices { get; init; } = new();
 
     /// <summary>Where each project of devices, emulators or simulators runs, by its path (<see cref="Run.Devices.DeviceChoices"/>).</summary>
+    [KeptPath]
     public Dictionary<string, Run.Devices.KeptTarget> RunTargets { get; init; } = [];
 
     /// <summary>The build configuration and platform chosen, with what the solution mapped each project to under them
@@ -59,6 +65,7 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// <summary>The Explorer's rows open as the person left them, under each top it showed (the solution, a project opened
     /// alone, the folder's files), by its key and theirs (<see cref="Explorer.ExplorerTree.KeyOf"/>); a top with none opens
     /// as a first look at it does (<see cref="Explorer.ExplorerTree.OpenFirstLook"/>).</summary>
+    [KeptPath(Values = true)]
     public Dictionary<string, List<string>> ExplorerRows { get; init; } = [];
 
     /// <summary>What the folder's last looks at upgrading from .NET Framework left for the person (<see cref="Conversion.UpgradeNotes"/>).</summary>
@@ -157,6 +164,7 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
 /// start and end in the file's text.</summary>
 public sealed record KeptFolds
 {
+    [KeptPath]
     public string Path { get; init; } = string.Empty;
 
     public List<int[]> Folded { get; init; } = [];

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Passenger.Core;
 
 namespace Passenger.App.Editors;
 
@@ -31,7 +32,7 @@ public sealed record EditorLayout
 
 /// <summary>A tab as kept: its file, where its caret was (from 0), whether it was pinned, and whether it was open to be
 /// read, in its preview alone (<see cref="EditorArea.OpenToRead"/>).</summary>
-public sealed record KeptTab(string Path, int Line, int Column)
+public sealed record KeptTab([property: KeptPath] string Path, int Line, int Column)
 {
     public bool Pinned { get; init; }
     public bool ToRead { get; init; }

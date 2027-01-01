@@ -45,7 +45,7 @@ public sealed record BookmarksState : IStateDocument<BookmarksState>
 }
 
 /// <summary>A bookmark as kept: its file, its line from zero and a numbered one's digit.</summary>
-public sealed record KeptBookmark(string Path, int Line, char? Mnemonic = null);
+public sealed record KeptBookmark([property: KeptPath] string Path, int Line, char? Mnemonic = null);
 
 /// <summary>Bookmarks: lines marked to come back to, Toggle Bookmark on the caret's line, Next and Previous across
 /// every file, and the numbered ones each gone to by its digit. A bookmark in an open file

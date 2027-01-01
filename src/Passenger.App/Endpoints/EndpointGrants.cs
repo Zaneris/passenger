@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Endpoints;
 
@@ -11,6 +12,7 @@ public sealed record EndpointsState : IStateDocument<EndpointsState>
     public List<string> Allowed { get; init; } = [];
 
     /// <summary>The OpenAPI document named for each web project, by its path.</summary>
+    [KeptPath(Values = true)]
     public Dictionary<string, string> OpenApiDocuments { get; init; } = [];
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];

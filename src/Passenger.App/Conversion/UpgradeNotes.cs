@@ -8,7 +8,7 @@ namespace Passenger.App.Conversion;
 /// <summary>What a look at a step left for a person, kept by the folder: the file and line (from 1; 0 for the file alone), the words
 /// of the file it is about, by which it is found again, what is said, its project, and whether the project surely doesn't
 /// build until it is seen to, which it does while it stays on .NET Framework.</summary>
-public sealed record KeptUpgradeNote(string Path, int Line, int Column, string? Named, KeptWords Said, string Project, bool Breaks);
+public sealed record KeptUpgradeNote([property: KeptPath] string Path, int Line, int Column, string? Named, KeptWords Said, [property: KeptPath] string Project, bool Breaks);
 
 /// <summary>The notes of the folder's last looks at upgrading, listed in Problems' Upgrade tab until each is seen to: one whose
 /// words are gone from its file goes by itself, the rest move with the words they are about, and any goes as the person

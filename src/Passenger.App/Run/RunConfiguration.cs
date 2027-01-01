@@ -66,6 +66,7 @@ public sealed record RunConfiguration
 
     /// <summary>The project's file: a canonical path in the window, relative to the open folder in the store. A script's
     /// is its package's package.json.</summary>
+    [KeptPath]
     public string Project { get; init; } = string.Empty;
 
     /// <summary>For a Node package's, the script of its package.json it runs.</summary>
@@ -73,6 +74,7 @@ public sealed record RunConfiguration
 
     /// <summary>For a shell command's, the script file it runs: a canonical path in the window, relative to the open folder in
     /// the store.</summary>
+    [KeptPath]
     public string ScriptFile { get; init; } = string.Empty;
 
     /// <summary>For a shell command's, the commands typed in place, a line each, which it runs rather than a file where
@@ -84,6 +86,7 @@ public sealed record RunConfiguration
 
     /// <summary>For a shell command's, the shell that runs it as a command line, by its path or its name on the PATH; empty for
     /// the one its script's first line or extension names, else the system's (<see cref="ShellScripts"/>).</summary>
+    [KeptPath]
     public string Shell { get; init; } = string.Empty;
 
     /// <summary>The configurations run before its program starts, by their names, each once the one before it has ended with exit
@@ -106,6 +109,7 @@ public sealed record RunConfiguration
     public bool Aspire { get; init; }
 
     /// <summary>Additional AppHosts started and stopped with this Aspire configuration.</summary>
+    [KeptPath]
     public IReadOnlyList<string> LinkedAppHosts { get; init; } = [];
 
     /// <summary>Whether it runs its project's program as a Windows app package, registered from the build's layout and
@@ -170,6 +174,7 @@ public sealed record RunConfiguration
 
     /// <summary>A program run in place of the project's own (an <c>Executable</c> profile's); empty for the project's.
     /// MSBuild's <c>$(Property)</c> and the environment's <c>%NAME%</c> are expanded, as below.</summary>
+    [KeptPath]
     public string Program { get; init; } = string.Empty;
 
     /// <summary>The program's arguments as one command line; empty for the project's RunArguments, if it has any.</summary>
@@ -179,6 +184,7 @@ public sealed record RunConfiguration
 
     /// <summary>Where the program runs, relative to the project's folder; empty for the project's RunWorkingDirectory, else
     /// its output folder.</summary>
+    [KeptPath]
     public string WorkingDirectory { get; init; } = string.Empty;
 
     /// <summary>Where dotnet run runs a program: the project's RunWorkingDirectory, which when empty leaves the project's own
@@ -214,9 +220,11 @@ public sealed record RunConfiguration
 
     /// <summary>A Compose configuration's files, the first the base and the rest its overrides, as <c>-f</c> gives them:
     /// canonical paths in the window, relative to the open folder in the store.</summary>
+    [KeptPath]
     public List<string> ComposeFiles { get; init; } = [];
 
     /// <summary>The env files Compose reads for its variables (<c>--env-file</c>); none for the .env beside the first file.</summary>
+    [KeptPath]
     public List<string> EnvFiles { get; init; } = [];
 
     /// <summary>The Compose profiles turned on (<c>--profile</c>).</summary>
@@ -230,6 +238,7 @@ public sealed record RunConfiguration
 
     /// <summary>The project a service runs where its Dockerfile does not say (no <c>ENTRYPOINT ["dotnet", "X.dll"]</c> nor
     /// <c>dotnet publish X.csproj</c>): the person's choice, kept, by the service's name (canonical in the window).</summary>
+    [KeptPath(Values = true)]
     public Dictionary<string, string> ServiceProjects { get; init; } = [];
 
     /// <summary>Fast (Passenger's build mounted into the runtime stage), or the images Compose builds.</summary>
@@ -250,10 +259,12 @@ public sealed record RunConfiguration
 
     /// <summary>A Dockerfile configuration's Dockerfile (canonical in the window, relative in the store); empty for the
     /// project's <c>DockerfileFile</c>, else its own beside it.</summary>
+    [KeptPath]
     public string Dockerfile { get; init; } = string.Empty;
 
     /// <summary>A Dockerfile configuration's build context (canonical in the window, relative in the store); empty for the
     /// project's <c>DockerfileContext</c>, else the solution's folder.</summary>
+    [KeptPath]
     public string Context { get; init; } = string.Empty;
 
     /// <summary>A Dockerfile configuration's build arguments as one command line of <c>NAME=value</c> words.</summary>
@@ -818,6 +829,7 @@ public sealed record RunConfigurationsState : IStateDocument<RunConfigurationsSt
     /// <summary>The person's changes to generated configurations, by the generated one's name (<see cref="ConfigurationEdit"/>),
     /// its paths relative to the folder: kept while its source is gone too, for a launch profile a branch takes away and
     /// brings back.</summary>
+    [KeptPath(As = typeof(RunConfiguration))]
     public Dictionary<string, JsonNode?> Edits { get; init; } = [];
 
     /// <summary>The name of the configuration chosen in the toolbar, the person's or a generated one.</summary>

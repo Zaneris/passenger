@@ -482,7 +482,7 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
                     JsonObject merged = StateFile.Merged(disk.Document, Math.Max(disk.Version, T.Upgrades.Count), before, mine, T.Sets);
                     Action<FileStamp>? placing = Wrote is { } told && Holds(merged, mine) ? told : null;
                     // A program that takes no lock (a pull) may have put another in its place since the read, which this one would write over.
-                    if (StateFile.Replace(Path, paths?.ToDisk(merged) ?? merged, placing, unless: () => left > 0 && FileStamp.Of(Path) != read))
+                    if (StateFile.Replace(Path, paths?.ToDisk(merged, typeof(T), StateFile.Options) ?? merged, placing, unless: () => left > 0 && FileStamp.Of(Path) != read))
                     {
                         break;
                     }
@@ -646,6 +646,7 @@ internal static class StateFile
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new EnumNames() },
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(),
     };
 
     private static readonly ConcurrentDictionary<string, object> Locks = new(StringComparer.Ordinal);

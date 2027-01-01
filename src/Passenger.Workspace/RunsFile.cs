@@ -34,7 +34,7 @@ public enum ReadyWhen
 /// Debug do with it (<see cref="Action"/>: a .NET project Start debugs under Debug, as a Compose part's .NET services, any
 /// other part runs either way; None leaves it), and for a .NET project the launch profile of its own it starts in, empty for its default. Paths are
 /// canonical: a project's file, a script's or install's package.json, a command's folder.</summary>
-public sealed record RunPart(string Project, ProjectLaunchAction? Action, string LaunchProfile)
+public sealed record RunPart([property: KeptPath] string Project, ProjectLaunchAction? Action, string LaunchProfile)
 {
     public RunPartKind Kind { get; init; }
 
@@ -45,9 +45,11 @@ public sealed record RunPart(string Project, ProjectLaunchAction? Action, string
     public string Command { get; init; } = string.Empty;
 
     /// <summary>Where a command part runs (canonical); empty for the open folder.</summary>
+    [KeptPath]
     public string Folder { get; init; } = string.Empty;
 
     /// <summary>A Compose part's files, the first the base and the rest its overrides, as <c>-f</c> gives them (canonical).</summary>
+    [KeptPath]
     public List<string> ComposeFiles { get; init; } = [];
 
     /// <summary>A Compose part's services started, with what they depend on; none for every one its files start.</summary>

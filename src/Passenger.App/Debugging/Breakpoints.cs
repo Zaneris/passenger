@@ -402,7 +402,7 @@ public sealed record BreakpointsState : IStateDocument<BreakpointsState>
 
 /// <summary>A breakpoint as kept: its file, its line from zero (and XAML attribute with the column its name begins at, or C#
 /// lambda's column, from zero) and what it does, but nothing a debugger said of it.</summary>
-public sealed record KeptBreakpoint(string Path, int Line)
+public sealed record KeptBreakpoint([property: KeptPath] string Path, int Line)
 {
     public string? Attribute { get; init; }
     public int? Column { get; init; }
@@ -421,6 +421,7 @@ public sealed record KeptBreakpoint(string Path, int Line)
 /// does.</summary>
 public sealed record KeptMethodBreakpoint(string Name)
 {
+    [KeptPath]
     public string? Path { get; init; }
     public int Line { get; init; }
     public bool Enabled { get; init; } = true;
@@ -437,6 +438,7 @@ public sealed record KeptMethodBreakpoint(string Name)
 /// attribute or lambda's column where it has one, or a method breakpoint by its method's name.</summary>
 public sealed record KeptWaitFor
 {
+    [KeptPath]
     public string? Path { get; init; }
     public int Line { get; init; }
     public string? Attribute { get; init; }

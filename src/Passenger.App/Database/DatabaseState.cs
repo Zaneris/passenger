@@ -42,6 +42,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     public const int MostConsoles = 500;
 
     /// <summary>Each console's file and the id of the connection it runs against.</summary>
+    [KeptPath]
     public Dictionary<string, Guid> Consoles { get; init; } = [];
 
     /// <summary>Consoles in this folder's state, most recently used first. A connection found in the folder gets a new id
@@ -49,9 +50,11 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     public List<ConsoleUse> RecentConsoles { get; init; } = [];
 
     /// <summary>The consoles that run in manual commit, by their files.</summary>
+    [KeptPath]
     public List<string> ManualCommit { get; init; } = [];
 
     /// <summary>The database each console that chose one runs in, by its file.</summary>
+    [KeptPath]
     public Dictionary<string, string> ConsoleDatabases { get; init; } = [];
 
     /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>: none kept too, where
@@ -69,6 +72,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     public Dictionary<string, Dictionary<string, DiagramSpot>> Diagrams { get; init; } = [];
 
     /// <summary>The values each console's parameters were last given, by its file and the parameter's name.</summary>
+    [KeptPath]
     public Dictionary<string, Dictionary<string, string>> Parameters { get; init; } = [];
 
     /// <summary>What ran on each connection, newest first, by <see cref="DatabaseSource.HistoryKey"/>.</summary>
@@ -240,7 +244,7 @@ public sealed record LoginServersState : IStateDocument<LoginServersState>
     };
 }
 
-public sealed record ConsoleUse(string File, string Connection);
+public sealed record ConsoleUse([property: KeptPath] string File, string Connection);
 
 /// <summary>A connection the folder's files name given SSL settings of its own (connection string keys laid over its own,
 /// without their secrets), a tunnel, a cloud sign-in and a name in Passenger, null for the files' own.</summary>

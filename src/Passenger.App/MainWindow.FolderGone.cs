@@ -456,7 +456,7 @@ public partial class MainWindow
         WorkspaceState moved = await BackgroundWork.Run(() =>
         {
             JsonObject document = (JsonObject)JsonSerializer.SerializeToNode(open, StateFile.Options)!;
-            return new KeptPaths(now).FromDisk(new KeptPaths(was).ToDisk(document)).Deserialize<WorkspaceState>(StateFile.Options)!;
+            return new KeptPaths(now).FromDisk(new KeptPaths(was).ToDisk(document, typeof(WorkspaceState), StateFile.Options)).Deserialize<WorkspaceState>(StateFile.Options)!;
         });
         StateStore store = Store();
         ProjectState kept = await store.HoldAsync(now);

@@ -15,6 +15,7 @@ public sealed record TrustedHostKey(string Host, int Port, string Fingerprint);
 /// keys the person trusted for it and the hosts it jumps through.</summary>
 public sealed record SshTunnel(string Host, int Port, string User)
 {
+    [KeptPath]
     public string? KeyFile { get; init; }
     public IReadOnlyList<TrustedHostKey> HostKeys { get; init; } = [];
 
