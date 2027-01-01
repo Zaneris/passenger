@@ -371,10 +371,11 @@ public partial class MainWindow
             recording.TakeOpen();
             // From here the history names only the revert's own writes, not what is saved meanwhile.
             named.Dispose();
+            LandedFiles? whole = closed.Count == 0 ? null : recording.Bytes;
             IReadOnlyList<Restored> restored = closed.Count == 0 ? [] : await Editors.Commands.InTurnAsync(activity, [.. closed.Select(c => c.Path)], wrote =>
             {
                 using IDisposable own = named.Own();
-                return closed.Select(c => Restore(history, c.Path, c.Version, wrote)).ToList();
+                return closed.Select(c => Restore(history, c.Path, c.Version, whole, wrote)).ToList();
             });
             foreach ((Restored done, OpenDocument? tab) in restored.Zip(closed.Select(c => c.Tab)))
             {
@@ -382,6 +383,10 @@ public partial class MainWindow
                 {
                     refused.Add(why);
                     continue;
+                }
+                if (done.Bytes)
+                {
+                    recording.Held(done.Path, done.Unkept);
                 }
                 if (done.After is { } after && (done.Before is not null || done.Made))
                 {
@@ -406,7 +411,7 @@ public partial class MainWindow
 
     /// <summary>A closed file put back to a version's bytes on the calling thread, <paramref name="wrote"/> told: its texts
     /// before (none where it was made anew) and after, either null where it is no text the editor takes, or why it could not be.</summary>
-    private static Restored Restore(LocalHistory history, string path, string version, Action<string> wrote)
+    private static Restored Restore(LocalHistory history, string path, string version, LandedFiles? kept, Action<string> wrote)
     {
         string name = Path.GetFileName(path);
         if (history.Content(version) is not { } bytes)
@@ -417,10 +422,12 @@ public partial class MainWindow
         {
             bool made = !File.Exists(path);
             FileText? before = made ? null : FileText.Load(path);
+            bool whole = !made && before is null;
+            Words? unkept = whole ? kept?.Hold([path], throughLinks: true) : null;
             FileText.Restore(path, bytes);
             wrote(path);
             FileText? after = FileText.FromBytes(bytes, null, () => EditorConfig.For(path).Charset);
-            return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null);
+            return new Restored(path, before is null ? null : TextSnapshot.From(before.Text), after is null ? null : TextSnapshot.From(after.Text), made, null) { Bytes = whole, Unkept = unkept };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -429,7 +436,13 @@ public partial class MainWindow
     }
 
     /// <summary>A closed file a revert wrote: its texts before and after, whether it made it, or why it could not.</summary>
-    private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, Words? Refused);
+    private sealed record Restored(string Path, TextSnapshot? Before, TextSnapshot? After, bool Made, Words? Refused)
+    {
+        /// <summary>Whether it held no text before, so its bytes are kept in its place, and why they could not be.</summary>
+        public bool Bytes { get; init; }
+
+        public Words? Unkept { get; init; }
+    }
 }
 
 /// <summary>The change set of an agent's call (<see cref="MainWindow.NameAgentsChange"/>): begun by the first change the call

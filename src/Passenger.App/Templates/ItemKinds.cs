@@ -208,7 +208,7 @@ public static partial class ItemKinds
                         (List<string> files, List<string> folders) = MadeSince(before, Entries(folder));
                         TakeAway(files, folders);
                     }
-                    CommandHistory.TakeAwayEmpty([.. under.Where(Directory.Exists)]);
+                    LandedFiles.TakeAwayEmpty([.. under.Where(Directory.Exists)]);
                 });
             }
         }

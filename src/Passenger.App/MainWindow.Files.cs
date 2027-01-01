@@ -39,6 +39,15 @@ public partial class MainWindow
         // The watcher that saw the move reads the Explorer, the index and Git again itself.
         Editors.Followed += (_, move) => session.Followed(move);
         Editors.Commands.LetGo = (folders, redo) => LetGoForCommandAsync(folders, redo);
+        Editors.Commands.KeepsBytes = (BytesAside, LandedPart);
+    }
+
+    /// <summary>A folder under the window's state for the bytes a command keeps of files that hold no text, what earlier processes left there deleted.</summary>
+    private string BytesAside()
+    {
+        string state = StateFolder;
+        IdeErrors.Observe(BackgroundWork.Run(() => MadeFolders.Sweep(state)));
+        return MadeFolders.Aside(state, "bytes");
     }
 
     /// <summary>File Nesting, over the window: its "Show files with the same names as nested" is the setting every

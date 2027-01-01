@@ -26,7 +26,13 @@ public sealed class LandedFiles(string kept)
 
         /// <summary>Whether only its mode is put back, its text being an open file's, with an undo of its own.</summary>
         public bool ModeAlone { get; init; }
+
+        /// <summary>The folders made for it, the highest first, which taking it away takes away where it leaves them empty.</summary>
+        public IReadOnlyList<string> Folders { get; init; } = [];
     }
+
+    /// <summary>How many copies were kept so far, which names the next.</summary>
+    private int copies;
 
     private readonly List<Landed> landed = [];
 
@@ -58,16 +64,17 @@ public sealed class LandedFiles(string kept)
     }
 
     /// <summary>Keeps what paths hold before another program, Git, writes, makes or deletes them, a link as what it names, as
-    /// its bytes are another file's; why the first that could not be read or kept was not, null once each is.</summary>
-    public Words? Hold(IReadOnlyList<string> paths)
+    /// its bytes are another file's, but <paramref name="throughLinks"/> as the file it leads to, which a save writes; why the
+    /// first that could not be read or kept was not, null once each is.</summary>
+    public Words? Hold(IReadOnlyList<string> paths, bool throughLinks = false)
     {
         foreach (string path in paths)
         {
             try
             {
                 Directory.CreateDirectory(kept);
-                Held holds = HeldAt(path, $"{holding.Count.ToString(CultureInfo.InvariantCulture)}.before");
-                holding.Add(new Landed(path, holds, holds));
+                Held holds = HeldAt(path, Copy("before"), throughLinks);
+                holding.Add(new Landed(path, holds, holds) { ThroughLinks = throughLinks });
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -76,6 +83,27 @@ public sealed class LandedFiles(string kept)
         }
         return null;
     }
+
+    /// <summary>Lets go of what some of those files held: what becomes of them is kept elsewhere (the Trash).</summary>
+    public void Drop(Func<string, bool> which) => holding.RemoveAll(held => which(held.Path));
+
+    /// <summary>Takes a file that was made where nothing was, in <paramref name="folders"/> made for it, as it is now.</summary>
+    public void Made(string path, IReadOnlyList<string> folders)
+    {
+        Directory.CreateDirectory(kept);
+        landed.Add(new Landed(path, new Held(null), HeldAt(path, Copy("after"), throughLinks: true)) { ThroughLinks = true, Folders = folders });
+    }
+
+    /// <summary>Takes a file as it is now that held <paramref name="before"/>.</summary>
+    public void Replaced(string path, byte[] before)
+    {
+        Directory.CreateDirectory(kept);
+        string was = Path.Combine(kept, Copy("before"));
+        AtomicFile.Write(was, before);
+        landed.Add(new Landed(path, new Held(was), HeldAt(path, Copy("after"), throughLinks: true)) { ThroughLinks = true });
+    }
+
+    private string Copy(string of) => $"{(copies++).ToString(CultureInfo.InvariantCulture)}.{of}";
 
     /// <summary>Takes what those files hold now, once it has: each it left as it was is none of the command's, and of
     /// <paramref name="open"/>, whose text has an undo of its own, the mode alone. Those that cannot be read now, with why, which
@@ -100,7 +128,7 @@ public sealed class LandedFiles(string kept)
         void Take(Landed held)
         {
             (Held was, Held now) = (held.Before, held.ModeAlone ? new Held(null, null, ModeOf(held.Path))
-                : HeldAt(held.Path, $"{landed.Count.ToString(CultureInfo.InvariantCulture)}.after"));
+                : HeldAt(held.Path, Copy("after"), held.ThroughLinks));
             bool same = was.Link == now.Link && was.Mode == now.Mode && (was.Kept is null) == (now.Kept is null)
                 && (was.Kept is null || File.ReadAllBytes(was.Kept).AsSpan().SequenceEqual(File.ReadAllBytes(now.Kept!)));
             if (!same)
@@ -110,7 +138,7 @@ public sealed class LandedFiles(string kept)
         }
     }
 
-    private Held HeldAt(string path, string name) => LinkAt(path) is { } link ? new Held(null, link) : new Held(Kept(path, name), null, ModeOf(path));
+    private Held HeldAt(string path, string name, bool throughLinks) => !throughLinks && LinkAt(path) is { } link ? new Held(null, link) : new Held(Kept(path, name), null, ModeOf(path));
 
     /// <summary>What the link at a path names, as it is written; null where no link is there.</summary>
     private static string? LinkAt(string path) => new FileInfo(path) is var file && FileLinks.Is(file) ? file.LinkTarget : null;
@@ -142,7 +170,7 @@ public sealed class LandedFiles(string kept)
             return;
         }
         Directory.CreateDirectory(kept);
-        string at = Path.Combine(kept, landed.Count.ToString(CultureInfo.InvariantCulture));
+        string at = Path.Combine(kept, Copy("landed"));
         string? before = had is null ? null : $"{at}.before";
         if (had is not null)
         {
@@ -224,6 +252,7 @@ public sealed class LandedFiles(string kept)
             if (held.IsNothing && !file.ModeAlone)
             {
                 File.Delete(file.Path);
+                TakeAwayEmpty(file.Folders);
             }
             else if (held.Link is { } link)
             {
@@ -247,6 +276,27 @@ public sealed class LandedFiles(string kept)
         {
             return held.IsNothing && !file.ModeAlone ? EditorWords.CouldNotBeDeleted(Path.GetFileName(file.Path), SystemFailures.Of(error))
                 : EditorWords.CouldNotBeWritten(Path.GetFileName(file.Path), SystemFailures.Of(error));
+        }
+    }
+
+    /// <summary>The folders a command made for a file it made, the highest first, taken away from the deepest up while each is
+    /// empty: one something else was put in since, and those over it, stay.</summary>
+    public static void TakeAwayEmpty(IReadOnlyList<string> folders)
+    {
+        for (int i = folders.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                if (Directory.Exists(folders[i]) && Directory.EnumerateFileSystemEntries(folders[i]).Any())
+                {
+                    return;
+                }
+                Directory.Delete(folders[i]);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return;
+            }
         }
     }
 
