@@ -26,6 +26,16 @@ public sealed class CutPathsTests
         (@"foreach (string each in Directory.GetFiles(text)) { string[] cut = each.Split(new char[] { '\\' }); }", [(Separator, "foreach (string each in Directory.GetFiles(text)) { string[] cut = each.Split(new char[] { Path.DirectorySeparatorChar }); }")]),
         (@"string[] cut = Directory.GetFiles(text).Select(each => each.Split(new[] { ""\\"" }, StringSplitOptions.None)[0]).ToArray();",
             [(Separator, "string[] cut = Directory.GetFiles(text).Select(each => each.Split(new[] { Path.DirectorySeparatorChar.ToString() }, StringSplitOptions.None)[0]).ToArray();")]),
+        // Looked through from a place on, or with its empty parts left out, it is cut elsewhere than .NET cuts it.
+        ("string chosen = dialog.FileName;\n" + @"string cut = chosen.Substring(0, chosen.LastIndexOf('\\', chosen.Length - 2));", [(Separator, "string chosen = dialog.FileName;\nstring cut = chosen.Substring(0, chosen.LastIndexOf(Path.DirectorySeparatorChar, chosen.Length - 2));")]),
+        ("string chosen = dialog.FileName;\n" + @"string cut = chosen.Substring(chosen.LastIndexOf('\\', chosen.Length - 2) + 1);", [(Separator, "string chosen = dialog.FileName;\nstring cut = chosen.Substring(chosen.LastIndexOf(Path.DirectorySeparatorChar, chosen.Length - 2) + 1);")]),
+        ("string chosen = dialog.FileName;\n" + @"string cut = chosen.Remove(chosen.LastIndexOf('\\', chosen.Length - 1, 5));", [(Separator, "string chosen = dialog.FileName;\nstring cut = chosen.Remove(chosen.LastIndexOf(Path.DirectorySeparatorChar, chosen.Length - 1, 5));")]),
+        (@"string cut = Directory.GetCurrentDirectory().Split('\\', StringSplitOptions.RemoveEmptyEntries).Last();", [(Separator, "string cut = Directory.GetCurrentDirectory().Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries).Last();")]),
+        (@"string cut = Directory.GetCurrentDirectory().Split('\\', 2).Last();", [(Separator, "string cut = Directory.GetCurrentDirectory().Split(Path.DirectorySeparatorChar, 2).Last();")]),
+        (@"string cut = Directory.GetCurrentDirectory().Split('\\', StringSplitOptions.None).Last();",
+            [(Name, "string cut = Path.GetFileName(Directory.GetCurrentDirectory());"), (Separator, "string cut = Directory.GetCurrentDirectory().Split(Path.DirectorySeparatorChar, StringSplitOptions.None).Last();")]),
+        (@"string cut = dialog.FileName.Substring(dialog.FileName.LastIndexOf(""\\"", StringComparison.Ordinal) + 1);", [(Name, "string cut = Path.GetFileName(dialog.FileName);"),
+            (Separator, "string cut = dialog.FileName.Substring(dialog.FileName.LastIndexOf(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) + 1);")]),
         ("byte[] read = File.ReadAllBytes(text);\n" + @"int cut = text.IndexOf('\\');", [(Separator, "byte[] read = File.ReadAllBytes(text);\nint cut = text.IndexOf(Path.DirectorySeparatorChar);")]),
     ];
 

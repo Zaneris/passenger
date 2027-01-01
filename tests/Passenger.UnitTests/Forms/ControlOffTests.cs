@@ -48,7 +48,11 @@ public sealed class ControlOffTests
             public Form1()
             {
                 InitializeComponent();
-                locks.Enabled = OperatingSystem.IsWindows();
+                if (!OperatingSystem.IsWindows())
+                {
+                    locks.Enabled = false;
+                }
+
                 Other();
             }
 
@@ -117,7 +121,9 @@ public sealed class ControlOffTests
         {
             Document after = await AfterAsync(off, form);
             string text = (await after.GetTextAsync(TestContext.Current.CancellationToken)).ToString().ReplaceLineEndings("\n");
-            Assert.Contains("Public Sub New()\n        InitializeComponent()\n        locks.Enabled = OperatingSystem.IsWindows()\n    End Sub", text, StringComparison.Ordinal);
+            // Its formatter stands a block apart by an empty line.
+            int from = text.IndexOf("Public Sub New", StringComparison.Ordinal);
+            Assert.Equal("Public Sub New()\n        InitializeComponent()\n        If Not OperatingSystem.IsWindows() Then\n            locks.Enabled = False\n        End If\n    ", text[from..text.IndexOf("End Sub", from, StringComparison.Ordinal)].Replace("\n\n", "\n", StringComparison.Ordinal));
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, @"Sub New\(\)"));
         }
     }, row => row.What);
@@ -131,9 +137,9 @@ public sealed class ControlOffTests
     }
 
     /// <summary>The form as a change leaves it, of which nothing is told any more.</summary>
-    private static async Task<Document> AfterAsync(CodeAction off, Document form)
+    private static async Task<Document> AfterAsync(CodeAction off, Document form, string control = "locks")
     {
-        Assert.Contains("locks", off.Title, StringComparison.Ordinal);
+        Assert.Contains(control, off.Title, StringComparison.Ordinal);
         ApplyChangesOperation change = Assert.IsType<ApplyChangesOperation>(Assert.Single(await off.GetOperationsAsync(TestContext.Current.CancellationToken)));
         Document after = change.ChangedSolution.GetDocument(form.Id)!;
         Assert.Empty(await WindowsFixesTests.ToldAsync(after, new WindowsCalls()));
@@ -143,6 +149,8 @@ public sealed class ControlOffTests
     private static readonly (string What, string Given, string Form, bool IsOffered)[] Rows =
     [
         ("one button's", Once, Form, true),
+        ("a button's that the designer has off until the program needs it", "locks.Enabled = false; " + Once, Form, true),
+        ("a timer's", "clock.Tick += locks_Click;", Form, true),
         ("two buttons'", Once + " other.Click += locks_Click;", Form, false),
         ("a button's, and called besides", Once, Form.Replace("Other();\n", "locks_Click(this, EventArgs.Empty);\n", StringComparison.Ordinal), false),
         ("one of a thing that can't be off", "timer.Tick += locks_Click;", Form, false),
@@ -160,6 +168,7 @@ public sealed class ControlOffTests
             {
                 private System.Windows.Forms.Button locks = new(), other = new();
                 private System.Windows.Forms.Ticker timer = new();
+                private System.Windows.Forms.Timer clock = new();
                 private void InitializeComponent() { {{row.Given}} }
             }
             namespace System.Windows.Forms
@@ -167,13 +176,15 @@ public sealed class ControlOffTests
                 public class Control { public bool Enabled { get; set; } public event System.EventHandler? Click; }
                 public class Button : Control { }
                 public class Ticker { public event System.EventHandler? Tick; }
+                public class Timer { public bool Enabled { get; set; } public event System.EventHandler? Tick; }
             }
             """)).Project.GetDocument(form.Id)!;
         CodeAction? off = await OfferedAsync(form);
         Assert.Equal(row.IsOffered, off is not null);
         if (off is not null)
         {
-            Assert.Equal(Changed, (await (await AfterAsync(off, form)).GetTextAsync(TestContext.Current.CancellationToken)).ToString().ReplaceLineEndings("\n"));
+            string control = row.Given.StartsWith("clock", StringComparison.Ordinal) ? "clock" : "locks";
+            Assert.Equal(Changed.Replace("locks.Enabled", $"{control}.Enabled", StringComparison.Ordinal), (await (await AfterAsync(off, form, control)).GetTextAsync(TestContext.Current.CancellationToken)).ToString().ReplaceLineEndings("\n"));
         }
     }, row => row.What);
 }

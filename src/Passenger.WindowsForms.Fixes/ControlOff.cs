@@ -109,7 +109,8 @@ internal sealed class ControlOff
     private SyntaxNode Off(SyntaxGenerator made)
     {
         SyntaxNode question = made.InvocationExpression(made.MemberAccessExpression(made.DottedName("System.OperatingSystem").WithAdditionalAnnotations(Simplifier.Annotation, Simplifier.AddImportsAnnotation), "IsWindows"));
-        return made.ExpressionStatement(made.AssignmentStatement(made.MemberAccessExpression(made.IdentifierName(control.Name), IsOn), question));
+        // On Windows it stays as the designer and the program have it: a timer set to true would begin.
+        return made.IfStatement(made.LogicalNotExpression(question), [made.ExpressionStatement(made.AssignmentStatement(made.MemberAccessExpression(made.IdentifierName(control.Name), IsOn), made.FalseLiteralExpression()))]);
     }
 
     /// <summary>The control whose event a method is given to (<c>button.Click += Clicked</c>); null for any other use of the method.</summary>

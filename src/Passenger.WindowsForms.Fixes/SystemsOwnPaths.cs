@@ -63,13 +63,17 @@ public sealed class SystemsOwnPaths : CodeFixProvider
     }
 
     /// <summary>What takes all after the last separator: <c>path.Substring(path.LastIndexOf('\\') + 1)</c>, <c>path.Remove(0, path.LastIndexOf('\\') + 1)</c> or <c>path.Split('\\').Last()</c>.</summary>
-    private static IOperation? Name(IInvocationOperation cut, IOperation text) => cut.TargetMethod.Name == "Split" ? Holder(cut) is IInvocationOperation { TargetMethod.Name: "Last", Arguments.Length: 1 } last ? last : null
+    private static IOperation? Name(IInvocationOperation cut, IOperation text) => !IsWhole(cut) ? null : cut.TargetMethod.Name == "Split" ? Holder(cut) is IInvocationOperation { TargetMethod.Name: "Last", Arguments.Length: 1 } last ? last : null
         : cut.TargetMethod.Name == "LastIndexOf" && Holder(cut) is IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, RightOperand.ConstantValue: { HasValue: true, Value: 1 } } after
             && Holder(after) is IInvocationOperation name && IsOf(name, text) && (name.TargetMethod.Name == "Substring" && name.Arguments.Length == 1 || name.TargetMethod.Name == "Remove" && IsFromStart(name)) ? name : null;
 
     /// <summary>What takes all before the last separator: <c>path.Substring(0, path.LastIndexOf('\\'))</c> or <c>path.Remove(path.LastIndexOf('\\'))</c>.</summary>
-    private static IOperation? Folder(IInvocationOperation cut, IOperation text) => cut.TargetMethod.Name == "LastIndexOf" && Holder(cut) is IInvocationOperation folder && IsOf(folder, text)
+    private static IOperation? Folder(IInvocationOperation cut, IOperation text) => IsWhole(cut) && cut.TargetMethod.Name == "LastIndexOf" && Holder(cut) is IInvocationOperation folder && IsOf(folder, text)
         && (folder.TargetMethod.Name == "Remove" && folder.Arguments.Length == 1 || folder.TargetMethod.Name == "Substring" && IsFromStart(folder)) ? folder : null;
+
+    /// <summary>Whether all of a text is looked through and all it is cut into is kept: no place to begin at, no count, and no parts left out, as an empty one behind a folder's last separator.</summary>
+    private static bool IsWhole(IInvocationOperation cut) => cut.Arguments.Skip(1).All(each => each.Value.Type is { TypeKind: TypeKind.Enum, Name: var kind }
+        && (kind != nameof(StringSplitOptions) || each.Value.ConstantValue is { HasValue: true, Value: (int)StringSplitOptions.None }));
 
     private static bool IsFromStart(IInvocationOperation call) => call.Arguments.Length == 2 && call.Arguments[0].Value.ConstantValue is { HasValue: true, Value: 0 };
 
