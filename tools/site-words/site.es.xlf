@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Cubierta BD son las herramientas de bases de datos de Passenger: conéctese a las bases de datos que usa, también en la nube, explore sus esquemas, escriba SQL con autocompletado desde la base de datos en vivo, y lea y edite sus datos, sin una segunda herramienta ni una segunda licencia. Encuentra las conexiones que su aplicación ya usa. Gratuito y de código abierto, en Windows, macOS y Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.10</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Novedades de la 0.5.10</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB Güvertesi, Passenger’ın veritabanı araçlarıdır: kullandığınız veritabanlarına, buluttakilere de bağlanın, şemalarına göz atın, canlı veritabanından kod tamamlamayla SQL yazın ve verilerini okuyup düzenleyin; ikinci bir araç veya ikinci bir lisans olmadan. Uygulamanızın zaten kullandığı bağlantıları bulur. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.10’daki yenilikler</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10’daki yenilikler</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

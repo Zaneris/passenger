@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB デッキは Passenger のデータベース ツールです: 使っているデータベース (クラウドのものも) に接続し、スキーマを参照し、ライブのデータベースからの補完付きで SQL を書き、そのデータを読んで編集できます。別のツールも別のライセンスも不要です。アプリが既に使っている接続を見つけます。Windows、macOS、Linux で使える無料のオープンソースです。</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.10 の新機能</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10 の新機能</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

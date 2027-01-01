@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">数据库工作台是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.10 新功能</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10 新功能</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

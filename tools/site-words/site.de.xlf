@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB-Deck sind die Datenbanktools von Passenger. Du verbindest dich mit den Datenbanken, die du nutzt, auch in der Cloud, durchsuchst ihre Schemas, schreibst SQL mit Vervollständigung aus der Live-Datenbank und liest und bearbeitest ihre Daten, ohne zweites Tool und ohne zweite Lizenz. Es findet die Verbindungen, die deine App schon nutzt. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuigkeiten in 0.5.10</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Neuigkeiten in 0.5.10</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

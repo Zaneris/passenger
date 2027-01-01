@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB ਡੈੱਕ, Passenger ਦੇ ਡਾਟਾਬੇਸ ਟੂਲ ਹਨ: ਆਪਣੇ ਵਰਤੇ ਡਾਟਾਬੇਸਾਂ ਨਾਲ ਜੁੜੋ, ਕਲਾਊਡ ਵਾਲਿਆਂ ਨਾਲ ਵੀ, ਉਹਨਾਂ ਦੇ ਸਕੀਮਾ ਬ੍ਰਾਊਜ਼ ਕਰੋ, ਲਾਈਵ ਡਾਟਾਬੇਸ ਤੋਂ ਕੰਪਲੀਸ਼ਨ ਨਾਲ SQL ਲਿਖੋ, ਅਤੇ ਉਹਨਾਂ ਦਾ ਡਾਟਾ ਪੜ੍ਹੋ ਅਤੇ ਸੋਧੋ, ਬਿਨਾਂ ਦੂਜੇ ਟੂਲ ਜਾਂ ਦੂਜੇ ਲਾਇਸੈਂਸ ਦੇ। ਇਹ ਉਹਨਾਂ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਲੱਭ ਲੈਂਦਾ ਹੈ ਜੋ ਤੁਹਾਡੀ ਐਪ ਪਹਿਲਾਂ ਤੋਂ ਵਰਤਦੀ ਹੈ। ਮੁਫ਼ਤ ਅਤੇ ਓਪਨ ਸੋਰਸ, Windows, macOS ਅਤੇ Linux 'ਤੇ।</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.10 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

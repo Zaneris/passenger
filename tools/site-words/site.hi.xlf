@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">DB डेक, Passenger के डेटाबेस टूल हैं: अपने इस्तेमाल वाले डेटाबेस से जुड़ें, क्लाउड वाले भी, उनके स्कीमा ब्राउज़ करें, लाइव डेटाबेस से कंप्लीशन के साथ SQL लिखें, और उनका डेटा पढ़ें और एडिट करें, बिना दूसरे टूल या दूसरे लाइसेंस के। यह उन कनेक्शन को ढूँढ लेता है जो आपका ऐप पहले से इस्तेमाल करता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.10 में नया क्या है</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">0.5.10 में नया क्या है</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

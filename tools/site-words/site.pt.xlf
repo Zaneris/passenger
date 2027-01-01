@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">O Convés BD são as ferramentas de banco de dados do Passenger: conecte-se aos bancos que você usa, inclusive na nuvem, navegue pelos esquemas, escreva SQL com preenchimento a partir do banco ao vivo, e leia e edite os dados deles, sem uma segunda ferramenta nem uma segunda licença. Ele encontra as conexões que seu aplicativo já usa. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novidades da 0.5.10</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Novidades da 0.5.10</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">

@@ -2987,9 +2987,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Le Pont BDD, ce sont les outils de base de données de Passenger : connectez-vous aux bases que vous utilisez, dans le cloud aussi, parcourez leurs schémas, écrivez du SQL avec une complétion issue de la base en direct, et lisez et modifiez leurs données, sans second outil ni seconde licence. Il trouve les connexions que votre application utilise déjà. Gratuit et open source, sous Windows, macOS et Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="72e509045548">
-        <source>What's new in 0.5.10</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nouveautés de la 0.5.10</target>
+      <trans-unit id="2d2948321d75">
+        <source>What's new in 0.5.13</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Nouveautés de la 0.5.10</target>
         <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
