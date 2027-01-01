@@ -3,12 +3,24 @@ using SkiaSharp;
 namespace Passenger.Win32;
 
 /// <summary>A device context: what it draws on and from where, the region it may draw in, and what is chosen into it.</summary>
-internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? visible)
+internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? visible) : IGivenBack
 {
+    private Surface surface = surface;
     private readonly Stack<DeviceContextState> saved = new();
 
     public nint Handle { get; private set; }
-    public Surface Surface { get; set; } = surface;
+
+    /// <summary>What it draws on, held while it has a handle.</summary>
+    public Surface Surface
+    {
+        get => surface;
+        set
+        {
+            value.Hold();
+            (Surface before, surface) = (surface, value);
+            before.LetGo();
+        }
+    }
 
     /// <summary>The surface's point its own origin lies at.</summary>
     public int X { get; } = x;
@@ -33,8 +45,11 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
     public static DeviceContext Add(DeviceContext context)
     {
         context.Handle = Handles.Add(context);
+        context.surface.Hold();
         return context;
     }
+
+    public void GivenBack() => surface.LetGo();
 
     public int Save()
     {

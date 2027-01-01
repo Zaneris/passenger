@@ -9,8 +9,16 @@ internal abstract class GdiObject
     public bool IsStock { get; init; }
 }
 
-internal sealed class GdiBrush(SKColor color) : GdiObject
+internal sealed class GdiBrush(SKColor color) : GdiObject, IGivenBack
 {
+    public void GivenBack()
+    {
+        if (Pattern is not null)
+        {
+            PixelWeight.Free(Pattern);
+        }
+    }
+
     public SKColor Color { get; } = color;
 
     /// <summary>One that paints nothing (BS_NULL).</summary>
@@ -77,15 +85,35 @@ internal sealed class GdiFont(FontDescribed described) : GdiObject
     private static unsafe Face FaceOf(FontDescribed font) => Face.Of(new string(font.Name), font.Height, font.Weight, font.Italic != 0);
 }
 
-internal sealed unsafe class GdiBitmap(Surface surface) : GdiObject
+internal sealed unsafe class GdiBitmap(Surface surface) : GdiObject, IGivenBack
 {
+    public void GivenBack()
+    {
+        if (Surface.Leave())
+        {
+            (SKBitmap? before, SeenThrough) = (SeenThrough, null);
+            if (before is not null)
+            {
+                PixelWeight.Free(before);
+            }
+        }
+    }
+
     public Surface Surface { get; } = surface;
 
-    /// <summary>Where its bits lie for the program to read and write (CreateDIBSection); zero elsewhere.</summary>
-    public nint Bits { get; init; }
+    /// <summary>The memory its bits lie in for the program to read and write (CreateDIBSection); null elsewhere.</summary>
+    public OwnBits? Memory { get; init; }
+
+    public nint Bits => Memory?.At ?? 0;
 
     /// <summary>The picture it was made of with how solid each of its pixels was, which an image list keeps; null where all were.</summary>
-    public SKBitmap? SeenThrough { get; init; }
+    public SKBitmap? SeenThrough { get; private set; }
+
+    public GdiBitmap Seen(SKBitmap? through)
+    {
+        SeenThrough = through?.Weighed();
+        return this;
+    }
 
     public int BitCount { get; init; } = 32;
 

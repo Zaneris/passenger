@@ -80,7 +80,7 @@ public sealed class Win32Entries : IIncrementalGenerator
             text.Append("                global::Passenger.Win32.Failures.Of(\"").Append(entry.Name).AppendLine("\", e);");
             if (answers)
             {
-                text.Append("                return unchecked((").Append(entry.Returned).Append(")(").Append(entry.Failed).AppendLine("));");
+                text.Append("                return unchecked((").Append(entry.Returned).Append(")(global::Passenger.Win32.Failures.Answer(e, ").Append(entry.Failed).AppendLine(")));");
             }
             text.AppendLine("            }").AppendLine("            finally").AppendLine("            {").AppendLine("                global::Passenger.Win32.LastError.Leave();").AppendLine("            }").AppendLine("        }");
         }

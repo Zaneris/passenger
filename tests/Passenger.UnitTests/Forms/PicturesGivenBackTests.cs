@@ -1,0 +1,142 @@
+using System.Runtime.CompilerServices;
+using Passenger.Win32;
+
+namespace Passenger.UnitTests.Forms;
+
+/// <summary>The pixels of a Windows Forms program's pictures, which lie where .NET knows nothing of them, are gone as the program disposes of a picture, and stay while anything still draws on
+/// them: by how many bytes are held. An app that showed one photo after another grew until the system ended it (#3892).</summary>
+[Collection(nameof(WindowInputTests))]
+public sealed unsafe class PicturesGivenBackTests
+{
+    private const int Side = 200, Bytes = Side * Side * sizeof(uint), Argb = 0x26200A;
+
+    [Fact]
+    public void Pixels_go_as_their_picture_is_given_back_and_stay_while_it_is_drawn_on() => Cases.All(
+        ("A picture disposed of", () => Leaves(nothing: () => ImageCalls.GdipDisposeImage(Made()))),
+        ("One with a Graphics that was given back first", A_picture_drawn_on_goes_with_it),
+        ("One whose Graphics is still out goes with that", A_picture_whose_graphics_is_out_goes_with_that),
+        ("A texture and its clones share one, which goes with the last", A_texture_and_its_clones_share_one_which_goes_with_the_last),
+        ("One turned leaves nothing of what it was", A_turned_one_leaves_nothing_of_what_it_was),
+        ("A handle made of one and deleted", A_handle_made_of_one_and_deleted),
+        ("A bitmap with bits of the program's own goes once it is no longer chosen", A_bitmap_with_bits_goes_once_it_is_no_longer_chosen),
+        ("One given back on another thread, or forgotten, is collected", One_given_back_on_another_thread_or_forgotten_is_collected),
+        ("A picture that is gone is asked as on Windows", () => Assert.Equal(Flat.InvalidParameter, Failures.Answer(Assert.Throws<ErrorAnsweredException>(() => Flat.I(0)), failed: 1))));
+
+    private static void Leaves(Action nothing)
+    {
+        long before = PixelWeight.Held;
+        for (int i = 0; i < 5; i++)
+        {
+            nothing();
+        }
+        Assert.True(PixelWeight.Held == before, $"{PixelWeight.Held - before:N0} bytes of pixels are still held after five pictures of {Bytes:N0} were given back, so an app grows with each");
+    }
+
+    private static nint Made()
+    {
+        nint image = 0;
+        byte[] pixels = new byte[Bytes];
+        fixed (byte* given = pixels)
+        {
+            Assert.Equal(0, ImageCalls.GdipCreateBitmapFromScan0(Side, Side, Side * sizeof(uint), Argb, given, &image));
+        }
+        return image;
+    }
+
+    private static nint GraphicsOf(nint image)
+    {
+        nint graphics = 0;
+        Assert.Equal(0, GraphicsCalls.GdipGetImageGraphicsContext(image, &graphics));
+        return graphics;
+    }
+
+    private static void A_picture_drawn_on_goes_with_it() => Leaves(nothing: () =>
+    {
+        nint image = Made(), graphics = GraphicsOf(image);
+        Assert.Equal(0, DrawingCalls.GdipGraphicsClear(graphics, 0xFFFF0000));
+        GraphicsCalls.GdipDeleteGraphics(graphics);
+        ImageCalls.GdipDisposeImage(image);
+    });
+
+    private static void A_picture_whose_graphics_is_out_goes_with_that() => Leaves(nothing: () =>
+    {
+        long before = PixelWeight.Held;
+        nint image = Made(), graphics = GraphicsOf(image), context = 0;
+        ImageCalls.GdipDisposeImage(image);
+        Assert.Equal(before + Bytes, PixelWeight.Held);
+        Assert.Equal(0, DrawingCalls.GdipGraphicsClear(graphics, 0xFFFF0000));
+        Assert.Equal(0, GraphicsCalls.GdipGetDC(graphics, &context));
+        Assert.Equal(0xFFu, ByHandWindowCalls.GetPixel(context, 3, 3));
+        GraphicsCalls.GdipReleaseDC(graphics, context);
+        GraphicsCalls.GdipDeleteGraphics(graphics);
+    });
+
+    private static void A_texture_and_its_clones_share_one_which_goes_with_the_last() => Leaves(nothing: () =>
+    {
+        long before = PixelWeight.Held;
+        nint image = Made(), brush = 0, clone = 0, pen = 0;
+        Assert.Equal(0, BrushCalls.GdipCreateTexture(image, 0, &brush));
+        ImageCalls.GdipDisposeImage(image);
+        Assert.Equal(0, BrushCalls.GdipCloneBrush(brush, &clone));
+        Assert.Equal(0, PenCalls.GdipCreatePen2(brush, 2, 2, &pen));
+        BrushCalls.GdipDeleteBrush(brush);
+        BrushCalls.GdipDeleteBrush(clone);
+        Assert.True(PixelWeight.Held == before + Bytes, "A pen made of a texture has lost its picture with the brush");
+        PenCalls.GdipDeletePen(pen);
+    });
+
+    private static void A_turned_one_leaves_nothing_of_what_it_was() => Leaves(nothing: () =>
+    {
+        nint image = Made();
+        Assert.Equal(0, ImageCalls.GdipImageRotateFlip(image, 1));
+        ImageCalls.GdipDisposeImage(image);
+    });
+
+    private static void A_handle_made_of_one_and_deleted() => Leaves(nothing: () =>
+    {
+        nint image = Made(), handle = 0;
+        Assert.Equal(0, ImageCalls.GdipCreateHBITMAPFromBitmap(image, &handle, 0));
+        Assert.Equal(1, Contexts.DeleteObject(handle));
+        ImageCalls.GdipDisposeImage(image);
+    });
+
+    private static void A_bitmap_with_bits_goes_once_it_is_no_longer_chosen()
+    {
+        foreach (ushort depth in new ushort[] { 32, 24 })
+        {
+            Leaves(nothing: () =>
+            {
+                BitmapHeader header = new() { Size = BitmapHeader.Length, Width = Side, Height = -Side, Planes = 1, BitCount = depth };
+                nint bits = 0, context = Contexts.CreateCompatibleDC(0), bitmap = Bitmaps.CreateDIBSection(context, &header, 0, &bits, 0, 0), before = Contexts.SelectObject(context, bitmap);
+                Assert.NotEqual(0, bits);
+                Assert.Equal(1, Contexts.DeleteObject(bitmap));
+                // Still chosen, and so still drawn on.
+                ByHandWindowCalls.SetPixel(context, 3, 3, 0xFF);
+                Assert.Equal(0xFFu, ByHandWindowCalls.GetPixel(context, 3, 3));
+                Contexts.SelectObject(context, before);
+                Contexts.DeleteDC(context);
+            });
+        }
+    }
+
+    private static void One_given_back_on_another_thread_or_forgotten_is_collected()
+    {
+        long before = PixelWeight.Held;
+        Apart();
+        for (int i = 0; i < 4 && PixelWeight.Held > before; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+            GC.WaitForPendingFinalizers();
+        }
+        Assert.True(PixelWeight.Held <= before, $"{PixelWeight.Held - before:N0} bytes stay of a picture that was given back on another thread");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Apart()
+        {
+            nint image = Made();
+            Thread other = new(() => ImageCalls.GdipDisposeImage(image));
+            other.Start();
+            other.Join();
+        }
+    }
+}

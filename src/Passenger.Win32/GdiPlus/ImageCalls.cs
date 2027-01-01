@@ -53,7 +53,7 @@ internal static unsafe class ImageCalls
         Surface surface = Surface.Of(I(image).Width, I(image).Height, 1, opaque: true);
         surface.Canvas.Clear(new SKColor(background | 0xFF000000));
         surface.Lay(I(image).Surface.Plain, 0, 0);
-        return Give(handle, Handles.Add(new GdiBitmap(surface) { SeenThrough = PixelFormat.IsOpaque(I(image).Format) ? null : SeenThrough(surface.Bitmap, I(image).Surface.Plain) }));
+        return Give(handle, Handles.Add(new GdiBitmap(surface).Seen(PixelFormat.IsOpaque(I(image).Format) ? null : SeenThrough(surface.Bitmap, I(image).Surface.Plain))));
     }
 
     /// <summary>A picture's colors as they are over a ground, each as solid as the picture is there: what an image list keeps of
@@ -154,7 +154,10 @@ internal static unsafe class ImageCalls
         const int Quarters = 3, Mirrored = 4;
         GpImage held = I(image);
         SKBitmap turned = PixelRows.Turned(held.Surface.Plain, kind & Quarters, (kind & Mirrored) != 0);
-        return Set(held.Surface = new Surface(turned, opaque: held.Surface.IsOpaque));
+        Surface before = held.Surface;
+        held.Surface = new Surface(turned, opaque: before.IsOpaque);
+        before.Leave();
+        return Ok;
     }
 
     /// <summary>A picture drawn small, at a size where the program asks one.</summary>

@@ -2,6 +2,19 @@ using System.Collections.Concurrent;
 
 namespace Passenger.Win32;
 
+/// <summary>An object that lets go of what it holds as a program gives its handle back.</summary>
+internal interface IGivenBack
+{
+    void GivenBack();
+}
+
+/// <summary>What a program asked is answered with an error, as on Windows, such as a handle whose picture was disposed of: no fault of the answers.</summary>
+internal sealed class ErrorAnsweredException(string message, int answer) : ArgumentException(message)
+{
+    /// <summary>What the function asked says of it.</summary>
+    public int Answer { get; } = answer;
+}
+
 /// <summary>Each object a handle stands for (a window, a device context, a font), by its handle: a multiple of four, as the
 /// system's are, never one given before.</summary>
 internal static class Handles
@@ -18,5 +31,13 @@ internal static class Handles
 
     public static T? Of<T>(nint handle) where T : class => Held.TryGetValue(handle, out object? held) ? held as T : null;
 
-    public static bool Remove(nint handle) => Held.TryRemove(handle, out _);
+    public static bool Remove(nint handle)
+    {
+        if (!Held.TryRemove(handle, out object? held))
+        {
+            return false;
+        }
+        (held as IGivenBack)?.GivenBack();
+        return true;
+    }
 }

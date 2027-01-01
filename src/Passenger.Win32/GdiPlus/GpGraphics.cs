@@ -3,7 +3,7 @@ using SkiaSharp;
 namespace Passenger.Win32;
 
 /// <summary>A Graphics: what it draws on, from where, how its units lie, and how it draws.</summary>
-internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visible)
+internal sealed class GpGraphics : IGivenBack
 {
     /// <summary>The dots an inch of a screen, and of a picture that says none.</summary>
     public const float ScreenDots = 96;
@@ -16,12 +16,20 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
     private readonly List<(uint Id, GpState State)> saved = [];
     private uint next = 1;
 
-    public Surface Surface { get; } = surface;
-    public int X { get; } = x;
-    public int Y { get; } = y;
+    public GpGraphics(Surface surface, int x, int y, SKRegion? visible)
+    {
+        (Surface, X, Y, Visible) = (surface, x, y, visible);
+        surface.Hold();
+    }
+
+    public void GivenBack() => Surface.LetGo();
+
+    public Surface Surface { get; }
+    public int X { get; }
+    public int Y { get; }
 
     /// <summary>What its device context lets it draw in, in its own pixels.</summary>
-    public SKRegion? Visible { get; } = visible;
+    public SKRegion? Visible { get; }
 
     /// <summary>The device context it was made of.</summary>
     public nint Context { get; init; }

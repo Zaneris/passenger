@@ -190,9 +190,27 @@ internal sealed class GpLine(RectF area) : GpPlacedBrush
 }
 
 /// <summary>A part of a picture, repeated.</summary>
-internal sealed class GpTexture(GpImage image, SKRectI part) : GpPlacedBrush
+internal sealed class GpTexture : GpPlacedBrush, IGivenBack
 {
-    public GpImage Image { get; } = image;
+    private readonly SKRectI part;
+
+    /// <param name="image">The picture, the texture's own, which its clones share: the last of them given back frees it.</param>
+    public GpTexture(GpImage image, SKRectI part)
+    {
+        (Image, this.part) = (image, part);
+        image.Surface.Hold();
+        image.Surface.Leave();
+    }
+
+    public GpImage Image { get; }
+
+    public override GpBrush Clone()
+    {
+        Image.Surface.Hold();
+        return base.Clone();
+    }
+
+    public void GivenBack() => Image.Surface.LetGo();
 
     public override int Kind => 2;
 

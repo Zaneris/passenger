@@ -6,15 +6,25 @@ namespace Passenger.Win32;
 /// none: what is drawn goes to a canvas of somebody's, in the page's own dots.</summary>
 internal sealed class Surface : IDisposable
 {
+    private readonly Lock holding = new();
+    private OwnBits? bits;
+    private SKBitmap bitmap;
     private SKSurface shown;
     private bool isDisposed;
+
+    /// <summary>How many draw on it (a Graphics, a device context, a texture), whether whoever made it gave it back, and the thread that used it last.</summary>
+    private int holders;
+    private bool isLeft;
+    private int user = Environment.CurrentManagedThreadId;
 
     /// <summary>The canvas of a page and how large that is; none for pixels.</summary>
     private (SKCanvas Canvas, int Width, int Height)? page;
 
-    public Surface(SKBitmap bitmap, float scale = 1, bool opaque = false)
+    /// <param name="bits">The memory its pixels lie in, where that is a program's to write in.</param>
+    public Surface(SKBitmap bitmap, float scale = 1, bool opaque = false, OwnBits? bits = null)
     {
-        Bitmap = bitmap;
+        this.bits = bits;
+        this.bitmap = bits is null ? bitmap.Weighed() : bitmap;
         Scale = scale;
         IsOpaque = opaque;
         shown = Over(bitmap);
@@ -31,7 +41,15 @@ internal sealed class Surface : IDisposable
         return new Surface(new SKBitmap(pixels), scale, opaque);
     }
 
-    public SKBitmap Bitmap { get; private set; }
+    public SKBitmap Bitmap
+    {
+        get
+        {
+            user = Environment.CurrentManagedThreadId;
+            return bitmap;
+        }
+        private set => bitmap = value.Weighed();
+    }
 
     /// <summary>What draws on it: whoever takes it is taken to.</summary>
     public SKCanvas Canvas
@@ -39,6 +57,7 @@ internal sealed class Surface : IDisposable
         get
         {
             IsDrawnOn = true;
+            user = Environment.CurrentManagedThreadId;
             return page?.Canvas ?? shown.Canvas;
         }
     }
@@ -76,19 +95,26 @@ internal sealed class Surface : IDisposable
         {
             if (Scale != 1)
             {
-                (SKBitmap fine, SKSurface surface, SKRect whole) = (Bitmap, shown, SKRect.Create(Width, Height));
-                Bitmap = new SKBitmap(fine.Info.WithSize(Width, Height));
+                (SKBitmap fine, SKSurface surface) = (Bitmap, shown);
+                Bitmap = Reduced();
                 Scale = 1;
                 shown = Over(Bitmap);
-                using (SKImage drawn = SKImage.FromBitmap(fine))
-                {
-                    Canvas.DrawImage(drawn, whole, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), null);
-                }
                 surface.Dispose();
-                fine.Dispose();
+                PixelWeight.Free(fine);
             }
             return Bitmap;
         }
+    }
+
+    /// <summary>A copy of its pixels, one to each of its units.</summary>
+    public SKBitmap Reduced()
+    {
+        SKBitmap reduced = new(Bitmap.Info.WithSize(Width, Height));
+        using SKImage drawn = SKImage.FromBitmap(Bitmap);
+        using SKCanvas canvas = new(reduced);
+        canvas.Clear(SKColors.Transparent);
+        canvas.DrawImage(drawn, SKRect.Create(Width, Height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), null);
+        return reduced;
     }
 
     /// <summary>Whether its pixels are shown as they are, with nothing under them.</summary>
@@ -98,12 +124,19 @@ internal sealed class Surface : IDisposable
     /// bits finds them so.</summary>
     public bool IsBottomUp { get; private init; }
 
+    /// <summary>Takes the memory a program writes its rows into along as it goes, where its own pixels lie elsewhere.</summary>
+    public Surface With(OwnBits memory)
+    {
+        bits = memory;
+        return this;
+    }
+
     /// <summary>Pixels in memory of the program's own, 32 bits each.</summary>
-    public static Surface Over(nint memory, int width, int height, int stride, bool bottomUp)
+    public static Surface Over(OwnBits memory, int width, int height, int stride, bool bottomUp)
     {
         SKBitmap bitmap = new();
-        bitmap.InstallPixels(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque), memory, stride);
-        Surface surface = new(bitmap, opaque: true) { IsBottomUp = bottomUp };
+        bitmap.InstallPixels(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque), memory.At, stride);
+        Surface surface = new(bitmap, opaque: true, bits: memory) { IsBottomUp = bottomUp };
         if (bottomUp)
         {
             surface.Canvas.Translate(0, height);
@@ -124,7 +157,7 @@ internal sealed class Surface : IDisposable
         }
         Canvas.Scale(Scale);
         surface.Dispose();
-        before.Dispose();
+        PixelWeight.Free(before);
     }
 
     /// <summary>A picture's pixels drawn each on one of its units.</summary>
@@ -170,10 +203,52 @@ internal sealed class Surface : IDisposable
         }
     }
 
+    /// <summary>Whether its pixels are gone: what draws on it from here on draws nowhere.</summary>
+    public bool IsGone => isDisposed;
+
+    /// <summary>Somebody draws on it, and so its pixels stay until that one lets go, whoever gives it back before.</summary>
+    public void Hold()
+    {
+        lock (holding)
+        {
+            holders++;
+        }
+    }
+
+    public void LetGo() => GiveBack(held: 1, leaves: false);
+
+    /// <summary>Whoever made it has no more use for it: its pixels go at once where nobody draws on it.</summary>
+    /// <returns>Whether they are gone.</returns>
+    public bool Leave() => GiveBack(held: 0, leaves: true);
+
+    private bool GiveBack(int held, bool leaves)
+    {
+        lock (holding)
+        {
+            (holders, isLeft) = (holders - held, isLeft || leaves);
+            // Another thread may be drawing on it this moment: then .NET's collector frees it, which waits for that.
+            if (!isLeft || holders > 0 || isDisposed || user != Environment.CurrentManagedThreadId)
+            {
+                return false;
+            }
+        }
+        Dispose();
+        return true;
+    }
+
     public void Dispose()
     {
+        if (isDisposed)
+        {
+            return;
+        }
         isDisposed = true;
-        shown.Dispose();
-        Bitmap.Dispose();
+        (SKBitmap before, SKSurface surface) = (bitmap, shown);
+        // Whoever still asks for them finds a pixel of nothing, as memory given back ends the program.
+        bitmap = new SKBitmap(new SKImageInfo(1, 1, SKColorType.Bgra8888, SKAlphaType.Premul));
+        (shown, Scale) = (Over(bitmap), 1);
+        surface.Dispose();
+        PixelWeight.Free(before);
+        bits?.Free();
     }
 }

@@ -41,7 +41,7 @@ internal static unsafe class Flat
     /// <summary>GpStatus.</summary>
     public const int Ok = 0, GenericError = 1, InvalidParameter = 2, FileNotFound = 10, FontFamilyNotFound = 14;
 
-    public static T Of<T>(nint handle) where T : class => Handles.Of<T>(handle) ?? throw new ArgumentException($"no {typeof(T).Name} has the handle 0x{handle:X}");
+    public static T Of<T>(nint handle) where T : class => Handles.Of<T>(handle) ?? throw new ErrorAnsweredException($"no {typeof(T).Name} has the handle 0x{handle:X}", InvalidParameter);
 
     public static GpPath P(nint path) => Of<GpPath>(path);
 

@@ -45,9 +45,16 @@ internal static class Failures
         return true;
     }
 
+    /// <summary>What a function answers that threw: its library's word for a failure, or its own for a handle there is nothing of.</summary>
+    public static int Answer(Exception failure, int failed) => failure is ErrorAnsweredException told ? told.Answer : failed;
+
     /// <summary>An answer that threw: the function answers its library's failure in its place.</summary>
     public static void Of(string function, Exception failure)
     {
+        if (failure is ErrorAnsweredException)
+        {
+            return;
+        }
         if (Broke is { } broke && Told.Takes($"{function} broke by {failure.GetType()} at {new StackTrace(failure).GetFrame(0)?.GetMethod()}"))
         {
             broke(function, failure);

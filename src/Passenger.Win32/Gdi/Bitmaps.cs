@@ -48,11 +48,12 @@ internal static unsafe class Bitmaps
             return Handles.Add(new GdiBitmap(Surface.Of(width, height, DeviceContext.Of(context)?.Surface.Scale ?? Screen.Scale, opaque: true)));
         }
         int stride = Dib.StrideOf(width, header->BitCount);
-        *bits = (nint)NativeMemory.AllocZeroed((nuint)(stride * height));
+        OwnBits memory = new(stride * height);
+        *bits = memory.At;
         bool bottomUp = header->Height > 0;
-        Surface surface = header->BitCount == 32 ? Surface.Over(*bits, width, height, stride, bottomUp) : Surface.Of(width, height, 1, opaque: true);
+        Surface surface = header->BitCount == 32 ? Surface.Over(memory, width, height, stride, bottomUp) : Surface.Of(width, height, 1, opaque: true).With(memory);
         uint[] colors = new Span<uint>((byte*)header + header->Size, Dib.ColorsOf(header)).ToArray();
-        return Handles.Add(new GdiBitmap(surface) { Bits = *bits, BitCount = header->BitCount, IsBottomUp = bottomUp, Colors = colors });
+        return Handles.Add(new GdiBitmap(surface) { Memory = memory, BitCount = header->BitCount, IsBottomUp = bottomUp, Colors = colors });
     }
 
     /// <summary>A bitmap's shape written to a header that names no depth, else its rows at 32 bits a pixel, the lowest first where

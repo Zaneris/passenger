@@ -8,7 +8,7 @@ internal sealed class GdiIcon(SKBitmap picture, int x = -1, int y = -1)
 {
     private const int HeaderSize = 40, DirectorySize = 6, EntrySize = 16, EntryPoint = 4, EntryLength = 8, EntryOffset = 12, CursorKind = 2;
 
-    public SKBitmap Picture { get; } = picture;
+    public SKBitmap Picture { get; } = picture.Weighed();
 
     /// <summary>The point that points: an icon's is its middle.</summary>
     public Point Spot { get; } = new(x < 0 ? picture.Width / 2 : x, y < 0 ? picture.Height / 2 : y);
@@ -19,7 +19,7 @@ internal sealed class GdiIcon(SKBitmap picture, int x = -1, int y = -1)
     {
         SKBitmap blank = new(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
         blank.Erase(SKColors.Transparent);
-        return blank;
+        return blank.Weighed();
     }
 
     /// <summary>A .cur's or .ico's first picture, as its directory says where it lies; null where it is neither.</summary>

@@ -26,8 +26,10 @@ internal static class FileFormat
     };
 }
 
-internal sealed class GpImage(Surface surface)
+internal sealed class GpImage(Surface surface) : IGivenBack
 {
+    public void GivenBack() => Surface.Leave();
+
     public Surface Surface { get; set; } = surface;
     public int Format { get; init; } = PixelFormat.Argb32;
     public float DpiX { get; set; } = GpGraphics.ScreenDots;

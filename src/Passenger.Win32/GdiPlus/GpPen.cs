@@ -2,8 +2,10 @@ using SkiaSharp;
 
 namespace Passenger.Win32;
 
-internal sealed class GpPen
+internal sealed class GpPen : IGivenBack
 {
+    public void GivenBack() => (Brush as IGivenBack)?.GivenBack();
+
     /// <summary>DashStyle.Custom, the program's own lengths.</summary>
     public const int OwnDashes = 5;
 
