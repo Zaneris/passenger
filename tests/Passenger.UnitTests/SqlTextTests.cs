@@ -621,12 +621,31 @@ public sealed class SqlTextTests
             (DatabaseKind.SqlServer, "DELETE FROM dbo.Trees SELECT * FROM Seen WHERE Id = 1", "dbo.Trees"),
             (DatabaseKind.SqlServer, "DECLARE @n int SET @n = 1 UPDATE [Trees] SET Name = 'a' SET @n = 2", "[Trees]"),
             (DatabaseKind.SqlServer, "WITH d AS (SELECT * FROM Trees WHERE Id > 3) DELETE FROM d", ""),
+            (DatabaseKind.SqlServer, "DELETE FROM Archive..Trees; DELETE far...Trees", "Archive..Trees, far...Trees"),
             (DatabaseKind.SqlServer, "DELETE TOP (10) FROM Trees", ""),
             (DatabaseKind.SqlServer, "DELETE FROM @seen", ""),
             (DatabaseKind.SqlServer, "UPDATE STATISTICS Trees", ""),
             (DatabaseKind.SqlServer, "MERGE Trees t USING Seen s ON t.Id = s.Id WHEN MATCHED THEN UPDATE SET Name = s.Name WHEN NOT MATCHED BY SOURCE THEN DELETE;", ""),
             (DatabaseKind.MongoDb, "db.trees.deleteMany({})", ""),
         }, row => Assert.Equal(row.Tables, string.Join(", ", SqlWholeTables.Of(row.Sql, row.Kind).Select(w => w.Alone ? w.Named : $"[{w.Named}]"))), row => $"{row.Kind}: {row.Sql}");
+        // Its rows are counted apart only where nothing before it in its run may have its name mean another table.
+        Cases.Each(new (DatabaseKind Kind, string Sql, bool Counts)[]
+        {
+            (DatabaseKind.SqlServer, "DELETE FROM Orders", true),
+            (DatabaseKind.SqlServer, "-- all of them\nDELETE FROM dbo.Orders; PRINT 'done'", true),
+            (DatabaseKind.SqlServer, "DELETE FROM Archive..Orders", true),
+            (DatabaseKind.SqlServer, "DELETE FROM [other server].Archive.dbo.Orders", false),
+            (DatabaseKind.SqlServer, "DELETE FROM far...Orders", false),
+            (DatabaseKind.SqlServer, "USE Archive; DELETE FROM Orders", false),
+            (DatabaseKind.SqlServer, "USE Archive DELETE FROM Orders", false),
+            (DatabaseKind.SqlServer, "EXEC Chooses 'Archive' UPDATE Orders SET Paid = 1", false),
+            (DatabaseKind.SqlServer, "INSERT INTO Orders SELECT * FROM New DELETE Orders", false),
+            (DatabaseKind.SqlServer, "BEGIN TRAN; DELETE FROM Orders", false),
+            (DatabaseKind.MySql, "DELETE FROM archive.orders", true),
+            (DatabaseKind.MySql, "USE archive; DELETE FROM orders", false),
+            (DatabaseKind.Postgres, "WITH made AS (INSERT INTO orders VALUES (1) RETURNING id) DELETE FROM orders", false),
+            (DatabaseKind.Postgres, "DELETE FROM orders USING customers", false),
+        }, row => Assert.Equal(row.Counts, Assert.Single(SqlWholeTables.Of(row.Sql, row.Kind)).Counts), row => $"{row.Kind}: {row.Sql}");
         Cases.Each(new (DatabaseKind Kind, string Sql, bool Commits)[]
         {
             (DatabaseKind.Postgres, "COMMIT", true),

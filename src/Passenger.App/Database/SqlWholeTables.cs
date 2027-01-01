@@ -2,7 +2,13 @@ namespace Passenger.App.Database;
 
 /// <summary>An UPDATE or DELETE that reaches every row of a table: where its word stands to its table's name's end, the table as
 /// written, and whether it reads no other table beside it.</summary>
-public sealed record SqlWholeTable(int Start, int End, bool Deletes, string Named, bool Alone);
+public sealed record SqlWholeTable(int Start, int End, bool Deletes, string Named, bool Alone)
+{
+    /// <summary>Whether its table's rows may be counted before it runs: it reads no other table, its name leads to no other
+    /// server, and nothing of its text stands before it that may make the name mean another table or change its rows (a USE,
+    /// an EXEC, an INSERT).</summary>
+    public bool Counts { get; init; }
+}
 
 /// <summary>The statements that change every row of a table: an UPDATE or DELETE with no WHERE of its own, one in a string, a
 /// comment, a subquery or a CTE being none of its. One held to some rows otherwise (a LIMIT, TOP, a join, a partition, a
@@ -117,7 +123,12 @@ public static partial class SqlWholeTables
         int through = name;
         while (through + 2 < end && tokens[through + 1] is { Quoted: false, Word: "." })
         {
-            through += tokens[through + 2] is { Quoted: false, Word: "." } && through + 3 < end ? 3 : 2;
+            // A part left out leaves its dot: archive..orders, or a linked server's far...orders.
+            through += 2;
+            while (through + 1 < end && tokens[through] is { Quoted: false, Word: "." })
+            {
+                through++;
+            }
         }
         bool query = through + 1 < end && tokens[through + 1].Word == "(" || through == name && NamesQuery(tokens, first, t, tokens[name].Word);
         if (query)
@@ -126,7 +137,9 @@ public static partial class SqlWholeTables
         }
         IEnumerable<SqlText.Token> after = own.Where(token => token.Start > tokens[through].Start);
         bool alone = !after.Any(token => token.Word is "FROM" or "USING") && !after.TakeWhile(token => token.Word != "SET").Any(token => token.Word == ",");
-        return new SqlWholeTable(tokens[t].Start, tokens[through].End, deletes, sql[tokens[name].Start..tokens[through].End], alone);
+        // server.database.schema.table has three dots, however many of its parts are left out.
+        bool linked = tokens[name..through].Count(token => token is { Quoted: false, Word: "." }) > 2;
+        return new SqlWholeTable(tokens[t].Start, tokens[through].End, deletes, sql[tokens[name].Start..tokens[through].End], alone) { Counts = alone && t == 0 && !linked };
     }
 
     /// <summary>Where the statement at token <paramref name="t"/> ends: at the bracket of the CTE it stands in, or in a SQL

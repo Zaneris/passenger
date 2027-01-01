@@ -1722,6 +1722,31 @@ public sealed class DatabaseServersTests
                 Ui.Press(asked, "ENTER");
                 Ui.WaitFor(() => console.Said == DatabaseWords.NotRun && !asked.IsVisible, () => console.Said.English);
 
+                if (kind == DatabaseKind.SqlServer)
+                {
+                    // A batch that goes to another database first reaches that one's table, whatever the console's own of the name holds: asked about with no number.
+                    Execute(kind, InDatabase(kind, connection, "alpha"), "CREATE TABLE orders (id int)");
+                    Execute(kind, InDatabase(kind, connection, "beta"), "CREATE TABLE orders (id int); INSERT INTO orders VALUES (1), (2)");
+                    databases.SelectedIndex = Rows(databases).IndexOf("alpha");
+                    foreach ((string batch, Words question) in ((string, Words)[])[
+                        ("USE beta; DELETE FROM orders", DatabaseWords.EveryRowUncounted("true", "orders")),
+                        ("EXEC('SELECT 1'); DELETE FROM beta.dbo.orders", DatabaseWords.EveryRowUncounted("true", "beta.dbo.orders")),
+                        ("DELETE FROM beta.dbo.orders", DatabaseWords.EveryRow("true", 2, "beta.dbo.orders")),
+                    ])
+                    {
+                        Replace(window, batch);
+                        Assert.True(window.Perform(AppActions.DatabaseRunFile), "Run SQL File did not run");
+                        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible) || !console.Running && console.Said != DatabaseWords.NotRun, $"the question before {batch}");
+                        asked = window.OwnedWindows.OfType<ConfirmDialog>().SingleOrDefault(d => d.IsVisible)!;
+                        Assert.True(asked is not null, $"{batch} ran with nothing asked: {console.Said.English}");
+                        Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains(question.Shown, StringComparison.Ordinal) == true);
+                        Ui.Press(asked, "ENTER");
+                        Ui.WaitFor(() => console.Said == DatabaseWords.NotRun && !asked.IsVisible, () => console.Said.English);
+                    }
+                    Assert.Equal("2", Said(kind, InDatabase(kind, connection, "beta"), "SELECT COUNT(*) FROM orders"));
+                    databases.SelectedIndex = Rows(databases).IndexOf("beta");
+                }
+
                 // The choice is let go as the console moves to another connection, and kept over a restart for one made by hand.
                 MadeByHand(window, kind, "Hand", connection);
                 string handFile = Path.Combine(folder, "hand.sql");

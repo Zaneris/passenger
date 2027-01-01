@@ -1113,8 +1113,8 @@ public partial class MainWindow
     private const int MostTablesNamed = 5;
 
     /// <summary>What of a run's statements reaches every row of a table and lasts as it runs, a line each, with the number of
-    /// rows where one alone is asked about and it is known at once; null for none: a table with no rows, or a console in manual
-    /// commit whose run doesn't commit, which Rollback takes back.</summary>
+    /// rows where one alone is asked about, it is surely that table's and known at once; null for none: a table with no rows, or a
+    /// console in manual commit whose run doesn't commit, which Rollback takes back.</summary>
     private async Task<(Words Said, bool Deletes)?> EveryRowSaidAsync(SqlConsole console, DatabaseSource source, DatabaseController controller, IReadOnlyList<string> runs)
     {
         if (console.Manual && !runs.Any(run => SqlText.Commits(run, source.Kind)))
@@ -1122,8 +1122,8 @@ public partial class MainWindow
             return null;
         }
         SqlWholeTable[] whole = [.. runs.SelectMany(run => SqlWholeTables.Of(run, source.Kind))];
-        // What runs before a statement may change its table, or which one its name means.
-        long? rows = whole is [{ Alone: true } one] && runs.Count == 1 && !console.InTransaction ? await controller.RowsAtOnceAsync(source, one.Named) : null;
+        // What ran before a statement may change its table, or which one its name means, in a session held from an earlier run too.
+        long? rows = whole is [{ Counts: true } one] && runs.Count == 1 && console.Session is null ? await controller.RowsAtOnceAsync(source, one.Named) : null;
         return whole.Length == 0 || rows == 0 ? null : (Words.Joined("\n", [.. whole.Take(MostTablesNamed).Select(w => w.Said(rows))]), whole.All(w => w.Deletes));
     }
 

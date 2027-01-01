@@ -113,9 +113,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     /// <summary>How long a question waits for the number of rows it says.</summary>
     private static readonly TimeSpan CountedWithin = TimeSpan.FromSeconds(1);
 
-    /// <summary>How many rows a table holds, named as a statement names it, counted on a connection of its own that only
-    /// reads, under Run Statement's work; null where that isn't known at once (<see cref="CountedWithin"/>), Stop ended it or
-    /// the connection isn't open yet.</summary>
+    /// <summary>How many rows a table holds, named as a statement names it, counted on a connection of its own to the
+    /// server the statement goes to, under Run Statement's work; null where that isn't known at once (<see cref="CountedWithin"/>),
+    /// Stop ended it or the connection isn't open yet.</summary>
     public async Task<long?> RowsAtOnceAsync(DatabaseSource source, string table)
     {
         if (!IsConnected(source) || work.Begin(AppActions.DatabaseRun, DatabaseWords.CountingRows(ContainerSecrets.InSaid(table))) is not { } started)
@@ -124,7 +124,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, working.Stopping);
-        Task<long> counting = BackgroundWork.Run(() => DatabaseClient.CountAsync(source with { Mark = DatabaseMark.ReadOnly }, table, stop.Token), stop.Token);
+        // SQL Server may send who says to only read to a copy of the database, which lags behind it.
+        DatabaseSource reads = source.Engine.TransactSql ? source : source with { Mark = DatabaseMark.ReadOnly };
+        Task<long> counting = BackgroundWork.Run(() => DatabaseClient.CountAsync(reads, table, stop.Token), stop.Token);
         try
         {
             return await counting.WaitAsync(Waits.Of(CountedWithin), stop.Token);
