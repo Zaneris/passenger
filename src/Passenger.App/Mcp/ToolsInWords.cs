@@ -92,6 +92,7 @@ public static class ToolsInWords
         ["directory"] = AgentArgumentWords.Folder,
         ["dx"] = AgentArgumentWords.ScrollRight,
         ["dy"] = AgentArgumentWords.ScrollDown,
+        ["enabled"] = Debugging.DebuggingWords.BreakpointEnabled,
         ["endColumn"] = AgentArgumentWords.EndColumn,
         ["endLine"] = AgentArgumentWords.EndLine,
         ["exception"] = AgentArgumentWords.Exception,
