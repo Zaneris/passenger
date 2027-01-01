@@ -473,7 +473,10 @@ internal sealed partial class CodeActions
             if (firstPart)
             {
                 firstPart = false;
-                IdeErrors.Observe(imports.RefreshAsync(lsp, file.Path));
+                if (context.CSharp is { } service)
+                {
+                    IdeErrors.Observe(service.AskNamesAsync(file, lsp));
+                }
             }
             return new Joining([.. ServerOffers(next.Listed.Where(o => listed.Add(o.Action.Title)), asked)], next.Later is { } later ? ServerLaterAsync(later) : null) { Gone = gone };
         }
@@ -485,16 +488,13 @@ internal sealed partial class CodeActions
         };
     }
 
-    /// <summary>The project's types as the last session kept them (<see cref="ImportIndex"/>).</summary>
-    private readonly ImportIndex imports = new();
-
     /// <summary>The server's refactoring providers found binding, as sessions before kept them (<see cref="BindingRefactorings"/>).</summary>
     private readonly BindingRefactorings binding = new();
 
     /// <summary>The namespaces whose using the kept types of a file's project offer for the name at the caret.</summary>
     private async Task<IReadOnlyList<string>> IndexedUsingsAsync(string? project, OpenDocument file, int caret)
     {
-        if (project is null || file.Syntax is not { } syntax || await imports.OfAsync(project) is not { } index)
+        if (project is null || file.Syntax is not { } syntax || context.CSharp is not { } csharp || await csharp.Imports.OfAsync(project) is not { } index)
         {
             return [];
         }

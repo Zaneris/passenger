@@ -120,7 +120,7 @@ public sealed partial class CSharpDocument
 
     private void ClearAspireDiagnostics()
     {
-        if (diagnostics.Drop(d => d.Source == AspireDiagnosticSource, DiagnosticMarks.Marker) is { } markers)
+        if (diagnostics.Drop(d => d.Source == AspireDiagnosticSource, service.Names.Mark) is { } markers)
         {
             document.Markers = markers;
             service.FileProblemsChanged(document);

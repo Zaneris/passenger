@@ -36,6 +36,9 @@ public readonly record struct Marker(TextRange Range, MarkerKind Kind, string Me
     /// <summary>What it says in the person's language (<see cref="Told"/>).</summary>
     public string Shown => Worded is null ? Message : Told.Shown;
 
+    /// <summary>Whether it is shown shorter than its checker wrote it, types without their namespaces; <see cref="Message"/> is whole.</summary>
+    public bool IsShort => Worded is { IsVerbatim: true } said && !Says(said.English);
+
     /// <summary>What it says with its kind and where it starts, a line and a column counted from 1, as the words of a card at
     /// the caret read it.</summary>
     public Words ToldAt(int line, int column) => MarkerWords.ToldAt(Kind switch

@@ -301,6 +301,14 @@ public partial class MainWindow
             }
         };
         FollowAnalysedErrors(service, null);
+        service.NamesGrew += (_, _) =>
+        {
+            if (session.CSharp == service)
+            {
+                ShowSolutionProblems(null);
+                buildRun.WordAgain();
+            }
+        };
         service.ProjectProblemsChanged += (_, _) =>
         {
             if (session.CSharp == service)
@@ -452,7 +460,7 @@ public partial class MainWindow
             for (int k = next; k < before.Length && before[k].Position == at; k++)
             {
                 Problem listed = before[k];
-                if (listed.Severity == severity && marker.Says(listed.Message) && listed.Code == marker.Code && listed.Link == marker.Link
+                if (listed.Severity == severity && marker.Says(listed.Message) && listed.Worded == marker.Worded && listed.Code == marker.Code && listed.Link == marker.Link
                     && listed.LinkText == marker.LinkText && listed.Path == file.Path && listed.Project == project)
                 {
                     kept = listed;
@@ -488,31 +496,35 @@ public partial class MainWindow
             {
                 IReadOnlyList<SolutionProblem> found = service.SolutionProblemsOf(path);
                 string? project = found.Count > 0 ? ProjectNameOf(path) : null;
-                Bottom.Problems.ShowSolutionFile(path, [.. found.Select(p => ProblemOf(p, project!))]);
+                Bottom.Problems.ShowSolutionFile(path, [.. found.Select(p => ProblemOf(service, p, project!))]);
             }
         }
         else
         {
             Dictionary<string, string> projects = new(Passenger.Core.PathNames.Comparer);
-            Bottom.Problems.ShowSolution(session.CSharp?.SolutionProblems?.Select(p => ProblemOf(p,
+            Bottom.Problems.ShowSolution(session.CSharp?.SolutionProblems?.Select(p => ProblemOf(session.CSharp, p,
                 projects.TryGetValue(p.Path, out string? project) ? project : projects[p.Path] = ProjectNameOf(p.Path))).ToList());
         }
         ShowAnalysis();
     }
 
     /// <summary>One of the solution's problems as Problems lists it, under its file's project.</summary>
-    private static Problem ProblemOf(SolutionProblem problem, string project) => new(
-        problem.Diagnostic.Severity switch
-        {
-            DiagnosticSeverity.Error => ProblemSeverity.Error,
-            DiagnosticSeverity.Warning => ProblemSeverity.Warning,
-            _ => ProblemSeverity.Message,
-        },
-        problem.Diagnostic.Message,
-        problem.Diagnostic.Code,
-        problem.Path,
-        problem.At,
-        project);
+    private static Problem ProblemOf(CSharpService service, SolutionProblem problem, string project)
+    {
+        service.LearnNames(problem.Path, problem.Diagnostic.Message);
+        return new Problem(
+            problem.Diagnostic.Severity switch
+            {
+                DiagnosticSeverity.Error => ProblemSeverity.Error,
+                DiagnosticSeverity.Warning => ProblemSeverity.Warning,
+                _ => ProblemSeverity.Message,
+            },
+            problem.Diagnostic.Message,
+            problem.Diagnostic.Code,
+            problem.Path,
+            problem.At,
+            project) { Worded = service.Names.Worded(problem.Diagnostic) };
+    }
 
     /// <summary>The file shown's errors and warnings as the status bar counts them; null while it shows no file of text
     /// (a diff, a tool window's tab).</summary>

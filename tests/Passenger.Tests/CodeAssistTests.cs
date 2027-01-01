@@ -11,10 +11,12 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
 using Passenger.Roslyn.Extension;
 using Passenger.App.Navigation;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
@@ -336,6 +338,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Flow.Step("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () =>
             {
                 The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an error names its types without their namespaces in its card and Problems, and whole at the card's link and in a copy", () =>
+            {
+                An_error_names_its_types_without_their_namespaces_in_its_card_and_problems_and_whole_at_the_cards_link_and_in_a_copy(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("paste from history pastes a line copied before the one the clipboard holds now", () =>
@@ -1609,6 +1616,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "DOWN");
         Ui.Press(window, "ENTER");
         Assert.Equal([folder], window.ShownInFileManager);
+    }
+
+    /// <summary>An error over types of two namespaces is read short wherever it is shown, once .NET's own namespaces are known; its
+    /// card's one link writes it as the compiler did, and the mark and Problems keep that for a copy and an agent.</summary>
+    private void An_error_names_its_types_without_their_namespaces_in_its_card_and_problems_and_whole_at_the_cards_link_and_in_a_copy(MainWindow window)
+    {
+        const string Named = "System.Collections.Generic";
+        Open(window, "Gauges.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        Ui.PlaceAfter(editor, "any.Read();");
+        window.KeyTextInput($" static {Named}.List<int> Wrong() => new {Named}.Dictionary<int, string>();");
+        Ui.WaitFor(() => editor.Markers.Any(m => m.IsShort), () => $"the error of a dictionary returned as a list shown short, among [{string.Join("; ", editor.Markers.Select(m => m.Shown))}]");
+        Marker wrong = editor.Markers.First(m => m.IsShort);
+        Assert.Contains($"{Named}.List<int>", wrong.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Named, wrong.Shown, StringComparison.Ordinal);
+        Problem listed = window.BottomPanel.Problems.Rows.Select(r => r.Problem).OfType<Problem>().First(p => wrong.Says(p.Message));
+        Assert.DoesNotContain(Named, listed.Shown, StringComparison.Ordinal);
+        Assert.Equal(listed.Message, listed.Copied);
+
+        Assert.Null(window.Actions.Run(AppActions.ErrorDescription)?.Shown);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains(wrong.Shown, StringComparison.Ordinal) == true,
+            () => $"the error in the Error Description card, which says [{window.Assist.HoverText}] ({window.Status})");
+        Button whole = Assert.Single(window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible),
+            b => b.Content as string == AssistWords.ShowFullNames.Shown);
+        Ui.Click(whole);
+        Assert.Contains(wrong.Message, window.Assist.HoverText, StringComparison.Ordinal);
+        Ui.Press(window, "ESCAPE");
+        Ui.Press(window, Ui.Command("Z"));
     }
 
     /// <summary>Two lines copied in turn: Paste from History lists both, newest first, each by its text, and the older chosen

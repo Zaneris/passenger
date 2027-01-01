@@ -2627,6 +2627,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Show Full Documentation</value>
     <comment>A link in the card the pointer brings over a C# symbol, under what it says of one whose documentation says more: grows the card in place into the whole documentation, as Quick Documentation shows it.</comment>
   </data>
+  <data name="ShowFullNames" xml:space="preserve">
+    <value>Show Full Names</value>
+    <comment>A link in the card over an error or a warning in C# code, whose types are written without their namespaces: writes them whole in place, as the compiler does.</comment>
+  </data>
   <data name="DocumentedRemarks" xml:space="preserve">
     <value>Remarks</value>
     <comment>A heading in Quick Documentation's card, over the remarks a symbol's documentation makes beyond its summary.</comment>

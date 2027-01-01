@@ -335,7 +335,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             TooDeep = false;
             readAgain = true;
-            Show(diagnostics.Take([], DiagnosticMarks.Marker));
+            Show(diagnostics.Take([], service.Names.Mark));
             service.FileProblemsChanged(document);
             service.Reconnect();
         }
@@ -360,8 +360,28 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
             Message = AssistWords.CSharpTooDeep.English,
             Worded = AssistWords.CSharpTooDeep,
         };
-        Show(diagnostics.Take([note], DiagnosticMarks.Marker));
+        Show(diagnostics.Take([note], service.Names.Mark));
         service.FileProblemsChanged(document);
+    }
+
+    /// <summary>Asks for the namespaces the names in what was found are written short by, where one may be.</summary>
+    private void LearnNames(LspDocument lsp, IReadOnlyList<Diagnostic> found)
+    {
+        if (found.FirstOrDefault(d => d.Worded is null && ShortNames.MayHold(d.Message)) is { } named)
+        {
+            service.LearnNames(document.Path, named.Message);
+            IdeErrors.Observe(service.AskNamesAsync(document, lsp));
+        }
+    }
+
+    /// <summary>Draws the diagnostics it has again, as more namespaces are known (<see cref="CSharpService.Names"/>).</summary>
+    public void ShowAgain()
+    {
+        if (diagnostics.Placed.Count > 0)
+        {
+            Show(diagnostics.Take(diagnostics.Placed, service.Names.Mark, diagnostics.Late.Count));
+            service.FileProblemsChanged(document);
+        }
     }
 
     /// <summary>The markers a report gave the file, or for one that changed none (null), those the text carries already,
@@ -489,7 +509,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
             return null;
         }
         IReadOnlyList<Diagnostic> carried = lsp.PullsProjectWide ? diagnostics.Late : [];
-        Show(diagnostics.Take([.. own, .. carried], DiagnosticMarks.Marker, carried.Count));
+        Show(diagnostics.Take([.. own, .. carried], service.Names.Mark, carried.Count));
+        LearnNames(lsp, own);
         ShowGodotMarks();
         service.FileProblemsChanged(document);
         return own;
@@ -524,7 +545,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             return;
         }
-        Show(diagnostics.Take([.. own, .. late], DiagnosticMarks.Marker, late.Count));
+        Show(diagnostics.Take([.. own, .. late], service.Names.Mark, late.Count));
+        LearnNames(lsp, late);
         service.FileProblemsChanged(document);
     }
 

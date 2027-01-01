@@ -41,6 +41,9 @@ public sealed partial record Problem(ProblemSeverity Severity, string Message, s
     /// <summary>What it says in the person's language, as Problems shows it.</summary>
     public string Shown => Worded?.Shown ?? Message;
 
+    /// <summary>What a copy of it takes: a tool's own words whole, where it is shown with them shorter; Passenger's as shown.</summary>
+    public string Copied => Worded is { IsVerbatim: true } ? Message : Shown;
+
     /// <summary>Whether another problem is this one, wherever in its file each is.</summary>
     public bool SaysWhat(Problem other) => ReferenceEquals(this, other)
         || (Severity == other.Severity && Message == other.Message && Code == other.Code && Path == other.Path && Project == other.Project

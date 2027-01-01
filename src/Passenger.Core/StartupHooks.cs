@@ -31,8 +31,11 @@ public static class StartupHooks
     /// <summary>The path of an assembly the program will load, by its file's name ("Avalonia.Base.dll"), from those the runtime
     /// was given for it (its trusted platform assemblies); null when it has none of that name.</summary>
     public static string? TrustedAssembly(string file) =>
-        (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string)?.Split(Path.PathSeparator)
-            .FirstOrDefault(p => string.Equals(Path.GetFileName(p), file, StringComparison.OrdinalIgnoreCase));
+        TrustedAssemblies().FirstOrDefault(p => string.Equals(Path.GetFileName(p), file, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The assemblies the runtime was given for this program, by their paths.</summary>
+    public static IReadOnlyList<string> TrustedAssemblies() =>
+        (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>A hook, by its assembly's path, out of this process's startup hooks, so the programs it starts do not load
     /// it; the other hooks stay.</summary>

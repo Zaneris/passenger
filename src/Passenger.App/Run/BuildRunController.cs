@@ -823,9 +823,32 @@ public sealed partial class BuildRunController
     /// <summary>Puts a problem read in Problems at its line as the editor counts it, unless it is there already.</summary>
     private void AddProblem(Problem? read)
     {
-        if (read is not null && Placed(Chosen(read)) is var problem && !session.Problems.Contains(problem))
+        if (read is not null && Shown(Placed(Chosen(read))) is var problem && !session.Problems.Contains(problem))
         {
             session.Problems.Add(problem);
+        }
+    }
+
+    /// <summary>A build's problem as the person reads it, its C# types short (<see cref="KnownNamespaces"/>).</summary>
+    private Problem Shown(Problem problem)
+    {
+        if (session.CSharp is not { } csharp)
+        {
+            return problem;
+        }
+        csharp.LearnNames(problem.Path, problem.Message);
+        return csharp.Names.Told(problem);
+    }
+
+    /// <summary>The last build's problems worded again, as more namespaces are known.</summary>
+    public void WordAgain()
+    {
+        Problem[] now = [.. session.Problems.Select(Shown)];
+        if (!now.SequenceEqual(session.Problems))
+        {
+            session.Problems.Clear();
+            session.Problems.AddRange(now);
+            ShowProblems();
         }
     }
 

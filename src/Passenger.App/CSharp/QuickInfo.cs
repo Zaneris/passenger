@@ -281,7 +281,7 @@ internal sealed class QuickInfo
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
             problem = true;
-            hoverCard.AddText(marker.Shown, marker.Kind);
+            hoverCard.AddProblem(marker);
         }
         DebuggerHover? debuggerValue = over is null && DebuggerValue is { } value ? await value(offset, cancel.Token) : null;
         if (cancel.IsCancellationRequested)
@@ -531,6 +531,7 @@ internal sealed class QuickInfo
     private void Place(int offset, Point point, Debugging.VariablesList? values, DebuggerHover? debuggerValue, DiffSide? over)
     {
         hoverCard.IsVisible = true;
+        hoverCard.Grown = () => Place(offset, point, values, debuggerValue, over);
         CodeEditor editor = over?.Editor ?? Editor;
         TextSnapshot text = editor.Document.Snapshot;
         int lineStart = text.GetLineStart(text.GetLineFromOffset(Math.Min(offset, text.Length)));

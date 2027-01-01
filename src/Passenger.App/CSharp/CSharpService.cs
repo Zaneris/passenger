@@ -122,6 +122,60 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The code source generators made, copied where places lead into it and shown read-only.</summary>
     public GeneratedCode Generated { get; }
 
+    /// <summary>The types each project can name, as the server last gave them.</summary>
+    internal ImportIndex Imports { get; } = new();
+
+    /// <summary>The namespaces known so far, by which C#'s problems are shown with their types short.</summary>
+    internal KnownNamespaces Names { get; private set; } = KnownNamespaces.None;
+
+    /// <summary>More namespaces are known (<see cref="Names"/>): what was shown by those before is shown again by these.</summary>
+    internal event EventHandler? NamesGrew;
+
+    /// <summary>The files and the projects whose namespaces were asked for, each once.</summary>
+    private readonly HashSet<string> namesAsked = new(PathNames.Comparer);
+
+    /// <summary>Takes what a message names of a file (null for none) needs to be written short, .NET's own namespaces and its project's
+    /// as they were last kept, where it holds a name that may be: read on the thread pool, once a project.</summary>
+    internal void LearnNames(string? path, string message)
+    {
+        if (!ShortNames.MayHold(message) || !namesAsked.Add(path ?? string.Empty))
+        {
+            return;
+        }
+        string? project = path is null ? null : ProjectModel.Owning(ProjectsNow?.Invoke() ?? workspace?.Projects ?? [], path)?.Path;
+        if (project is null || namesAsked.Add(project))
+        {
+            IdeErrors.Observe(TakeNamesAsync(project));
+        }
+    }
+
+    /// <summary>Takes the namespaces of the project a file is shown in as the server has them now, asked once a file when its compilation
+    /// stands. Nobody waits for it.</summary>
+    internal async Task AskNamesAsync(OpenDocument document, LspDocument lsp)
+    {
+        await Imports.RefreshAsync(lsp, document.Path);
+        await TakeNamesAsync(ProjectOf(document));
+    }
+
+    private async Task TakeNamesAsync(string? project)
+    {
+        IReadOnlyList<string> runtime = await KnownNamespaces.OfRuntimeAsync();
+        ImportableNames? kept = project is null ? null : await Imports.OfAsync(project);
+        Learn([.. runtime, .. kept?.Found.Namespaces?.Select(n => n.Name) ?? []]);
+    }
+
+    private void Learn(IEnumerable<string> names)
+    {
+        UiThread.Check();
+        KnownNamespaces known = Names.With(names);
+        if (!disposed && known != Names)
+        {
+            Names = known;
+            Each(document => document.ShowAgain());
+            NamesGrew?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>The projects a starting server opens before the rest, asked on the UI thread as it is ready to open them:
     /// the file shown's and those it references, so that file's answers come first.</summary>
     public Func<Task<IReadOnlyList<string>>>? FirstProjects { get; set; }

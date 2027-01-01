@@ -25,7 +25,7 @@ Roslyn's server itself is src/Passenger.Lsp.
   `CodeFixProvider` in the extension (`JsonFixes`, `AotFixes`), so Fix All and Undo are the server's, its title one of
   `Wordings`, said in the window's language by `ServerTitles.Shown`; one that only has a warning said no more stands last
   (`CodeActionKinds.Silences`); a file's usings tidied only by the extension's `TidyUsings`, never the
-  server's code-action lists; what Problems lists of a C# diagnostic `DiagnosticMarks.Kind` alone. A generated
+  server's code-action lists; what Problems lists of a C# diagnostic `DiagnosticMarks.Kind` alone, and how a person reads its words, types short, `CSharpService.Names` alone (`KnownNamespaces`; `Message` stays the compiler's own, for a copy and an agent). A generated
   document is never opened in the server (`GeneratedCode`, `RoslynSession.Unopened`; Go to Declaration from a copy
   `CSharpAssist.DeclaredAsync` over `GeneratedCode.AskableAsync`); a place in a generator's code goes back to its
   source only through `MadeCode`, whether a place is generated `GeneratedCode.SetApartAsync`, never a file-name rule;

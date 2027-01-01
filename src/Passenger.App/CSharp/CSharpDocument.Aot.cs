@@ -33,7 +33,7 @@ public sealed partial class CSharpDocument
 
     /// <summary>The file's diagnostics with what the compiler found told in the warning .NET's own analyzers have at the same
     /// statement, where they have one: a line says it once. What they said of the code itself they say better.</summary>
-    private static IReadOnlyList<Diagnostic> AotFolded(IReadOnlyList<Diagnostic> all)
+    private IReadOnlyList<Diagnostic> AotFolded(IReadOnlyList<Diagnostic> all)
     {
         if (!all.Any(d => d.Source == AotDiagnosticSource))
         {
@@ -57,9 +57,9 @@ public sealed partial class CSharpDocument
 
         static bool IsOfAot(Diagnostic diagnostic) => !diagnostic.CodeIsNumber && diagnostic.Code is ['I', 'L', '2' or '3', _, _, _];
 
-        static Diagnostic With(Diagnostic diagnostic, Words more)
+        Diagnostic With(Diagnostic diagnostic, Words more)
         {
-            Words both = Clauses.Below(diagnostic.Worded ?? Words.Verbatim(MessageFlow.Of(diagnostic.Message)), more);
+            Words both = Clauses.Below(service.Names.Worded(diagnostic) ?? Words.Verbatim(MessageFlow.Of(diagnostic.Message)), more);
             return new Diagnostic
             {
                 Range = diagnostic.Range,

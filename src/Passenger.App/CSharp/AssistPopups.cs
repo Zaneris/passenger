@@ -153,6 +153,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         Whole = false;
         hoverContent = null;
         fixes = null;
+        shortened.Clear();
+        fullNames = null;
         problems = 0;
         Coming = 0;
         stepped = null;
@@ -445,6 +447,64 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
             TextWrapping = TextWrapping.Wrap,
             Classes = { StyleClasses.Caption, problem switch { MarkerKind.Error => StyleClasses.Error, MarkerKind.Warning => StyleClasses.Warning, _ => StyleClasses.Muted } },
         });
+    }
+
+    /// <summary>What a mark on the code says, in its kind's colour. One shown short (<see cref="Marker.IsShort"/>) is copied whole, and a
+    /// link under the card's last problem writes each whole in place.</summary>
+    public void AddProblem(Marker marker)
+    {
+        AddText(marker.Told, marker.Kind);
+        if (!marker.IsShort || Into.Children[^1] is not SelectableWords words)
+        {
+            return;
+        }
+        words.AddHandler(SelectableTextBlock.CopyingToClipboardEvent, (_, copying) =>
+        {
+            if (words.SelectedText == words.Text)
+            {
+                copying.Handled = true;
+                IdeErrors.Observe(ClipboardText.CopyAsync(words, marker.Message));
+            }
+        });
+        shortened.Add((words, marker.Message));
+        if (fullNames is { } link)
+        {
+            Into.Children.Remove(link);
+        }
+        else
+        {
+            fullNames = PopupFrame.Action(AssistWords.ShowFullNames, ShowFullNames);
+            problems++;
+        }
+        Into.Children.Add(fullNames);
+    }
+
+    /// <summary>The problems shown short, each with what its checker wrote, and the link that writes them so.</summary>
+    private readonly List<(SelectableWords Words, string Whole)> shortened = [];
+    private Button? fullNames;
+
+    /// <summary>Places the card again where it was placed, once it grew by itself.</summary>
+    public Action? Grown { get; set; }
+
+    private void ShowFullNames()
+    {
+        bool held = fullNames?.IsKeyboardFocusWithin == true;
+        if (fullNames is { Parent: Panel panel } link)
+        {
+            panel.Children.Remove(link);
+            problems--;
+        }
+        fullNames = null;
+        foreach ((SelectableWords words, string whole) in shortened)
+        {
+            ShownWords.Set(words, TextBlock.TextProperty, Words.Verbatim(whole));
+        }
+        shortened.Clear();
+        if (held)
+        {
+            TakeKeys();
+        }
+        Grown?.Invoke();
     }
 
     void IHoverCard.AddText(Words text) => AddText(text);
