@@ -71,7 +71,7 @@ internal static class ButtonStyle
 /// <summary>A tab control's messages (TCM_).</summary>
 internal static class Tcm
 {
-    public const uint SetImageList = 0x1303, GetItemCount = 0x1304, DeleteItem = 0x1308, DeleteAllItems = 0x1309, GetItemRect = 0x130A, GetCurSel = 0x130B, SetCurSel = 0x130C, HitTest = 0x130D, AdjustRect = 0x1328,
+    public const uint GetImageList = 0x1302, GetCurFocus = 0x132F, SetCurFocus = 0x1330, HighlightItem = 0x1333, SetExtendedStyle = 0x1334, GetExtendedStyle = 0x1335, SetImageList = 0x1303, GetItemCount = 0x1304, DeleteItem = 0x1308, DeleteAllItems = 0x1309, GetItemRect = 0x130A, GetCurSel = 0x130B, SetCurSel = 0x130C, HitTest = 0x130D, AdjustRect = 0x1328,
         SetItemSize = 0x1329, SetPadding = 0x132B, SetLeastWidth = 0x1331, GetRowCount = 0x132C, GetTooltips = 0x132D, SetTooltips = 0x132E, GetItem = 0x133C, SetItem = 0x133D, InsertItem = 0x133E;
 }
 

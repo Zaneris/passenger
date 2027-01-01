@@ -22,17 +22,20 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
         public int Picture { get; set; } = -1;
         public nint Data { get; set; }
 
+        /// <summary>What a program has said of it beside that it is the chosen one (TCIS_).</summary>
+        public uint State { get; set; }
+
         /// <summary>Where it stands along its row, and which row.</summary>
         public int At { get; set; }
         public int Length { get; set; }
         public int Row { get; set; }
     }
 
-    private const uint HasText = 1, HasPicture = 2, HasData = 8;
+    private const uint HasText = 1, HasPicture = 2, HasData = 8, HasState = 0x10, IsPressed = 1, IsLit = 2;
 
     /// <summary>The strip's room before its first tab and round its pages, between buttons, and the room of an upright tab's or a
     /// button's own edges.</summary>
-    private const int Beside = 2, Pane = 4, ButtonGap = 3, FlatGap = 10, ButtonEdge = 2, PictureGap = 6, PictureEdges = 3, LeastCharacters = 6;
+    private const int Beside = 2, Pane = 4, ButtonGap = 3, FlatGap = 10, ButtonEdge = 2, PictureGap = 6, PictureEdges = 3, LeastCharacters = 6, WideAtFirst = 96;
 
     private readonly List<Tab> tabs = [];
     private int current = -1;
@@ -42,7 +45,8 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
 
     /// <summary>The least width a program gives its tabs; none for that of six letters.</summary>
     private int? leastWidth;
-    private Size fixedSize;
+    private Size fixedSize = new(WideAtFirst, 0);
+    private uint extended = window.Has(TabStyle.FlatButtons) ? 1u : 0;
     private nint pictures;
     private int rows = 1;
 
@@ -128,6 +132,28 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
         return IsUpright ? new Rect(across, at, across + Depth, at + tab.Length) : new Rect(at, across, at + tab.Length, across + Depth);
     }
 
+    /// <summary>Chooses a tab for its program, which is told nothing, or none by -1; one past the last is refused. The one before.</summary>
+    private int Put(int tab)
+    {
+        if (tab >= tabs.Count)
+        {
+            return -1;
+        }
+        int before = current;
+        if (Holds(before))
+        {
+            tabs[before].State &= ~IsPressed;
+        }
+        current = Holds(tab) ? tab : -1;
+        // Among buttons the keys stay where they were taken apart from the chosen one.
+        focused = HasButtons && focused != before ? focused : current;
+        LayOut();
+        Reveal(current);
+        return before;
+    }
+
+    private uint StateOf(int tab) => tabs[tab].State | (tab == current || (HasButtons && tab == focused) ? IsPressed : 0);
+
     private bool Holds(nint index) => index >= 0 && index < tabs.Count;
 
     protected override void FontChanged() => LayOut();
@@ -155,12 +181,22 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
                 if (message == Tcm.InsertItem)
                 {
                     tabs.Insert(at, new Tab());
+                    focused = current < 0 ? 0 : at <= focused ? focused + 1 : focused;
                     current = current < 0 ? 0 : at <= current ? current + 1 : current;
                 }
                 Tab tab = tabs[at];
                 tab.Text = (item->Mask & HasText) != 0 && item->Text != null ? new string(item->Text) : tab.Text;
                 tab.Picture = (item->Mask & HasPicture) != 0 ? item->Picture : tab.Picture;
                 tab.Data = (item->Mask & HasData) != 0 ? item->Data : tab.Data;
+                if (message == Tcm.SetItem && (item->Mask & HasState) != 0)
+                {
+                    tab.State = (StateOf(at) & ~item->StateMask) | (item->State & item->StateMask);
+                    if (at == current && (tab.State & IsPressed) == 0)
+                    {
+                        (current, focused) = (-1, -1);
+                        tabs.ForEach(each => each.State &= HasButtons ? ~IsPressed : uint.MaxValue);
+                    }
+                }
                 LayOut();
                 return message == Tcm.InsertItem ? at : 1;
             case Tcm.GetItem when Holds(w):
@@ -171,6 +207,7 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
                 }
                 told->Picture = (told->Mask & HasPicture) != 0 ? tabs[(int)w].Picture : told->Picture;
                 told->Data = (told->Mask & HasData) != 0 ? tabs[(int)w].Data : told->Data;
+                told->State = (told->Mask & HasState) != 0 ? StateOf((int)w) & told->StateMask : told->State;
                 return 1;
             case Tcm.DeleteItem when Holds(w):
                 tabs.RemoveAt((int)w);
@@ -187,16 +224,36 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
             case Tcm.GetItemCount:
                 return tabs.Count;
             case Tcm.GetItemRect:
-                *(Rect*)l = Holds(w) ? PlaceOf(tabs[(int)w]) : default;
+                // Without the tab it says how deep one is alone.
+                *(Rect*)l = Holds(w) ? PlaceOf(tabs[(int)w]) : IsUpright ? new Rect(0, 0, Depth, 0) : new Rect(0, 0, 0, Depth);
                 return Holds(w) ? 1 : 0;
             case Tcm.GetCurSel:
                 return current;
             case Tcm.SetCurSel:
-                int before = current;
-                (current, focused) = Holds(w) ? ((int)w, (int)w) : (-1, -1);
-                LayOut();
-                Reveal(current);
-                return before;
+                return Put((int)w);
+            case Tcm.GetCurFocus:
+                return focused;
+            case Tcm.SetCurFocus when HasButtons:
+                focused = Holds(w) ? (int)w : focused;
+                Repaint();
+                return 0;
+            case Tcm.SetCurFocus:
+                Put((int)w);
+                return 0;
+            case Tcm.HighlightItem when Holds(w):
+                tabs[(int)w].State = (short)l != 0 ? tabs[(int)w].State | IsLit : tabs[(int)w].State & ~IsLit;
+                Repaint();
+                return 1;
+            case Tcm.HighlightItem:
+                return 0;
+            case Tcm.GetImageList:
+                return pictures;
+            case Tcm.GetExtendedStyle:
+                return (nint)extended;
+            case Tcm.SetExtendedStyle:
+                uint beyond = extended;
+                extended = w == 0 ? (uint)l : (extended & ~(uint)w) | ((uint)l & (uint)w);
+                return (nint)beyond;
             case Tcm.GetRowCount:
                 return tabs.Count == 0 ? 0 : rows;
             case Tcm.SetItemSize:
