@@ -51,6 +51,7 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("a merge under way offers no boxes for changes", t => t.A_merge_under_way_offers_no_boxes_for_changes());
         Flow.StepApart<PartialCommitTests>("a partial commit reads no file unchanged since the last commit", t => t.A_partial_commit_reads_no_file_unchanged_since_the_last_commit());
         Flow.StepApart<PartialCommitTests>("a file and a change unticked stay held back once the folder opens again and its commits leave them out", t => t.A_file_and_a_change_unticked_stay_held_back_once_the_folder_opens_again_and_its_commits_leave_them_out());
+        Flow.StepApart<PartialCommitTests>("a change held back stays that change alone as a commit moves the last one under its open diff", t => t.A_change_held_back_stays_that_change_alone_as_a_commit_moves_the_last_one_under_its_open_diff());
         Flow.StepApart<PartialCommitTests>("a file held back whose changes are put back is held back no more", t => t.A_file_held_back_whose_changes_are_put_back_is_held_back_no_more());
         Flow.StepApart<PartialCommitTests>("a file and a change held back stay held back through a stash and its pop", t => t.A_file_and_a_change_held_back_stay_held_back_through_a_stash_and_its_pop());
         Flow.StepApart<PartialCommitTests>("an agents commit that names no file leaves out a file held back and says so", t => t.An_agents_commit_that_names_no_file_leaves_out_a_file_held_back_and_says_so());
@@ -99,6 +100,44 @@ public sealed class PartialCommitTests : IDisposable
         finally
         {
             TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>The last commit moving under an open diff while a change of its file is held back, as a commit does whose push
+    /// still runs, leaves that change held and not the file: another change made since goes into the next commit (#4218).</summary>
+    private void A_change_held_back_stays_that_change_alone_as_a_commit_moves_the_last_one_under_its_open_diff()
+    {
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.Perform(AppActions.ShowCommit);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            IDiffHost host = Ui.Landed(window.ShowDiffAsync(PathOf("Notes.txt")), "the diff")!;
+            DiffView view = OpenDiffs.ViewOf(host);
+            Ui.Click(Boxes(view)[1]);
+            string root = window.Vcs.Repository!.Root;
+            string held = Assert.Single(window.Session.HeldBack.Of(root, "Notes.txt")?.Changes ?? []);
+            PartialCommit part = Row().Partial!;
+            Assert.True(Ui.Landed(window.Vcs.CommitAsync([Row().Change], "The first change", false, false, partial: new Dictionary<string, PartialCommit> { [PathOf("Notes.txt")] = part }),
+                "the commit").Succeeded, window.Status);
+            Ui.Landed(() => view.Left.Document.Snapshot.ToString() == "ONE\ntwo\nthree\nfour\nfive\n" && view.Hunks.Count == 1, "the open diff against the commit just made");
+            Assert.Equal([held], window.Session.HeldBack.Of(root, "Notes.txt")?.Changes);
+            Ui.Landed(() => HeldNames(commit) == "Notes.txt", "Notes.txt, whose one change left is held, under Held Back");
+            host.Close();
+
+            File.WriteAllText(PathOf("Notes.txt"), After.Replace("three", "THREE"));
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Settle();
+            IDiffHost again = Ui.Landed(window.ShowDiffAsync(PathOf("Notes.txt")), "the diff again")!;
+            Ui.Landed(() => Boxes(OpenDiffs.ViewOf(again)).Select(b => b.IsChecked).SequenceEqual([true, false]), "the change made since in, the one held out");
+            again.Close();
+
+            CommitRow Row() => commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Notes.txt");
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
