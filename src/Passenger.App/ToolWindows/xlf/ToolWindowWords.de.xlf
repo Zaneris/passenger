@@ -1473,7 +1473,7 @@
       <trans-unit id="Amend">
         <source>Amend</source>
         <target state="translated">Commit ändern</target>
-        <note>A check box over the commit message: the commit replaces the last one.</note>
+        <note>A check box over the commit message: the commit replaces the last one. While it is ticked, the button that makes the commit says it too.</note>
       </trans-unit>
       <trans-unit id="SignOff">
         <source>Sign-off</source>
@@ -1633,7 +1633,7 @@
       <trans-unit id="HeldBackGroup">
         <source>Held Back</source>
         <target state="translated">Zurückgehalten</target>
-        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked: kept out of commits until ticked again.</note>
       </trans-unit>
       <trans-unit id="HeldBackTip">
         <source>Left out of every commit until ticked again</source>
@@ -1643,7 +1643,7 @@
       <trans-unit id="ChangesHeldBack">
         <source>{held, number} of {all, plural, one {# change} other {# changes}} held back</source>
         <target state="translated">Zurückgehaltene Änderungen: {held, number} von {all, number}</target>
-        <note>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
+        <note>The tip of a file's box in the Commit window showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>
