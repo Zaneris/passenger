@@ -67,6 +67,7 @@ internal static class Program
         ["framed"] = Framed.Ask,
         ["settled"] = Settled.Ask,
         ["saves"] = Saves.Ask,
+        ["icon-pictures"] = IconPictures.Ask,
         ["gone"] = Gone.Ask,
         ["changes"] = Changes.Ask,
         ["timers"] = Timers.Ask,

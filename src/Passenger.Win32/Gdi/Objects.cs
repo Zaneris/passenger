@@ -118,6 +118,18 @@ internal sealed unsafe class GdiBitmap(Surface surface) : GdiObject, IGivenBack
         return this;
     }
 
+    private uint[]? colors;
+    private int drawn;
+
+    /// <summary>Its pixels as their bits are, where its surface has them thinned by how solid they are: an icon's (0xAARRGGBB). None once it is drawn on.</summary>
+    public uint[]? Colors32 => Surface.Times == drawn ? colors : null;
+
+    public GdiBitmap With(uint[] bits)
+    {
+        (colors, drawn) = (bits, Surface.Times);
+        return this;
+    }
+
     public int BitCount { get; init; } = 32;
 
     /// <summary>The colors its bits name, where they name any.</summary>

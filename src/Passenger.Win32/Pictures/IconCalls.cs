@@ -35,7 +35,7 @@ internal static unsafe class IconCalls
         const int SpotSize = 4;
         ReadOnlySpan<byte> data = new(bits, (int)size);
         (int x, int y) = icon != 0 || data.Length < SpotSize ? (-1, -1) : (((ushort*)bits)[0], ((ushort*)bits)[1]);
-        return GdiIcon.FromBits(icon != 0 ? data : data[Math.Min(SpotSize, data.Length)..]) is { } picture ? Handles.Add(new GdiIcon(picture, x, y).At(width, height)) : 0;
+        return GdiIcon.FromBits(icon != 0 ? data : data[Math.Min(SpotSize, data.Length)..]) is var (picture, colors) ? Handles.Add(new GdiIcon(picture, x, y, colors).At(width, height)) : 0;
     }
 
     /// <summary>One of the system's icons; a program's own is in its file, which is not read.</summary>
@@ -131,7 +131,7 @@ internal static unsafe class IconCalls
         }
         *into = new IconDescribed
         {
-            IsIcon = held.IsIcon ? 1 : 0, X = held.Spot.X, Y = held.Spot.Y, Mask = Handles.Add(new GdiBitmap(MaskOf(held.Picture)) { BitCount = 1 }), Color = Handles.Add(new GdiBitmap(new Surface(held.Picture.Copy()))),
+            IsIcon = held.IsIcon ? 1 : 0, X = held.Spot.X, Y = held.Spot.Y, Mask = Handles.Add(new GdiBitmap(MaskOf(held.Picture)) { BitCount = 1 }), Color = Handles.Add(new GdiBitmap(new Surface(held.Picture.Copy())).With(held.Colors)),
         };
         return 1;
     }

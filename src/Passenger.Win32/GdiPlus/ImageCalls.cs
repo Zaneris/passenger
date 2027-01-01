@@ -29,7 +29,18 @@ internal static unsafe class ImageCalls
 
     public static int GdipCreateBitmapFromHBITMAP(nint handle, nint palette, nint* bitmap)
     {
-        return Made(new GpImage(Upright(Of<GdiBitmap>(handle))) { Format = PixelFormat.Rgb32 }, bitmap);
+        GdiBitmap from = Of<GdiBitmap>(handle);
+        if (from.Colors32 is not { } colors)
+        {
+            return Made(new GpImage(Upright(from)) { Format = PixelFormat.Rgb32 }, bitmap);
+        }
+        // How solid each is stays in the byte the format has no use for, by which .NET finds that the picture has any.
+        PictureRows rows = new(from.Surface.Width, from.Surface.Height, PixelFormat.Rgb32);
+        for (int y = 0; y < rows.Height; y++)
+        {
+            rows.Set(0, y, colors.AsSpan(y * rows.Width, rows.Width));
+        }
+        return Made(new GpImage(rows), bitmap);
     }
 
     /// <summary>A copy of a picture of GDI's, its first row uppermost whichever way that keeps them.</summary>
@@ -132,7 +143,15 @@ internal static unsafe class ImageCalls
     public static int GdipCreateBitmapFromStream(nint stream, nint* image) => GdipLoadImageFromStream(stream, image);
     public static int GdipCreateBitmapFromStreamICM(nint stream, nint* image) => GdipLoadImageFromStream(stream, image);
     public static int GdipCreateBitmapFromHICON(nint icon, nint* image) => Handles.Of<GdiIcon>(icon) is { } held ? Made(new GpImage(new Surface(held.Picture.Copy())), image) : InvalidParameter;
-    public static int GdipCreateHICONFromBitmap(nint image, nint* icon) => Give(icon, Handles.Add(new GdiIcon(I(image).Surface.Plain.Copy())));
+
+    /// <summary>An icon made of a picture is told its colors thinned by how solid they are, as on Windows, though what is drawn of it isn't dark for that here.</summary>
+    public static int GdipCreateHICONFromBitmap(nint image, nint* icon)
+    {
+        SKBitmap picture = I(image).Surface.Plain.Copy();
+        uint[] thinned = new ReadOnlySpan<uint>((void*)picture.GetPixels(), picture.RowBytes / sizeof(uint) * picture.Height).ToArray();
+        return Give(icon, Handles.Add(new GdiIcon(picture, colors: picture.RowBytes == picture.Width * sizeof(uint) ? thinned : null)));
+    }
+
     public static int GdipCloneImage(nint image, nint* to) => Made(I(image).Clone(), to);
     public static int GdipDisposeImage(nint image) => Free(image);
 
