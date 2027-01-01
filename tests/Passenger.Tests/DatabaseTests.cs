@@ -2054,7 +2054,12 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => Data(window) is { Reading: false } && Data(window)!.Said == DatabaseWords.RowsCount(2), () => Data(window)!.Said.English);
                 mode.SelectedIndex = 0;
                 Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = "item";
-                Filter(window, "wash");
+                // Applied while another table is being read, it waits for that, no summary in red meanwhile (#4011).
+                using (Working other = window.Actions.Work.Begin(AppActions.DatabaseOpenTable, DatabaseWords.CountingRows("another"))!)
+                {
+                    Filter(window, "wash");
+                    Assert.False(Tab<TextBlock>(window, "DatabaseFilterError").IsVisible, $"A filter that waits for another table's read says \"{Tab<TextBlock>(window, "DatabaseFilterError").Text}\" as its error");
+                }
                 Ui.WaitFor(() => Data(window) is { Reading: false, Rows.RowCount: 1 }, "stock's washer alone");
                 Tab<CellGrid>(window, "DatabaseTabResults").Focus();
                 Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run from the table");

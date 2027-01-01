@@ -657,6 +657,11 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private async Task<bool> RunAsync(string action, Words stage, Func<CancellationToken, Task> run)
     {
         UiThread.Check();
+        // Another tab's read goes first, as one is under way at a time.
+        while (action == AppActions.DatabaseOpenTable && Valid && operation is null && work.Of(action) is { } before)
+        {
+            await before.Ended;
+        }
         if (!Valid || operation is not null || work.Begin(action, stage) is not { } started)
         {
             return false;

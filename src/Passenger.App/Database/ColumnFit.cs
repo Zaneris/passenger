@@ -11,6 +11,7 @@ public sealed partial class ColumnFit
     private static readonly HashSet<string> DatedWords = new(StringComparer.OrdinalIgnoreCase)
         { "now", "today", "tomorrow", "yesterday", "epoch", "infinity", "-infinity", "+infinity", "inf", "-inf", "allballs" };
 
+    /// <summary>The words PostgreSQL reads as true or false, by their beginnings too.</summary>
     private static readonly string[] Truths = ["true", "false", "yes", "no", "on", "off"];
 
     private readonly DatabaseEngine engine;
@@ -51,7 +52,8 @@ public sealed partial class ColumnFit
         {
             ColumnTakes.WholeNumber => engine.ReadsNumber(text, whole: true),
             ColumnTakes.Number => engine.ReadsNumber(text, whole: false),
-            ColumnTakes.TrueOrFalse => Truths.Any(t => t.StartsWith(value, StringComparison.OrdinalIgnoreCase)) || engine.ReadsNumber(text, whole: false),
+            ColumnTakes.TrueOrFalse => ImportTypes.Truth(value) is not null
+                || engine.SpeaksPostgres && Truths.Count(t => t.StartsWith(value, StringComparison.OrdinalIgnoreCase)) == 1 || engine.ReadsNumber(text, whole: false),
             ColumnTakes.Guid => Guid.TryParse(value, CultureInfo.InvariantCulture, out _)
                 || value.Count(char.IsAsciiHexDigit) == 32 && value.All(c => char.IsAsciiHexDigit(c) || c is '-' or '{' or '}'),
             ColumnTakes.Bytes => ImportTypes.TryConvert(value, typeof(byte[]), out _),

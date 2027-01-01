@@ -623,6 +623,10 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 consoles[to] = console;
             }
         }
+        if (moved.Keys.Any(State.ConsoleDatabases.ContainsKey))
+        {
+            SetState(State with { ConsoleDatabases = State.ConsoleDatabases.DistinctBy(c => moved.GetValueOrDefault(c.Key, c.Key), PathNames.Comparer).ToDictionary(c => moved.GetValueOrDefault(c.Key, c.Key), c => c.Value, PathNames.Comparer) });
+        }
     }
 
     private SqlConsole ConsoleAt(string path) => ConsoleOf(path) ?? (consoles[path] = new SqlConsole(path));
@@ -644,7 +648,12 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             {
                 continue;
             }
-            ConsoleAt(Path.Combine(folder, use.File)).Connection ??= source.Id;
+            SqlConsole console = ConsoleAt(Path.Combine(folder, use.File));
+            if (console.Connection is null)
+            {
+                console.Connection = source.Id;
+                console.Database ??= State.ConsoleDatabases.GetValueOrDefault(console.Path);
+            }
         }
     }
 
@@ -1130,7 +1139,9 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 : new KeptConnection(source.Id, source.Name, source.Kind, source.ConnectionString, source.Mark, source.Tunnel, source.SignIn)).OfType<KeptConnection>()],
             Consoles = consoles.Values.Where(c => c.Connection is { } id && made.Any(m => m.Id == id)).ToDictionary(c => c.Path, c => c.Connection!.Value),
             ManualCommit = [.. consoles.Values.Where(c => c.Manual).Select(c => c.Path)],
-            ConsoleDatabases = consoles.Values.Where(c => c.Database is { Length: > 0 }).ToDictionary(c => c.Path, c => c.Database!),
+            // A console whose connection is still to be found has the one it was left in.
+            ConsoleDatabases = State.ConsoleDatabases.Where(c => ConsoleOf(c.Key)?.Connection is null).Take(DatabaseState.MostConsoles)
+                .Concat(consoles.Values.Where(c => c is { Connection: not null, Database.Length: > 0 }).Select(c => KeyValuePair.Create(c.Path, c.Database!))).ToDictionary(PathNames.Comparer),
             FoundMarks = MarksOf(settled),
             // What an earlier Passenger kept for several of one name is each one's own from here on.
             FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !settled.Any(f => f.FoundKey == m.Key || f.SharedKey == m.Key))

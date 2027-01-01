@@ -74,6 +74,14 @@ public static class ImportTypes
     public static bool IsBinary(Type type, string name) => type == typeof(byte[]) || name.Contains("blob", StringComparison.OrdinalIgnoreCase)
         || name.Equals("bytea", StringComparison.OrdinalIgnoreCase) || name.Contains("binary", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Whether a word says true or false, as a cell and a file's column take it; null for one that says neither.</summary>
+    public static bool? Truth(string word) => word.ToLowerInvariant() switch
+    {
+        "true" or "t" or "yes" or "y" or "on" or "1" => true,
+        "false" or "f" or "no" or "n" or "off" or "0" => false,
+        _ => null,
+    };
+
     /// <summary>A cell's text as a value of a column's .NET type; false where it is none.</summary>
     public static bool TryConvert(string text, Type type, out object value)
     {
@@ -83,12 +91,7 @@ public static class ImportTypes
             value = type switch
             {
                 _ when type == typeof(string) => text,
-                _ when type == typeof(bool) => trimmed.ToLowerInvariant() switch
-                {
-                    "true" or "1" or "t" or "yes" => true,
-                    "false" or "0" or "f" or "no" => false,
-                    _ => throw new FormatException(),
-                },
+                _ when type == typeof(bool) => Truth(trimmed) ?? throw new FormatException(),
                 _ when type == typeof(byte[]) => Bytes(trimmed),
                 // What becomes of an offset where a column holds none is its server's to say, of the text itself.
                 _ when type == typeof(DateTime) => HasOffset(trimmed) ? throw new FormatException() : DateTime.Parse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),

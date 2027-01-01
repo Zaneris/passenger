@@ -577,6 +577,11 @@ public sealed class SqlTextTests
         Cases.Each(new (string Text, Type Type, object? Value)[]
         {
             ("yes", typeof(bool), true),
+            ("On", typeof(bool), true),
+            ("y", typeof(bool), true),
+            ("off", typeof(bool), false),
+            ("n", typeof(bool), false),
+            ("tr", typeof(bool), null),
             (" 42 ", typeof(int), 42),
             ("2.50", typeof(decimal), 2.50m),
             ("2024-05-01 13:45:00 +02:00", typeof(DateTime), null),
@@ -675,7 +680,8 @@ public sealed class SqlTextTests
             (DatabaseKind.Sqlite, "REAL", ["2", " -2.5e3 ", ".5"], ["tall", "", "1,5", "NaN", "0x10", "true"]),
             (DatabaseKind.Sqlite, "INTEGER", ["2", "2.5"], ["two"]),
             (DatabaseKind.Sqlite, "DECIMAL(10,2)", ["2"], ["two"]),
-            (DatabaseKind.Sqlite, "BOOLEAN", ["Y", "false", "1"], ["maybe"]),
+            (DatabaseKind.Sqlite, "BOOLEAN", ["Y", "false", "1", "on", "off"], ["maybe", "tr", "o", "fal"]),
+            (DatabaseKind.Postgres, "boolean", ["tr", "off", "n"], ["o", "maybe"]),
             (DatabaseKind.Sqlite, "DATE", ["soon", ""], []),
             (DatabaseKind.Sqlite, "STRING", ["tall"], []),
             (DatabaseKind.Sqlite, "", ["tall"], []),
