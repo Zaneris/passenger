@@ -50,8 +50,8 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
     private bool updating;
     private bool disposed;
 
-    /// <summary>Each shown resource's console stream, by its name: the generation it reads and what ends it.</summary>
-    private readonly Dictionary<string, (string Generation, CancellationTokenSource Cancel)> consoleStreams = new(StringComparer.Ordinal);
+    /// <summary>Each shown resource's console stream, by its name: the generation it reads, what ends it and, once it is over, how it ended.</summary>
+    private readonly Dictionary<string, (string Generation, CancellationTokenSource Cancel, Words? Ended)> consoleStreams = new(StringComparer.Ordinal);
     private (string Name, string Words)[] offeredConsoles = [];
 
     /// <summary>Whether the console shows its streams' lines from their start, so a stream that comes or restarts adds its
@@ -475,7 +475,7 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
     {
         consoleGeneration++;
         consoleLive = false;
-        foreach ((string _, CancellationTokenSource cancel) in consoleStreams.Values)
+        foreach ((_, CancellationTokenSource cancel, _) in consoleStreams.Values)
         {
             cancel.Cancel();
             cancel.Dispose();
@@ -512,10 +512,9 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
             StopConsole();
             consoleLive = true;
             Console.Clear();
-            ShownWords.Set(consoleStatus, TextBlock.TextProperty, AspireWords.LiveBounded);
         }
         HashSet<string> named = shown.Select(resource => resource.Name).ToHashSet(StringComparer.Ordinal);
-        foreach ((string name, (string generation, CancellationTokenSource cancel)) in consoleStreams.ToArray())
+        foreach ((string name, (string generation, CancellationTokenSource cancel, _)) in consoleStreams.ToArray())
         {
             if (!named.Contains(name) || shown.First(resource => resource.Name == name).Generation != generation)
             {
@@ -527,7 +526,7 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
         foreach (AspireResource resource in shown.Where(resource => !consoleStreams.ContainsKey(resource.Name)))
         {
             CancellationTokenSource reading = new();
-            consoleStreams.Add(resource.Name, (resource.Generation, reading));
+            consoleStreams.Add(resource.Name, (resource.Generation, reading, null));
             AspireSelection selected = new(app.AppHostPath, resource);
             IAsyncEnumerable<IReadOnlyList<AspireConsoleLog>>? stream = provider(selected, reading.Token);
             if (stream is not null)
@@ -535,6 +534,14 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
                 IdeErrors.Observe(ReadConsoleAsync(stream, consoleGeneration, selected, reading.Token));
             }
         }
+        SayConsole();
+    }
+
+    /// <summary>What the console does, beside Find: live while any of its streams is, else how the last of them ended.</summary>
+    private void SayConsole(Words? last = null)
+    {
+        bool over = consoleStreams.Count > 0 && consoleStreams.Values.All(stream => stream.Ended is not null);
+        ShownWords.Set(consoleStatus, TextBlock.TextProperty, over ? last ?? consoleStreams.Values.Last().Ended! : AspireWords.LiveBounded);
     }
 
     /// <summary>Whether a stream still stands for its resource's console: the console not read again since it began and its
@@ -542,7 +549,7 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
     private bool Streams(int version, AspireSelection selected, CancellationToken cancel) =>
         !disposed && model.IsDisplayed && !cancel.IsCancellationRequested && version == consoleGeneration && model.ShownPage == LogTab
         && model.SelectedApp?.AppHostPath == selected.AppHostPath
-        && consoleStreams.TryGetValue(selected.Resource.Name, out (string Generation, CancellationTokenSource Cancel) stream)
+        && consoleStreams.TryGetValue(selected.Resource.Name, out (string Generation, CancellationTokenSource Cancel, Words? Ended) stream)
         && stream.Generation == selected.Resource.Generation;
 
     private async Task ReadConsoleAsync(IAsyncEnumerable<IReadOnlyList<AspireConsoleLog>> stream, int version,
@@ -587,9 +594,10 @@ public sealed class AspireView : DockPanel, IDisposable, IRunWindow
         {
             UiThread.Post(() =>
             {
-                if (!disposed && !cancel.IsCancellationRequested && version == consoleGeneration)
+                if (Streams(version, selected, cancel))
                 {
-                    ShownWords.Set(consoleStatus, TextBlock.TextProperty, ended);
+                    consoleStreams[selected.Resource.Name] = consoleStreams[selected.Resource.Name] with { Ended = ended };
+                    SayConsole(ended);
                 }
             });
         }

@@ -84,6 +84,9 @@ internal sealed class AspireInteractionHost : IAsyncDisposable
     /// <summary>The resource commands the window ran, each answered as done.</summary>
     public ResourceCommandRequest[] Commands => commands.ToArray();
 
+    /// <summary>A resource as it was last pushed.</summary>
+    public Resource ResourceNamed(string name) => resources[name].Clone();
+
     public void PushResource(Resource resource)
     {
         resources[resource.Name] = resource.Clone();
@@ -277,6 +280,7 @@ internal sealed class AspireInteractionHost : IAsyncDisposable
             {
                 await WriteFrameAsync(context, update);
             }
+            context.Response.AppendTrailer("grpc-status", "0");
         }
         finally
         {

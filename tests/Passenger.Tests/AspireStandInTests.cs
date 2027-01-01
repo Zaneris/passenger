@@ -1124,6 +1124,23 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         cacheLines.Push(new ConsoleLogLine { Text = "cache warms", LineNumber = 1 });
         Ui.WaitFor(() => Console(window).Contains("[apiservice] api says hello", StringComparison.Ordinal)
             && Console(window).Contains("[cache] cache warms", StringComparison.Ordinal), "both resources' lines merged");
+        // One over while the other streams on leaves the line live; both over end it, and the one started again has it live again (#4250).
+        bool Says(Words words) => window.AspireWindow.Log.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && text.Text == words.Shown);
+        cacheLines.Updates.Writer.Complete();
+        Ui.WaitFor(() => cacheLines.Closed.Task.IsCompleted, "the cache's stream to end");
+        Ui.Settle();
+        Assert.True(Says(AspireWords.LiveBounded) && !Says(AspireWords.ConsoleEnded), "One resource's stream over, the console is said to have ended while the other's goes on");
+        apiLines.Updates.Writer.Complete();
+        Ui.WaitFor(() => Says(AspireWords.ConsoleEnded), "the console said to have ended once every stream is over");
+        Resource restarted = backend.ResourceNamed("cache");
+        restarted.StartedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow);
+        backend.PushResource(restarted);
+        Ui.WaitFor(() => Open().Any(console => console.ResourceName == "cache") && Says(AspireWords.LiveBounded), "the console live again with the cache started again");
+        Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
+        Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
+        Ui.WaitFor(() => Open().Length == 2, "both streams read again");
+        cacheLines = Open().Single(console => console.ResourceName == "cache");
+        apiRead = backend.Consoles.Count(console => console.ResourceName == "apiservice");
         Assert.Equal(["apiservice", "cache"], window.AspireWindow.Log.Toggles.Select(toggle => (string)toggle.Content!));
         Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
         Ui.WaitFor(() => cacheLines.Closed.Task.IsCompleted, "the cache's toggle turned off to end its stream");
