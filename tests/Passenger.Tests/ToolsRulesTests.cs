@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Passenger.Core;
@@ -480,6 +481,48 @@ public sealed partial class ToolsRulesTests
 
         async Task<ChildResult> Ran(string program, string[] arguments) => await ChildProcesses.RunAsync(ChildProcesses.Command(program, arguments, top),
             limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>A test process that ended with no test begun, as xUnit's adapter couldn't read what the test program said of
+    /// itself (its console runner's waiting line behind it), is started a second time and the run says so; once alone, and
+    /// one that ends with no test run for any other reason, or so again, stays a failure.</summary>
+    [Fact]
+    public async Task A_test_process_xunits_adapter_refused_is_started_once_more_and_no_other()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        const string Refused = "Passenger.Tests: Catastrophic failure: System.InvalidOperationException: Test process did not return valid JSON (non-object). Output:\\n{}\\nWaiting 10 seconds for foreground threads to exit...\\n";
+        string top = TestFolders.Create("test-run-");
+        foreach (string tool in (string[])["test-run.py", "test-shards.py", "test-times.py", "unlinked.py"])
+        {
+            File.Copy(Path.Combine(Debuggees.Root, "tools", tool), Path.Combine(Directory.CreateDirectory(Path.Combine(top, "tools")).FullName, tool));
+        }
+        TestFolders.Write(Path.Combine(top, "tests", "Passenger.Tests"), "ATests.cs", "public sealed class ATests\n{\n}\n");
+        string starts = Path.Combine(top, "starts"), bin = Directory.CreateDirectory(Path.Combine(top, "bin")).FullName;
+        foreach ((string first, string later, int started, bool passes) in ((string, string, int, bool)[])
+            [(Refused, string.Empty, 2, true), (Refused, Refused, 2, false), ("The test host crashed\\n", string.Empty, 1, false)])
+        {
+            File.Delete(starts);
+            // Lists the one test; then each start says what it is given to and fails, or passes the test and leaves its results.
+            StandInProgram.Write(Path.Combine(bin, "dotnet"), $$"""
+                #!/bin/sh
+                case " $* " in *" --list-tests "*) printf 'The following Tests are available:\n    Passenger.Tests.ATests.One\n'; exit 0 ;; *" test "*) ;; *) exit 0 ;; esac
+                said='{{later}}'; [ -f '{{starts}}' ] || said='{{first}}'
+                echo started >> '{{starts}}'
+                [ -z "$said" ] || { printf "$said"; exit 1; }
+                while [ "$1" != --results-directory ]; do shift; done
+                cat > "$2/one.trx" <<'TRX'
+                <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"><Times start="2027-01-01T00:00:00Z" finish="2027-01-01T00:00:01Z" /><Results><UnitTestResult testId="1" testName="Passenger.Tests.ATests.One" outcome="Passed" duration="00:00:00.1" /></Results>
+                <TestDefinitions><UnitTest id="1" name="Passenger.Tests.ATests.One"><TestMethod className="Passenger.Tests.ATests" name="One" /></UnitTest></TestDefinitions></TestRun>
+                TRX
+                echo '  Passed Passenger.Tests.ATests.One [1 ms]'
+                """);
+            ProcessStartInfo run = ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(top, "tools", "test-run.py"), "ATests", "2", "--no-build"], top);
+            run.Environment["PATH"] = bin + Path.PathSeparator + run.Environment["PATH"];
+            ChildResult ran = await ChildProcesses.RunAsync(run, limit: TimeSpan.FromMinutes(2).Scaled(), cancel: TestContext.Current.CancellationToken);
+            Assert.True(File.Exists(starts), $"The run started no test process: {ran.Output}{ran.Error}");
+            Assert.Equal((started, passes), (File.ReadAllLines(starts).Length, ran.Succeeded));
+        }
     }
 
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and
