@@ -855,3 +855,130 @@ DROP TABLE after_that; SELECT 'on'
   ? varchar(2) not null
   | 'on'
   count 1
+CREATE TABLE mains (id int IDENTITY PRIMARY KEY, v int); CREATE TABLE plains (v int); CREATE TABLE numbereds (id int IDENTITY(100,1), v int)
+INSERT INTO mains (v) VALUES (1); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 1 | 1
+  count 1
+INSERT INTO plains VALUES (1); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | NULL | NULL
+  count 1
+INSERT INTO mains (v) SELECT 1 WHERE 1 = 0; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 0
+  s decimal(38,0), i decimal(38,0)
+  | NULL | NULL
+  count 1
+INSERT INTO mains (v) VALUES (1); INSERT INTO mains (v) SELECT 1 WHERE 1 = 0; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 0
+  s decimal(38,0), i decimal(38,0)
+  | 2 | 2
+  count 1
+UPDATE mains SET v = 2; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 2
+  s decimal(38,0), i decimal(38,0)
+  | 2 | 2
+  count 1
+CREATE TRIGGER mains1 ON mains AFTER INSERT AS INSERT INTO plains SELECT v FROM inserted
+INSERT INTO mains (v) VALUES (5); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 3 | 3
+  count 1
+INSERT INTO mains (v) VALUES (5), (6); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 2
+  count 2
+  s decimal(38,0), i decimal(38,0)
+  | 5 | 5
+  count 1
+ALTER TRIGGER mains1 ON mains AFTER INSERT AS INSERT INTO numbereds SELECT v FROM inserted
+INSERT INTO mains (v) VALUES (5); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 6 | 100
+  count 1
+ALTER TRIGGER mains1 ON mains AFTER INSERT AS INSERT INTO numbereds SELECT v FROM inserted; INSERT INTO plains SELECT v FROM inserted
+INSERT INTO mains (v) VALUES (5); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 7 | 101
+  count 1
+ALTER TRIGGER mains1 ON mains AFTER INSERT AS INSERT INTO plains SELECT v FROM inserted; INSERT INTO numbereds SELECT v FROM inserted
+INSERT INTO mains (v) VALUES (5); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 8 | 102
+  count 1
+ALTER TRIGGER mains1 ON mains AFTER INSERT AS INSERT INTO numbereds SELECT v FROM inserted WHERE 1 = 0
+INSERT INTO mains (v) VALUES (5); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 0
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 9 | 9
+  count 1
+ALTER TRIGGER mains1 ON mains AFTER INSERT AS INSERT INTO plains SELECT v FROM inserted; SELECT @@IDENTITY i, SCOPE_IDENTITY() s
+INSERT INTO mains (v) VALUES (5); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  i decimal(38,0), s decimal(38,0)
+  | 10 | NULL
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 10 | 10
+  count 1
+CREATE PROCEDURE puts AS INSERT INTO plains VALUES (1)
+DROP TRIGGER mains1
+INSERT INTO mains (v) VALUES (5); EXEC puts; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 11 | NULL
+  count 1
+ALTER PROCEDURE puts AS INSERT INTO numbereds (v) VALUES (1)
+INSERT INTO mains (v) VALUES (5); EXEC puts; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 12 | 103
+  count 1
+DECLARE @t TABLE (v int); INSERT INTO mains (v) VALUES (5); INSERT INTO @t VALUES (1); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | NULL | NULL
+  count 1
+INSERT INTO plains VALUES (1); BEGIN TRY INSERT INTO mains (id) VALUES (1) END TRY BEGIN CATCH END CATCH; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  count 0
+  s decimal(38,0), i decimal(38,0)
+  | NULL | NULL
+  count 1
+CREATE TRIGGER plains2 ON plains AFTER INSERT AS SELECT 1 a
+INSERT INTO mains (v) VALUES (5); INSERT INTO plains VALUES (3); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  a int not null
+  | 1
+  count 1
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | NULL | NULL
+  count 1
+MERGE mains USING (VALUES (77)) s(v) ON mains.v = s.v WHEN NOT MATCHED THEN INSERT (v) VALUES (s.v); SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 15 | 15
+  count 1
+MERGE mains USING (VALUES (77)) s(v) ON mains.v = s.v WHEN MATCHED THEN UPDATE SET v = 78; SELECT SCOPE_IDENTITY() s, @@IDENTITY i
+  count 1
+  s decimal(38,0), i decimal(38,0)
+  | 15 | 15
+  count 1

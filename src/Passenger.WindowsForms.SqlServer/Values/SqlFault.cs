@@ -32,7 +32,8 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
     /// <summary>The procedure it was in; empty for none, null where that isn't known.</summary>
     public string? Procedure { get; set; }
 
-    public byte State { get; init; } = 1;
+    /// <summary>What a server has for the places an error may come from, 1 for most.</summary>
+    public byte State { get; init; } = number switch { 547 => 0, 515 => 2, 2812 => 62, _ => 1 };
 
     /// <summary>Whether the app itself raised it, whatever number it gave it.</summary>
     public bool IsRaised { get; init; }

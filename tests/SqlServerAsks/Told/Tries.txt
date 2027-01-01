@@ -611,3 +611,69 @@ SELECT id, name FROM names WHERE id IN (1, 50)
   | 1 | 'changed'
   | 50 | 'new'
   count 2
+CREATE TABLE held (v int PRIMARY KEY); INSERT INTO held VALUES (1), (2)
+  count 2
+CREATE TABLE states (i int NOT NULL PRIMARY KEY, v varchar(3), d decimal(3,1), f int REFERENCES held(v), c int CHECK (c > 0))
+BEGIN TRY INSERT INTO states (i) VALUES (NULL) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  count 0
+  n int, t int, s int
+  | 515 | 2 | 16
+  count 1
+BEGIN TRY INSERT INTO states (i) VALUES (1), (1) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  count 0
+  n int, t int, s int
+  | 2627 | 1 | 14
+  count 1
+BEGIN TRY INSERT INTO states (i, v) VALUES (1, 'abcd') END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  count 0
+  n int, t int, s int
+  | 2628 | 1 | 16
+  count 1
+BEGIN TRY INSERT INTO states (i, c) VALUES (1, 0) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  count 0
+  n int, t int, s int
+  | 547 | 0 | 16
+  count 1
+BEGIN TRY INSERT INTO states (i, f) VALUES (1, -1) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  count 0
+  n int, t int, s int
+  | 547 | 0 | 16
+  count 1
+BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  ? int
+  count 0
+  n int, t int, s int
+  | 8134 | 1 | 16
+  count 1
+BEGIN TRY SELECT CAST('x' AS int) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  ? int
+  count 0
+  n int, t int, s int
+  | 245 | 1 | 16
+  count 1
+BEGIN TRY SELECT CAST('x' AS date) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  ? date
+  count 0
+  n int, t int, s int
+  | 241 | 1 | 16
+  count 1
+BEGIN TRY SELECT CAST('99999999999' AS int) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  ? int
+  count 0
+  n int, t int, s int
+  | 248 | 1 | 16
+  count 1
+BEGIN TRY COMMIT END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  n int, t int, s int
+  | 3902 | 1 | 16
+  count 1
+BEGIN TRY EXEC nothere END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  n int, t int, s int
+  | 2812 | 62 | 16
+  count 1
+BEGIN TRY SELECT (SELECT v FROM held) END TRY BEGIN CATCH SELECT ERROR_NUMBER() n, ERROR_STATE() t, ERROR_SEVERITY() s END CATCH
+  ? int
+  count 0
+  n int, t int, s int
+  | 512 | 1 | 16
+  count 1

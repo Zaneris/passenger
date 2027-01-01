@@ -71,3 +71,8 @@ SELECT nofunction(1)
 SELECT 1 +
 SELEC 1
 SELECT 'a' COLLATE Latin1_General_BIN
+-- All the bits of a number turned, and what is taken from nothing.
+SELECT ~CAST(1 AS bit) a, ~CAST(0 AS bit) b, ~CAST(5 AS tinyint) c, ~CAST(5 AS smallint) d, ~5 e, ~CAST(NULL AS bit) f, ~CAST(5 AS bigint) g, -CAST(5 AS smallint) h, -CAST(1.5 AS decimal(5,2)) i, -CAST(1.5 AS money) j
+SELECT -CAST(5 AS tinyint) a
+SELECT -CAST(1 AS bit) a
+SELECT -2147483648 a, -2147483649 b

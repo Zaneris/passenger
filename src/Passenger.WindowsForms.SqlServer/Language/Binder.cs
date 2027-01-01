@@ -223,21 +223,30 @@ internal sealed partial class Binder(Session session)
 
     private Bound Unary(UnaryExpression unary, Scope scope)
     {
+        const string Least = "2147483648";
+        bool isLess = unary.UnaryExpressionType == UnaryExpressionType.Negative;
+        if (isLess && unary.Expression is (IntegerLiteral or NumericLiteral) and Literal { Value: Least })
+        {
+            return new Bound($"(-{Least})", SqlType.Int, false) { Digits = Least.Length };
+        }
         Bound one = Of(unary.Expression, scope);
         if (unary.UnaryExpressionType == UnaryExpressionType.Positive)
         {
             return one;
         }
-        if (!one.Type.IsNumber || unary.UnaryExpressionType == UnaryExpressionType.BitwiseNot && !one.Type.IsWhole)
+        if (!one.Type.IsNumber || isLess && one.Type.Kind == SqlKind.Bit || unary.UnaryExpressionType == UnaryExpressionType.BitwiseNot && !one.Type.IsWhole)
         {
             throw new SqlFault(8117, $"Operand data type {one.Type.Name} is invalid for {(unary.UnaryExpressionType == UnaryExpressionType.BitwiseNot ? "'~'" : "minus")} operator.");
         }
-        if (one.Digits > 0 && unary.UnaryExpressionType == UnaryExpressionType.Negative && unary.Expression is IntegerLiteral)
+        if (one.Digits > 0 && isLess && unary.Expression is IntegerLiteral)
         {
             return one with { Sql = $"(-{one.Sql})" };
         }
-        Bound with = unary.UnaryExpressionType == UnaryExpressionType.Negative ? Value(one.Type.IsFloat ? 0d : Numbers.Places(one.Type) is var _ && one.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(0, one.Type) : 0L, one.Type, false) : Value(-1L, SqlType.Int, false);
-        return new Bound(Sum(unary.UnaryExpressionType == UnaryExpressionType.Negative ? '-' : '^', with.Sql, one.Sql, one.Type, one.Type, one.Type), one.Type) { Digits = one.Digits };
+        // The two that hold nothing less than nothing: what is taken from nothing needs a larger one, and all their bits are fewer.
+        SqlType type = isLess && one.Type.Kind == SqlKind.TinyInt ? new SqlType(SqlKind.SmallInt) : one.Type;
+        long bits = one.Type.Kind switch { SqlKind.Bit => 1, SqlKind.TinyInt => byte.MaxValue, _ => -1 };
+        Bound with = isLess ? Value(one.Type.IsFloat ? 0d : Numbers.Places(one.Type) is var _ && one.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(0, one.Type) : 0L, one.Type, false) : Value(bits, SqlType.Int, false);
+        return new Bound(Sum(isLess ? '-' : '^', with.Sql, one.Sql, one.Type, one.Type, type), type, unary.Expression is not Literal || one.IsNull) { Digits = one.Digits };
     }
 
     private static string Sum(char sign, string one, string other, SqlType a, SqlType b, SqlType answer) => $"s_sum({Text(sign.ToString())},{one},{other},{Text(a.ToString())},{Text(b.ToString())},{Text(answer.ToString())})";

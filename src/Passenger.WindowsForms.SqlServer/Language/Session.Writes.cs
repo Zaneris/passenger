@@ -355,8 +355,9 @@ internal sealed partial class Session
         });
     }
 
-    /// <summary>Notes the number a statement gave its last row, for whoever asks for it next.</summary>
-    private void Numbered(Putter putter, long count) => (ScopeIdentity, LastIdentity) = !putter.IsNumbered ? (null, null) : count == 0 ? (ScopeIdentity, LastIdentity) : (putter.Number, putter.Number);
+    /// <summary>Notes the number a statement gave its last row, for whoever asks for it next. A trigger's own rows leave @@IDENTITY as it was, where they
+    /// are given none.</summary>
+    private void Numbered(Putter putter, long count) => (ScopeIdentity, LastIdentity) = !putter.IsNumbered ? (null, Causing() is null ? null : LastIdentity) : count == 0 ? (ScopeIdentity, LastIdentity) : (putter.Number, putter.Number);
 
     /// <summary>What is said of too many values and too few where a statement names no columns.</summary>
     private static void HoldToWhole(bool isWhole)
