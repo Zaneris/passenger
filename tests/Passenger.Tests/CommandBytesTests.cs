@@ -35,6 +35,8 @@ public sealed class CommandBytesTests : IDisposable
             t => t.A_change_is_neither_taken_back_nor_made_again_under_the_edits_of_a_file_opened_since());
         Flow.StepApart<CommandBytesTests>("an open file a command writes several times on the disk is undone whole without what was typed meanwhile",
             t => t.An_open_file_a_command_writes_several_times_on_the_disk_is_undone_whole_without_what_was_typed_meanwhile());
+        Flow.StepApart<CommandBytesTests>("the window closed while a change writes files closes once all are written, and closed again asks whether to stop it",
+            t => t.The_window_closed_while_a_change_writes_files_closes_once_all_are_written_and_closed_again_asks_whether_to_stop_it());
     }
 
     private void An_export_over_a_binary_file_is_one_step_of_Undo_which_brings_its_bytes_back()
@@ -262,6 +264,50 @@ public sealed class CommandBytesTests : IDisposable
         Undone(window, EditorActions.Undo);
         Ui.WaitFor(() => Text() == "A 2\nB 2\n", () => $"the command's own write taken back once the typing was: {Text()}");
         window.Close();
+    }
+
+    /// <summary>A change of closed files held at its first write, in a window a person sees (#4230): closed again and the question answered no, the
+    /// window stays and every file is written; closed once, it closes with every file written.</summary>
+    private void The_window_closed_while_a_change_writes_files_closes_once_all_are_written_and_closed_again_asks_whether_to_stop_it()
+    {
+        string[] files = [.. Enumerable.Range(0, 5).Select(i => TestFolders.Write(folder, $"File{i}.txt", "One\n"))];
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
+        window.Show();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        int asked = 0;
+        window.Confirm = (_, _, _) =>
+        {
+            asked++;
+            return Task.FromResult(false);
+        };
+        Written("One", "Two", () =>
+        {
+            window.Close();
+            Assert.True(window.IsVisible && asked == 0, $"The window, closed while a change writes files, is {(window.IsVisible ? "open" : "closed")} and asked {asked} times");
+            window.Close();
+            Ui.PumpUntil(() => asked == 1, "the window, closed again, to ask whether to stop the change");
+        });
+        Ui.Settle();
+        Assert.True(window.IsVisible, "The window closed though the person would not stop the change");
+        Written("Two", "Three", window.Close);
+        Ui.PumpUntil(() => !window.IsVisible, "the window to close once the change was written");
+
+        void Written(string was, string now, Action meanwhile)
+        {
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = window.EditorArea.Commands.HoldNextWrite(release.Task), written;
+            CommandHistory.Recording command = window.EditorArea.Commands.Record(Words.Verbatim("Replace"));
+            Array.ForEach(files, file => command.Change(file, text => text.Replace(was, now, StringComparison.Ordinal)));
+            command.Dispose();
+            written = command.Ended;
+            Ui.PumpUntil(() => held.IsCompleted, "the first write held");
+            meanwhile();
+            Assert.All(files, file => Assert.Equal(was + "\n", File.ReadAllText(file)));
+            release.SetResult();
+            Ui.PumpUntil(() => written.IsCompleted, "the change written");
+            Assert.All(files, file => Assert.Equal(now + "\n", File.ReadAllText(file)));
+        }
     }
 
     /// <summary>A file opened and typed in, not saved.</summary>

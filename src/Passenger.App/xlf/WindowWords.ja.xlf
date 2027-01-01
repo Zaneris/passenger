@@ -504,6 +504,21 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {Git の処理が終わると Passenger を終了します。Git を停止するには、もう一度終了してください。} other {Git の処理が終わるとウィンドウを閉じます。Git を停止するには、もう一度閉じてください。}}</target>
         <note>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</note>
       </trans-unit>
+      <trans-unit id="LeavesOnceWritten">
+        <source>{leaving, select, quit {Passenger quits once its files are written: {change}. Quit again to stop it.} other {The window closes once its files are written: {change}. Close it again to stop it.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {ファイルの書き込みが終わると Passenger は終了します: {change}。中止するには、もう一度終了してください。} other {ファイルの書き込みが終わるとウィンドウは閉じます: {change}。中止するには、もう一度閉じてください。}}</target>
+        <note>In the status bar where the window is closed, or Passenger quits, while a change is still writing files: {change} is its name (Replace "a" with "b", Rename Foo to Bar), {leaving} is quit, or window where the window is closed.</note>
+      </trans-unit>
+      <trans-unit id="StopWritingTitle">
+        <source>Stop Writing Files?</source>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルの書き込みを中止しますか?</target>
+        <note>The title of the question asked where the window is closed, or Passenger quits, again while a change still writes files.</note>
+      </trans-unit>
+      <trans-unit id="StopWritingAsked">
+        <source>{change} is still writing files. Stopped now, some files have the change and the others don''t, and no Undo takes it back afterwards.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change} はまだファイルに書き込んでいます。今中止すると、変更されたファイルとされていないファイルが混ざり、あとから元に戻すことはできません。</target>
+        <note>The question asked where the window is closed, or Passenger quits, again while a change still writes files: {change} is its name (Replace "a" with "b", Rename Foo to Bar). Cancel keeps the window open.</note>
+      </trans-unit>
       <trans-unit id="StopGitTitle">
         <source>Stop Git?</source>
         <target state="translated" state-qualifier="leveraged-mt">Git を停止しますか?</target>

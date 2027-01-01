@@ -410,6 +410,18 @@ Click to {place}</value>
     <value>{leaving, select, quit {Passenger quits once Git has finished. Quit again to stop Git.} other {The window closes once Git has finished. Close it again to stop Git.}}</value>
     <comment>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</comment>
   </data>
+  <data name="LeavesOnceWritten" xml:space="preserve">
+    <value>{leaving, select, quit {Passenger quits once its files are written: {change}. Quit again to stop it.} other {The window closes once its files are written: {change}. Close it again to stop it.}}</value>
+    <comment>In the status bar where the window is closed, or Passenger quits, while a change is still writing files: {change} is its name (Replace "a" with "b", Rename Foo to Bar), {leaving} is quit, or window where the window is closed.</comment>
+  </data>
+  <data name="StopWritingTitle" xml:space="preserve">
+    <value>Stop Writing Files?</value>
+    <comment>The title of the question asked where the window is closed, or Passenger quits, again while a change still writes files.</comment>
+  </data>
+  <data name="StopWritingAsked" xml:space="preserve">
+    <value>{change} is still writing files. Stopped now, some files have the change and the others don''t, and no Undo takes it back afterwards.</value>
+    <comment>The question asked where the window is closed, or Passenger quits, again while a change still writes files: {change} is its name (Replace "a" with "b", Rename Foo to Bar). Cancel keeps the window open.</comment>
+  </data>
   <data name="StopGitTitle" xml:space="preserve">
     <value>Stop Git?</value>
     <comment>The title of the question asked where the window is closed, or Passenger quits, again while Git still changes the repository.</comment>

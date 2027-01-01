@@ -504,6 +504,21 @@ Click to {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {Git 完成后 Passenger 将退出。再次退出可停止 Git。} other {Git 完成后窗口将关闭。再次关闭可停止 Git。}}</target>
         <note>In the status bar where the window is closed, or Passenger quits, while Git changes the repository (a commit, a switch of branch): {leaving} is quit, or window where the window is closed.</note>
       </trans-unit>
+      <trans-unit id="LeavesOnceWritten">
+        <source>{leaving, select, quit {Passenger quits once its files are written: {change}. Quit again to stop it.} other {The window closes once its files are written: {change}. Close it again to stop it.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{leaving, select, quit {文件写入完成后 Passenger 将退出：{change}。再次退出可停止写入。} other {文件写入完成后窗口将关闭：{change}。再次关闭可停止写入。}}</target>
+        <note>In the status bar where the window is closed, or Passenger quits, while a change is still writing files: {change} is its name (Replace "a" with "b", Rename Foo to Bar), {leaving} is quit, or window where the window is closed.</note>
+      </trans-unit>
+      <trans-unit id="StopWritingTitle">
+        <source>Stop Writing Files?</source>
+        <target state="translated" state-qualifier="leveraged-mt">停止写入文件？</target>
+        <note>The title of the question asked where the window is closed, or Passenger quits, again while a change still writes files.</note>
+      </trans-unit>
+      <trans-unit id="StopWritingAsked">
+        <source>{change} is still writing files. Stopped now, some files have the change and the others don''t, and no Undo takes it back afterwards.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{change} 仍在写入文件。现在停止的话，部分文件已有更改而其余没有，之后也无法撤消。</target>
+        <note>The question asked where the window is closed, or Passenger quits, again while a change still writes files: {change} is its name (Replace "a" with "b", Rename Foo to Bar). Cancel keeps the window open.</note>
+      </trans-unit>
       <trans-unit id="StopGitTitle">
         <source>Stop Git?</source>
         <target state="translated" state-qualifier="leveraged-mt">停止 Git?</target>

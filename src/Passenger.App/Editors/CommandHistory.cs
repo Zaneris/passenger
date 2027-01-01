@@ -94,6 +94,19 @@ public sealed class CommandHistory
     /// <summary>What writes files not open now, as its work says it ("Undo Rename Foo to Bar"); null when nothing does.</summary>
     public Words? WritingNow => turns.FirstOrDefault(t => !t.Ended)?.What;
 
+    /// <summary>The change under way that would be left half made were it cut off now, by its name: one being made that has changed something, or
+    /// taken back or made again; null for none.</summary>
+    public Words? UnderWay => WritingNow ?? Making(null)?.Name ?? putting?.Command.Name;
+
+    /// <summary>Done once no change is (<see cref="UnderWay"/>).</summary>
+    public async Task RestedAsync()
+    {
+        while (UnderWay is not null)
+        {
+            await (Making(null)?.Ended ?? putting?.Ended ?? written);
+        }
+    }
+
     /// <summary>Done once every write of files not open asked for so far has ended, whether or not it was refused.</summary>
     public Task WrittenAsync() => written;
 
