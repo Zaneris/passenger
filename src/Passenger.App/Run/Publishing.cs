@@ -607,7 +607,13 @@ public sealed record PublishState : IStateDocument<PublishState>
 
         string At(string path) => PathNames.Moved(path, from, to);
 
-        Dictionary<string, T> Carried<T>(Dictionary<string, T> all, Func<T, T> value) => all.ToDictionary(p => At(p.Key), p => value(p.Value), StringComparer.Ordinal);
+        // What was kept by the new path before, of a project gone since, gives way.
+        Dictionary<string, T> Carried<T>(Dictionary<string, T> all, Func<T, T> value)
+        {
+            Dictionary<string, T> carried = new(all, StringComparer.Ordinal);
+            PathNames.MoveKeys(carried, from, to);
+            return carried.ToDictionary(p => p.Key, p => value(p.Value), StringComparer.Ordinal);
+        }
     }
 
     private static Dictionary<string, UnityExportKept> Exports(Dictionary<string, UnityExportKept>? read) =>

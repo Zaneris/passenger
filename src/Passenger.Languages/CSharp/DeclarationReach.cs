@@ -51,6 +51,12 @@ public static class DeclarationReach
         {
             return false;
         }
-        return modifiers.Any(SyntaxKind.PrivateKeyword) || type is not InterfaceDeclarationSyntax;
+        if (modifiers.Any(SyntaxKind.PrivateKeyword))
+        {
+            return true;
+        }
+        // One that implements an interface's by its name is used as the interface's is, and a partial type's access may stand in another part.
+        return type is not InterfaceDeclarationSyntax && !(member is BaseTypeDeclarationSyntax && modifiers.Any(SyntaxKind.PartialKeyword))
+            && !member.ChildNodes().OfType<ExplicitInterfaceSpecifierSyntax>().Any();
     }
 }

@@ -18,6 +18,8 @@ internal static class PublishedEnv
     /// <summary>Empties the folder a publish writes to, the .env files the last one made there kept aside.</summary>
     public static void Clear(string staging)
     {
+        // Left where Passenger ended before they landed.
+        Forget(staging);
         if (Directory.Exists(staging))
         {
             string before = BeforeOf(staging);

@@ -227,6 +227,8 @@ public sealed class ExplorerProjectsTests : ExplorerRig
         session.MigrationChoices.ChooseStartup(lib, lib);
         session.MigrationChoices.ChooseContext(lib, "Shop");
         session.Targets.Choose(lib, new Passenger.App.Run.Devices.DeviceTarget(Passenger.App.Run.Devices.TargetPlatform.Android, "emulator-5554", "Pixel 9", Passenger.App.Run.Devices.TargetKind.Emulator, true));
+        // A project that was once where this one goes gives way to it.
+        session.Publishing.Published(Path.Combine(root, "Code", "Lib", "Lib.csproj"), "OfOneGone");
         session.Publishing.Published(lib.Path, "ToFolder");
         Chosen("Libs");
 
