@@ -350,6 +350,28 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
                     set => depth = Dig(value);
                 }
                 private static int Dig(int deeper) => deeper == 0 ? 0 : Dig(deeper + 1) + 1;
+                // Converters that count on what only the running app has (#4080).
+                [System.ComponentModel.TypeConverter(typeof(Tables)), System.ComponentModel.DefaultValue("Green")]
+                public string Table { get; set; } = "Green";
+                [System.ComponentModel.TypeConverter(typeof(Paces)), System.ComponentModel.DefaultValue(2)]
+                public int Pace { get; set; } = 2;
+                [System.ComponentModel.TypeConverter(typeof(Loose)), System.ComponentModel.DefaultValue(3)]
+                public int Loosely { get; set; } = 3;
+            }
+            public class Tables : System.ComponentModel.StringConverter
+            {
+                private static readonly string[] Open = null;
+                public override bool GetStandardValuesSupported(System.ComponentModel.ITypeDescriptorContext context) => true;
+                public override StandardValuesCollection GetStandardValues(System.ComponentModel.ITypeDescriptorContext context) => new(Open.Clone() as string[]);
+            }
+            public class Paces : System.ComponentModel.Int32Converter
+            {
+                public override object ConvertTo(System.ComponentModel.ITypeDescriptorContext context, System.Globalization.CultureInfo culture, object value, Type to) => throw new NullReferenceException();
+            }
+            public class Loose : System.ComponentModel.Int32Converter
+            {
+                public override bool CanConvertFrom(System.ComponentModel.ITypeDescriptorContext context, Type from) => throw new NullReferenceException();
+                public override bool GetPropertiesSupported(System.ComponentModel.ITypeDescriptorContext context) => throw new NullReferenceException();
             }
             public class AcmeGrid : Control
             {
@@ -471,6 +493,12 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             pane.Focus();
             Ui.Settle();
         }
+        // Chosen, it is listed whole, each property without what its converter threw at.
+        TypedIn(window, pane, "dealer1", "Level", null);
+        Dictionary<string, DesignProperty> listed = pane.Design.Properties.ToDictionary(p => p.Name, StringComparer.Ordinal);
+        Assert.True(pane.Design.Running && listed.ContainsKey("Level"), $"A control whose type converters throw ended the designer: {pane.Design.Status.English}");
+        Assert.True(listed["Table"] is { Text: "Green", Choices: null, ReadOnly: false } && listed["Pace"] is { ReadOnly: false } && listed["Loosely"] is { Text: "3", ReadOnly: true, Parts: null },
+            $"What a converter threw at cost its property more than that: {listed["Table"]}, {listed["Pace"]}, {listed["Loosely"]}");
         // No two in turn throw the same words, so each is known by its own.
         void Tabbed() => Refused("a button added to a tab control of the project's", null, () =>
         {

@@ -19,7 +19,22 @@ internal static class Inspecting
     /// name, which shows it set (an extender's is set where its provider's code says).</summary>
     public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
         [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().Where(p => OwnForms.Lists(component.GetType(), p.Name)).OrderBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false))];
+            .Select(p => Asked(p.Name, () => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false), new DesignProperty(p.Name, CategoryAttribute.Default.Category, p.PropertyType.Name, string.Empty) { ReadOnly = true }))];
+
+    /// <summary>What a property of a control answers, or something else where that fails: a control's own type converters and editors run here, whose author never saw them in a
+    /// designer, and what they throw costs the property what it asked for and never the design.</summary>
+    private static T Asked<T>(string path, Func<T> asks, T otherwise)
+    {
+        try
+        {
+            return asks();
+        }
+        catch (Exception failed)
+        {
+            StandardOutput.Log.WriteLine($"{path} is listed without what it threw at: {failed}");
+            return otherwise;
+        }
+    }
 
     /// <summary>What components have in common, the last of them inspected and the rest beside it, each as <paramref name="list"/>
     /// lists it: as Windows Forms' property grid of several objects shows them, the properties every one has by one name and of
@@ -62,27 +77,23 @@ internal static class Inspecting
         TypeConverter converter = property.Converter;
         object? value = Read(property, owner);
         bool content = property.SerializationVisibility == DesignerSerializationVisibility.Content;
-        bool typed = converter.CanConvertFrom(context, typeof(string)) && !content;
-        IReadOnlyList<string>? choices = null;
-        bool exclusive = false;
-        if (typed && converter.GetStandardValuesSupported(context) && converter.GetStandardValues(context) is { } standard)
-        {
-            choices = [.. standard.Cast<object?>().Select(v => Written(converter, context, v)).Distinct()];
-            exclusive = converter.GetStandardValuesExclusive(context);
-        }
+        bool typed = !content && Asked(path, () => converter.CanConvertFrom(context, typeof(string)), false);
+        IReadOnlyList<string>? choices = !typed ? null : Asked<IReadOnlyList<string>?>(path, () => converter.GetStandardValuesSupported(context) && converter.GetStandardValues(context) is { } standard
+            ? [.. standard.Cast<object?>().Select(v => Written(converter, context, v)).Distinct()] : null, null);
+        bool exclusive = choices is not null && Asked(path, () => converter.GetStandardValuesExclusive(context), false);
         Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
         IReadOnlyList<DesignProperty>? parts = null;
-        if (depth < 2 && value is not null && converter.GetPropertiesSupported(context) && converter.GetProperties(context, value) is { Count: > 0 } listed)
+        if (depth < 2 && value is not null && Asked(path, () => converter.GetPropertiesSupported(context) ? converter.GetProperties(context, value) : null, null) is { Count: > 0 } listed)
         {
-            bool whole = !property.IsReadOnly && converter.GetCreateInstanceSupported(context);
+            bool whole = !property.IsReadOnly && Asked(path, () => converter.GetCreateInstanceSupported(context), false);
             parts = [.. listed.Cast<PropertyDescriptor>().Where(p => p.IsBrowsable && OwnForms.Lists(value.GetType(), p.Name)).OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => Listed(component, value, p, $"{path}.{p.Name}", host, written, spell, depth + 1, whole))];
         }
         IComponent? provider = property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: IComponent giver } ? giver : null;
         bool extended = provider is not null;
         // A collection of components the code fills through another (a tab control's pages, its Controls) still takes them.
-        bool edited = content || property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)) is CollectionEditor;
-        (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = edited && value is IList items ? Collected(property, items, owner) : (null, null);
+        bool edited = content || Asked(path, () => property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)), null) is CollectionEditor;
+        (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = edited && value is IList items ? Asked(path, () => Collected(property, items, owner), (null, null)) : (null, null);
         lines = content ? lines : null;
         return new DesignProperty(path, property.Category, type.Name, Written(converter, context, value))
         {
@@ -194,25 +205,17 @@ internal static class Inspecting
         {
             return property.GetValue(component);
         }
-        catch (Exception unread) when (unread is TargetInvocationException or InvalidOperationException or NotSupportedException or ArgumentException)
+        catch (Exception unread)
         {
+            // As the grid shows it: whatever the control throws stands in the value's place.
+            StandardOutput.Log.WriteLine($"{property.Name} has no value: {unread}");
             return $"({unread.Message})";
         }
     }
 
-    private static bool Serialized(PropertyDescriptor property, object component)
-    {
-        try
-        {
-            return property.ShouldSerializeValue(component);
-        }
-        catch (Exception unread) when (unread is TargetInvocationException or InvalidOperationException or NotSupportedException)
-        {
-            return false;
-        }
-    }
+    private static bool Serialized(PropertyDescriptor property, object component) => Asked(property.Name, () => property.ShouldSerializeValue(component), false);
 
-    private static string Written(TypeConverter converter, ITypeDescriptorContext context, object? value)
+    private static string Written(TypeConverter converter, ITypeDescriptorContext context, object? value) => Asked(context.PropertyDescriptor?.Name ?? string.Empty, () =>
     {
         try
         {
@@ -222,7 +225,7 @@ internal static class Inspecting
         {
             return value?.ToString() ?? string.Empty;
         }
-    }
+    }, value?.GetType().Name ?? string.Empty);
 
     /// <summary>What a type converter asks of where a value stands: the component, the property, the object it is of (the
     /// component, or a value whose part it is), the surface's services.</summary>
