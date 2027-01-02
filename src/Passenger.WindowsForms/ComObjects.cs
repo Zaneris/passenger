@@ -15,6 +15,10 @@ public static class ComObjects
     [InsteadOf(typeof(Marshal), "GetIUnknownForObject")]
     public static IntPtr GetIUnknownForObject(object o) => OperatingSystem.IsWindows() ? Marshal.GetIUnknownForObject(o) : Wraps.GetOrCreateComInterfaceForObject(o, CreateComInterfaceFlags.None);
 
+    /// <summary>Lets go of an object of COM's, of which nobody else holds any more than it: Windows Forms does so as it lets go of an ActiveX control, which .NET would refuse here as the form closes.</summary>
+    [InsteadOf(typeof(Marshal), "ReleaseComObject")]
+    public static int ReleaseComObject(object o) => OperatingSystem.IsWindows() ? Marshal.ReleaseComObject(o) : 0;
+
     [InsteadOf(typeof(Marshal), "FinalReleaseComObject")]
     public static int FinalReleaseComObject(object o) => OperatingSystem.IsWindows() ? Marshal.FinalReleaseComObject(o) : 0;
 

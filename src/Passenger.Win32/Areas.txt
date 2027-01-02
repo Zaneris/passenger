@@ -104,4 +104,5 @@ System.Type.GetTypeFromProgID | no | other programs' objects (COM); none has tha
 System.Runtime.InteropServices | no | other programs' objects (COM)
 System.Runtime.InteropServices.Marshal.GetIUnknownForObject | works | an object of the program's own
 System.Runtime.InteropServices.Marshal.FinalReleaseComObject | works |
+System.Runtime.InteropServices.Marshal.ReleaseComObject | works |
 System.Runtime.InteropServices.Marshal.GetNativeVariantForObject | works | texts, numbers, moments and yes or no

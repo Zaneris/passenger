@@ -140,6 +140,7 @@ internal static class Areas
         },
         ["Microsoft.VisualBasic.Interaction.GetObject"] = () => Interaction.GetObject(null, "WScript.Shell") is not null,
         ["System.Runtime.CompilerServices.IDispatchConstantAttribute"] = () => new System.Runtime.CompilerServices.IDispatchConstantAttribute() is not null,
+        ["System.Runtime.InteropServices.Marshal.ReleaseComObject"] = () => Marshal.ReleaseComObject(new object()) == 0,
         ["System.Runtime.InteropServices.Marshal.FinalReleaseComObject"] = () => Marshal.FinalReleaseComObject(new object()) == 0,
         ["Microsoft.Win32.RegistryKey.OpenRemoteBaseKey"] = () => RegistryKey.OpenRemoteBaseKey(RegistryHive.LocalMachine, "nobody") is not null,
         ["Microsoft.Win32.SystemEvents"] = () =>
@@ -240,7 +241,7 @@ internal static class Areas
         ["System.IO.File"] = () => Encrypts(File.Encrypt),
         ["System.IO.FileInfo"] = () => Encrypts(file => new FileInfo(file).Encrypt()),
         ["System.Runtime.InteropServices.Marshal.GetIUnknownForObject"] = () => Marshal.GetIUnknownForObject(new object()) != 0,
-        ["System.Runtime.InteropServices"] = () => Marshal.ReleaseComObject(new object()) >= 0,
+        ["System.Runtime.InteropServices"] = () => Marshal.GetUniqueObjectForIUnknown(Marshal.GetIUnknownForObject(new object())) is not null,
         ["System.Runtime.InteropServices.Marshal.GetNativeVariantForObject"] = () =>
         {
             nint room = Marshal.AllocHGlobal(24);
