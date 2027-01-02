@@ -574,12 +574,14 @@ public partial class MainWindow
     }
 
     /// <summary>Beside the folder opened last, else the home folder: where a clone goes unless the person says otherwise,
-    /// where Open Folder's panel starts, and a file panel with no folder open.</summary>
+    /// where Open Folder's panel starts, and a file panel with no folder open. On a share the home folder too unless its host
+    /// answers at once, never asked on the window's thread, as every start asks for it.</summary>
     private string BesideLast()
     {
         string? last = RecentSolutions.FirstOrDefault(row => !row.Missing)?.Path;
         string? lastFolder = last is null ? null : WorkspaceModel.Opens(last) ? Path.GetDirectoryName(Path.GetDirectoryName(last)) : Path.GetDirectoryName(last);
-        return lastFolder is not null && Directory.Exists(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        using IDisposable? asking = lastFolder is null ? null : RemoteVolume.Of(lastFolder)?.Work();
+        return lastFolder is not null && RemoteVolume.FolderThere(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
     /// <summary>A recent one's item in a menu, its tip saying where it is.</summary>

@@ -101,6 +101,8 @@ public sealed class AwayShareTests : IDisposable
             t => t.A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back());
         Flow.StepApart<AwayShareTests>("a folder on a share that does not answer is not opened and opens once it does",
             t => t.A_folder_on_a_share_that_does_not_answer_is_not_opened_and_opens_once_it_does());
+        Flow.StepApart<AwayShareTests>("a dialog that starts beside the folder opened last starts at the home folder where its share does not answer",
+            t => t.A_dialog_that_starts_beside_the_folder_opened_last_starts_at_the_home_folder_where_its_share_does_not_answer());
         Flow.StepApart<AwayShareTests>("closing the solution on a slow share asks about the terminals programs once",
             t => t.Leaving_a_folder_on_a_slow_share_asks_about_the_terminals_programs_once(opens: false));
         Flow.StepApart<AwayShareTests>("opening another folder over one on a slow share asks about the terminals programs once",
@@ -302,6 +304,41 @@ public sealed class AwayShareTests : IDisposable
         Ui.WaitFor(() => window.Folder == Code && window.WorkspaceModel?.Projects.Count == 2, () => $"the folder on the share open: {window.Folder}, {window.Status}");
         window.Close();
         TestFolders.Delete(here);
+    }
+
+    private void A_dialog_that_starts_beside_the_folder_opened_last_starts_at_the_home_folder_where_its_share_does_not_answer()
+    {
+        string state = TestFolders.Create("away-state-");
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = state, StartsLanguageServer = false };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(Code);
+        Ui.WaitFor(() => window.Folder == Code && window.RecentSolutions.Count > 0, () => $"the folder on the share open and recent: {window.Folder}, {window.Status}");
+        window.CloseSolution();
+        Ui.WaitFor(() => window.Folder is null, "the folder on the share closed");
+        Assert.Equal(share, StartsAt());
+
+        askedOnWindow = false;
+        unanswered = new ManualResetEventSlim();
+        try
+        {
+            Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), StartsAt());
+        }
+        finally
+        {
+            unanswered.Set();
+        }
+        Assert.False(askedOnWindow, "The window's thread asked the share where a dialog starts, and would wait as long as its host is away");
+        window.Close();
+        TestFolders.Delete(state);
+
+        string StartsAt()
+        {
+            Passenger.App.Vcs.CloneDialog dialog = window.ShowCloneRepository();
+            string folder = dialog.Folder;
+            dialog.Close();
+            return folder;
+        }
     }
 
     private void The_solution_its_tabs_and_its_branch_stay_while_the_host_is_away_and_what_changed_meanwhile_is_read_once_it_is_back()
