@@ -883,7 +883,10 @@ public sealed partial class CSharpService : IAsyncDisposable
         {
             ProjectLoadProblem[] all = [.. loadProblems.Values.SelectMany(p => p)];
             HashSet<(string, string)> listed = [.. all.Where(p => !p.RestoreSaid && p.Told is not null).Select(p => (p.Listed, p.Told!))];
-            return [.. all.Where(p => !p.RestoreSaid || p.Told is not { } told || !told.Split('\n').All(line => listed.Contains((p.Listed, line))) && listed.Add((p.Listed, told)))];
+            return [.. all.Where(p => !p.RestoreSaid || p.Told is not { } told || !Listed(p.Listed, told) && listed.Add((p.Listed, told)))];
+
+            // A message of several lines, as a feed's refusal is, is one of them joined in what the restore wrote.
+            bool Listed(string at, string told) => listed.Contains((at, told.Replace('\n', ' '))) || told.Split('\n').All(line => listed.Contains((at, line)));
         }
     }
 

@@ -6,6 +6,7 @@ using Passenger.App.Mcp;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.Tests;
 
@@ -98,13 +99,21 @@ public sealed class FirstRestoreTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         silent.Start();
         string feed = $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}/v3/index.json";
-        (string folder, _) = Written("<PackageReference Include=\"Passenger.Unanswered\" Version=\"1.0.0\" />",
+        (string folder, string check) = Written("<PackageReference Include=\"Passenger.Unanswered\" Version=\"1.0.0\" />",
             $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"silent\" value=\"{feed}\" allowInsecureConnections=\"true\" />\n  </packageSources>\n</configuration>\n");
         MainWindow window = Unquiet(folder);
         try
         {
             // Never quiet: the server waits for its turn at restoring behind the restore that waits for the feed.
             Ui.PumpUntil(() => window.CSharpService?.State == Passenger.App.CSharp.AssistWords.RestoringFirst, "the status bar to say that packages are restored", TimeSpan.FromMinutes(1));
+            // The file shown has its colours and its structure by its own parse, whatever the restore comes to.
+            window.OpenFile(check);
+            window.Perform(AppActions.ShowStructure);
+            Ui.PumpUntil(() => ((string[])["Check", "Words"]).All(name => window.StructureView.Rows.Any(r => r.Name == name)), "the file's structure while the restore goes on", TimeSpan.FromSeconds(30));
+            OpenDocument shown = window.EditorArea.Active!;
+            int type = shown.Text.Snapshot.ToString().IndexOf("class Check", StringComparison.Ordinal) + "class ".Length;
+            Ui.PumpUntil(() => shown.Highlighter!.GetSpans(shown.Text.Snapshot, type, 1).Any(s => s.Start == type && s.Kind == TokenKind.Class), "the file's colours while the restore goes on", TimeSpan.FromSeconds(30));
+            Assert.True(window.Session.DesignTimeBuilds.Restores.IsTaken, "The restore had ended before the file was looked at");
             Ui.PumpUntil(() => window.Session.DesignTimeBuilds.Builds >= 3, "the projects to be built all the same", TimeSpan.FromMinutes(1));
             Assert.True(window.Session.DesignTimeBuilds.Restores.IsTaken, "The projects waited for a restore whose feed never answers");
         }
@@ -127,6 +136,9 @@ public sealed class FirstRestoreTests
             Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Severity == ProblemSeverity.Error), () => $"the refusal to be said: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
             Ready(window);
             Assert.DoesNotContain("CS0", Wrong(window, Path.Combine(folder, "App", "Program.cs")), StringComparison.Ordinal);
+            // Said once, though the restore before the load was refused too, and nothing asks for a password as a folder opens.
+            Problem refused = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Severity == ProblemSeverity.Error);
+            Assert.True(refused.Path == Path.Combine(folder, "Checks", "Checks.csproj") && refused.Code == "NU1301", $"The refusal is said of {refused.Path}: {refused.Code} {refused.Message}");
             Assert.Empty(window.OwnedWindows);
         }
         finally
@@ -224,7 +236,9 @@ public sealed class FirstRestoreTests
         {
             Ui.PumpUntil(() => window.Session.DesignTimeBuilds.Builds > 0, "the first projects to be built", TimeSpan.FromMinutes(1));
             Assert.True(window.Session.DesignTimeBuilds.Restores.IsTaken, "The projects waited for NuGet to give up on a feed that can't be reached");
+            Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Code == "NU1301"), () => $"the feed that can't be reached to be said: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
             Ready(window);
+            Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Severity == ProblemSeverity.Error);
         }
         finally
         {
