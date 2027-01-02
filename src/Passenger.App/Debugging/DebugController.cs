@@ -978,7 +978,8 @@ public sealed partial class DebugController : IDisposable
         {
             return;
         }
-        reload.Browser.Pages = tab.Browser;
+        reload.Browser.Pages = tab.Browser is { } refresh ? refresh.ApplyAsync : null;
+        reload.Browser.Answered = () => IdeErrors.Observe(PagesGoneOnAsync(tab));
         reload.Browser.BothRun = () => tab.Session?.State == DebugState.Running && !view.Sessions.Any(t => t.Companion == tab && t.Session?.State == DebugState.Paused);
         if (tab.Browser is { } pages)
         {
@@ -2243,7 +2244,7 @@ public sealed partial class DebugController : IDisposable
                 throw new EndedException(DebuggingWords.HotReloadAttachEnded);
             }
             RunningReload reload = new(name, session, tracked, built, says) { Handlers = handlers, Browser = browser, App = app };
-            tracked.Browser.Pages = browser;
+            tracked.Browser.Pages = browser is null ? null : browser.ApplyAsync;
             if (handlers is not null)
             {
                 handlers.Says = says;

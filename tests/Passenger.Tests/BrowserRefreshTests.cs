@@ -37,6 +37,30 @@ public sealed class BrowserRefreshTests(BrowserRefreshApps apps) : IClassFixture
             test => test.A_Blazor_Web_App_with_WebAssembly_components_keeps_its_page_up_through_its_clients_browser_tools());
     }
 
+    /// <summary>An update sent to the pages as their server comes to a stop, an exception of its own say: what they made of it is told once
+    /// they have said it, the server standing there still, never only once it goes on.</summary>
+    [AvaloniaFact]
+    public void A_pages_word_of_an_edit_is_told_though_its_server_stands_at_a_stop()
+    {
+        bool runs = true;
+        int told = 0;
+        string file = PathNames.Canonical(Path.Combine(Path.GetTempPath(), "Counter.razor"));
+        TaskCompletionSource<BrowserTook> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        BrowserHalf half = new(_ => "as edited", _ => "as built") { Pages = _ => answer.Task, BothRun = () => runs, Answered = () => told++ };
+        half.Add("net10.0", [new Passenger.Roslyn.Extension.HotReloadModuleUpdate(Guid.NewGuid(), "App", [], [], [], [], [], [], [], [], []) { Files = [file] }]);
+        Task<BrowserEdits> sent = half.SendAsync();
+        runs = false;
+        Assert.Empty(Ui.Await(sent, "the update to be left with the pages").Files);
+        Assert.Equal((file, 0), (Assert.Single(half.Waiting), told));
+
+        answer.SetResult(new BrowserTook(1, null));
+        Ui.WaitFor(() => told == 1, "the pages' answer to be heard while the server stands");
+        BrowserEdits took = Ui.Await(half.SendAsync(), "what the pages made of it");
+        Assert.Equal((file, 1), (Assert.Single(took.Files), took.Pages));
+        Assert.Empty(half.Waiting);
+        Assert.Empty(half.Kept);
+    }
+
     private void Under_debug_a_pages_stylesheets_apply_in_place_its_other_static_files_reload_it_and_an_update_refreshes_it()
     {
         KeptUp(apps.BellDefaultFolder);

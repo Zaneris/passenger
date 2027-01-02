@@ -36,4 +36,4 @@ The engine is src/Passenger.Debugger.
   (`BuildChoice.ArgumentsFor(watched)`) and Ctrl+R only from a console's keys; a save's temporary file ends in `.user`
   (`FileText.SaveSuffix`), or it hears it as added. A Blazor app's browser half (`ProjectModel.InBrowser`) takes
   the server's update only through `BrowserHalf` over the SDK's browser refresh, once both halves run on, and is called
-  applied only at the page's own word; one missed leaves its files `HotReload.KeptInBrowser` until a restart.
+  applied only at the page's own word, told as it comes (from the .NET 11 SDK through the app, so once the server goes on); one missed leaves its files `HotReload.KeptInBrowser` until a restart.

@@ -6,15 +6,15 @@ namespace Passenger.App.Debugging;
 
 /// <summary>A module's update as a page's .NET runtime takes it, by the names the SDK's browser agent reads: byte arrays go
 /// as base64.</summary>
-internal sealed record BrowserDelta(Guid ModuleId, byte[] MetadataDelta, byte[] IlDelta, byte[] PdbDelta, IReadOnlyList<int> UpdatedTypes);
+public sealed record BrowserDelta(Guid ModuleId, byte[] MetadataDelta, byte[] IlDelta, byte[] PdbDelta, IReadOnlyList<int> UpdatedTypes);
 
 /// <summary>What a web program's pages made of an update (<see cref="BrowserRefresh.ApplyAsync"/>): how many run it now, and
 /// why one never will; with no reason, a page that has not started its .NET code takes it as it does.</summary>
-internal sealed record BrowserTook(int Pages, string? Refused);
+public sealed record BrowserTook(int Pages, string? Refused);
 
 /// <summary>The files whose edits a web program's pages run now, and in how many pages (none where no page has started its
 /// .NET code yet).</summary>
-internal sealed record BrowserEdits(IReadOnlyList<string> Files, int Pages);
+public sealed record BrowserEdits(IReadOnlyList<string> Files, int Pages);
 
 /// <summary>The half of a web program its pages run in the browser (<see cref="ProjectModel.InBrowser"/>), under Hot Reload:
 /// each update the server took goes on to the pages, in order, through the SDK's browser refresh
@@ -22,7 +22,7 @@ internal sealed record BrowserEdits(IReadOnlyList<string> Files, int Pages);
 /// update builds on the one before, so once the pages miss one they take no later one, and keep the old code of each file
 /// edited since until the program restarts. <paramref name="now"/> is a file's text as edited and <paramref name="built"/>
 /// as it was built (null for one not known). A UI-thread object.</summary>
-internal sealed class BrowserHalf(Func<string, string?> now, Func<string, string?> built)
+public sealed class BrowserHalf(Func<string, string?> now, Func<string, string?> built)
 {
     /// <summary>The first .NET whose pages take an update through the SDK's own agent, which says what became of it.</summary>
     private const int FirstTaking = 10;
@@ -59,10 +59,15 @@ internal sealed class BrowserHalf(Func<string, string?> now, Func<string, string
     private bool missed;
 
     /// <summary>The way to the program's pages; null where it has none, which leaves them the old code.</summary>
-    public BrowserRefresh? Pages { get; set; }
+    public Func<IReadOnlyList<BrowserDelta>, Task<BrowserTook>>? Pages { get; set; }
 
     /// <summary>Whether the server and the page debugged beside it both run on, so an update reaches the pages.</summary>
     public Func<bool> BothRun { get; set; } = () => true;
+
+    /// <summary>The pages said what became of an update while a half stood at a stop, which <see cref="SendAsync"/> tells. A page of an
+    /// SDK before .NET 11 speaks to Passenger itself, so its word comes though the server stands; from .NET 11 it goes through the
+    /// app, and comes only once the server goes on.</summary>
+    public Action? Answered { get; set; }
 
     /// <summary>The files whose old code the pages keep until the program restarts.</summary>
     public IReadOnlyList<string> Kept { get; private set; } = [];
@@ -102,11 +107,12 @@ internal sealed class BrowserHalf(Func<string, string?> now, Func<string, string
                     {
                         break;
                     }
-                    asked = (next, missed || Pages is not { } pages ? Task.FromResult(new BrowserTook(0, "an update before it was missed")) : pages.ApplyAsync(next.Deltas));
+                    asked = (next, missed || Pages is not { } pages ? Task.FromResult(new BrowserTook(0, "an update before it was missed")) : pages(next.Deltas));
                 }
                 (Edited edited, Task<BrowserTook> answer) = asked.Value;
                 if (await AnsweredAsync(answer) is not { } took)
                 {
+                    IdeErrors.Observe(HearAsync(answer));
                     break;
                 }
                 asked = null;
@@ -153,6 +159,18 @@ internal sealed class BrowserHalf(Func<string, string?> now, Func<string, string
             await Task.WhenAny(answer, Task.Delay(Look));
         }
         return await answer;
+    }
+
+    private async Task HearAsync(Task<BrowserTook> answer)
+    {
+        await answer.Ended();
+        UiThread.Post(() =>
+        {
+            if (asked?.Answer == answer)
+            {
+                Answered?.Invoke();
+            }
+        });
     }
 
     /// <summary>A page that came later could not take the updates before it, so it has every file of them as built.</summary>
