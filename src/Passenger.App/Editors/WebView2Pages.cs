@@ -12,7 +12,7 @@ namespace Passenger.App.Editors;
 /// response's bytes are read on any.</summary>
 [SupportedOSPlatform("windows")]
 [GeneratedComClass]
-internal sealed unsafe partial class WebView2Pages : IWebResourceRequestedHandler, IDisposable
+public sealed unsafe partial class WebView2Pages : IWebResourceRequestedHandler, IDisposable
 {
     /// <summary>ICoreWebView2's add_WebResourceRequested, remove_WebResourceRequested, AddWebResourceRequestedFilter and
     /// RemoveWebResourceRequestedFilter; ICoreWebView2_2's get_Environment.</summary>
@@ -63,6 +63,8 @@ internal sealed unsafe partial class WebView2Pages : IWebResourceRequestedHandle
         {
             return null;
         }
+        // The handle lends it: since 12.1.2 of the control nothing counts this one's hold on it.
+        Marshal.AddRef(web);
         nint environment = 0;
         int done = Marshal.QueryInterface(web, in Second, out nint second);
         if (done >= 0)
@@ -197,7 +199,7 @@ internal sealed unsafe partial class WebView2Pages : IWebResourceRequestedHandle
 /// <summary>ICoreWebView2WebResourceRequestedEventHandler, its sender and arguments the web view's own pointers.</summary>
 [GeneratedComInterface]
 [Guid("AB00B74C-15F1-4646-80E8-E76341D25D71")]
-internal partial interface IWebResourceRequestedHandler
+public partial interface IWebResourceRequestedHandler
 {
     [PreserveSig]
     int Invoke(nint sender, nint args);
