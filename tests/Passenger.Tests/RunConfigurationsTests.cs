@@ -135,6 +135,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         StepApart("an older runConfigurations json opens as it was and keeps the persons copies as they stand", t => t.An_older_runConfigurations_json_opens_as_it_was_and_keeps_the_persons_copies_as_they_stand());
         StepApart("use external console chosen in the dialog runs the program in the terminal and is kept with the configuration", t => t.Use_external_console_chosen_in_the_dialog_runs_the_program_in_the_terminal_and_is_kept_with_the_configuration());
         StepApart("a launch profiles browser shows under open browser and a copy with it turned off opens none", t => t.A_launch_profiles_browser_shows_under_open_browser_and_a_copy_with_it_turned_off_opens_none());
+        StepApart("a compose files read error is said of its own configuration alone", t => t.A_compose_files_read_error_is_said_of_its_own_configuration_alone());
         StepApart("a compose configuration added in the dialog shows its kinds page and is kept with its files and choices", t => t.A_compose_configuration_added_in_the_dialog_shows_its_kinds_page_and_is_kept_with_its_files_and_choices());
     }
 
@@ -1847,6 +1848,37 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             again.Close();
             throw;
         }
+    }
+
+    private void A_compose_files_read_error_is_said_of_its_own_configuration_alone()
+    {
+        Write("Hello/Hello.csproj", TestProjects.Library());
+        MainWindow window = Keeping();
+        window.SetConfigurations([.. ((string[])["Good", "Bad"]).Select(name => new RunConfiguration { Name = name, Kind = RunKind.Compose, ComposeFiles = [Path.Combine(folder, $"{name}.yaml")] })], "Good");
+        RunConfigurationsDialog dialog = window.ShowRunConfigurations();
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously), asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Passenger.App.Containers.ComposeService service = new("api", null, null, null, new Dictionary<string, string>(), "api", [], new Dictionary<string, string>(), false, []);
+        dialog.ReadServices = async (configuration, _) =>
+        {
+            if (configuration.Name == "Good")
+            {
+                return [(service, null, false)];
+            }
+            asked.SetResult();
+            await answer.Task;
+            throw new Passenger.App.Containers.ContainerCommandException(Words.Verbatim("no such file"));
+        };
+        // Chosen as the dialog opens, it is read with no row chosen anew.
+        Assert.Equal("Good", dialog.Chosen?.Name);
+        Ui.WaitFor(() => dialog.ServicesTable.Rows.Count == 1, () => $"Good's services read: {dialog.ServicesTable.Said}");
+        Assert.True(dialog.Choose("Bad"));
+        Ui.PumpUntil(() => asked.Task.IsCompleted, "Bad's services asked for");
+        Assert.True(dialog.Choose("Good"));
+        answer.SetResult();
+        Ui.Settle();
+        Assert.True(dialog.ServicesTable.Rows.Count == 1, $"Good's services gave way to what came of Bad's: {dialog.ServicesTable.Said}");
+        dialog.Close();
+        window.Close();
     }
 
     private void A_compose_configuration_added_in_the_dialog_shows_its_kinds_page_and_is_kept_with_its_files_and_choices()

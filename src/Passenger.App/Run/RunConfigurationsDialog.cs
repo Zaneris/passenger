@@ -689,15 +689,23 @@ public sealed class RunConfigurationsDialog : IdeWindow
     public ComposeServicesTable ServicesTable { get; } = new();
 
     /// <summary>Reads a Compose configuration's services (Compose's model, through the window's engine); null where there is
-    /// no engine to ask.</summary>
-    public Func<RunConfiguration, CancellationToken, Task<IReadOnlyList<(Containers.ComposeService Service, string? Project, bool Built)>>>? ReadServices { get; init; }
+    /// no engine to ask. Given once the dialog is made, which may show such a configuration already: its services are read then.</summary>
+    public Func<RunConfiguration, CancellationToken, Task<IReadOnlyList<(Containers.ComposeService Service, string? Project, bool Built)>>>? ReadServices
+    {
+        get => servicesReader;
+        set
+        {
+            servicesReader = value;
+            ShowServices();
+        }
+    }
+
+    private Func<RunConfiguration, CancellationToken, Task<IReadOnlyList<(Containers.ComposeService Service, string? Project, bool Built)>>>? servicesReader;
 
     /// <summary>The services the table shows, as last read, and the files, env files and profiles they were read for.</summary>
     private IReadOnlyList<(Containers.ComposeService Service, string? Project, bool Built)> shownServices = [];
 
     private readonly Dictionary<string, IReadOnlyList<(Containers.ComposeService Service, string? Project, bool Built)>> readServices = new(StringComparer.Ordinal);
-
-    private int reading;
 
     /// <summary>The table filled for the Compose configuration chosen: from what was read for its files before, else read
     /// now, off the UI thread; it says why while it cannot.</summary>
@@ -720,7 +728,6 @@ public sealed class RunConfigurationsDialog : IdeWindow
             return;
         }
         ServicesTable.Say(LaunchWords.ReadingServicesFromCompose);
-        int mine = ++reading;
         IdeErrors.Observe(Fill());
 
         async Task Fill()
@@ -736,20 +743,23 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 problem = RefusedException.Of(failed);
             }
-            if (mine != reading)
+            if (problem is null)
+            {
+                readServices[key] = services;
+            }
+            // Another may be chosen by now, whose services the table shows: what came of this one is not its.
+            if (Chosen is not { Kind: RunKind.Compose } still || ServicesKey(still) != key)
             {
                 return;
             }
-            if (problem is not null)
-            {
-                ServicesTable.Say(LaunchWords.ComposeCouldNotRead(problem));
-                return;
-            }
-            readServices[key] = services;
-            if (Chosen is { Kind: RunKind.Compose } still && ServicesKey(still) == key)
+            if (problem is null)
             {
                 shownServices = services;
                 ServicesTable.Set(services, projects, still, editable: true);
+            }
+            else if (!readServices.ContainsKey(key))
+            {
+                ServicesTable.Say(LaunchWords.ComposeCouldNotRead(problem));
             }
         }
     }
