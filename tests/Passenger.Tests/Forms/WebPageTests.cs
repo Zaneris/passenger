@@ -352,10 +352,39 @@ public sealed class WebPageTests
         {
             await app.Hands.ButtonAsync("Left", down: true, field.MidX, field.MidY);
             await app.Hands.ButtonAsync("Left", down: false, field.MidX, field.MidY);
-            return Pressed() > pressed;
+            // Longer than a double click takes.
+            return await Waiting.UntilAsync(() => Pressed() > pressed, TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         }, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the field below the page is never pressed");
 
         int Pressed() => app.Said().Count(said => said == "field pressed");
+    }
+
+    /// <summary>X11 gives a key to the window under the pointer, a page's among them, so what was typed in a field went to the page the pointer had come to rest on (#4325).</summary>
+    [Fact]
+    public async Task What_is_typed_in_a_field_goes_there_with_the_pointer_over_the_page()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS() && TestRun.OnRunner && !MacHands.MayPress, "macOS lets no test press its mouse here");
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do over-off");
+        SKRectI page = FormsAppRun.Place(await app.SaysAsync("over at "));
+        await app.AskAsync("web-do field");
+        SKRectI field = FormsAppRun.Place(await app.SaysAsync("field at "));
+        // With no window manager a press brings no form in front, and one that comes there only as a key does gives the keys to what had them last.
+        (app.Hands as XHands)?.Front("Tries");
+        await PressFieldAsync(app, field);
+        await app.Hands.KeyAsync("A", "a");
+        await app.SaysAsync("field 'a'");
+        await app.Hands.MoveAsync(page.MidX, page.MidY);
+        await app.Hands.KeyAsync("B", "b");
+        await app.SaysAsync("field 'ab'");
+        // Nor once the page had the keys.
+        await app.Hands.ButtonAsync("Left", down: true, page.MidX, page.MidY);
+        await app.Hands.ButtonAsync("Left", down: false, page.MidX, page.MidY);
+        // At another place than before, or the two are a double click, which chooses the word there for the next letter to replace.
+        await PressFieldAsync(app, new SKRectI(field.MidX, field.Top, field.Right, field.Bottom));
+        await app.Hands.MoveAsync(page.MidX, page.MidY);
+        await app.Hands.KeyAsync("C", "c");
+        await app.SaysAsync("field 'abc'");
     }
 
     /// <summary>A page control made while other pages are about to start: the thread that shows the windows asks something of the system's web view then, which asks something of it.</summary>

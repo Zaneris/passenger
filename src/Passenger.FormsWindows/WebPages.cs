@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Passenger.App;
 using Passenger.Win32;
 using Passenger.WindowsForms;
 using Rect = Passenger.Win32.Rect;
@@ -195,6 +196,7 @@ internal sealed class SystemPage : PageView
             // The one that is looked for, though another web view may be there as well.
             view.AdapterPreference = [WebViewAdapterType.WebKitGtk];
         }
+        PageKeys.Follow(view, missing => Win32.Failures.Of("a web page's keys", missing));
         view.EnvironmentRequested += (_, asked) => Apart(asked);
         view.AdapterCreated += (_, _) => WebBridge.TakeOut(view.TryGetPlatformHandle());
         view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard);

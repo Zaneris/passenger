@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia.Platform;
+using Passenger.App;
 
 namespace Passenger.FormsWindows;
 
@@ -7,7 +8,7 @@ namespace Passenger.FormsWindows;
 /// calls a program by window.external alone, and only where the program gave it an object.</summary>
 internal static unsafe partial class WebBridge
 {
-    private const string Gtk = "libwebkit2gtk-4.1.so.0", Glib = "libglib-2.0.so.0", Objc = "/usr/lib/libobjc.dylib", Handler = "postAvWebViewMessage";
+    private const string Gtk = "libwebkit2gtk-4.1.so.0", Objc = "/usr/lib/libobjc.dylib", Handler = "postAvWebViewMessage";
 
     /// <summary>Before the first page, on the windows' thread.</summary>
     public static void TakeOut(IPlatformHandle? handle)
@@ -120,24 +121,8 @@ internal static unsafe partial class WebBridge
         return told.Task;
     }
 
-    /// <summary>Runs something on GTK's own thread, which alone may ask anything of a web view, in turn with what Avalonia asks there.</summary>
-    internal static void OnGtk(Action does) => _ = g_timeout_add(0, (nint)(delegate* unmanaged<nint, int>)&Does, GCHandle.ToIntPtr(GCHandle.Alloc(does)));
-
-    [UnmanagedCallersOnly]
-    private static int Does(nint held)
-    {
-        GCHandle handle = GCHandle.FromIntPtr(held);
-        try
-        {
-            ((Action)handle.Target!)();
-        }
-        catch (Exception failed) when (failed is DllNotFoundException or EntryPointNotFoundException)
-        {
-            Win32.Failures.Of("a web page's scripts", failed);
-        }
-        handle.Free();
-        return 0;
-    }
+    /// <summary>Runs something on GTK's own thread (<see cref="GtkThread"/>).</summary>
+    internal static void OnGtk(Action does) => GtkThread.Run(does, failed => Win32.Failures.Of("a web page's scripts", failed));
 
     private static nint Send(nint to, string what) => objc_msgSend(to, sel_registerName(what));
 
@@ -176,9 +161,6 @@ internal static unsafe partial class WebBridge
 
     [LibraryImport(Objc, EntryPoint = "objc_msgSend")]
     private static partial void Send(nint to, nint what, double with);
-
-    [LibraryImport(Glib)]
-    private static partial uint g_timeout_add(uint after, nint does, nint held);
 
     [LibraryImport(Objc, StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint objc_getClass(string name);

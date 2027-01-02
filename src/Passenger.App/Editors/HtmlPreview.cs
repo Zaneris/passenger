@@ -357,6 +357,7 @@ public sealed class HtmlPreview : DockPanel
             return view;
         }
         view = new NativeWebView { Background = Avalonia.Media.Brushes.White };
+        PageKeys.Follow(view, missing => IdeErrors.Write($"The HTML preview's keys go by the pointer, as a library of GTK's lacks a call: {missing.Message}"));
         view.EnvironmentRequested += (_, e) => Private(e);
         view.NavigationStarted += OnNavigating;
         view.NavigationCompleted += OnLanded;

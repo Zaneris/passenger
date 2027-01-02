@@ -843,6 +843,10 @@
     {
       "item": "AvaloniaUI/Avalonia.Controls.WebView#127",
       "for": "a page's start asked of WebKitGTK itself, and a step back or forward, so neither of its threads waits for the other (PagePolicy, WebBridge.StepsAsync, Step); #117 there"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia.Controls.WebView#129",
+      "for": "the keys on Linux going by the focus and not by the pointer (PageKeys, GtkThread in the App, WebPageTests keeping watch), merged on 2026-12-28 with #128 there, in no release yet: it goes as the release after 12.1.2 is taken"
     }
   ]
 }

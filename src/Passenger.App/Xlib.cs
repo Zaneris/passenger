@@ -89,6 +89,23 @@ internal static partial class Xlib
     [LibraryImport(Library, EntryPoint = "XGetInputFocus")]
     public static partial int GetInputFocus(nint display, out nint window, out int revertTo);
 
+    /// <summary>What a window lies in, 0 for the root and for a window that is gone.</summary>
+    public static nint ParentOf(nint display, nint window)
+    {
+        if (QueryTree(display, window, out nint root, out nint parent, out nint children, out _) == 0)
+        {
+            return 0;
+        }
+        if (children != 0)
+        {
+            _ = Free(children);
+        }
+        return window == root ? 0 : parent;
+    }
+
+    [LibraryImport(Library, EntryPoint = "XQueryTree")]
+    private static partial int QueryTree(nint display, nint window, out nint root, out nint parent, out nint children, out uint count);
+
     [LibraryImport(Library, EntryPoint = "XGetGeometry")]
     public static partial int GetGeometry(nint display, nint drawable, out nint root, out int x, out int y, out uint width, out uint height, out uint border, out uint depth);
 

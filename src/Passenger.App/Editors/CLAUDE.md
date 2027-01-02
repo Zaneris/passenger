@@ -23,8 +23,8 @@ The editor itself is src/Passenger.Editor.
   file's own pane by `EditorArea.LayoutOf`/`SetLayout` over `PaneKind`, one file opened to be read by `OpenToRead`,
   resting through `RestingViews`. An SVG preview
   is a `ZoomedPicture`, never a bitmap; an HTML preview is never made in a window nobody sees, its page never leaves
-  itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS; a Markdown preview leads the
-  editor only after the person's own input in it, a block's words past `LongMarkdownText.Longest` drawn as
+  itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS, every web view's keys followed by `PageKeys`; a Markdown
+  preview leads the editor only after the person's own input in it, a block's words past `LongMarkdownText.Longest` drawn as
   `MarkdownLines` parts from `MarkdownWords`, its selection and accessible text whole across them, and a changed
   block's control takes its new version through `Markdown.Retake`. A Mermaid block is a
   `MarkdownDiagram`, its text a repository's: drawn only by `MermaidDrawings` off the window's thread, what its layout
