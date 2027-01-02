@@ -334,6 +334,30 @@ public sealed class WebPageTests
         }
     }
 
+    /// <summary>A field docked below a page, which Avalonia's web view took the presses of, seen though it was.</summary>
+    [Fact]
+    public async Task A_field_below_a_page_takes_its_presses()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS() && TestRun.OnRunner && !MacHands.MayPress, "macOS lets no test press its mouse here");
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do field");
+        await PressFieldAsync(app, FormsAppRun.Place(await app.SaysAsync("field at ")));
+    }
+
+    /// <summary>Presses the field until it hears it: the page is cut a moment after the field is there, and a press before that is the page's.</summary>
+    private static async Task PressFieldAsync(FormsAppRun app, SKRectI field)
+    {
+        int pressed = Pressed();
+        Assert.True(await Waiting.UntilAsync(async () =>
+        {
+            await app.Hands.ButtonAsync("Left", down: true, field.MidX, field.MidY);
+            await app.Hands.ButtonAsync("Left", down: false, field.MidX, field.MidY);
+            return Pressed() > pressed;
+        }, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the field below the page is never pressed");
+
+        int Pressed() => app.Said().Count(said => said == "field pressed");
+    }
+
     /// <summary>A page control made while other pages are about to start: the thread that shows the windows asks something of the system's web view then, which asks something of it.</summary>
     [Fact]
     public async Task Page_after_page_control_comes_while_others_go_from_page_to_page()

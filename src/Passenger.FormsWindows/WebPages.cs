@@ -173,7 +173,8 @@ internal sealed class WebPage : ShownPage
 internal sealed class SystemPage : PageView
 {
     private readonly IPageHeard heard;
-    private readonly NativeWebView view = new() { Background = Brushes.White };
+    // Cut to its bounds, as it takes presses as far to the right of them and below as it lies from its parent's corner: it draws its ground at Bounds, its place there.
+    private readonly NativeWebView view = new() { Background = Brushes.White, ClipToBounds = true };
 
     private Action? letsGo, endsAnswers, endsFailures, endsTitles;
 

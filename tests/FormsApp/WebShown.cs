@@ -140,6 +140,13 @@ internal static class WebShown
                     over.Visible = asked[0] == "over";
                     Program.Say($"over at {over.PointToScreen(default).X},{over.PointToScreen(default).Y},{over.Width},{over.Height}");
                     break;
+                case ["field"]:
+                    TextBox field = new() { Dock = DockStyle.Bottom };
+                    field.TextChanged += (_, _) => Program.Say($"field '{field.Text}'");
+                    field.MouseDown += (_, _) => Program.Say("field pressed");
+                    form.Controls.Add(field);
+                    Program.Say($"field at {field.PointToScreen(default).X},{field.PointToScreen(default).Y},{field.Width},{field.Height}");
+                    break;
                 case ["object"]:
                     browser.ObjectForScripting = new ForPages(browser);
                     break;
