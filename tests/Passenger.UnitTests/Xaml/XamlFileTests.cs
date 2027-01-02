@@ -24,6 +24,7 @@ public class XamlFileTests
         ("a type nested as deep as passenger reads reads as far as a reference goes and ends nothing", A_type_nested_as_deep_as_passenger_reads_reads_as_far_as_a_reference_goes_and_ends_nothing),
         ("a file whose strings leave brackets open still declares its types", A_file_whose_strings_leave_brackets_open_still_declares_its_types),
         ("a colours casts deeper than a stack holds say no colour and end nothing", A_colours_casts_deeper_than_a_stack_holds_say_no_colour_and_end_nothing),
+        ("a colour chosen is written as a call its framework's color has", A_colour_chosen_is_written_as_a_call_its_frameworks_colour_has),
         ("the c sharp colour finder makes nothing of a file naming no colour however large and finds each in one", The_csharp_colour_finder_makes_nothing_of_a_file_naming_no_colour_however_large_and_finds_each_in_one));
 
     private void The_code_behinds_class_is_read_from_x_class_whatever_prefix_xamls_language_is_declared_with(string prefix)
@@ -84,6 +85,30 @@ public class XamlFileTests
         IReadOnlyList<ColourUse> found = Colours.InCSharp(coloured);
         Assert.Equal([ColourForm.Call, ColourForm.Named, ColourForm.Named, ColourForm.Text], found.Select(c => c.Form));
         Assert.Equal("Avalonia.Media.Colors.Red", Colours.Written(found[2], KnownColours.Parse("Red")!.Value, "Avalonia.Media.Colors.Plum"));
+    }
+
+    /// <summary>A call keeps its own method where that says the colour: System.Drawing and WinUI have no FromRgb, and MAUI's FromArgb
+    /// takes text alone (#4172).</summary>
+    private void A_colour_chosen_is_written_as_a_call_its_frameworks_colour_has()
+    {
+        Argb opaque = new(255, 1, 2, 3);
+        Argb sheer = new(128, 1, 2, 3);
+        foreach ((string written, Argb chosen, ColourFramework framework, string expected) in new[]
+        {
+            ("Color.FromArgb(128, 0, 0, 0)", opaque, ColourFramework.Usual, "Color.FromArgb(255, 1, 2, 3)"),
+            ("Color.FromArgb(255, 0, 0, 0)", sheer, ColourFramework.WinUI, "Color.FromArgb(128, 1, 2, 3)"),
+            ("Color.FromRgb(0, 0, 0)", opaque, ColourFramework.Usual, "Color.FromRgb(1, 2, 3)"),
+            ("Color.FromRgb(0, 0, 0)", sheer, ColourFramework.Usual, "Color.FromArgb(128, 1, 2, 3)"),
+            ("Color.FromRgb(0, 0, 0)", sheer, ColourFramework.Maui, "Color.FromRgba(1, 2, 3, 128)"),
+            ("Color.FromRgba(0, 0, 0, 9)", opaque, ColourFramework.Maui, "Color.FromRgba(1, 2, 3, 255)"),
+            ("Microsoft.Maui.Graphics.Colors.Plum", sheer, ColourFramework.Maui, "Microsoft.Maui.Graphics.Color.FromRgba(1, 2, 3, 128)"),
+            ("Microsoft.UI.Colors.Plum", opaque, ColourFramework.WinUI, "Windows.UI.Color.FromArgb(255, 1, 2, 3)"),
+        })
+        {
+            ColourUse use = Assert.Single(Colours.InCSharp(CSharpParsing.Parse($"class C {{ object c = {written}; }}").GetRoot()));
+            string now = Colours.Written(use, chosen, written, framework);
+            Assert.True(now == expected, $"{written} given {chosen} in a project of {framework} is written {now}, not {expected}");
+        }
     }
 
     private void A_colours_casts_deeper_than_a_stack_holds_say_no_colour_and_end_nothing()
