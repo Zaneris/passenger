@@ -231,8 +231,8 @@ internal sealed unsafe partial class WindowAccessible(nint handle, bool isWhole)
 
     public int GetHelpTopic(nint* file, IWindowAccessible.Which child, int* topic)
     {
-        *topic = 0;
-        return None(file);
+        (*topic, *file) = (0, 0);
+        return Results.False;
     }
 
     public int GetShortcut(IWindowAccessible.Which child, nint* text) => child.Value != 0 ? None(text) : Words(!isWhole && Desk.Of(handle) is { } window ? SystemSays.ShortcutOf(window) : null, text);

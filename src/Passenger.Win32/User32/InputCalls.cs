@@ -62,13 +62,20 @@ internal static unsafe class InputCalls
     /// <summary>One a program made, as an icon is; the system's own stay.</summary>
     public static int DestroyCursor(nint cursor) => Handles.Of<GdiIcon>(cursor) is null || Handles.Remove(cursor) ? 1 : 0;
 
+    /// <summary>On a screen, as it always is on Windows: at the side nearest to where the mouse was last told of.</summary>
     public static int GetCursorPos(Point* into)
     {
-        *into = KeysNow.At;
+        *into = OnScreen(KeysNow.At);
         return 1;
     }
 
     public static int GetPhysicalCursorPos(Point* into) => GetCursorPos(into);
+
+    internal static Point OnScreen(Point at)
+    {
+        Rect all = Screen.Together;
+        return new Point(Math.Clamp(at.X, all.Left, Math.Max(all.Left, all.Right - 1)), Math.Clamp(at.Y, all.Top, Math.Max(all.Top, all.Bottom - 1)));
+    }
 
     /// <summary>How many times more the cursor was shown than hidden.</summary>
     [Same]

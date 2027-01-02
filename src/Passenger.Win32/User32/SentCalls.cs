@@ -28,7 +28,7 @@ internal static unsafe class SentCalls
             Failures.Same(nameof(SetCursorPos));
             return 1;
         }
-        Heard.OnScreen(new PointerMoved(new Point(x, y)));
+        Heard.OnScreen(new PointerMoved(InputCalls.OnScreen(new Point(x, y))));
         return 1;
     }
 

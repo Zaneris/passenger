@@ -57,7 +57,7 @@ internal static unsafe class SystemCalls
     /// <summary>The system's settings a program reads (SPI_), as Windows 11 has them where nobody changed one; nothing is set.</summary>
     public static int SystemParametersInfoW(uint action, uint parameter, [HasText] void* into, uint update)
     {
-        const uint KeyboardSpeed = 0xA, IconSpacing = 0xD, KeyboardDelay = 0x16, IconVerticalSpacing = 0x18, IconTitleWrap = 0x19, IconTitleFont = 0x1F, DragFullWindows = 0x26, NonClientMetrics = 0x29, IconMetrics = 0x2D,
+        const uint MouseSpeed = 0x70, KeyboardSpeed = 0xA, IconSpacing = 0xD, KeyboardDelay = 0x16, IconVerticalSpacing = 0x18, IconTitleWrap = 0x19, IconTitleFont = 0x1F, DragFullWindows = 0x26, NonClientMetrics = 0x29, IconMetrics = 0x2D,
             WorkArea = 0x30, HighContrast = 0x42, FontSmoothing = 0x4A, SnapToDefault = 0x5F, HoverWidth = 0x62, HoverHeight = 0x64, HoverTime = 0x66, WheelLines = 0x68, MenuShowDelay = 0x6A, WheelCharacters = 0x6C,
             MenuAnimation = 0x1002, ComboBoxAnimation = 0x1004, ListSmoothScrolling = 0x1006, GradientCaptions = 0x1008, KeyboardCues = 0x100A, HotTracking = 0x100E, MenuFade = 0x1012, SelectionFade = 0x1014,
             TooltipAnimation = 0x1016, TooltipFade = 0x1018, DropShadow = 0x1024, FlatMenu = 0x1022, UiEffects = 0x103E, FontSmoothingType = 0x200A, CaretWidth = 0x2006, FontSmoothingContrast = 0x200C, ClientAnimation = 0x1042, FocusWidth = 0x200E, FocusHeight = 0x2010;
@@ -105,6 +105,9 @@ internal static unsafe class SystemCalls
                 return 1;
             case WheelLines or WheelCharacters:
                 *(int*)into = 3;
+                return 1;
+            case MouseSpeed:
+                *(int*)into = 10;
                 return 1;
             case KeyboardSpeed:
                 *(int*)into = 31;

@@ -128,6 +128,27 @@ internal static unsafe partial class KernelCalls
 
     public static uint GetSystemDefaultLCID() => English;
 
+    /// <summary>The languages a thread wants the system's own words in: they are in the person's here, whatever a program wants.</summary>
+    [Same]
+    public static int SetThreadPreferredUILanguages(uint flags, char* languages, uint* count)
+    {
+        uint given = 0;
+        for (char* at = languages; at != null && *at != '\0'; given++)
+        {
+            string name = new(at);
+            if (!name.All(letter => char.IsAsciiLetterOrDigit(letter) || letter == '-'))
+            {
+                return 0;
+            }
+            at += name.Length + 1;
+        }
+        if (count != null && given > 0)
+        {
+            *count = given;
+        }
+        return 1;
+    }
+
     /// <summary>The themed controls are the only ones here, so an activation context, which chooses them, changes nothing.</summary>
     [Same]
     public static nint CreateActCtxW(void* described) => Program;

@@ -9,6 +9,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("asked-rows")]
     [InlineData("month-grids")]
     [InlineData("parts")]
+    [InlineData("small")]
     [InlineData("families")]
     [InlineData("lists")]
     [InlineData("views")]

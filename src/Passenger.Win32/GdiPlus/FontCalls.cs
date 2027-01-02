@@ -87,7 +87,12 @@ internal static unsafe class FontCalls
 
     public static int GdipCreateFont(nint family, float size, int style, int unit, nint* font) => Made(new GpFont(Of<GpFamily>(family), size, style, unit), font);
 
-    public static int GdipCreateFontFromLogfontW(nint context, FontDescribed* described, nint* font) => Made(Of(*described), font);
+    /// <summary>One that gives its em, as a height under nothing, or else it is none to GDI+, as what is told of no font at all is: Windows Forms then takes its own for a tip.</summary>
+    public static int GdipCreateFontFromLogfontW(nint context, FontDescribed* described, nint* font)
+    {
+        const int NotTrueType = 16;
+        return described->Height >= 0 ? NotTrueType : Made(Of(*described), font);
+    }
 
     public static int GdipCreateFontFromLogfontA(nint context, FontDescribed* described, nint* font) => Made(Of(LetteredShapes.FontOf(described)), font);
 

@@ -20,8 +20,8 @@ internal static unsafe class ThemeCalls
 
     public static int IsThemeActive() => 1;
 
-    /// <summary>Frames, controls and web content alike take the theme.</summary>
-    public static uint GetThemeAppProperties() => 7;
+    /// <summary>Frames and controls alike take the theme.</summary>
+    public static uint GetThemeAppProperties() => 3;
 
     [Same]
     public static void SetThemeAppProperties(uint flags)
@@ -132,10 +132,19 @@ internal static unsafe class ThemeCalls
         return found is null ? NotFound : 0;
     }
 
-    /// <summary>The theme gives none of these, as Windows 11's says of the parts Windows Forms asks for.</summary>
-    [Same]
-    public static int GetThemeInt(nint theme, int part, int state, int property, int* value) => NotFound;
+    /// <summary>How wide the pieces of a progress bar are, and the room between them, of any of its parts.</summary>
+    public static int GetThemeInt(nint theme, int part, int state, int property, int* value)
+    {
+        const int PieceWidth = 2411, PieceRoom = 2412, Width = 6;
+        if (property is not (PieceWidth or PieceRoom) || Of(theme) is not { Class: "PROGRESS" })
+        {
+            return NotFound;
+        }
+        *value = property == PieceWidth ? Width : 0;
+        return 0;
+    }
 
+    /// <summary>The theme gives none of these, as Windows 11's says of the parts Windows Forms asks for.</summary>
     [Same]
     public static int GetThemeBool(nint theme, int part, int state, int property, int* value) => NotFound;
 

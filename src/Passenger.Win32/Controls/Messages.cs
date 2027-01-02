@@ -26,7 +26,7 @@ internal static class EditStyle
 internal static class Lb
 {
     public const uint AddString = 0x180, InsertString = 0x181, DeleteString = 0x182, ResetContent = 0x184, SetSel = 0x185, SetCurSel = 0x186, GetSel = 0x187, GetCurSel = 0x188, GetText = 0x189, GetTextLen = 0x18A,
-        GetCount = 0x18B, SelectString = 0x18C, GetTopIndex = 0x18E, FindString = 0x18F, GetSelCount = 0x190, GetSelItems = 0x191, SetTabStops = 0x192, SetHorizontalExtent = 0x194, SetColumnWidth = 0x195, SetTopIndex = 0x197, GetItemRect = 0x198,
+        GetCount = 0x18B, SelectString = 0x18C, GetTopIndex = 0x18E, FindString = 0x18F, GetSelCount = 0x190, GetSelItems = 0x191, SetTabStops = 0x192, GetHorizontalExtent = 0x193, SetHorizontalExtent = 0x194, SetColumnWidth = 0x195, SetTopIndex = 0x197, GetItemRect = 0x198,
         GetItemData = 0x199, SetItemData = 0x19A, SetCaretIndex = 0x19E, GetCaretIndex = 0x19F, SetItemHeight = 0x1A0, GetItemHeight = 0x1A1, FindStringExact = 0x1A2, SetLocale = 0x1A5, ItemFromPoint = 0x1A9;
 
     public const int Error = -1;
@@ -85,7 +85,7 @@ internal static class TabStyle
 internal static class Lvm
 {
     public const uint GetBackColor = 0x1000, GetImageList = 0x1002, GetTextColor = 0x1023, GetTextBackColor = 0x1025, GetColumn = 0x105F, SetBackColor = 0x1001, SetImageList = 0x1003, GetItemCount = 0x1004, DeleteItem = 0x1008, DeleteAllItems = 0x1009, GetCallbackMask = 0x100A, SetCallbackMask = 0x100B, GetNextItem = 0x100C, GetItemRect = 0x100E,
-        GetItemPosition = 0x1010, HitTest = 0x1012, EnsureVisible = 0x1013, Scroll = 0x1014, RedrawItems = 0x1015, Arrange = 0x1016, GetEditControl = 0x1018, DeleteColumn = 0x101C, GetColumnWidth = 0x101D,
+        GetItemPosition = 0x1010, HitTest = 0x1012, EnsureVisible = 0x1013, Scroll = 0x1014, RedrawItems = 0x1015, Arrange = 0x1016, GetEditControl = 0x1018, DeleteColumn = 0x101C, GetStringWidth = 0x1057, GetColumnWidth = 0x101D,
         SetColumnWidth = 0x101E, GetHeader = 0x101F, SetIconSpacing = 0x1035, SetTextColor = 0x1024, SetTextBackColor = 0x1026, GetTopIndex = 0x1027, Update = 0x102A, SetItemState = 0x102B, GetItemState = 0x102C, SetItemCount = 0x102F,
         SortItems = 0x1030, FindItem = 0x1053, GetTileViewInfo = 0x10A3, SetItemPosition = 0x1031, GetSelectedCount = 0x1032, SetExtendedStyle = 0x1036, GetExtendedStyle = 0x1037, GetSubItemRect = 0x1038, SubItemHitTest = 0x1039, SetColumnOrder = 0x103A,
         SetSelectionMark = 0x1043, GetItem = 0x104B, GetItemText = 0x1073, SetItem = 0x104C, InsertItem = 0x104D, GetTooltips = 0x104E, SetColumn = 0x1060, InsertColumn = 0x1061, SetTooltips = 0x104A, SetItemText = 0x1074,

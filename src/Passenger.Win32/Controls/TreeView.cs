@@ -52,7 +52,7 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
     }
 
     /// <summary>A node's parts given (TVIF_) and its states (TVIS_).</summary>
-    private const uint HasText = 0x1, HasPicture = 0x2, HasData = 0x4, HasState = 0x8, HasHandle = 0x10, HasChosenPicture = 0x20;
+    private const uint HasText = 0x1, HasPicture = 0x2, HasData = 0x4, HasState = 0x8, HasHandle = 0x10, HasChosenPicture = 0x20, HasAnyNodes = 0x40;
 
     private const uint Selected = 0x2, Expanded = 0x20, OpenedOnce = 0x40, StateMask = 0xF000;
 
@@ -472,7 +472,8 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
             case Tvm.GetItemRect:
                 int row = nodes.TryGetValue(*(nint*)l, out Node? placed) ? RowOf(placed) : -1;
                 int top = (row - position) * RowHeight;
-                if (row < 0 || top < 0 || top >= Client.Height)
+                // One scrolled past or not reached yet has its place as well, above the tree or below it.
+                if (row < 0)
                 {
                     return 0;
                 }
@@ -558,8 +559,12 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         {
             Strings.Put(node.Text, into->Text, into->Room);
         }
+        // Only what is asked for is told, and the rest stays as the program has it; its state and the program's own are told whatever is asked.
+        into->Data = node.Data;
         into->State = node.State | (node.Handle == chosen ? Selected : 0);
-        (into->Picture, into->ChosenPicture, into->Data, into->HasNodes) = (node.Picture, node.ChosenPicture, node.Data, node.Nodes.Count > 0 ? 1 : 0);
+        into->Picture = (into->Mask & HasPicture) != 0 ? node.Picture : into->Picture;
+        into->ChosenPicture = (into->Mask & HasChosenPicture) != 0 ? node.ChosenPicture : into->ChosenPicture;
+        into->HasNodes = (into->Mask & HasAnyNodes) != 0 ? node.Nodes.Count > 0 ? 1 : 0 : into->HasNodes;
         into->Mask |= HasHandle;
     }
 

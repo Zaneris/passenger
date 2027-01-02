@@ -6,7 +6,8 @@ internal sealed unsafe class ScrollBarControl(Window window) : SystemControl(win
     /// <summary>One that goes down (SBS_VERT).</summary>
     private const uint Upright = 1;
 
-    public ScrollBar Bar { get; } = new();
+    /// <summary>With no range until its program gives it one, where a window's own has a hundred.</summary>
+    public ScrollBar Bar { get; } = new() { Most = 0 };
 
     protected override bool TakesKeys => false;
 

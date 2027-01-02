@@ -382,8 +382,11 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
                     ChooseAlone(found);
                 }
                 return found;
+            case Lb.GetHorizontalExtent:
+                return extent;
             case Lb.SetHorizontalExtent:
-                extent = (int)w;
+                // One in columns scrolls by those alone.
+                extent = IsMultiColumn ? 0 : (int)w;
                 Changed();
                 return 0;
             case Lb.SetTabStops:

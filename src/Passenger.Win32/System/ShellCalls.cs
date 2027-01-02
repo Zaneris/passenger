@@ -89,8 +89,17 @@ internal static unsafe class ShellCalls
         return Results.Ok;
     }
 
-    [Same]
-    public static int DwmGetWindowAttribute(nint window, uint attribute, void* value, uint size) => Results.InvalidArgument;
+    /// <summary>Whether its title bar was asked to be dark; nothing else of its frame is the layer's to tell.</summary>
+    public static int DwmGetWindowAttribute(nint window, uint attribute, void* value, uint size)
+    {
+        const uint DarkTitleBefore = 19, DarkTitle = 20;
+        if (attribute is not (DarkTitle or DarkTitleBefore) || value == null || size < sizeof(int) || Desk.Of(window) is not { } titled)
+        {
+            return Results.InvalidArgument;
+        }
+        *(int*)value = titled.IsDark ? 1 : 0;
+        return Results.Ok;
+    }
 
     [Same]
     public static int WTSRegisterSessionNotification(nint window, uint flags) => 1;

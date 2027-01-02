@@ -498,13 +498,14 @@ internal sealed class ListViewLayout
         return (at, new Rect(at.Left, at.Top, at.Left + (list.HasCellPictures ? picture.Width : 0), at.Bottom), at);
     }
 
-    /// <summary>The width a column needs for its cells, and for its heading where asked.</summary>
+    /// <summary>The width a column needs for its cells, and for its heading where asked, which has the last one fill what the others leave.</summary>
     public int Needed(int column, bool heading)
     {
-        const int Beside = 12;
-        int cells = list.Measured.Select(item => list.Shown.Width(item.Text(column), kerned: true)).DefaultIfEmpty().Max() + Beside;
+        const int Beside = 12, BesideFirst = 8, Least = 25;
+        int cells = list.Measured.Select(item => list.Shown.Width(item.Text(column), kerned: true)).DefaultIfEmpty().Max() + (column == 0 ? BesideFirst : Beside);
         int first = column == 0 ? picture.Width + (list.HasChecks ? CheckRoom : 0) : 0;
         int title = heading ? list.Shown.Width(list.Columns[column].Text, kerned: true) + Beside : 0;
-        return Math.Max(cells + first, title);
+        int left = heading && list.Shows is [.., var last] && last == column ? Room.Width - list.Columns.Where((_, other) => other != column).Sum(other => other.Width) : 0;
+        return Math.Max(Least, Math.Max(cells + first, Math.Max(title, left)));
     }
 }

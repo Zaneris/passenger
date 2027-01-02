@@ -412,7 +412,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Wm.Notify => 0,
         Wm.Size => Sized(),
         >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetGroupRect => AnswerGroups(message, w, l),
-        Lvm.GetColumn or Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
+        Lvm.GetColumn or Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth or Lvm.GetStringWidth => AnswerColumns(message, w, l),
         Lvm.GetItemCount => Count,
         Lvm.SetItemCount when IsAsked => Recount((int)w),
         Lvm.GetNextItem => Next((int)w, (uint)l),
@@ -525,9 +525,7 @@ internal sealed unsafe partial class ListView : SystemControl
         int column = *(int*)(told + sizeof(Notice));
         if (column >= 0 && column < Columns.Count)
         {
-            // Pressed at its edge the first column has less beside its words than one a program asks to be as wide as they are.
-            const int Less = 4;
-            heads?.Size(column, Layout.Needed(column, heading: false) - (column == 0 ? Less : 0));
+            heads?.Size(column, Layout.Needed(column, heading: false));
         }
         return 0;
     }
@@ -753,13 +751,15 @@ internal sealed unsafe partial class ListView : SystemControl
                     item.Measure();
                 }
                 return Done(1);
+            case Lvm.GetStringWidth:
+                return Shown.Width(TextAt((char*)l), kerned: true);
             case Lvm.GetColumnWidth:
                 return known ? Columns[(int)w].Width : Kind == ListViewStyle.List ? Layout.Cell.Width : 0;
             case Lvm.SetColumnWidth when known:
                 // As wide as its cells (LVSCW_AUTOSIZE), or as its heading too where that is wider.
-                const int ByCells = -1, ByHeading = -2;
+                const int ByHeading = -2;
                 int asked = (short)l;
-                int width = asked is ByCells or ByHeading ? Layout.Needed((int)w, asked == ByHeading) : asked;
+                int width = asked < 0 ? Layout.Needed((int)w, asked == ByHeading) : asked;
                 if (heads is { } strip)
                 {
                     strip.Size((int)w, width);
