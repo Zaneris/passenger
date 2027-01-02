@@ -696,7 +696,7 @@ internal unsafe partial class EditBox
             at = at with { X = at.X + Face.Width(composed.Text.AsSpan(0, Math.Clamp(composed.At, 0, composed.Text.Length)), kerned: true) };
         }
         // At the end of a text longer than the box it stands on the box's last column.
-        InputCalls.SetCaretPos(isSeen ? Math.Min(at.X, Math.Max(Origin.X, Client.Width - Origin.X - 1)) : OutOfSight, isSeen ? at.Y : OutOfSight);
+        InputCalls.SetCaretPos(isSeen ? Math.Min(at.X, Math.Max(Origin.X, (given is { } own ? own.Right : Client.Width - Origin.X) - 1)) : OutOfSight, isSeen ? at.Y : OutOfSight);
     }
 
     private Point CaretPlace()

@@ -80,6 +80,17 @@ internal sealed class Face
         }
     }
 
+    /// <summary>What a text box of several lines leaves free beside them in it, as Windows was asked at eight sizes: by its em alone, and less where all its letters are as wide.</summary>
+    public (int Left, int Right) Margins
+    {
+        get
+        {
+            const float Any = 0.265f, FixedLeft = 0.12f, FixedRight = 0.086f;
+            bool isFixed = Width("i", kerned: false) == Width("W", kerned: false);
+            return ((int)MathF.Round(Pixels * (isFixed ? FixedLeft : Any)), (int)MathF.Round(Pixels * (isFixed ? FixedRight : Any)));
+        }
+    }
+
     public int MostWidth => (int)MathF.Ceiling(Font.Metrics.MaxCharacterWidth);
 
     /// <summary>The height of a combo box of it: one only chosen from, or one typed in.</summary>

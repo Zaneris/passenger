@@ -44,7 +44,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>How many whole lines show, and the last that can be the first of them.</summary>
     private int Rows => RowsIn(Client.Height);
 
-    protected virtual int RowsIn(int height) => Math.Max(1, (height - (2 * Origin.Y)) / Math.Max(1, Face.Height));
+    protected virtual int RowsIn(int height) => Math.Max(1, (given is { } own ? own.Height : height - (2 * Origin.Y)) / Math.Max(1, Face.Height));
 
     protected virtual int LastFirst => IsMultiline ? Math.Max(0, Lines.Count - Rows) : 0;
 
@@ -56,7 +56,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>The room for a line's text, within which the caret stays.</summary>
     private int RoomAcross => RoomIn(Client.Width);
 
-    private int RoomIn(int width) => Math.Max(1, width - (2 * Origin.X) - 1 - left - right);
+    private int RoomIn(int width) => Math.Max(1, (given is { } own ? own.Width : width - (2 * Origin.X) - left - right) - 1);
 
     /// <summary>The caret at the end of a single line may stand a pixel beyond, and is shown on the last one.</summary>
     private int Beyond => IsMultiline ? 0 : 1;
@@ -72,8 +72,35 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>The margins it has before its program says any, which its text already stands in by.</summary>
     private int OwnMargin => IsMultiline ? Around - Before : 0;
 
+    /// <summary>The rectangle its program had it lay its lines in, its margins taken off; null where it has all of its box for them.</summary>
+    private Rect? given;
+
+    /// <summary>How large the box was then.</summary>
+    private (int Wide, int High) givenIn;
+
+    private (int Wide, int High) Whole => (Window.Bounds.Width, Window.Bounds.Height);
+
+    /// <summary>The pixel within its edge that stays free, where it has one.</summary>
+    private int Inside => Edge is null && !Window.Has(Style.Border) ? 0 : Before;
+
+    /// <summary>The rectangle it lays its lines in by itself. One with no room at all says what a box of 80 by 16 would.</summary>
+    private Rect Laid
+    {
+        get
+        {
+            const int WideOfNone = 80, HighOfNone = 16;
+            (int from, int until) = (Origin.X + left, Origin.X + right);
+            if (Client.Width <= 0 || Client.Height <= 0)
+            {
+                return new Rect(from, 0, WideOfNone - until, HighOfNone);
+            }
+            int top = IsMultiline ? Origin.Y : Client.Height > Face.Height ? Lowered : 0;
+            return new Rect(from, top, Client.Width - until, IsMultiline ? Client.Height - Origin.Y : Math.Min(Client.Height, top + Face.Height));
+        }
+    }
+
     /// <summary>Where its words begin: one within another control, with no edge of its own, at its very side.</summary>
-    protected virtual Point Origin => IsMultiline ? new Point(Around, Before) : new Point(Edge is null && !Window.Has(Style.Border) ? 0 : Before, 0);
+    protected virtual Point Origin => given is { } own ? new Point(own.Left - left, own.Top) : IsMultiline ? new Point(Around - Before + Inside, Inside) : new Point(Inside, 0);
 
     protected override ControlEdge? Edge => !Window.HasExtended(ExtendedStyle.ClientEdge) ? null : Window.IsEnabled ? Desk.Focus == Window.Handle ? new ControlEdge(SideColor, InnerColor, KeysFootColor, FootHeight: 2) : new ControlEdge(SideColor, InnerColor, FootColor) : new ControlEdge(SideColor, 0xFFFBFBFB, 0xFFEDEDED);
 
@@ -89,7 +116,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     protected virtual void Fold(int from, int until, List<(int Start, int Length)> made)
     {
         bool wraps = Wraps;
-        int room = Math.Max(1, Client.Width - Origin.X - Math.Max(Origin.X, right));
+        int room = Math.Max(1, given is { } own ? own.Width : Client.Width - (2 * Origin.X) - left - right);
         while (true)
         {
             int ends = IsMultiline ? Text.AsSpan(from).IndexOfAny('\r', '\n') : -1;
@@ -182,7 +209,31 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         }
     }
 
-    protected override void FontChanged() => Changed(told: false);
+    protected override void FontChanged()
+    {
+        given = null;
+        // It has the font's own margins then, whatever its program had it have before.
+        (left, right) = IsMultiline && this is not RichBox ? (Face.Margins.Left - OwnMargin, Face.Margins.Right - OwnMargin) : (0, 0);
+        Changed(told: false);
+    }
+
+    /// <summary>Has it lay its lines in a rectangle of its program's, or in all of its box again, as it does once it is sized or has another font. One edge of its box takes a pixel off each side, and one
+    /// that holds nothing is passed over; a single line has none, and a box of rich text's isn't taken yet.</summary>
+    private void LayIn(Rect* asked)
+    {
+        if (!IsMultiline || this is RichBox)
+        {
+            return;
+        }
+        int edge = Inside;
+        if (asked != null && (asked->Right <= asked->Left || asked->Bottom <= asked->Top))
+        {
+            return;
+        }
+        given = asked == null ? null : new Rect(asked->Left + edge, asked->Top + edge, asked->Right - edge, asked->Bottom - edge);
+        givenIn = Whole;
+        Changed(told: false);
+    }
 
     /// <summary>Where a line is drawn from above, how high it is, and the line at a place down the box.</summary>
     protected virtual int TopOf(int line) => Origin.Y + Lowered + ((line - first) * Face.Height);
@@ -194,7 +245,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>Where a line's text begins across, as its alignment has it.</summary>
     protected virtual int LeftOf((int Start, int Length) line)
     {
-        int room = Client.Width - Origin.X - (IsMultiline ? Origin.X : Before) - left - right;
+        int room = given is { } own ? own.Width : Client.Width - Origin.X - (IsMultiline ? Origin.X : Before) - left - right;
         int width = WideOf(line);
         return Origin.X + left - across + ((Window.Style & EditStyle.AlignMask) switch { EditStyle.Center => Math.Max(0, (room - width) / 2), EditStyle.Right => Math.Max(0, room - width), _ => 0 });
     }
@@ -321,6 +372,8 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 Changed(told: true);
                 return 1;
             case Wm.Size:
+                // Its scroll bars come and go within the same box.
+                given = Whole == givenIn ? given : null;
                 Changed(told: false);
                 return 0;
             case Wm.GetDialogCode:
@@ -340,13 +393,16 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 Select((int)w, (int)l);
                 return 1;
             case Em.ReplaceSel:
-                string given = l == 0 ? string.Empty : new string((char*)l);
-                change = w != 0 ? (start, given.Length, Text[start..end]) : null;
+                string put = l == 0 ? string.Empty : new string((char*)l);
+                change = w != 0 ? (start, put.Length, Text[start..end]) : null;
                 (goesOn, modified) = (false, true);
-                Replace(given);
+                Replace(put);
                 return 0;
             case Em.GetRect:
-                *(Rect*)l = new Rect(Origin.X + left, Origin.Y, Client.Width - Before - right, Client.Height);
+                *(Rect*)l = given ?? Laid;
+                return 0;
+            case Em.SetRect or Em.SetRectQuietly:
+                LayIn((Rect*)l);
                 return 0;
             case Em.GetModify:
                 return modified ? 1 : 0;
@@ -410,9 +466,12 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 return 1;
             case Em.SetMargins:
                 const int Left = 1, Right = 2;
+                (int leftBefore, int rightBefore) = (left, right);
                 left = (w & Left) != 0 ? (int)(l & 0xFFFF) - OwnMargin : left;
                 right = (w & Right) != 0 ? (int)((l >> 16) & 0xFFFF) - OwnMargin : right;
-                Changed(told: false);
+                given = given is { } own ? own with { Left = own.Left + left - leftBefore, Right = own.Right - right + rightBefore } : null;
+                // Lines in a rectangle of the program's stay broken where they are.
+                Changed(told: false, isLaid: given is not null);
                 return 0;
             case Em.GetMargins:
                 return WindowKeeper.Pair(left + OwnMargin, right + OwnMargin);
@@ -454,7 +513,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         SKColor color = isCue || !Window.IsEnabled ? SystemColors.Of(SystemColor.GrayText) : context.State.TextColor;
         string text = isCue ? cue : Shown;
         bool chosen = !isCue && end > start && (Desk.Focus == Window.Handle || Window.Has(EditStyle.KeepsChosen));
-        context.ClipTo(IsMultiline ? new Rect(Origin.X, 0, Client.Width - Origin.X, Client.Height) : Client);
+        context.ClipTo(given is { } own ? own : IsMultiline ? new Rect(Origin.X, 0, Client.Width - Origin.X, Client.Height) : Client);
         for (int i = first; i < (isCue ? 1 : Lines.Count); i++)
         {
             (int Start, int Length) line = isCue ? (0, cue.Length) : Lines[i];

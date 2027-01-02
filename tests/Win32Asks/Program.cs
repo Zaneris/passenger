@@ -93,6 +93,7 @@ internal static class Program
         ["combos"] = Combos.Ask,
         ["combo-heights"] = ComboHeights.Ask,
         ["making"] = Making.Ask,
+        ["edit-rects"] = EditRects.Ask,
         ["depths"] = Depths.Ask,
         ["long-texts"] = LongTexts.Ask,
         ["tips"] = Tips.Ask,

@@ -503,3 +503,11 @@ depths | a section of 32 from its foot: drawn on | the byte 32 bits have no use 
 depths | a section of 32 from its foot: filled | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
 depths | a section of 32 from its top: drawn on | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
 depths | a section of 32 from its top: filled | the byte 32 bits have no use for is 255 where something was drawn, and 0 on Windows
+edit-rects | one line of 0,0, FixedSingle | a text box with a single line round it has that outside its client area, which is two less each way: its text stands at the same place of the screen
+edit-rects | one line of 20,10, FixedSingle | a text box with a single line round it has that outside its client area, which is two less each way: its text stands at the same place of the screen
+edit-rects | one line of 50,50, FixedSingle | a text box with a single line round it has that outside its client area, which is two less each way: its text stands at the same place of the screen
+edit-rects | lines of 0,0, FixedSingle | a text box with a single line round it has that outside its client area, which is two less each way: its text stands at the same place of the screen
+edit-rects | lines of 20,10, FixedSingle | a text box with a single line round it has that outside its client area, which is two less each way: its text stands at the same place of the screen
+edit-rects | lines of 50,50, FixedSingle | a text box with a single line round it has that outside its client area, which is two less each way: its text stands at the same place of the screen
+edit-rects | lines of 20,10, None | a box of several lines made too narrow for its margins has none on Windows, and no less than a line of height
+edit-rects | lines of 20,10, Fixed3D | a box of several lines made too narrow for its margins has none on Windows, and no less than a line of height

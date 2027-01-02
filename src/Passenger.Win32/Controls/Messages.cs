@@ -5,7 +5,7 @@ namespace Passenger.Win32;
 /// <summary>An edit box's messages (EM_), and a rich one's.</summary>
 internal static class Em
 {
-    public const uint GetSel = 0xB0, SetSel = 0xB1, GetRect = 0xB2, SetRect = 0xB3, LineScroll = 0xB6, ScrollCaret = 0xB7, GetModify = 0xB8, SetModify = 0xB9, GetLineCount = 0xBA, LineIndex = 0xBB, LineLength = 0xC1,
+    public const uint GetSel = 0xB0, SetSel = 0xB1, GetRect = 0xB2, SetRect = 0xB3, SetRectQuietly = 0xB4, LineScroll = 0xB6, ScrollCaret = 0xB7, GetModify = 0xB8, SetModify = 0xB9, GetLineCount = 0xBA, LineIndex = 0xBB, LineLength = 0xC1,
         ReplaceSel = 0xC2, LimitText = 0xC5, CanUndo = 0xC6, Undo = 0xC7, LineFromChar = 0xC9, SetPasswordChar = 0xCC, EmptyUndoBuffer = 0xCD, Scroll = 0xB5, GetLine = 0xC4, SetTabStops = 0xCB, GetScrollPos = 0x4DD, SetScrollPos = 0x4DE, GetFirstVisibleLine = 0xCE, SetReadOnly = 0xCF, GetPasswordChar = 0xD2,
         SetMargins = 0xD3, GetMargins = 0xD4, GetLimitText = 0xD5, PosFromChar = 0xD6, CharFromPos = 0xD7, SetCueBanner = 0x1501;
 
