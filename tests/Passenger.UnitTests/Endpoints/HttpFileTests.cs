@@ -28,6 +28,10 @@ public sealed class HttpFileTests
             "### A\r\n# @expect status 201\r\nPOST /a\r\n\r\none\r\ntwo\r\n\r\n### B\r\nGET /b\r\n"),
         ("# @expect status 200\n# @expect time < 5\nGET /a\n\nold\n", "/a", new RequestChange(null, null, null, string.Empty, ["status 2xx"]), "# @expect status 2xx\nGET /a\n\n"),
         ("GET /other\n", "/a", new RequestChange(null, null, null, "typed", null), "GET /other\n\n###\nGET /a\n\ntyped\n"),
+        // A header turned off under the others, or alone, is the headers' still: the body goes after it (#4212).
+        ("POST /a\nX: 1\n# Token: t\n\n###\nGET /b\n", "/a", new RequestChange(null, null, null, "typed", null), "POST /a\nX: 1\n# Token: t\n\ntyped\n\n###\nGET /b\n"),
+        ("POST /a\n# X: 1\n// Y: 2\n", "/a", new RequestChange(null, null, null, "typed", null), "POST /a\n# X: 1\n// Y: 2\n\ntyped\n"),
+        ("POST /a\nX: 1\n# Y: 2\n", "/a", new RequestChange(null, null, [(false, "X", "1")], "typed", null), "POST /a\n# X: 1\n# Y: 2\n\ntyped\n"),
         ("POST /a\n\nold\n", "/a", new RequestChange(null, null, null, "one\n### two", null), null),
     ], row =>
     {

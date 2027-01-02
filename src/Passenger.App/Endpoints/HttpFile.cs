@@ -16,7 +16,7 @@ public sealed record EndpointRequest(
     IReadOnlyList<Expectation> Expectations)
 {
     /// <summary>Where its parts are written, which <see cref="HttpFileEdit"/> changes.</summary>
-    internal HttpLines Lines { get; init; } = new(Line, Line, [], [], []);
+    internal HttpLines Lines { get; init; } = new(Line, Line, [], Line, [], []);
 
     /// <summary>What a row shows: the request's name, else its URL.</summary>
     public string Title => Name.Length > 0 ? Name : Url;
@@ -70,8 +70,8 @@ public sealed record EndpointRequest(
 }
 
 /// <summary>The lines a request's parts are on, from 0: its request line and the last its URL goes on over, each header's,
-/// each of its body's, and each criterion's.</summary>
-internal sealed record HttpLines(int Request, int UrlEnd, IReadOnlyList<int> Headers, IReadOnlyList<int> Body, IReadOnlyList<int> Criteria);
+/// the last of its headers' (a comment's too), each of its body's, and each criterion's.</summary>
+internal sealed record HttpLines(int Request, int UrlEnd, IReadOnlyList<int> Headers, int HeadEnd, IReadOnlyList<int> Body, IReadOnlyList<int> Criteria);
 
 /// <summary>A line of an .http or .rest file that does not read as what it says (an <c># @expect</c> that is no criterion):
 /// its line and the columns of what does not read, from 0, and why.</summary>
@@ -215,6 +215,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
                 headerLines.Add(i);
             }
         }
+        int headEnd = i - 1;
         List<string> body = [];
         List<int> bodyLines = [];
         bool script = false;
@@ -243,7 +244,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         }
         return new EndpointRequest(path, requestLine, name, method, url, headers, string.Join("\n", body), expectations)
         {
-            Lines = new HttpLines(requestLine, urlEnd, headerLines, bodyLines, criteria),
+            Lines = new HttpLines(requestLine, urlEnd, headerLines, headEnd, bodyLines, criteria),
         };
     }
 

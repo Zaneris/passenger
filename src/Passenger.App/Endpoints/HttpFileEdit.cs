@@ -186,7 +186,7 @@ public static class HttpFileEdit
             {
                 made.AddRange(headers.Where(h => h.Key.Length > 0).Select(h => HeaderLine(h, lines, now)));
             }
-            if (change.Body is { } body && i == (at.Body is [.., var last] ? last : at.Headers is [.., var lastHeader] ? lastHeader : at.UrlEnd))
+            if (change.Body is { } body && i == (at.Body is [.., var last] ? last : at.HeadEnd))
             {
                 if (at.Body.Count == 0 && body.Trim().Length > 0)
                 {
