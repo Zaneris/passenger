@@ -859,6 +859,28 @@ public sealed class ProjectBuilds
         }
     }
 
+    /// <summary>The projects of a workspace's solution that its configuration doesn't build, as MSBuild reads the solution; none where
+    /// it can't be asked, as a restore then goes by the solution alone. On any thread.</summary>
+    internal static async Task<IReadOnlyList<string>> LeftOutAsync(Func<Task<ProjectHost>> hosting, WorkspaceModel read, BuildChoice? choice)
+    {
+        if (read.Solution is not { } solution)
+        {
+            return [];
+        }
+        try
+        {
+            SolutionBuild build = await (await hosting().ConfigureAwait(false)).SolutionBuildAsync(solution.Path, CancellationToken.None,
+                choice is { OfSolution: true } ? new SolutionConfiguration(choice.Chosen.Configuration, choice.Chosen.Platform) : null).ConfigureAwait(false);
+            HashSet<string> built = new(build.Projects.Select(p => p.Project), PathNames.Comparer);
+            return build.Problem is not null ? [] : [.. solution.Projects.Where(p => p.Exists && !built.Contains(p.Path)).Select(p => p.Path)];
+        }
+        catch (Exception unread) when (unread is ProjectHostFailed or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            IdeErrors.Write($"Which projects of {solution.Path} its configuration leaves out was not read: {unread.Message}");
+            return [];
+        }
+    }
+
     /// <summary>The server's client's way in: each question crosses to the UI thread, where the builds are.</summary>
     private sealed class Crossing(ProjectBuilds builds) : IProjectFeed
     {
@@ -869,6 +891,12 @@ public sealed class ProjectBuilds
         public IReadOnlyDictionary<string, string>? Restored => Volatile.Read(ref builds.restored);
 
         public async Task<IDisposable?> RestoresAsync(CancellationToken cancel) => await builds.Restores.TakeAsync(null, cancel).ConfigureAwait(false);
+
+        public async Task<IReadOnlyList<string>> LeftOutAsync()
+        {
+            (string? folder, WorkspaceModel? open) = await UiThread.InvokeAsync(() => (builds.folder, builds.workspace())).ConfigureAwait(false);
+            return folder is null || open is null ? [] : await ProjectBuilds.LeftOutAsync(() => ProjectHosts.ForAsync(folder), open, open.Build).ConfigureAwait(false);
+        }
     }
 }
 

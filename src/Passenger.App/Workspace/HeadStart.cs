@@ -413,6 +413,9 @@ public sealed class HeadStart
     {
         public IReadOnlyDictionary<string, string>? Restored => head.Choice is { IsCompletedSuccessfully: true } chosen ? BuildChoice.Restored(chosen.Result) : null;
 
+        public async Task<IReadOnlyList<string>> LeftOutAsync() => await head.hosting is not { } host ? []
+            : await ProjectBuilds.LeftOutAsync(() => Task.FromResult(host), await head.Read, await head.Choice);
+
         public async Task<FedProjects?> ProjectsAsync(CancellationToken cancel)
         {
             ProjectBuildCache builds = await head.Builds;

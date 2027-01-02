@@ -66,6 +66,10 @@ public sealed record LoadProjectsParams(
 /// <summary>A restore of the server's own, by the number it gives each.</summary>
 public sealed record ServerRestore([property: JsonPropertyName("number")] int Number);
 
+/// <summary>Passenger's answer to it: the solution's projects that its configuration doesn't build, as MSBuild reads it, which a
+/// restore of the solution passes over.</summary>
+public sealed record RestoreTurn([property: JsonPropertyName("leftOut")] IReadOnlyList<string> LeftOut);
+
 /// <summary>The projects the server is to hold no longer; one it does not hold is nothing to do.</summary>
 public sealed record UnloadProjectsParams([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
 

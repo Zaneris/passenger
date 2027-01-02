@@ -35,9 +35,10 @@ public static partial class GoneProjects
                 return null;
             }
             string text = JsonSerializer.Serialize(new { solution = new { path = solution, projects = there } });
+            Directory.CreateDirectory(Path.GetDirectoryName(filter)!);
+            GlobalJsonBeside.Bring(root, Path.GetDirectoryName(filter)!, write);
             if (!File.Exists(filter) || Read(filter) != text)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(filter)!);
                 write(filter, text);
             }
             return (filter, [.. all.Except(there).Select(written => Path.GetFileNameWithoutExtension(written.Replace('\\', '/')))]);

@@ -2352,13 +2352,14 @@ public sealed class LanguageServer : IAsyncDisposable
 
         /// <summary>The server is to restore, once nothing of the client's restores the same projects.</summary>
         [JsonRpcMethod(Roslyn.Extension.ProjectMethods.Restore)]
-        public async Task<bool> Restore(Roslyn.Extension.ServerRestore asked)
+        public async Task<Roslyn.Extension.RestoreTurn> Restore(Roslyn.Extension.ServerRestore asked)
         {
-            if (Owner is { } owner)
+            if (Owner is not { } owner)
             {
-                await owner.RestoreAsync(asked.Number).ConfigureAwait(false);
+                return new Roslyn.Extension.RestoreTurn([]);
             }
-            return true;
+            await owner.RestoreAsync(asked.Number).ConfigureAwait(false);
+            return new Roslyn.Extension.RestoreTurn(owner.Feed is { } feed ? await feed.LeftOutAsync().ConfigureAwait(false) : []);
         }
 
         [JsonRpcMethod(Roslyn.Extension.ProjectMethods.RestoreEnded)]

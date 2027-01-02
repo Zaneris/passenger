@@ -326,6 +326,8 @@ internal sealed class SiteCode(Func<IReadOnlyList<WebSite>> sites, Func<string, 
 
         public Task<IDisposable?> RestoresAsync(CancellationToken cancel) => projects.RestoresAsync(cancel);
 
+        public Task<IReadOnlyList<string>> LeftOutAsync() => projects.LeftOutAsync();
+
         public bool IsWritten(string path) => Volatile.Read(ref code.written).ContainsKey(path) || projects.IsWritten(path);
 
         public async Task<IReadOnlyList<LspLocation>> ShownAsync(IReadOnlyList<LspLocation> places)

@@ -52,7 +52,7 @@ public sealed record TogetherBuild(string Project, IReadOnlyList<string> Project
     private static string Text(IReadOnlyList<string> projects, Func<string, IReadOnlyDictionary<string, string>> properties) => $"""
         <Project DefaultTargets="Build">
           <PropertyGroup>
-            <RestoreGraphProjectInput>{XmlEntities.Encode(string.Join(';', projects.Select(Escaped)))}</RestoreGraphProjectInput>
+            <RestoreGraphProjectInput>{XmlEntities.Encode(string.Join(';', projects.Select(RestoredTogether.Escaped)))}</RestoreGraphProjectInput>
           </PropertyGroup>
           <ItemGroup>
         {string.Concat(projects.Select(project => Item(project, properties(project))))}  </ItemGroup>
@@ -66,25 +66,7 @@ public sealed record TogetherBuild(string Project, IReadOnlyList<string> Project
 
     /// <summary>One project built, with the global properties its build alone is given as its AdditionalProperties.</summary>
     private static string Item(string project, IReadOnlyDictionary<string, string> properties) => properties.Count == 0
-        ? $"    <Together Include=\"{XmlEntities.Encode(Escaped(project), '"')}\" />\n"
-        : $"    <Together Include=\"{XmlEntities.Encode(Escaped(project), '"')}\" AdditionalProperties=\"{XmlEntities.Encode(string.Join(';', properties
-            .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={Escaped(p.Value)}")), '"')}\" />\n";
-
-    /// <summary>A path or value as MSBuild reads it literally: its list separator, wildcards and property, item and metadata marks escaped.</summary>
-    private static string Escaped(string path)
-    {
-        StringBuilder escaped = new(path.Length);
-        foreach (char c in path)
-        {
-            if (c is '%' or '$' or '@' or '\'' or ';' or '?' or '*' or '(' or ')')
-            {
-                escaped.Append('%').Append(((int)c).ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-            }
-            else
-            {
-                escaped.Append(c);
-            }
-        }
-        return escaped.ToString();
-    }
+        ? $"    <Together Include=\"{XmlEntities.Encode(RestoredTogether.Escaped(project), '"')}\" />\n"
+        : $"    <Together Include=\"{XmlEntities.Encode(RestoredTogether.Escaped(project), '"')}\" AdditionalProperties=\"{XmlEntities.Encode(string.Join(';', properties
+            .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={RestoredTogether.Escaped(p.Value)}")), '"')}\" />\n";
 }

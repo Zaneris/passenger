@@ -2706,6 +2706,12 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         LetGoOfQuietRestores();
         loadSaid = Stopwatch.GetTimestamp();
+        // Of the projects restored together, each is told of by itself, as one restored alone is.
+        if (report.Project is { } together && RestoredTogether.IsOne(together))
+        {
+            string? named = report.Problem is not { } said ? null : said.Under ?? (RestoredTogether.IsOne(said.Project) ? session?.Solution : said.Project);
+            report = report with { Project = named, Problem = named is null ? null : report.Problem! with { Project = named, Under = null } };
+        }
         // Restored without what is gone from it, it is the solution all the same.
         if (session?.Solution is { } whole)
         {

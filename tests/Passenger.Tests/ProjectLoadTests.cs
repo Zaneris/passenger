@@ -280,6 +280,58 @@ public sealed class ProjectLoadTests : IDisposable
         }
     }
 
+    /// <summary>Projects a solution's configuration doesn't build, which its restore passes over, are restored all the same, so nothing of
+    /// their code is wrong for want of it; one that can't be is said at that project, and no question waits for it.</summary>
+    [AvaloniaFact]
+    public void Projects_a_solution_does_not_build_are_restored_and_answered_for_and_still_not_built() => Cases.All(
+        ("a .sln", () => LeftOutOf("Shop.sln")), ("a .slnx", () => LeftOutOf("Shop.slnx")));
+
+    private static void LeftOutOf(string name)
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("load-left-"));
+        string Using(string package, string version) => TestProjects.Library().With($"  <ItemGroup>\n    <PackageReference Include=\"{package}\" Version=\"{version}\" />\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib;\n\npublic static class Said\n{\n    public const string Words = \"said\";\n}\n");
+        TestFolders.Write(folder, "Checks/Checks.csproj", Using("NUnit", TestPackages.NUnit));
+        string check = TestFolders.Write(folder, "Checks/Check.cs", "namespace Checks;\n\n[NUnit.Framework.TestFixture]\npublic class Check\n{\n    public string Words => Lib.Said.Words;\n}\n");
+        string broken = TestFolders.Write(folder, "Broken/Broken.csproj", Using("Passenger.NoSuchPackage", "1.0.0"));
+        string held = TestFolders.Write(folder, "Broken/Held.cs", "namespace Broken;\n\npublic class Held\n{\n    public string Words => Lib.Said.Words;\n}\n");
+        string[] projects = ["Lib", "Checks", "Broken"];
+        const string Kind = "{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}";
+        string Id(string project) => $"{{{Array.IndexOf(projects, project) + 1}0000000-0000-0000-0000-000000000000}}";
+        TestFolders.Write(folder, name, name.EndsWith('x')
+            ? "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n" + string.Concat(projects.Skip(1).Select(p => $"  <Project Path=\"{p}/{p}.csproj\">\n    <Build Project=\"false\" />\n  </Project>\n")) + "</Solution>\n"
+            : "\r\nMicrosoft Visual Studio Solution File, Format Version 12.00\r\n" + string.Concat(projects.Select(p => $"Project(\"{Kind}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{Id(p)}\"\r\nEndProject\r\n"))
+                + "Global\r\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n\t\tDebug|Any CPU = Debug|Any CPU\r\n\tEndGlobalSection\r\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\r\n"
+                + string.Concat(projects.Select(p => $"\t\t{Id(p)}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\r\n")) + $"\t\t{Id("Lib")}.Debug|Any CPU.Build.0 = Debug|Any CPU\r\n\tEndGlobalSection\r\nEndGlobal\r\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.RestoreAwaited() is null && csharp.ReloadingWhat(null) is null
+                && window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Path == broken), () => $"the projects left out to be restored: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Problem said = Assert.Single(window.BottomPanel.Problems.ToolsetProblems);
+            // NU1101 where a source was asked for it, NU1100 where the machine has none.
+            Assert.True(said is { Severity: ProblemSeverity.Error, Code: "NU1100" or "NU1101" } && said.Path == broken, $"What can't be restored is not said at its project: {said}");
+            Assert.True(File.Exists(Path.Combine(folder, "Checks", "obj", "project.assets.json")), "A project the solution doesn't build was not restored");
+            Passenger.App.Mcp.PassengerTools agent = new(window);
+            foreach (string file in (string[])[check, held])
+            {
+                string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics(file), $"what is wrong with {Path.GetFileName(file)}", TimeSpan.FromMinutes(1)));
+                Assert.False(told.Contains("CS0", StringComparison.Ordinal), $"Names are not found in a project the solution doesn't build: {told}");
+            }
+            string whole = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics(), "what is wrong with the solution", TimeSpan.FromMinutes(1)));
+            Assert.Contains(said.Code!, whole, StringComparison.Ordinal);
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the solution's build", TimeSpan.FromMinutes(4));
+            Assert.True(built.Succeeded, $"{built.Message.English}\n{string.Join('\n', built.Output)}");
+            string[] made = [.. Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories).Where(f => f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)).Select(Path.GetFileName).OfType<string>()];
+            Assert.Equal(["Lib.dll"], made);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>Read-only folders, missing local NuGet sources and packages deleted since restore are reported or restored.</summary>
     [AvaloniaFact]
     public void Read_only_folders_missing_sources_and_gone_packages_are_reported_or_restored()
