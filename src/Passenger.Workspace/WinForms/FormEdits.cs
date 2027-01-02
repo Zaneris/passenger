@@ -137,9 +137,9 @@ public static partial class FormEdits
     /// client area (<see cref="Inserted"/>), named after its type, its tab index after its holder's others', what its kind
     /// sets, a tab control with its pages, a split container filling a holder where nothing stands undocked, a strip docked,
     /// a menu the form's main one where it has none; a tray component in the form's container (<see cref="Trayed"/>); the
-    /// bounds and tray places it measures given by <paramref name="laid"/> once laid out. Null where the model makes none.</summary>
+    /// bounds and tray places it measures, all in another default font than today's (<paramref name="isSegoe"/>), given by <paramref name="laid"/> once laid out. Null where the model makes none.</summary>
     public static FormEdited? Add(FormModel model, FormKind kind, string holder, int x, int y, Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? laid = null,
-        (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells = null)
+        (IReadOnlyList<int> Columns, IReadOnlyList<int> Rows)? cells = null, bool isSegoe = true)
     {
         List<string> taken = [.. model.Taken];
         string name = model.Called ?? model.NameFor(kind.Type, taken);
@@ -152,7 +152,7 @@ public static partial class FormEdits
         bool flows = model.TypeOf(holder) is { } layout && LaysOut(layout);
         bool placed = fills || kind.Docks || flows;
         // In another font than its kinds' sizes are of, a control's size is what the drawing makes of it there.
-        bool measured = kind.Measured || !kind.Tray && !DefaultFont(model, holder);
+        bool measured = kind.Measured || !kind.Tray && !(isSegoe && DefaultFont(model, holder));
         string tray = TrayOf(name);
         List<string> measures =
         [

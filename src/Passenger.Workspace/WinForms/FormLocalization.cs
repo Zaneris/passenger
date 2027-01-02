@@ -202,7 +202,9 @@ public static class FormLocalization
             }
             foreach ((string name, string text) in Structure(plain, cls, component, kinds[component]))
             {
-                neutralKept[name] = Data(name, name.EndsWith(".ZOrder", StringComparison.Ordinal) ? Int32 : null, text);
+                // A type named by another release of its library stays so: the project's own is not the one the design runs on.
+                neutralKept[name] = neutral.GetValueOrDefault(name) is { Text: { } named } stands && name.EndsWith(".Type", StringComparison.Ordinal) && Unversioned(named) == Unversioned(text) ? stands.Xml
+                    : Data(name, name.EndsWith(".ZOrder", StringComparison.Ordinal) ? Int32 : null, text);
             }
         }
         // In another language the neutral .resx keeps the values it has of the components the form still has.
@@ -324,6 +326,9 @@ public static class FormLocalization
         return dot < 0 ? new DesignerStatement(DesignerAct.Assign, component, property, 0) { Value = value }
             : new DesignerStatement(DesignerAct.Assign, component[..dot], $"{component[(dot + 1)..]}.{property}", 0) { Value = value };
     }
+
+    /// <summary>A type's name with its assembly's alone.</summary>
+    private static string Unversioned(string type) => string.Join(',', type.Split(',').Take(2).Select(part => part.Trim()));
 
     /// <summary>What the .resx keeps of a component's structure: its name and type, and a control's holder and place among the
     /// holder's controls; the form's own name and type, as its class and base.</summary>

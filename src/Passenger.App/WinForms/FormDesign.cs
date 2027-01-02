@@ -1633,7 +1633,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         (IReadOnlyList<int>, IReadOnlyList<int>)? cells = CellsOf(model, drawn, place.Holder);
         if (FormKinds.Named(typed) is { } kind)
         {
-            return FormEdits.Add(model, kind, place.Holder, place.X, place.Y, spell, measured, cells);
+            return FormEdits.Add(model, kind, place.Holder, place.X, place.Y, spell, measured, cells, isSegoe: FormUnits.Dimensions(drawn) is null or [7F, 15F]);
         }
         return toolbox.GetValueOrDefault(typed) is { } making && DesignerCode.Read(FormEdits.TemplateText(making), FormEdits.Template) is { } template
             ? FormEdits.AddMade(model, type, template.Model(), making.Resources, cls.Name, place.Holder, place.X, place.Y, spell,

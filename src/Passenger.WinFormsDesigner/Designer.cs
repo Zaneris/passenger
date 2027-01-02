@@ -659,7 +659,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             List<LocalizedProperty> gives = component is IExtenderProvider ? [.. TypeDescriptor.GetProperties(root).Cast<PropertyDescriptor>()
                 .Where(p => Localizable(p) && p.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: var giver } && giver == component)
                 .Select(p => Localizing(root, p, host, spell))] : [];
-            localized.Add(new LocalizedKind(kind, kept.GetValueOrDefault($">>{key}.Type") ?? component.GetType().AssemblyQualifiedName ?? component.GetType().FullName!)
+            localized.Add(new LocalizedKind(kind, OwnForms.IsFrameworks && component.GetType().Assembly == typeof(Form).Assembly ? FormResources.Framework(component.GetType()) : kept.GetValueOrDefault($">>{key}.Type") ?? component.GetType().AssemblyQualifiedName ?? component.GetType().FullName!)
             {
                 Control = component is Control && component != root,
                 Properties = properties,

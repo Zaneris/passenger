@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.Design;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -51,6 +52,11 @@ public static class Program
         Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        if (OwnForms.IsFrameworks)
+        {
+            // What .NET Framework's Control.DefaultFont still asks the system for, in every language of it, where today's asks for a newer one: a form's own size goes by it.
+            Application.SetDefaultFont(SystemFonts.DefaultFont);
+        }
         LicenseManager.CurrentContext = new DesignLicences();
         PreviewRequests<FormDesignRequest> requests = new();
         Thread reading = new(() => requests.Read(input)) { IsBackground = true, Name = "Passenger designer requests" };

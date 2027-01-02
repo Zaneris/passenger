@@ -15,6 +15,9 @@ internal sealed class OwnForms
 {
     private static readonly Assembly Running = typeof(Form).Assembly;
 
+    /// <summary>Whether the project's Windows Forms is .NET Framework's.</summary>
+    public static bool IsFrameworks { get; private set; }
+
     /// <summary>The project's, read as the designer starts; none where it is the one the design runs on, or unknown.</summary>
     private static OwnForms? own;
 
@@ -46,6 +49,8 @@ internal sealed class OwnForms
         {
             using PEReader file = new(File.OpenRead(path));
             MetadataReader read = file.GetMetadataReader();
+            // By what it is built on: .NET Core 3's says the same version as .NET Framework's.
+            IsFrameworks = read.AssemblyReferences.Any(r => read.StringComparer.Equals(read.GetAssemblyReference(r).Name, "mscorlib"));
             own = read.GetAssemblyDefinition().Version == Running.GetName().Version ? null : new OwnForms(read);
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or BadImageFormatException)

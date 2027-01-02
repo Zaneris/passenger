@@ -207,5 +207,5 @@ public sealed class FormUnits
     private static int Back(int value, float factor) => (int)Math.Round(value / factor);
 
     /// <summary>What a drawing's form scales by now.</summary>
-    private static IReadOnlyList<float>? Dimensions(IReadOnlyList<DesignedBox> boxes) => boxes.FirstOrDefault(b => b.Field.Length == 0)?.Scaling?.Dimensions;
+    public static IReadOnlyList<float>? Dimensions(IReadOnlyList<DesignedBox> boxes) => boxes.FirstOrDefault(b => b.Field.Length == 0)?.Scaling?.Dimensions;
 }
