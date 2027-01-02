@@ -432,3 +432,9 @@ parts | list box: | Windows Forms tells its rows and its parts itself, and who r
 parts | combo box: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
 parts | tabs: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
 parts | panel with two in it: part | what is beside a window in another isn't told by its number
+theme-edges | the fonts of StartPanel. | the start menu's parts are the theme's for Windows' own desktop, and nothing here draws them
+theme-edges | the fonts of TaskBand. | the same, the taskbar's
+theme-edges | the fonts of Taskbar. | the same, the taskbar's
+theme-edges | the fonts of Window.CaptionSizingTemplate | a window's frame is the system's own here, and those parts of it are none
+theme-edges | the fonts of Window.Dialog | the same
+theme-edges | the fonts of Window.SmallCaptionSizingTemplate | the same

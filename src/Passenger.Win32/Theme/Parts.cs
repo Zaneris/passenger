@@ -14,7 +14,7 @@ internal sealed record PartFacts(Size Size, Size Least, Rect Room, uint TextColo
     public static string? ClassOf(string name)
     {
         name = name.Trim().ToUpperInvariant();
-        return Classes.Contains(name) ? name : name.Split("::")[^1] is var plain && Classes.Contains(plain) ? plain : null;
+        return Classes.Contains(name) || name == ThemeWords.Styles ? name : name.Split("::")[^1] is var plain && Classes.Contains(plain) ? plain : null;
     }
 
     /// <summary>What Windows says of a part in a state, or in its first where that one is no different.</summary>

@@ -78,6 +78,7 @@ internal static class Program
         ["parts"] = Parts.Ask,
         ["small"] = Small.Ask,
         ["nearest"] = Nearest.Ask,
+        ["theme-edges"] = ThemeEdges.Ask,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,

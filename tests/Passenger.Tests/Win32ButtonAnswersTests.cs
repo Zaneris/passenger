@@ -5,6 +5,7 @@ namespace Passenger.Tests;
 public sealed class Win32ButtonAnswersTests
 {
     [Theory]
+    [InlineData("theme-edges")]
     [InlineData("buttons")]
     [InlineData("shown-tips")]
     [InlineData("tips")]
