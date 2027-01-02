@@ -154,7 +154,7 @@ internal sealed partial class UnseenPage : PageView
         }
     }
 
-    [GeneratedRegex("\\('([0-9A-F]{32})'", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("word='([0-9A-F]{32})'", RegexOptions.CultureInvariant)]
     private static partial Regex Called();
 
     public override void Again() => Tell();

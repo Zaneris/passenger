@@ -13,7 +13,8 @@ namespace Passenger.FormsBrowser;
 /// other.</summary>
 /// <param name="thread">The program's thread, which the object is called on.</param>
 /// <param name="given">The program's object as it is now; null for none.</param>
-internal sealed class External(int thread, Func<object?> given) : IDisposable
+/// <param name="mayShow">Whether a page's menu may come up at a press, which the program hears of by that.</param>
+internal sealed class External(int thread, Func<object?> given, Func<JsonElement, bool>? mayShow = null) : IDisposable
 {
     private readonly string word = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
@@ -39,6 +40,11 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
         public Task<string> Answer => answer.Task;
 
         public void Is(object what) => answer.TrySetResult(JsonSerializer.Serialize(what));
+
+        private int isTaken;
+
+        /// <summary>Whether it is taken by this, and not by who was before: the program, or the time it had for that.</summary>
+        public bool Takes() => Interlocked.Exchange(ref isTaken, 1) == 0;
     }
 
     /// <summary>Whether the page waits for the program now, and so runs nothing but what it is answered with.</summary>
@@ -47,6 +53,25 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
     /// <summary>The script a page begins with that puts the object there; null where the program gave none.</summary>
     public string? Script() => given() is null ? null : $"Object.defineProperty(window,'external',{{value:{ObjectScript()},configurable:true}});";
 
+    /// <summary>How a page asks the program something and waits, as a script's function that knows the word.</summary>
+    private string Asks => $$$"""
+        var word='{{{word}}}',prompt=window.prompt.bind(window),run=window.eval,write=JSON.stringify,read=JSON.parse,Refused=EvalError;
+        function ask(what){for(;;){var told=read(prompt(word+what))||{};
+        if(!told.run){if(told.failed)throw new Error(told.failed);return told.value===null?undefined:told.value;}
+        what='{"gave":null}';try{var gave=run(told.run),text=write(gave);what='{"gave":'+(text===undefined?'null':text)+'}';}catch(e){if(e instanceof Refused)what='{"gave":null,"refused":true}';}
+        }}
+        """;
+
+    /// <summary>What a page begins with so that it asks at a right press whether its menu may come up, as the program decides that anew each time.</summary>
+    /// <param name="number">A function that gives an element's number.</param>
+    public string MenuScript(string number) => $$$"""
+        (function(){'use strict';
+        {{{Asks}}}
+        window.addEventListener('contextmenu',function(e){if(!e.isTrusted)return;
+        if(ask('{"menu":{"t":"contextmenu","b":2,"x":'+(e.clientX|0)+',"y":'+(e.clientY|0)+',"ox":'+(e.offsetX|0)+',"oy":'+(e.offsetY|0)+',"sx":'+(e.screenX|0)+',"sy":'+(e.screenY|0)+',"a":'+!!e.altKey+',"c":'+!!e.ctrlKey+',"s":'+!!e.shiftKey+',"e":'+write({{{number}}}(e.target))+'}}')===false)e.preventDefault();},true);
+        })();
+        """;
+
     /// <summary>What makes the object in a page: one thing, with a value.</summary>
     public string ObjectScript()
     {
@@ -54,12 +79,9 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
         MemberInfo[] members = Members(held);
         string methods = Names(members.OfType<MethodInfo>()), values = Names(members.Where(each => each is PropertyInfo or FieldInfo));
         return $$$"""
-            (function(word,methods,values){'use strict';
-            var prompt=window.prompt.bind(window),run=window.eval,write=JSON.stringify,read=JSON.parse,Refused=EvalError,it=Object.create(null),has=Object.create(null);
-            function ask(what){for(;;){var told=read(prompt(word+what))||{};
-            if(!told.run){if(told.failed)throw new Error(told.failed);return told.value===null?undefined:told.value;}
-            what='{"gave":null}';try{var gave=run(told.run),text=write(gave);what='{"gave":'+(text===undefined?'null':text)+'}';}catch(e){if(e instanceof Refused)what='{"gave":null,"refused":true}';}
-            }}
+            (function(methods,values){'use strict';
+            {{{Asks}}}
+            var it=Object.create(null),has=Object.create(null);
             function plain(a){var all='';for(var i=0;i<a.length;i++){var v=a[i],kind=typeof v;all+=(i?',':'')+(kind==='string'||kind==='number'||kind==='boolean'?write(v):'null');}return '['+all+']';}
             function named(n){return typeof n==='string'?n.toLowerCase():'';}
             methods.forEach(function(n){it[n]=function(){return ask('{"call":'+write(n)+',"with":'+plain(arguments)+'}');};});
@@ -68,7 +90,7 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
             get:function(t,n){n=named(n);return it[n]||(has[n]?ask('{"get":'+write(n)+'}'):undefined);},
             set:function(t,n,v){n=named(n);if(has[n])ask('{"set":'+write(n)+',"with":'+plain([v])+'}');return true;},
             has:function(t,n){n=named(n);return !!(it[n]||has[n]);}});
-            })('{{{word}}}',{{{methods}}},{{{values}}})
+            })({{{methods}}},{{{values}}})
             """;
     }
 
@@ -92,7 +114,24 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
         CancellationTokenRegistration ends = gone.Token.Register(() => request.Is(new { value = (object?)null }));
         request.Answer.GetAwaiter().OnCompleted(() => ends.Dispose());
         Desk.Queue(thread).Tell(() => Take(request));
+        if (request.Body.StartsWith($"{{\"{Menu}\":", StringComparison.Ordinal))
+        {
+            Unawaited.Observe(GoesOnAsync(request));
+        }
         return request.Answer;
+    }
+
+    private const string Menu = "menu";
+
+    /// <summary>A page goes on without its menu where the program is too busy to be asked about it.</summary>
+    private static async Task GoesOnAsync(Request request)
+    {
+        TimeSpan most = TimeSpan.FromSeconds(2);
+        await Task.Delay(most).ConfigureAwait(false);
+        if (request.Takes())
+        {
+            request.Is(new { value = false });
+        }
     }
 
     /// <summary>On the program's thread: a call of the page's, or what a script it was answered with gave.</summary>
@@ -133,11 +172,11 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
                     request.Is(new { value = (object?)null });
                 }
             }
-            else
+            else if (request.Takes())
             {
                 Call call = new(request);
                 calls.Push(call);
-                object answer = Called(asked);
+                object answer = asked.TryGetProperty(Menu, out JsonElement pressed) ? new { value = mayShow?.Invoke(pressed) ?? true } : Called(asked);
                 calls.Pop();
                 call.Now.Is(answer);
             }

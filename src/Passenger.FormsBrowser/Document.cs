@@ -31,8 +31,8 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     public override HRESULT fireEvent(BSTR name, VARIANT* about, VARIANT_BOOL* into)
     {
+        *into = !"oncontextmenu".Equals(name.ToString(), StringComparison.OrdinalIgnoreCase) || events.MayShowMenu(Happened.Pressed(asks));
         events.Fire("document", name.ToString());
-        *into = true;
         return HRESULT.S_OK;
     }
 

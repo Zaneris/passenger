@@ -22,20 +22,24 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
     private readonly Dictionary<int, Action<Happened>> listeners = [];
     private int last;
 
-    /// <summary>What a right press is listed as, which no listener has the number of.</summary>
-    private const string Menu = "contextmenu";
+    /// <summary>Who listens to a document's events, which the press that brings a page's menu is one of: asked about that at once, by their numbers as listeners.</summary>
+    private readonly Dictionary<int, Mshtml.DHTMLDocumentEvents2> documents = [];
 
-    public bool IsHeard => listeners.Count > 0 || browser.HasOwnMenu;
-
-    /// <summary>Keeps the page's own menu away and lists each press that asked for it.</summary>
-    public string MenuScript => $$"""
-        (function(r){r.q=r.q||[];window.addEventListener('{{Menu}}',function(e){e.preventDefault();if(r.q.length<500)r.q.push({l:0,t:'{{Menu}}',x:e.clientX|0,y:e.clientY|0});},true);})({{scripts.Registry}});
-        """;
+    /// <summary>Whether a page's menu may come up, by who hears of it.</summary>
+    public bool MayShowMenu(Happened pressed)
+    {
+        foreach (Mshtml.DHTMLDocumentEvents2 each in documents.Values.ToArray())
+        {
+            each.oncontextmenu(pressed);
+        }
+        return pressed.GetReturnValue() is not false;
+    }
 
     public void Landed()
     {
         listeners.Clear();
-        browser.Listens(IsHeard);
+        documents.Clear();
+        browser.Listens(false);
     }
 
     /// <summary>Listens to a thing of the page's, by the expression that gives it; the number to stop by.</summary>
@@ -56,10 +60,11 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
 
     public void Stop(int number)
     {
+        documents.Remove(number);
         if (listeners.Remove(number))
         {
             scripts.Run($"(function(r,i){{var l=r.l&&r.l[i];if(l){{l.n.forEach(function(n){{l.t.removeEventListener(n,l.h);}});delete r.l[i];}}}})({scripts.Registry},{number.ToString(CultureInfo.InvariantCulture)})");
-            browser.Listens(IsHeard);
+            browser.Listens(listeners.Count > 0);
         }
     }
 
@@ -75,7 +80,16 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
         }
         if (which == typeof(Mshtml.DHTMLDocumentEvents2).GUID)
         {
-            return new Listening(which, sink => sink is Mshtml.DHTMLDocumentEvents2 told ? Listen(target, OfElements, happened => Tell(told, happened)) : 0, Stop);
+            return new Listening(which, sink =>
+            {
+                if (sink is not Mshtml.DHTMLDocumentEvents2 told)
+                {
+                    return 0;
+                }
+                int number = Listen(target, OfElements, happened => Tell(told, happened));
+                documents[number] = told;
+                return number;
+            }, Stop);
         }
         return which != typeof(Mshtml.DHTMLWindowEvents2).GUID ? null
             : new Listening(which, sink => sink is Mshtml.DHTMLWindowEvents2 told ? Listen(target, ["focus", "blur", "resize", "scroll"], happened => Tell(told, happened)) : 0, Stop);
@@ -95,7 +109,7 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
         {
             browser.Changed();
         }
-        if (statement.Length > 0 || IsHeard)
+        if (statement.Length > 0 || listeners.Count > 0)
         {
             browser.Raise($"(function(r){{try{{{statement};}}catch(e){{}}var q=r.q||[];r.q=[];return q;}})({scripts.Registry})", Tell);
         }
@@ -116,11 +130,7 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
             {
                 continue;
             }
-            if (happened is { Kind: Menu, Listener: 0 } && browser.HasOwnMenu)
-            {
-                browser.ShowMenu(happened.GetX(), happened.GetY());
-            }
-            else if (listeners.TryGetValue(happened.Listener, out Action<Happened>? hears))
+            if (listeners.TryGetValue(happened.Listener, out Action<Happened>? hears))
             {
                 hears(happened);
             }
@@ -187,9 +197,12 @@ internal sealed class PageEvents(Browser browser, PageScripts scripts)
     }
 }
 
-/// <summary>One thing that happened, as HtmlElementEventArgs reads it. The page went on meanwhile, so what the program makes of it (its return value) changes nothing there.</summary>
+/// <summary>One thing that happened, as HtmlElementEventArgs reads it. The page went on meanwhile, so what the program makes of it (its return value) changes nothing there, but for its menu.</summary>
 internal sealed class Happened : Mshtml.IHTMLEventObj
 {
+    /// <summary>The one the page waits for the program at, and so the one it can call off.</summary>
+    private const string Menu = "contextmenu";
+
     private readonly Dictionary<string, int> numbers;
     private readonly PageScripts scripts;
     private bool isStopped;
@@ -202,6 +215,9 @@ internal sealed class Happened : Mshtml.IHTMLEventObj
     public int Listener => this["l"];
 
     private int this[string name] => numbers.GetValueOrDefault(name);
+
+    /// <summary>The press that brings a page's menu, where the program raises it itself.</summary>
+    public static Happened Pressed(PageScripts scripts) => new(Menu, [], scripts);
 
     /// <summary>One as the page listed it; null for an entry that is none, as a page may write what it likes there.</summary>
     public static Happened? Of(JsonElement told, PageScripts scripts)
@@ -234,7 +250,7 @@ internal sealed class Happened : Mshtml.IHTMLEventObj
 
     public void SetReturnValue(object p)
     {
-        if (p is false)
+        if (p is false && Kind != Menu)
         {
             Failures.Tell("what a page does at an event can't be stopped by the program that hears of it: it has been done");
         }

@@ -103,7 +103,7 @@ public sealed class WebPageTests
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
         await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, "pages", "stays"))!;
         await app.SaysAsync("there ");
-        Assert.Equal("nothing", await Hands(app).OfDeskAsync("page calls {\"call\":\"greet\"}"));
+        Assert.StartsWith("{\"failed\"", await Hands(app).OfDeskAsync("page calls {\"call\":\"greet\"}"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -418,6 +418,47 @@ public sealed class WebPageTests
         await app.Hands.MoveAsync(page.MidX, page.MidY);
         await app.Hands.KeyAsync("C", "c");
         await app.SaysAsync("field 'abc'");
+    }
+
+    /// <summary>A right press on a page asks the app whether the page's menu may come, each time: who hears of it looks into the page and calls it off, and a control set to allow none of it shows its own, on the
+    /// page that is there already.</summary>
+    [Fact]
+    public async Task A_right_press_on_a_page_asks_the_app_for_its_menu()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS() && TestRun.OnRunner && !MacHands.MayPress, "macOS lets no test press its mouse here");
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do over-off");
+        SKRectI page = FormsAppRun.Place(await app.SaysAsync("over at "));
+        if (app.Hands is XHands server)
+        {
+            const int Beside = 12;
+            uint ground = server.ColorAt(page.MidX + Beside, page.MidY + Beside);
+            await PressAsync();
+            Assert.True(await IsThereAsync(true), "the page's own menu didn't come where the app has nothing against it");
+            await app.Hands.KeyAsync("Escape", "-");
+            Assert.True(await IsThereAsync(false), "the page's menu didn't go");
+
+            Task<bool> IsThereAsync(bool there) =>
+                Waiting.UntilAsync(() => Task.FromResult(server.ColorAt(page.MidX + Beside, page.MidY + Beside) != ground == there), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        await app.AskAsync("web-do menu-heard");
+        await app.SaysAsync("did menu-heard");
+        await PressAsync();
+        List<string> before = [];
+        await app.SaysAsync("menu asked for on ", before);
+        await app.AskAsync("web-do menu-own");
+        await app.SaysAsync("did menu-own", before);
+        Assert.DoesNotContain("own menu", before);
+        await PressAsync();
+        await app.SaysAsync("menu asked for on ");
+        await app.SaysAsync("own menu");
+
+        async Task PressAsync()
+        {
+            await app.Hands.MoveAsync(page.MidX, page.MidY);
+            await app.Hands.ButtonAsync("Right", down: true, page.MidX, page.MidY);
+            await app.Hands.ButtonAsync("Right", down: false, page.MidX, page.MidY);
+        }
     }
 
     /// <summary>A page control made while other pages are about to start: the thread that shows the windows asks something of the system's web view then, which asks something of it.</summary>

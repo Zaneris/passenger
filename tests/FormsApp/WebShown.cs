@@ -184,6 +184,20 @@ internal static class WebShown
                 case ["go", { } where]:
                     browser.Navigate(where);
                     break;
+                case ["menu-heard"]:
+                    // The page's menu is called off as it is about to come, which an app does where it has one of its own.
+                    browser.Document!.ContextMenuShowing += (_, e) =>
+                    {
+                        Program.Say($"menu asked for on {browser.Document.GetElementFromPoint(e.ClientMousePosition)?.TagName}");
+                        e.ReturnValue = browser.IsWebBrowserContextMenuEnabled is false;
+                    };
+                    break;
+                case ["menu-own"]:
+                    ContextMenuStrip own = new();
+                    own.Items.Add("Of the app");
+                    own.Opened += (_, _) => Program.Say("own menu");
+                    (browser.IsWebBrowserContextMenuEnabled, browser.ContextMenuStrip) = (false, own);
+                    break;
                 case ["close"]:
                     form.Close();
                     break;

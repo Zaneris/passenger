@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows.Forms;
 using Passenger.Win32;
 using Windows.Win32;
@@ -46,7 +47,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     {
         scripts = new PageScripts(this);
         scripts.Heard = heard = new PageEvents(this, scripts);
-        external = new External(thread, OfProgram);
+        external = new External(thread, OfProgram, MayShowMenu);
         document = new Document(this, scripts, heard);
         gate = new PageGate(thread);
     }
@@ -89,12 +90,11 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         return HRESULT.S_OK;
     }
 
-    /// <summary>What each page begins with: the program's object, and what the control was told of scroll bars and of the menu a right press brings.</summary>
-    private string? Beginning()
+    /// <summary>What each page begins with: the program's object, what the control was told of scroll bars, and the question whether its menu may come up.</summary>
+    private string Beginning()
     {
         WebBrowser? control = (site as WebBrowserSiteBase)?.Host as WebBrowser;
-        HasOwnMenu = control is { IsWebBrowserContextMenuEnabled: false };
-        List<string> all = [];
+        List<string> all = [external.MenuScript(scripts.Number)];
         hasObject = false;
         if (external.Script() is { } calls)
         {
@@ -105,22 +105,19 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         {
             all.Add("(function(){function hide(){var e=document.documentElement;if(e)e.style.setProperty('overflow','hidden','important');}hide();document.addEventListener('DOMContentLoaded',hide);})();");
         }
-        if (HasOwnMenu)
-        {
-            all.Add(heard.MenuScript);
-        }
-        return all.Count == 0 ? null : string.Join('\n', all);
+        return string.Join('\n', all);
     }
 
-    /// <summary>Whether a right press brings the program's menu, or none, in place of the page's.</summary>
-    public bool HasOwnMenu { get; private set; }
-
-    /// <summary>Shows the program's menu where the page was pressed.</summary>
-    public void ShowMenu(int x, int y)
+    /// <summary>Whether a page's menu may come up where it was pressed: who hears of that may call it off, and the control has its own, or none, in its place where it allows none of the page's.</summary>
+    private bool MayShowMenu(JsonElement pressed)
     {
-        System.Drawing.Point at = new(x, y);
+        if (Happened.Of(pressed, scripts) is not { } happened || !heard.MayShowMenu(happened))
+        {
+            return false;
+        }
+        System.Drawing.Point at = new(happened.GetX(), happened.GetY());
         Passenger.Win32.WindowCalls.ClientToScreen(Window, (Win32.Point*)&at);
-        site?.ShowContextMenu(0, &at, null!, null!);
+        return site is null || site.ShowContextMenu(0, &at, null!, null!) != HRESULT.S_OK;
     }
 
     /// <summary>What the program gave a page's scripts to call it by; null for nothing.</summary>

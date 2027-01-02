@@ -74,9 +74,10 @@ public sealed class WindowsMembersTests
 
     private static readonly (string Code, string? Told)[] OfPages =
     [
-        ("shown.Navigate(shown.Document);", null), ("shown.Print();", "WebBrowser.Print"), ("shown.ProgressChanged += (_, _) => { };", "WebBrowser.ProgressChanged"),
+        ("shown.Navigate(shown.Document);", null), ("shown.Print();", "WebBrowser.Print"), ("shown.ProgressChanged += (_, _) => { };", null),
+        ("shown.FileDownload += (_, _) => { };", "WebBrowser.FileDownload"),
         // One half of it is answered.
-        ("string there = page.Domain;", null), ("page.Domain = string.Empty;", "HtmlDocument.Domain"),
+        ("string large = page.Size;", null), ("page.Size = string.Empty;", "HtmlWindow.Size"),
     ];
 
     /// <summary>What an app with a WebBrowser asks of it and of its page, over what stands in for Internet Explorer off Windows.</summary>
@@ -84,12 +85,12 @@ public sealed class WindowsMembersTests
     public Task A_member_of_WebBrowsers_that_nobody_answers_is_told_and_no_other() => Cases.EachAsync(OfPages, async row =>
     {
         using AdhocWorkspace workspace = WindowsFixesTests.Workspace();
-        Document forms = WindowsFixesTests.Added(workspace, "namespace System.Windows.Forms;\npublic class HtmlDocument { public string Domain { get; set; } = string.Empty; }\n"
-            + "public class WebBrowser\n{\n    public string Document => string.Empty;\n    public void Navigate(string to) { }\n    public void Print() { }\n    public event EventHandler? ProgressChanged;\n}\n", isCSharp: true);
+        Document forms = WindowsFixesTests.Added(workspace, "namespace System.Windows.Forms;\npublic class HtmlWindow { public string Size { get; set; } = string.Empty; }\n"
+            + "public class WebBrowser\n{\n    public string Document => string.Empty;\n    public void Navigate(string to) { }\n    public void Print() { }\n    public event EventHandler? ProgressChanged;\n    public event EventHandler? FileDownload;\n}\n", isCSharp: true);
         CancellationToken cancel = TestContext.Current.CancellationToken;
         using MemoryStream made = new();
         Assert.True((await forms.Project.WithAssemblyName("System.Windows.Forms").GetCompilationAsync(cancel))!.Emit(made, cancellationToken: cancel).Success);
-        Document document = WindowsFixesTests.Added(workspace, $"using System.Windows.Forms;\nclass C\n{{\n    static void M(WebBrowser shown, HtmlDocument page)\n    {{\n        {row.Code}\n    }}\n}}\n", isCSharp: true);
+        Document document = WindowsFixesTests.Added(workspace, $"using System.Windows.Forms;\nclass C\n{{\n    static void M(WebBrowser shown, HtmlWindow page)\n    {{\n        {row.Code}\n    }}\n}}\n", isCSharp: true);
         document = document.Project.AddMetadataReference(MetadataReference.CreateFromImage(made.ToArray())).GetDocument(document.Id)!;
         Diagnostic[] told = [.. await WindowsFixesTests.ToldAsync(document, new WindowsMembers())];
         Assert.Equal(row.Told is null ? 0 : 1, told.Length);

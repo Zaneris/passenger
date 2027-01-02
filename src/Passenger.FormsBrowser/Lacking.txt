@@ -1,7 +1,6 @@
 # What of WebBrowser, its page and the page's elements nobody answers off Windows: Passenger.WindowsForms.Analyzers tells of each where a program asks it.
 # The member as an app writes it, with " =" where only setting it is meant, | and Internet Explorer's own that it asks, by the class that would answer it
 # (WebBrowserFaceTests), the event Internet Explorer raises it by, which Browser.cs and PageEvents.cs don't, or an interface of its that no class here has.
-HtmlDocument.ContextMenuShowing | event oncontextmenu
 HtmlDocument.Stop | event onstop
 HtmlWindow.AttachEventHandler | none IHTMLWindow3
 HtmlWindow.Close | PageWindow.IHTMLWindow2.close
