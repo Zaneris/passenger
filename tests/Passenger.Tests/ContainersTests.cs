@@ -2058,7 +2058,8 @@ public sealed class ContainersTests
             $$$"""5a5d0c0ffee2) echo '[{"Id":"5a5d0c0ffee2","Name":"/solo","State":{"Status":"exited","StartedAt":"{{{Started}}}","FinishedAt":"2026-12-11T10:05:00.000000000Z","ExitCode":0},"Config":{"Image":"{{{SupportedVersions.Images.Containers.Busybox}}}"}}]' ;;""",
             $$$$"""5a5d0c0ffee6) echo '[{"Id":"5a5d0c0ffee6","Name":"/sick","State":{"Status":"running","StartedAt":"2026-12-11T10:00:01Z","Health":{"Status":"unhealthy","FailingStreak":3,"Log":[{"Start":"2026-12-11T10:04:00Z","ExitCode":1,"Output":"probe-said-no"}]}},"Config":{"Image":"{{{{SupportedVersions.Images.Containers.Busybox}}}}","Healthcheck":{"Test":["CMD-SHELL","exit 1"]}}}]' ;;""",
             "*) exit 1 ;; esac"]);
-        (string cli, _) = StandInEngine(TestFolders.Create("ctr-failed-"), up: true, inspect: inspected, images: [
+        string engine = TestFolders.Create("ctr-failed-");
+        (string cli, _) = StandInEngine(engine, up: true, inspect: inspected, images: [
             // As Docker's CLI lists an image, then as Podman's own does.
             """{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","CreatedSince":"3 weeks ago","ID":"5a5d1ma6e001","Repository":"busybox","Size":"4.27MB","Tag":"1.38"}""",
             """{"Id":"5a5d1ma6e002","Names":["docker.io/library/redis:8.0"],"Size":4261550,"Created":1763650800}"""], more: [
@@ -2080,6 +2081,10 @@ public sealed class ContainersTests
             string[] services = [.. RunWindows.ServiceActions.Select(service => service.Action)];
             Greyed(view, "crashy", [.. services, AppActions.ContainerStart]);
             Greyed(view, "solo", [.. services, AppActions.ContainerStop, AppActions.ContainerPause, AppActions.ContainerShell]);
+            // A pull ends when it is stopped or its images have come, however long that takes, and no sooner (#4216).
+            Assert.Equal((Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan), (ContainerCommands.LimitOf("pull"), ContainerCommands.LimitOf("scale")));
+            Pull(() => window.Perform(AppActions.StopWork), ContainerWords.CommandFailed($"docker pull {SupportedVersions.Images.Containers.Busybox}", ContainerWords.Stopped));
+            Pull(() => File.WriteAllText(Path.Combine(engine, "pulled"), string.Empty), ContainerWords.CommandDone($"docker pull {SupportedVersions.Images.Containers.Busybox}"));
             foreach ((string name, string colour, string said) in (ReadOnlySpan<(string, string, string)>)[
                 ("crashy", TokenKeys.Error, "Restarting, exit code 1"), ("broken", TokenKeys.Error, "Exited, exit code 1"),
                 ("halted", TokenKeys.TextMuted, "Exited, exit code 137 (SIGKILL)"), ("solo", TokenKeys.TextMuted, "Exited, exit code 0")])
@@ -2122,6 +2127,16 @@ public sealed class ContainersTests
         finally
         {
             window.Close();
+        }
+
+        void Pull(Action end, Words said)
+        {
+            string calls = Path.Combine(engine, "calls");
+            int before = File.ReadLines(calls).Count(call => call == "pull");
+            Assert.True(window.Perform(AppActions.ContainerPull), $"Pull did not run: {window.Status}");
+            Ui.PumpUntil(() => File.ReadLines(calls).Count(call => call == "pull") > before, "the pull to begin");
+            end();
+            Ui.WaitFor(() => window.Status == said.Shown, () => $"the pull to end saying {said.Shown}, where the window says {window.Status}");
         }
     }
 
@@ -2315,6 +2330,7 @@ public sealed class ContainersTests
             .. (images ?? []).Select(line => $"    echo '{line}'"),
             "    ;;",
             "  volume) ;;",
+            "  pull) while [ ! -f \"$here/pulled\" ]; do sleep 0.1; done ;;",
             "  network)",
             .. (networks ?? []).Select(line => $"    echo '{line}'"),
             "    ;;",

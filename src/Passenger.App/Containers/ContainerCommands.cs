@@ -10,6 +10,10 @@ public static class ContainerCommands
     /// <summary>The actions an agent may name, and what each runs.</summary>
     public static readonly IReadOnlyList<string> AgentActions = ["start", "stop", "restart", "remove"];
 
+    /// <summary>How long an action's command may take: as long as it does where it downloads or builds images, which only the person
+    /// stops; any other is given five minutes.</summary>
+    public static TimeSpan LimitOf(string action) => action is "pull" or "scale" ? Timeout.InfiniteTimeSpan : TimeSpan.FromMinutes(5);
+
     /// <summary>The words for an action on a row, or why it cannot run there, on the engine as it last answered.</summary>
     public static (IReadOnlyList<string>? Words, Words? WhyNot) For(string action, ContainerRow? row, EngineState? engine = null)
     {
