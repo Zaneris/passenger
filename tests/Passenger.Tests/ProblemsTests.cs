@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.DependencyMap;
+using Passenger.App.Mcp;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
@@ -141,6 +142,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             SwitchStandalone(standalone, standaloneDefaults, project.Kept);
             Flow.Step("a project made of what it was is not analysed again as the server loads it again, and an error written outside goes once a terminal's build follows its fix",
                 () => A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Kept);
+            Flow.Step("an agent that asks for one file's problems after another has the project analysed once for them all, and again only for what it can see changed",
+                () => One_files_problems_after_anothers_cost_the_project_one_analysis(standalone));
         }
         finally
         {
@@ -589,6 +593,74 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             + "suggestions, the unused field fades, and an analyzer of another file's tree is not run for the open file's project-wide diagnostics");
     }
 
+    /// <summary>An agent asks for one file's problems after another: opening each makes the server's project a new one made of what
+    /// it was, whose analysis by what reports into a file from elsewhere is taken as done (an analyzer counts them). A change in
+    /// the app leaves the library's as it was, and one inside a method of the library the app's, which sees only what the library
+    /// declares; once that is otherwise, the app's is made again (#4333).</summary>
+    private static void One_files_problems_after_anothers_cost_the_project_one_analysis(MainWindow window)
+    {
+        AnalyseSolution(window);
+        PassengerTools agent = new(window);
+        string folder = window.Folder!, second = Path.Combine(folder, "Lib", "Second.cs"), app = Path.Combine(folder, "App", "Counted.cs");
+        string was = File.ReadAllText(second), appWas = File.ReadAllText(app);
+        string rules = Path.Combine(folder, "Lib", ".editorconfig"), names = Path.Combine(folder, "Lib", "Names.txt"), counted = Path.Combine(folder, "Lib", "Counted.cs");
+        string namesWere = File.ReadAllText(names), countedWas = File.ReadAllText(counted);
+        int Counted(string after, string project = "Lib")
+        {
+            string told = System.Text.Json.JsonSerializer.Serialize(Ui.Await(agent.Diagnostics($"{project}/Counted.cs"), $"an agent's look at a file's problems {after}", TimeSpan.FromMinutes(2)));
+            System.Text.RegularExpressions.MatchCollection counted = System.Text.RegularExpressions.Regex.Matches(told, $@"{project} analysed (\d+) times");
+            Assert.True(counted.Count > 0, $"{project}'s file, asked about {after}, has no word from the analyzer that counts its project's analyses: {told}");
+            return counted.Max(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        void Asked(string path) => Ui.Await(agent.Diagnostics(path), $"an agent's look at {path}'s problems", TimeSpan.FromMinutes(2));
+        try
+        {
+            int first = Counted("first");
+            Asked("Lib/Second.cs");
+            Asked("Lib/Third.cs");
+            Assert.Equal(first, Counted("after two others of its project"));
+            File.WriteAllText(app, appWas + "// Changed.\n");
+            int above = Counted("changed", "App");
+            Assert.Equal(first, Counted("after a change in a project it doesn't use"));
+            File.WriteAllText(second, was.Replace("=> 2", "=> 22", StringComparison.Ordinal));
+            Asked("Lib/Second.cs");
+            Assert.Equal(above, Counted("after a change inside a method of the library it uses", "App"));
+            File.WriteAllText(second, was.Replace("int Two()", "int Two(int more = 0)", StringComparison.Ordinal));
+            Asked("Lib/Second.cs");
+            int declared = Counted("after a method of the library takes more", "App");
+            Assert.True(declared > above, "A project was not analysed again once what it uses of another is declared otherwise");
+
+            // What is kept never answers for code that is no longer so: what a generator of the library declares for the app to use, ...
+            File.WriteAllText(names, namesWere + "More\n");
+            Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(async () => await CountedNowAsync("App") > declared, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)), "the app's problems once the library's generator declares more"),
+                "The app was not analysed again once a generator of the library it uses declared more");
+            // ... a severity another program wrote, ...
+            File.WriteAllText(rules, "[*.cs]\ndotnet_diagnostic.PSGR1.severity = error\n");
+            Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(async () => (await SaidAsync("Lib")).Contains("\"error\"", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)), "the library's problems once its .editorconfig was written"),
+                "A file is answered for by the severity its .editorconfig gave before");
+            // ... and a file deleted and made again as it was, which the server knows by another id.
+            File.Delete(counted);
+            Asked("Lib/Third.cs");
+            File.WriteAllText(counted, countedWas);
+            Assert.True(Ui.Await(Waiting.Apart(() => Waiting.UntilAsync(async () => await CountedNowAsync("Lib") > 0, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken)), "the problems of a file made again"),
+                "A file deleted and made again as it was is answered for as having no problem");
+        }
+        finally
+        {
+            File.WriteAllText(second, was);
+            File.WriteAllText(app, appWas);
+            File.WriteAllText(names, namesWere);
+            File.WriteAllText(counted, countedWas);
+            File.Delete(rules);
+            Ui.Settle();
+        }
+
+        async Task<string> SaidAsync(string project) => System.Text.Json.JsonSerializer.Serialize(await agent.Diagnostics($"{project}/Counted.cs"));
+
+        async Task<int> CountedNowAsync(string project) => System.Text.RegularExpressions.Regex.Matches(await SaidAsync(project), $@"{project} analysed (\d+) times")
+            .Select(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+    }
+
     /// <summary>Solution-wide analysis analyses each project once for what it is made of (an analyzer counts each project's
     /// analyses as it stands), where the server's refresh after each load had every project analysed again, one at a time,
     /// keeping a terminal build's old errors listed for minutes on a large solution (#3173): through the app's project file
@@ -679,6 +751,15 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                     }
                 }));
             }
+        }
+
+        [Generator(LanguageNames.CSharp)]
+        public sealed class Named : IIncrementalGenerator
+        {
+            public void Initialize(IncrementalGeneratorInitializationContext context) => context.RegisterSourceOutput(
+                context.AdditionalTextsProvider.Where(t => t.Path.EndsWith("Names.txt", StringComparison.Ordinal)).Select((t, cancel) => t.GetText(cancel)?.ToString() ?? ""),
+                (made, names) => made.AddSource("Names.g.cs", "public static class Names { " + string.Concat(names.Split('\n').Where(n => n.Trim().Length > 0)
+                    .Select(n => "public static int " + n.Trim() + "() => 1; ")) + "}"));
         }
         """;
 
@@ -2418,8 +2499,11 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                     "the analyzer counting each project's analyses", TestProjects.AnalyzersCompiler);
                 TestFolders.Write(folder, "Directory.Build.props",
                     "<Project>\n  <ItemGroup>\n    <Analyzer Include=\"$(MSBuildThisFileDirectory)Analyzers/Counted.dll\" />\n  </ItemGroup>\n</Project>\n");
-                TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+                TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library().With("  <ItemGroup>\n    <AdditionalFiles Include=\"Names.txt\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "Lib/Names.txt", "First\n");
                 TestFolders.Write(folder, "Lib/Counted.cs", "public static class Shared\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "Lib/Second.cs", "public static class Second\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "Lib/Third.cs", "public static class Third\n{\n    public static int Three() => 3;\n}\n");
                 TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
                 TestFolders.Write(folder, "App/Counted.cs", "class Program\n{\n    static void Main() => System.Console.WriteLine(Shared.Two());\n}\n");
                 TestFolders.Write(folder, "Kept.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");

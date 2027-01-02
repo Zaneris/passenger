@@ -583,6 +583,7 @@
        compiled in since its project is built against Roslyn's server. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/SolutionKept.cs" Link="Roslyn/SolutionKept.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/DeclaredWords.cs" Link="Roslyn/DeclaredWords.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/DocumentReadsKept.cs" Link="Roslyn/DocumentReadsKept.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/AskedFirst.cs" Link="Roslyn/AskedFirst.cs" />
   </ItemGroup>

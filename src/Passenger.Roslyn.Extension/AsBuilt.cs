@@ -108,10 +108,10 @@ internal static class AsBuilt
     }
 
     /// <summary>A checksum of what a project's analysis is worked out from: the project as it stands (its files, options,
-    /// references and analyzers), the code its generators made, and the same of every project it references. Not Roslyn's
-    /// diagnostic checksum, which moves with each run of the generators the server asks after every load, whatever they
-    /// made.</summary>
-    private static Task<Checksum> InputsOfAsync(Project project, CancellationToken cancel) =>
+    /// references and analyzers), the code its generators made, and what every project it references declares
+    /// (<see cref="Surfaces"/>). Not Roslyn's diagnostic checksum, which moves with each run of the generators the server
+    /// asks after every load, whatever they made.</summary>
+    internal static Task<Checksum> InputsOfAsync(Project project, CancellationToken cancel) =>
         Inputs.GetValue(project, static held => AsyncLazy.Create(static (held, cancel) => MadeOfAsync(held, cancel), held)).GetValueAsync(cancel);
 
     private static async Task<Checksum> MadeOfAsync(Project project, CancellationToken cancel)
@@ -125,7 +125,7 @@ internal static class AsBuilt
         {
             if (project.Solution.GetProject(reference.ProjectId) is { } referenced)
             {
-                parts.Add(await InputsOfAsync(referenced, cancel).ConfigureAwait(false));
+                parts.Add(await Surfaces.OfAsync(referenced, cancel).ConfigureAwait(false));
             }
         }
         return Checksum.Create(parts.ToImmutableArray());

@@ -1477,7 +1477,7 @@ public abstract class WatchedTree : IDisposable
             return;
         }
         // A burst that left no folder to list again is no news: a build or a restore makes thousands.
-        if (listing.Count == 0)
+        if (listing.Count == 0 && found.Found == 0)
         {
             return;
         }
