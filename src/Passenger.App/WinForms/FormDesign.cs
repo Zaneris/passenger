@@ -265,6 +265,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// the project's code declares that the build lacks (<see cref="ToolboxEntry.Unbuilt"/>).</summary>
     public IReadOnlyList<ToolboxEntry> Toolbox { get; private set; } = [];
 
+    /// <summary>Why some of a library's types are not among them, for each library of which not all could be read.</summary>
+    public IReadOnlyList<ToolboxLack> ToolboxLacks { get; private set; } = [];
+
     /// <summary>The items the designer listed, and how often what the project's code declares was asked beside them.</summary>
     private IReadOnlyList<ToolboxEntry> built = [];
     private int declaring;
@@ -1978,7 +1981,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             templates.Clear();
             unmade.Clear();
             localized.Clear();
-            (built, Toolbox) = (toolbox, toolbox);
+            (built, Toolbox, ToolboxLacks) = (toolbox, toolbox, answer.ToolboxLacks ?? []);
             ToolboxChanged?.Invoke(this, EventArgs.Empty);
             IdeErrors.Observe(FollowDeclaredAsync());
         }

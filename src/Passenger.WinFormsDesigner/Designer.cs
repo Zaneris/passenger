@@ -99,23 +99,37 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
     }
 
-    /// <summary>The form drawn, again with a box in the place of each control that stopped more than itself, until none does.</summary>
+    /// <summary>The form drawn, again with a box in the place of each control that stopped more than itself, until none does. A project's and its libraries' own code runs all through a drawing and
+    /// may throw anything anywhere: what no place nearer to it took is taken here, so it costs the control it is of, or this drawing, and never the designer.</summary>
     private FormDesignReply Drawn(FormDesignRequest request)
     {
         Dictionary<string, Stop> stopped = new(StringComparer.Ordinal);
         while (true)
         {
             int known = stopped.Count;
-            FormDesignReply drawn = Drawn(request, stopped);
-            if (stopped.Count == known)
+            Dictionary<string, object> made = new(StringComparer.Ordinal);
+            try
             {
-                return drawn;
+                FormDesignReply drawn = Drawn(request, stopped, made);
+                if (stopped.Count == known)
+                {
+                    return drawn;
+                }
+            }
+            catch (Exception failed) when (failed is not DesignerException)
+            {
+                StandardOutput.Log.WriteLine($"{request.Class} was not drawn: {failed}");
+                if (!Stopped.Add(stopped, failed, made, this))
+                {
+                    throw new DesignerException(Stopped.Said(request.Class[(request.Class.LastIndexOfAny(['.', '+']) + 1)..], failed), failed);
+                }
             }
         }
     }
 
     /// <param name="stopped">Why each control drawn as a box is, by its field, where one found to stop others is added.</param>
-    private FormDesignReply Drawn(FormDesignRequest request, Dictionary<string, Stop> stopped)
+    /// <param name="made">What the form's code makes, by its names, as far as it came.</param>
+    private FormDesignReply Drawn(FormDesignRequest request, Dictionary<string, Stop> stopped, Dictionary<string, object> made)
     {
         Close();
         thrown.Clear();
@@ -144,7 +158,6 @@ internal sealed class Designer(Assembly? project) : IDisposable
         services.AddService(typeof(IResourceService), resources);
         services.AddService(typeof(ITypeResolutionService), resolution);
         ran = (types, resources);
-        Dictionary<string, object> made = new(StringComparer.Ordinal);
         Members? loadedMembers = null;
         // Run as the surface loads, as Windows Forms' own loader does, so the form's ResumeLayout scales it as its app's does.
         surface.BeginLoad(new Loading(based, loading =>
@@ -216,6 +229,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         Menus.Open opened = Menus.Opened(inspected, root, origin, request.TypeHere);
+        (List<ToolboxEntry> items, List<ToolboxLack> lacks) = request.Toolbox ? Toolbox.Listed(project, based) : default;
         Blamed(root);
         return Listing(new FormDesignReply
         {
@@ -230,7 +244,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Next = opened.Next,
             Over = opened.Over,
             Names = Taken(request, based),
-            Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
+            Toolbox = items,
+            ToolboxLacks = lacks is { Count: > 0 } ? lacks : null,
             Written = asked?.Lines,
             WrittenFields = asked?.Fields,
             WrittenResources = asked?.Resources,

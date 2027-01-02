@@ -1,6 +1,7 @@
 using System.Collections;
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -90,6 +91,11 @@ internal static partial class Stopped
                     return DesignerSays.BuiltOnGone(type, on, instead);
                 case TypeLoadException when Quoted().Matches(at.Message) is [var missing, var assembly, ..] && Framework().IsMatch(assembly.Groups[1].Value):
                     return DesignerSays.FrameworkOnly(type, missing.Groups[1].Value);
+                case FileNotFoundException { FileName: { } absent } when Framework().IsMatch(absent) && absent.StartsWith("System.Web", StringComparison.Ordinal):
+                    return DesignerSays.FrameworkOnly(type, absent.Split(',')[0]);
+                // An assembly by its whole name, none where a file of another kind is missing.
+                case FileNotFoundException { FileName: { } lacking } when lacking.Contains(", Version=", StringComparison.Ordinal):
+                    return DesignerSays.NeedsLibrary(type, lacking.Split(',')[0]);
                 case EntryPointNotFoundException when Quoted().Matches(at.Message) is [var function, var library, ..]:
                     return DesignerSays.CallsAbsent(type, function.Groups[1].Value, library.Groups[1].Value);
                 case DllNotFoundException when Quoted().Match(at.Message) is { Success: true } library:

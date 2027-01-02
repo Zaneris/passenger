@@ -508,6 +508,9 @@ public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
     public bool Unbuilt { get; init; }
 }
 
+/// <summary>Why some of a library's types are not in the Toolbox, by the group its others are listed under.</summary>
+public sealed record ToolboxLack(DesignerSaid Group, DesignerSaid Why);
+
 /// <summary>A new component of a kind as the Toolbox makes one, as data: the code Windows Forms' own serializers write of a
 /// blank form in its default font once the kind's Toolbox item has made one on it, with whatever its designer made with it
 /// (a navigator's items, a container's own parts), InitializeComponent's lines (types written whole) and the fields, and
@@ -617,6 +620,9 @@ public sealed record FormDesignReply
     public DesignerSaid? Message { get; init; }
 
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
+
+    /// <summary>The libraries of which not every type could be read for the Toolbox, each once; none where all were.</summary>
+    public IReadOnlyList<ToolboxLack>? ToolboxLacks { get; init; }
 
     /// <summary>How a new one of the kind a trial asked of is made (<see cref="FormDesignRequest.Making"/>), or a new item of a
     /// collection (<see cref="FormDesignRequest.MakingItem"/>); none where its Toolbox item or its collection made none.</summary>

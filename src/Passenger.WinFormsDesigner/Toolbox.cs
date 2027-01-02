@@ -31,11 +31,12 @@ internal static class Toolbox
         (DesignerSays.Dialogs, ["ColorDialog", "FolderBrowserDialog", "FontDialog", "OpenFileDialog", "SaveFileDialog"]),
     ];
 
-    /// <summary>Every item, Windows Forms' first; <paramref name="designed"/> (the class on the surface) is left out.</summary>
-    public static List<ToolboxEntry> Listed(Assembly? project, Type designed)
+    /// <summary>Every item, Windows Forms' first, and what of a library's could not be read; <paramref name="designed"/> (the class on the surface) is left out.</summary>
+    public static (List<ToolboxEntry> Items, List<ToolboxLack> Lacks) Listed(Assembly? project, Type designed)
     {
         Dictionary<string, Type> framework = OwnKinds().Where(Placed).ToDictionary(t => t.Name, StringComparer.Ordinal);
         List<ToolboxEntry> listed = [];
+        List<ToolboxLack> left = [];
         foreach ((DesignerSaid group, string[] names) in Groups)
         {
             foreach (string name in names)
@@ -49,19 +50,60 @@ internal static class Toolbox
         listed.AddRange(framework.Values.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => Entry(t, DesignerSays.MoreControls)));
         foreach (Assembly assembly in Builds(project))
         {
-            IEnumerable<Type> types;
+            string name = assembly.GetName().Name ?? string.Empty;
+            DesignerSaid group = DesignerSays.AssemblyComponents(name);
+            Exception? lacks = null;
+            foreach (Type type in TypesOf(assembly, assembly != project, ref lacks).OrderBy(t => t.Name, StringComparer.Ordinal))
+            {
+                try
+                {
+                    if (type != designed && !typeof(Form).IsAssignableFrom(type) && Offered(type))
+                    {
+                        listed.Add(Entry(type, group));
+                    }
+                }
+                catch (Exception unread)
+                {
+                    // Its attributes are made here, the library's own among them, whose code may throw anything.
+                    StandardOutput.Log.WriteLine($"{type.FullName} is not listed in the Toolbox: {unread}");
+                    lacks ??= unread;
+                }
+            }
+            if (lacks is not null)
+            {
+                left.Add(new ToolboxLack(group, Stopped.Said(name, lacks)));
+            }
+        }
+        return (listed, left);
+    }
+
+    /// <summary>An assembly's types, those others see alone where asked, less those that can't be read, as one built on a type only .NET Framework has, or on a library that isn't there.</summary>
+    /// <param name="lacks">Why the first of those can't be.</param>
+    private static IReadOnlyList<Type> TypesOf(Assembly assembly, bool seen, ref Exception? lacks)
+    {
+        try
+        {
+            return seen ? assembly.GetExportedTypes() : assembly.GetTypes();
+        }
+        catch (Exception unread)
+        {
+            // Asked for all of them, .NET gives those it can read with why it can't the rest; asked for those others see, it throws at the first.
+            StandardOutput.Log.WriteLine($"{assembly.GetName().Name}'s types are listed as far as they can be read: {unread}");
             try
             {
-                types = assembly == project ? assembly.GetTypes() : assembly.GetExportedTypes();
+                return [.. assembly.GetTypes().Where(t => !seen || t.IsVisible)];
             }
             catch (ReflectionTypeLoadException partly)
             {
-                types = partly.Types.OfType<Type>();
+                lacks = partly.LoaderExceptions.OfType<Exception>().FirstOrDefault() ?? unread;
+                return [.. partly.Types.OfType<Type>().Where(t => !seen || t.IsVisible)];
             }
-            DesignerSaid group = DesignerSays.AssemblyComponents(assembly.GetName().Name ?? string.Empty);
-            listed.AddRange(types.Where(t => t != designed && !typeof(Form).IsAssignableFrom(t) && Offered(t)).OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => Entry(t, group)));
+            catch (Exception none)
+            {
+                lacks = none;
+                return [];
+            }
         }
-        return listed;
     }
 
     /// <summary>Windows Forms' own kinds a design may hold, as a Toolbox item would make them (<see cref="Offered"/>): those
@@ -168,9 +210,9 @@ internal static class Toolbox
             image.Save(png, ImageFormat.Png);
             return png.ToArray();
         }
-        catch (Exception unread) when (unread is ArgumentException or ExternalException or IOException or InvalidOperationException)
+        catch (Exception unread)
         {
-            StandardOutput.Log.WriteLine($"{type.Name}'s Toolbox picture did not read: {unread.Message}");
+            StandardOutput.Log.WriteLine($"{type.Name}'s Toolbox picture did not read: {unread}");
             return null;
         }
     }

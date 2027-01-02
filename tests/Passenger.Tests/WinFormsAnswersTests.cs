@@ -429,7 +429,7 @@ public sealed partial class WinFormsAnswersTests
         + string.Concat(making.Lines.Select(l => $"            {l}\n")) + "        }\n\n" + string.Concat(making.Fields.Select(f => $"        {f}\n")) + "    }\n}\n";
 
     /// <summary>The designer in a process of its own, as Passenger starts it: each request a JSON line, its answer to it waited for.</summary>
-    private sealed class Designer : IAsyncDisposable
+    internal sealed class Designer : IAsyncDisposable
     {
         private readonly Process process;
         private readonly ConcurrentDictionary<int, TaskCompletionSource<FormDesignReply>> waiting = new();
@@ -439,10 +439,18 @@ public sealed partial class WinFormsAnswersTests
 
         /// <param name="anchorLayoutV2">Whether it runs with Windows Forms' second anchor layout on, as a project's runtime
         /// configuration turns it on.</param>
-        public Designer(bool anchorLayoutV2 = false)
+        /// <param name="assembly">The build of a project for .NET Framework it draws from; none for none.</param>
+        /// <param name="x86">The x86 .NET's folder, for a 32-bit designer of Windows'; none for the machine's own.</param>
+        public Designer(bool anchorLayoutV2 = false, string? assembly = null, string? x86 = null)
         {
-            ProcessStartInfo start = OperatingSystem.IsWindows() ? ChildProcesses.DotnetCommand(["exec", .. anchorLayoutV2 ? new[] { "--runtimeconfig", Path.ChangeExtension(Second(), ".runtimeconfig.json") } : [], Program])
-                : ChildProcesses.FormsCommand(Program, anchorLayoutV2 ? ["--assembly", Second()] : []);
+            string[] built = assembly is null ? [] : ["--assembly", assembly];
+            ProcessStartInfo start = OperatingSystem.IsWindows()
+                ? ChildProcesses.DotnetCommand(["exec", .. anchorLayoutV2 ? new[] { "--runtimeconfig", Path.ChangeExtension(Second(), ".runtimeconfig.json") } : [], Program, .. built])
+                : ChildProcesses.FormsCommand(Program, anchorLayoutV2 ? ["--assembly", Second()] : built);
+            if (x86 is not null)
+            {
+                start.FileName = Path.Combine(x86, Dotnet.HostName);
+            }
             if (!OperatingSystem.IsWindows())
             {
                 // Values are written as the machine Windows' were asked on writes them.

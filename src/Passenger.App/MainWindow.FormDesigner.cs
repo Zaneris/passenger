@@ -879,7 +879,7 @@ public partial class MainWindow
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
         // A design that takes nothing now (designed in another language) offers nothing to add, saying why.
         toolbox.Show(design is { WhyNotAdded: null } ? design.Toolbox : [],
-            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
+            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy), design?.ToolboxLacks);
     }
 
     /// <summary>The editor's actions a design with the keys takes (<see cref="DesignTakes"/>).</summary>

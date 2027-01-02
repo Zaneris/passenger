@@ -14,7 +14,8 @@ using Passenger.Editor;
 namespace Passenger.App.WinForms;
 
 /// <summary>A row of the Toolbox: a group, open or not, or an item under it with its picture.</summary>
-public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observable, ITreeRow
+/// <param name="lacks">Why some of a group's types are not listed; null for one with all, and for an item.</param>
+public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry, DesignerSaid? lacks = null) : Observable, ITreeRow
 {
     private bool expanded;
     private Bitmap? picture;
@@ -24,6 +25,9 @@ public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observ
 
     /// <summary>The group's heading as the person reads it.</summary>
     public Words Heading => group.Said;
+
+    /// <summary>Why some of the group's types are not listed, where some are not.</summary>
+    public Words? Lacks => lacks?.Said;
 
     /// <summary>The item it lists; null for its group's row.</summary>
     public ToolboxEntry? Entry { get; } = entry;
@@ -156,7 +160,10 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
 
     /// <summary>Shows a design's items, each group open as it was by its name; none says why (<paramref name="why"/>). The
     /// items shown already (the design drawn again) keep their rows, and with them the row chosen and the keys.</summary>
-    public void Show(IReadOnlyList<ToolboxEntry> entries, Words? why)
+    /// <param name="entries">The items.</param>
+    /// <param name="why">Why there are none.</param>
+    /// <param name="lacks">Why some of a library's types are not among them, which its group's row says.</param>
+    public void Show(IReadOnlyList<ToolboxEntry> entries, Words? why, IReadOnlyList<ToolboxLack>? lacks = null)
     {
         UiThread.Check();
         if (ReferenceEquals(entries, listed))
@@ -173,7 +180,7 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
         foreach (IGrouping<string, ToolboxEntry> group in entries.GroupBy(e => e.Group.English))
         {
             DesignerSaid heading = group.First().Group;
-            ToolboxRow row = new(heading, null) { IsExpanded = !closed.Contains(group.Key) };
+            ToolboxRow row = new(heading, null, lacks?.FirstOrDefault(l => l.Group.English == group.Key)?.Why) { IsExpanded = !closed.Contains(group.Key) };
             row.Below.AddRange(group.Select(e => new ToolboxRow(heading, e)));
             top.Add(row);
         }
@@ -346,7 +353,7 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
             picture.Source = shown.Picture;
             picture.IsVisible = shown.Entry is not null;
             ShownWords.Set(row, ToolTip.TipProperty, shown.Entry is { } entry
-                ? entry.Unbuilt ? FormWords.BuildToUse(Words.Verbatim(entry.Name)) : entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : null);
+                ? entry.Unbuilt ? FormWords.BuildToUse(Words.Verbatim(entry.Name)) : entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : shown.Lacks);
         });
     }
 }
