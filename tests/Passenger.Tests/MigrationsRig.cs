@@ -413,6 +413,9 @@ public sealed class MigrationsFixture : IDisposable
         configured11 = Track(ShopApp.WriteEf11Unowned(), targets);
         string defaults = Path.Combine(configured11, ".config", "dotnet-ef.json");
         File.WriteAllText(defaults, File.ReadAllText(defaults).Replace("\"project\"", "\"configuration\": \"Debug\",\n  \"project\"", StringComparison.Ordinal));
+        // Built by the solution's folder, which dotnet ef, asking MSBuild where the app is, has to know as the build did (#4350).
+        string web = Path.Combine(configured11, "Web", "Web.csproj");
+        File.WriteAllText(web, File.ReadAllText(web).Replace("    <OutputType>Exe</OutputType>\n", "    <OutputType>Exe</OutputType>\n    <OutputPath>$(SolutionDir)Web/bin/$(Configuration)/</OutputPath>\n", StringComparison.Ordinal));
         RestoreBatch(targets, []);
     }
 
