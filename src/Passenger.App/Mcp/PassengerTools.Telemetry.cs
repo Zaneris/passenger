@@ -56,13 +56,55 @@ public sealed partial class PassengerTools
         }
         // A program's words as any other's: a log's text may say what the folder's .env holds.
         Func<string, string> masking = ContainerSecrets.Masking(current.Folder);
-        return await BackgroundWork.Run(() => new TelemetryInfo([.. logs.Select(log => ContainerSecrets.InRecord(log.Data, masking))],
-            [.. traces.Select(trace => new TraceInfo(trace.TraceId, ContainerSecrets.InRecord(trace.Data, masking),
-                [.. trace.Spans.Select(span => ContainerSecrets.InRecord(span.Data, masking))])
-            {
-                LeftOut = trace.LeftOut == 0 ? null : AgentAnswers.More(trace.LeftOut, "span", "the trace's root and the first to begin are listed"),
-            })]));
+        return await BackgroundWork.Run(() => kind == "logs" ? LogsWithin([.. logs.Select(log => ContainerSecrets.InRecord(log.Data, masking))]) : TracesWithin(traces, masking));
     });
+
+    /// <summary>Logs held within <see cref="AgentAnswers.MostCharacters"/>, in the order they came, the newest of them (#4355).</summary>
+    private static TelemetryInfo LogsWithin(IReadOnlyList<JsonElement> logs)
+    {
+        int kept = AgentAnswers.Fitting([.. logs.Reverse()], Size, AgentAnswers.MostCharacters - WordsRoom);
+        return new TelemetryInfo([.. logs.Skip(logs.Count - kept)], [])
+        {
+            More = kept == logs.Count ? null : AgentAnswers.More(logs.Count - kept, "log", "the newest are listed; resource or traceId narrows them"),
+        };
+    }
+
+    /// <summary>Traces held within <see cref="AgentAnswers.MostCharacters"/>: each one's summary first, as many as fit, then their
+    /// spans, what room is left shared among the traces (<see cref="AgentAnswers.Shares"/>). One whose spans don't fit gives its
+    /// root, those that failed, then the longest, in the order they began (#4355).</summary>
+    private static TelemetryInfo TracesWithin(IReadOnlyList<AspireTrace> traces, Func<string, string> masking)
+    {
+        int room = AgentAnswers.MostCharacters - WordsRoom;
+        TraceInfo[] summaries = [.. traces.Select(trace => new TraceInfo(trace.TraceId, ContainerSecrets.InRecord(trace.Data, masking), []) { LeftOut = SpansLeftOut(trace.Spans.Count, chosen: true) })];
+        (IReadOnlyList<TraceInfo> kept, string? more) = AgentAnswers.Within(summaries, Size, room, "trace", "traceId lists one alone");
+        (JsonElement Data, int Size)[][] spans = [.. traces.Take(kept.Count).Select(trace => trace.Spans.Select(span => ContainerSecrets.InRecord(span.Data, masking)).Select(data => (data, Size(data) + 1)).ToArray())];
+        int[] shares = AgentAnswers.Shares([.. spans.Select(of => of.Sum(span => span.Size))], room - kept.Sum(trace => Size(trace) + 1));
+        return new TelemetryInfo([], [.. kept.Select((trace, at) =>
+        {
+            bool[] listed = Chosen(traces[at], [.. spans[at].Select(span => span.Size)], shares[at]);
+            int left = listed.Count(chosen => !chosen);
+            return trace with { Spans = [.. spans[at].Where((_, i) => listed[i]).Select(span => span.Data)], LeftOut = SpansLeftOut(left + traces[at].LeftOut, chosen: left > 0) };
+        })]) { More = more };
+    }
+
+    private static string? SpansLeftOut(int count, bool chosen) => count == 0 ? null
+        : AgentAnswers.More(count, "span", chosen ? "the trace's root, those that failed and the longest are listed; traceId lists one trace alone" : "the trace's root and the first to begin are listed");
+
+    /// <summary>Which of a trace's spans are listed in <paramref name="room"/> characters, given each one's.</summary>
+    private static bool[] Chosen(AspireTrace trace, IReadOnlyList<int> sizes, int room)
+    {
+        bool[] listed = new bool[sizes.Count];
+        foreach (int at in Enumerable.Range(0, sizes.Count).OrderBy(i => trace.Spans[i].ParentSpanId is null ? 0 : AspireJson.String(trace.Spans[i].Data, "status") == "Error" ? 1 : 2)
+            .ThenByDescending(i => AspireJson.DurationMs(trace.Spans[i].Data) ?? 0))
+        {
+            if (sizes[at] <= room)
+            {
+                listed[at] = true;
+                room -= sizes[at];
+            }
+        }
+        return listed;
+    }
 
     /// <summary>The run an agent's <c>telemetry</c> reads, with the resource it reads alone: a project run's that collects
     /// telemetry, named by its configuration or its records' name, or a Compose service of the container run that does, else an
@@ -277,7 +319,7 @@ public sealed partial class PassengerTools
 
 public sealed record TraceInfo(string TraceId, JsonElement Summary, IReadOnlyList<JsonElement> Spans)
 {
-    /// <summary>What a trace larger than is kept of one goes without; null for a whole one.</summary>
+    /// <summary>What a trace larger than is kept of one, or than the answer holds, goes without; null for a whole one.</summary>
     public string? LeftOut { get; init; }
 }
 public sealed record TelemetryInfo(IReadOnlyList<JsonElement> Logs, IReadOnlyList<TraceInfo> Traces)

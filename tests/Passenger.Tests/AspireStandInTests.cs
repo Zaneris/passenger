@@ -4367,12 +4367,13 @@ public sealed class StandInAppHost : SharedProject
     public const string LargeTraceId = "1bf7651916cd43dd8448eb211c80319d";
 
     /// <summary>Spans of one large trace as a dashboard sends them: a query for each of <paramref name="count"/> rows from
-    /// <paramref name="first"/>, one after another, then the request they are of, which an app sends last.</summary>
-    public static string LargeTrace(int first, int count, bool root)
+    /// <paramref name="first"/>, one after another, that of row <paramref name="failed"/> failing, then the request they are of, which
+    /// an app sends last.</summary>
+    public static string LargeTrace(int first, int count, bool root, int? failed = null)
     {
         const string Root = "00000000000f0000";
         return string.Join(",", Enumerable.Range(first, count)
-            .Select(i => $"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{i:x16}\",\"parentSpanId\":\"{Root}\",\"name\":\"SELECT {i}\",\"startTimeUnixNano\":\"17600000010{i:D8}\",\"endTimeUnixNano\":\"17600000020{i:D8}\"}}")
+            .Select(i => $"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{i:x16}\",\"parentSpanId\":\"{Root}\",\"name\":\"SELECT {i}\",\"startTimeUnixNano\":\"17600000010{i:D8}\",\"endTimeUnixNano\":\"17600000020{i:D8}\"{(i == failed ? ",\"status\":{\"code\":2}" : string.Empty)}}}")
             .Concat(root ? [$"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{Root}\",\"name\":\"GET /report\",\"startTimeUnixNano\":\"1760000001000000000\",\"endTimeUnixNano\":\"1760000003000000000\"}}"] : []));
     }
 

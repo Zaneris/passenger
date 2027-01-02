@@ -355,13 +355,28 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         string askedTrace = Assert.Single(dashboard.Requests.Skip(beforeTrace)).PathAndQuery;
         Assert.True(askedTrace.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && askedTrace.EndsWith("&resource=api", StringComparison.Ordinal), askedTrace);
 
-        // One larger than is kept of a trace says how many of its spans the answer goes without (#4164).
+        // One larger than is kept of a trace comes within what an answer holds, its root and the span that failed among those listed,
+        // in the order they began, and says how many it goes without (#4164, #4355).
+        const int Sent = AspireClient.TraceSpanLimit + 2;
+        const int Failed = AspireClient.TraceSpanLimit - 5;
         dashboard.Answer = _ => (200, "application/json", AspireDashboardHost.Wrapped(Spans[..(Spans.IndexOf("\"spans\":[", StringComparison.Ordinal) + "\"spans\":[".Length)]
-            + StandInAppHost.LargeTrace(1, AspireClient.TraceSpanLimit + 1, root: true) + "]}]}]}"));
-        JsonElement large = Assert.Single((await Call(client, McpTools.RunTelemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = StandInAppHost.LargeTraceId }))
-            .GetProperty("traces").EnumerateArray());
-        Assert.Equal(AspireClient.TraceSpanLimit, large.GetProperty("spans").GetArrayLength());
-        Assert.StartsWith(Passenger.App.Mcp.AgentAnswers.More(2, "span", string.Empty).Trim(), large.GetProperty("leftOut").GetString(), StringComparison.Ordinal);
+            + StandInAppHost.LargeTrace(1, Sent - 1, root: true, failed: Failed) + "]}]}]}"));
+        JsonElement answered = await Call(client, McpTools.RunTelemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = StandInAppHost.LargeTraceId });
+        JsonElement large = Assert.Single(answered.GetProperty("traces").EnumerateArray());
+        string[] listed = [.. large.GetProperty("spans").EnumerateArray().Select(span => span.GetProperty("name").GetString()!)];
+        Assert.True(answered.GetRawText().Length <= AgentAnswers.MostCharacters && listed.Length > 20 && listed[0] == "GET /report" && listed.Contains($"SELECT {Failed}"),
+            $"A trace of {Sent} spans answered {answered.GetRawText().Length} characters with {listed.Length} spans: {string.Join(", ", listed.Take(5))} … {string.Join(", ", listed.TakeLast(5))}");
+        Assert.Equal(listed.Skip(1).OrderBy(name => int.Parse(name["SELECT ".Length..], CultureInfo.InvariantCulture)), listed.Skip(1));
+        Assert.StartsWith(AgentAnswers.More(Sent - listed.Length, "span", string.Empty).Trim(), large.GetProperty("leftOut").GetString(), StringComparison.Ordinal);
+
+        // Logs are held to it too, the newest of them listed.
+        dashboard.Answer = _ => (200, "application/json", AspireDashboardHost.Wrapped("{\"resourceLogs\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"api\"}}]},\"scopeLogs\":[{\"logRecords\":["
+            + string.Join(",", Enumerable.Range(1, 500).Select(i => $"{{\"timeUnixNano\":\"17600000000{i:D8}\",\"severityText\":\"Information\",\"body\":{{\"stringValue\":\"log {i}\"}}}}")) + "]}]}]}"));
+        JsonElement logged = await Call(client, McpTools.RunTelemetry, new() { ["resource"] = $"{host}::api", ["limit"] = 500 });
+        JsonElement[] logs = [.. logged.GetProperty("logs").EnumerateArray()];
+        Assert.True(logged.GetRawText().Length <= AgentAnswers.MostCharacters && logs.Length is > 20 and < 500 && logs[^1].GetRawText().Contains("log 500", StringComparison.Ordinal),
+            $"500 logs answered {logged.GetRawText().Length} characters with {logs.Length}, the last {logs[^1]}");
+        Assert.StartsWith(AgentAnswers.More(500 - logs.Length, "log", string.Empty).Trim(), logged.GetProperty("more").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
         Assert.Empty(resources.Errors);
     }
