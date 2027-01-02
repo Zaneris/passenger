@@ -217,8 +217,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
     {
         await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Most.Scaled(), TestContext.Current.CancellationToken);
         await heard;
-        // A machine with no graphics card has its libraries say so as a web page is shown.
-        string[] own = [.. errors.Where(line => line.Length > 0 && !line.StartsWith("libEGL warning: ", StringComparison.Ordinal) && (tells is null || !line.Contains(tells, StringComparison.Ordinal)))];
+        // A machine with no graphics card has its libraries say so as a web page is shown, and one whose desktop nobody is signed in to that it has no accessibility bus.
+        string[] machines = ["libEGL warning: ", "accessibility bus", "a11y bus"];
+        string[] own = [.. errors.Where(line => line.Length > 0 && !machines.Any(word => line.Contains(word, StringComparison.Ordinal)) && (tells is null || !line.Contains(tells, StringComparison.Ordinal)))];
         Assert.True(own.Length == 0, $"the app's errors: {string.Join('\n', own)}");
         return process.ExitCode;
     }
