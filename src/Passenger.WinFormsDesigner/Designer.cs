@@ -39,14 +39,16 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>Why the Toolbox's kind last asked for was not made.</summary>
     private DesignerSaid? unmade;
 
-    /// <summary>What failed in a window's own procedure as the form was drawn, no designer of a control's hearing it.</summary>
-    private readonly List<Exception> thrown = [];
+    /// <summary>What failed in a window's own procedure as the form was drawn, no designer of a control's hearing it, and the control to stop for it where its stack names none.</summary>
+    private readonly List<(Exception Failed, Control? At)> thrown = [];
+
+    private readonly Pump pump = new();
 
     /// <summary>A failure Windows Forms would ask a person about at a box of its own, taken and said in the log: no one sees a
     /// box of a designer that shows nothing, which would wait for an answer for good.</summary>
     public void Threw(Exception failure)
     {
-        thrown.Add(failure);
+        thrown.Add((failure, pump.Failed()));
         StandardOutput.Log.WriteLine($"The design failed as it was drawn: {failure}");
     }
 
@@ -138,7 +140,15 @@ internal sealed class Designer(Assembly? project) : IDisposable
         string name = request.Class[(request.Class.LastIndexOfAny(['.', '+']) + 1)..];
         int dot = request.Class.LastIndexOf('.');
         Types types = new(dot > 0 ? request.Class[..dot] : null, request.Usings, project);
-        Type based = request.Base is { } written ? types.Find(written) ?? Missing(written, notes) : typeof(Form);
+        Type based = request.Base is { } written ? Based(written, types, notes) : typeof(Form);
+        if (stopped.TryGetValue(string.Empty, out Stop? baseless))
+        {
+            notes.Add(new DesignNote(baseless.Why));
+            while (based.Assembly != typeof(Form).Assembly)
+            {
+                based = based.BaseType!;
+            }
+        }
         if (!typeof(Control).IsAssignableFrom(based))
         {
             return new FormDesignReply { Kind = PreviewKinds.Nothing, Sequence = request.Sequence, Message = DesignerSays.NoSurface(name, based.Name) };
@@ -174,7 +184,15 @@ internal sealed class Designer(Assembly? project) : IDisposable
         if (!surface.IsLoaded || surface.GetService(typeof(IDesignerHost)) is not IDesignerHost host || host.RootComponent is not Control root || loadedMembers is not { } members)
         {
             Blamed(this);
-            string why = string.Join("; ", surface.LoadErrors?.Cast<object>().Select(e => e is Exception error ? error.Message : e.ToString()) ?? []);
+            foreach (Exception failed in surface.LoadErrors?.OfType<Exception>() ?? [])
+            {
+                // Without what only its base could give it, the form is drawn on what Windows Forms has under that.
+                if (!Stopped.Add(stopped, failed, made, this) && based.Assembly != typeof(Form).Assembly && Stopped.Missing(based.Name, failed) is { } unloaded)
+                {
+                    stopped.TryAdd(string.Empty, new Stop(based.Name, unloaded));
+                }
+            }
+            string why = string.Join("; ", surface.LoadErrors?.Cast<object>().Select(e => e is Exception error ? Stopped.Deepest(error).Message : e.ToString()) ?? []);
             return new FormDesignReply { Kind = PreviewKinds.Error, Sequence = request.Sequence, Message = DesignerSays.DidNotLoad(based.Name, why) };
         }
         // What each component is as a member of the class: its field's access, or a local of InitializeComponent.
@@ -213,13 +231,13 @@ internal sealed class Designer(Assembly? project) : IDisposable
         IComponent? inspected = request.Inspect is { } field ? Components.Find(host, root, field) : null;
         if (request.Trial)
         {
-            LaidOut(root);
+            LaidOut(root, (at, failed) => thrown.Add((failed, at)));
             Blamed(root);
             return Listing(new FormDesignReply
             {
                 Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Scale = ScaleOf(root, request), Notes = notes, Passed = passed,
-                Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making)
-                    : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
+                Making = request.Making is { } kind && Named(types, kind) is { } making ? Made(request, making)
+                    : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && Named(types, item.Type) is { } itemType
                         ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
                 Unmade = unmade,
                 Names = request.Called is null ? null : Taken(request, based),
@@ -275,10 +293,41 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
         void Blamed(object other)
         {
-            foreach (Exception failed in thrown.ToList())
+            foreach ((Exception failed, Control? at) in thrown.ToList())
             {
-                Stopped.Add(stopped, failed, made, other);
+                if (!Stopped.Add(stopped, failed, made, other))
+                {
+                    Stopped.AddAt(stopped, failed, made, at);
+                }
             }
+        }
+    }
+
+    /// <summary>The type a form's code names its base, or a form where it isn't found or can't be loaded, which a note says.</summary>
+    private static Type Based(string written, Types types, List<DesignNote> notes)
+    {
+        try
+        {
+            return types.Find(written) ?? Missing(written, notes);
+        }
+        catch (Exception unloaded) when (Types.Unloaded(unloaded))
+        {
+            notes.Add(new DesignNote(Stopped.Said(written[(written.LastIndexOf('.') + 1)..], unloaded)));
+            return typeof(Form);
+        }
+    }
+
+    /// <summary>A kind asked about by its name; null where none is found, or where it can't be loaded, which is then why none is made.</summary>
+    private Type? Named(Types types, string kind)
+    {
+        try
+        {
+            return types.Named(kind);
+        }
+        catch (Exception unloaded) when (Types.Unloaded(unloaded))
+        {
+            unmade = Stopped.Said(kind.Split(',')[0] is var full ? full[(full.LastIndexOf('.') + 1)..] : kind, unloaded);
+            return null;
         }
     }
 
@@ -301,6 +350,12 @@ internal sealed class Designer(Assembly? project) : IDisposable
             }
             if (without is not { } statement)
             {
+                continue;
+            }
+            if (statement.Act == DesignerAct.Create && stopped?.GetValueOrDefault(statement.Target) is { Stands: false } left)
+            {
+                unmade.Add(statement.Target);
+                notes.Add(new DesignNote(left.Why, i));
                 continue;
             }
             try
@@ -390,7 +445,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
     /// <summary>The form as its app lays it out at 96 DPI, the judge of the design's layout: its base type made outside any
     /// design surface (a user control in a form), its code run as InitializeComponent runs it, then shown off every screen as
     /// an app shows it and each control's bounds read once it has loaded; the root's client area its box's.</summary>
-    private static FormDesignReply Ran(FormDesignRequest request, Type based, Types types, List<DesignNote> notes)
+    private FormDesignReply Ran(FormDesignRequest request, Type based, Types types, List<DesignNote> notes)
     {
         Control root = (Control)Activator.CreateInstance(based)!;
         using Form shown = root as Form ?? new Form();
@@ -405,7 +460,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         shown.Location = new Point(-32000, -32000);
         shown.ShowInTaskbar = false;
         shown.Show();
-        Application.DoEvents();
+        pump.Run();
         List<DesignedBox> boxes = [new DesignedBox(string.Empty, based.Name, null, 0, 0, root.Width, root.Height, true) { ClientWidth = root.ClientSize.Width, ClientHeight = root.ClientSize.Height }];
         foreach ((string field, object component) in made)
         {
@@ -466,7 +521,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 unmade = untold?.Failed is { } told ? Stopped.Said(type.Name, told) : null;
                 return null;
             }
-            Application.DoEvents();
+            pump.Run();
             (List<string> lines, List<string> fields, List<DesignResourceFile> files) = Written(host, new CodeText(qualified: true, types), resources);
             return new ToolboxMaking(lines, fields)
             {
@@ -477,10 +532,10 @@ internal sealed class Designer(Assembly? project) : IDisposable
                     ? $"{type.FullName}, {type.Assembly.FullName}" : null,
             };
         }
-        catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
-            or System.Runtime.InteropServices.ExternalException)
+        catch (Exception failed)
         {
-            StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {Stopped.Deepest(failed).Message}");
+            // The kind's own code ran, which may throw anything.
+            StandardOutput.Log.WriteLine($"The Toolbox made no {type.Name} on a blank form: {failed}");
             unmade = Stopped.Said(type.Name, failed);
             return null;
         }
@@ -513,7 +568,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 return null;
             }
             string item = Components.NameOf(Toolbox.ItemAdded(host, root, held, collection, type), root);
-            Application.DoEvents();
+            pump.Run();
             (List<string> lines, List<string> fields, List<DesignResourceFile> files) = Written(host, new CodeText(qualified: true, types), resources);
             return new ToolboxMaking(lines, fields)
             {
@@ -522,10 +577,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
                     .Select(e => new DesignResourceChange(e.Key.Kind, e.Key.Name, e.Value))],
             };
         }
-        catch (Exception unmade) when (unmade is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException
-            or System.Runtime.InteropServices.ExternalException)
+        catch (Exception unmade)
         {
-            StandardOutput.Log.WriteLine($"No {type.Name} was added to a new {owner.Name}'s {collection} on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+            StandardOutput.Log.WriteLine($"No {type.Name} was added to a new {owner.Name}'s {collection} on a blank form: {unmade}");
             return null;
         }
     }
@@ -545,9 +599,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             return blank.Localized(kinds, request.Qualified);
         }
-        catch (Exception unwritten) when (unwritten is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException)
+        catch (Exception unwritten)
         {
-            StandardOutput.Log.WriteLine($"A blank form was not written localizable: {(unwritten is TargetInvocationException { InnerException: { } inner } ? inner : unwritten).Message}");
+            StandardOutput.Log.WriteLine($"A blank form was not written localizable: {unwritten}");
             return [];
         }
     }
@@ -565,25 +619,26 @@ internal sealed class Designer(Assembly? project) : IDisposable
         List<(string Kind, IComponent Component)> made = [(string.Empty, root)];
         foreach (string kind in kinds.Where(k => k.Length > 0).Distinct(StringComparer.Ordinal))
         {
-            if (types.Find(kind) is not { IsAbstract: false } type || !typeof(IComponent).IsAssignableFrom(type) || typeof(Form).IsAssignableFrom(type))
-            {
-                continue;
-            }
             try
             {
+                if (types.Find(kind) is not { IsAbstract: false } type || !typeof(IComponent).IsAssignableFrom(type) || typeof(Form).IsAssignableFrom(type))
+                {
+                    continue;
+                }
                 IComponent component = host.CreateComponent(type);
+                Asked(component, root);
                 if (component is Control control)
                 {
                     root.Controls.Add(control);
                 }
                 made.Add((kind, component));
             }
-            catch (Exception unmade) when (unmade is TargetInvocationException or ArgumentException or InvalidOperationException or NotSupportedException or MissingMethodException)
+            catch (Exception unmade)
             {
-                StandardOutput.Log.WriteLine($"No {type.Name} was made on a blank form: {(unmade is TargetInvocationException { InnerException: { } inner } ? inner : unmade).Message}");
+                StandardOutput.Log.WriteLine($"No {kind} was made on a blank form: {unmade}");
             }
         }
-        Application.DoEvents();
+        pump.Run();
         CodeText text = new(qualified, types);
         Serialized plain = Serialized.Of(host, text, resources);
         TypeDescriptor.GetProperties(root)["Localizable"]?.SetValue(root, true);
@@ -655,13 +710,32 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
     /// <summary>A control's layout and every one's it holds performed, from the outside in, as a design surface lays out what
     /// an edit changes: code loaded with its layout suspended places a docked control only where its own values say.</summary>
-    private static void LaidOut(Control holder)
+    /// <param name="holder">The outermost.</param>
+    /// <param name="failed">Told of each whose layout throws; the rest are laid out.</param>
+    private static void LaidOut(Control holder, Action<Control, Exception> failed)
     {
-        holder.PerformLayout();
+        try
+        {
+            holder.PerformLayout();
+        }
+        catch (Exception unlaid)
+        {
+            failed(holder, unlaid);
+        }
         foreach (Control held in holder.Controls)
         {
-            LaidOut(held);
+            LaidOut(held, failed);
         }
+    }
+
+    /// <summary>What a component says of itself asked at once, as all that lists and draws it asks it: where its designer, an attribute or what it gives others throws at that, it is stopped alone, and
+    /// not the form as that is asked.</summary>
+    private static void Asked(IComponent made, IComponent root)
+    {
+        TypeDescriptor.GetProperties(made);
+        TypeDescriptor.GetEvents(made);
+        TypeDescriptor.GetDefaultEvent(made);
+        (made as IExtenderProvider)?.CanExtend(root);
     }
 
     /// <summary>Each holder of a control whose window, made, resizes it (a combo box; a multi-line text box lower than a line of
@@ -717,8 +791,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 host.CreateComponent(based);
                 load(host);
             }
-            catch (Exception failed) when (failed is ArgumentException or InvalidOperationException or NotSupportedException or TargetInvocationException
-                or MissingMethodException or FormatException)
+            catch (Exception failed)
             {
                 // Said as the surface's load errors, which the reply names.
                 errors.Add(failed);
@@ -766,6 +839,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             if (component is IComponent sited)
             {
                 host.Container.Add(sited, field);
+                Asked(sited, host.RootComponent);
             }
             return component;
         }
@@ -775,10 +849,22 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             try
             {
-                return host.CreateComponent(type, field);
+                IComponent made = host.CreateComponent(type, field);
+                Asked(made, host.RootComponent);
+                return made;
             }
-            catch (Exception unmade) when (typeof(Control).IsAssignableFrom(type))
+            catch (Exception unmade)
             {
+                StandardOutput.Log.WriteLine($"{field} was not made: {unmade}");
+                if (!typeof(Control).IsAssignableFrom(type))
+                {
+                    // One that is there but can't be asked would stop whatever asks it: it goes, and its line says why.
+                    if (host.Container.Components[field] is { } half)
+                    {
+                        host.DestroyComponent(half);
+                    }
+                    ExceptionDispatchInfo.Throw(unmade);
+                }
                 try
                 {
                     return Boxed(field, new Stop(type.Name, Stopped.Said(type.Name, unmade)));
@@ -792,7 +878,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             }
         }
 
-        public object? Standing(string field) => stopped.TryGetValue(field, out Stop? stop) ? Boxed(field, stop) : null;
+        public object? Standing(string field) => stopped.TryGetValue(field, out Stop? stop) && stop.Stands ? Boxed(field, stop) : null;
 
         private Absent Boxed(string field, Stop stop)
         {
@@ -851,7 +937,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         _ = holder.Handle;
         view.CreateControl();
         root.CreateControl();
-        Application.DoEvents();
+        pump.Run();
     }
 
     /// <summary>The root drawn (a form's title bar over its client area) as a PNG, and each component's box in it, parents first,
@@ -950,8 +1036,17 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
         public Type? GetType(string name, bool throwOnError) => GetType(name, throwOnError, false);
 
-        public Type? GetType(string name, bool throwOnError, bool ignoreCase) =>
-            types.Named(name, ignoreCase) ?? (throwOnError ? throw new TypeLoadException($"No type {name} is found") : null);
+        public Type? GetType(string name, bool throwOnError, bool ignoreCase)
+        {
+            try
+            {
+                return types.Named(name, ignoreCase) ?? (throwOnError ? throw new TypeLoadException($"No type {name} is found") : null);
+            }
+            catch (Exception unloaded) when (!throwOnError && Types.Unloaded(unloaded))
+            {
+                return null;
+            }
+        }
 
         public void ReferenceAssembly(AssemblyName name)
         {

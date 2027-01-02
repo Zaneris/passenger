@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 
 namespace Passenger.WinFormsDesigner;
@@ -68,7 +69,10 @@ internal sealed class Types
     /// name in the code's scope; null where neither finds one.</summary>
     public Type? Named(string name, bool ignoreCase = false) => Type.GetType(name, false, ignoreCase) ?? Find(name.Split(',')[0].Trim().Replace('+', '.'));
 
-    /// <summary>A type by its written name; null where none of that name is found.</summary>
+    /// <summary>Whether a failure is of a type, or of what it is made of, that can't be loaded.</summary>
+    public static bool Unloaded(Exception failure) => failure is TypeLoadException or FileNotFoundException or FileLoadException or BadImageFormatException;
+
+    /// <summary>A type by its written name; null where none of that name is found. One that is there and can't be loaded throws why.</summary>
     public Type? Find(string written)
     {
         if (Keywords.TryGetValue(written, out Type? keyword))
@@ -86,6 +90,10 @@ internal sealed class Types
             {
                 break;
             }
+        }
+        if (resolved is null && Places.FirstOrDefault(p => p.Project == project).Assemblies is { } places)
+        {
+            Held(written, places);
         }
         found[written] = resolved;
         return resolved;
@@ -127,6 +135,27 @@ internal sealed class Types
         }
         return known;
     }
+
+    /// <summary>Throws why a type can't be loaded where an assembly has one of this name: asked not to throw, .NET answers that there is none where what it is built on is in a library that isn't there.</summary>
+    private static void Held(string written, Assembly[] places)
+    {
+        foreach (Assembly assembly in places.Where(p => written.Contains('.') && Outside(p)))
+        {
+            try
+            {
+                assembly.GetType(written, throwOnError: true);
+            }
+            catch (TypeLoadException)
+            {
+                // It has none of the name.
+            }
+        }
+    }
+
+    /// <summary>Whether an assembly is none of .NET's or Windows Forms' own, whose types are all there or not at all.</summary>
+    public static bool Outside(Assembly assembly) => !assembly.IsDynamic && Path.GetDirectoryName(assembly.Location) is { } folder && folder != OfNet && folder != OfDesktop;
+
+    private static readonly string? OfNet = Path.GetDirectoryName(typeof(object).Assembly.Location), OfDesktop = Path.GetDirectoryName(typeof(System.Windows.Forms.Form).Assembly.Location);
 
     private Type? LookedFor(string name)
     {

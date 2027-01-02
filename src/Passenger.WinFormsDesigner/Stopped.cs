@@ -1,4 +1,5 @@
 using System.Collections;
+using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO;
@@ -26,8 +27,8 @@ internal static partial class Stopped
     public static List<(Control Control, Exception Failed)> Heard(Control root, IDesignerHost host) =>
         [.. host.Container.Components.OfType<Control>().Select(c => (c, HeardOf(c, host))).Where(h => h.Item2 is not null).Select(h => (h.c, h.Item2!))];
 
-    /// <summary>The controls among a design's that a failure is of, where it stopped another: the one whose statement ran, or the
-    /// one that holds them. Found by the failure's stack, whose calls name a type of theirs; each added with why, and whether
+    /// <summary>The components among a design's that a failure is of, where it stopped another: the one whose statement ran, or the
+    /// one that holds them. Found by the failure's stack, whose calls name a type of theirs, Windows Forms' own but for its controls left out; each added with why, and whether
     /// one was.</summary>
     public static bool Add(Dictionary<string, Stop> stopped, Exception failure, Dictionary<string, object> made, object other)
     {
@@ -35,7 +36,7 @@ internal static partial class Stopped
         {
             foreach (StackFrame call in new StackTrace(at, false).GetFrames())
             {
-                if (call.GetMethod()?.DeclaringType is not { } type || !type.IsSubclassOf(typeof(Control)) || type.IsInstanceOfType(other))
+                if (call.GetMethod()?.DeclaringType is not { } type || !(type.IsSubclassOf(typeof(Control)) || (typeof(IComponent).IsAssignableFrom(type) && type.Assembly != typeof(Control).Assembly)) || type.IsInstanceOfType(other))
                 {
                     continue;
                 }
@@ -43,12 +44,27 @@ internal static partial class Stopped
                 foreach (string field in theirs)
                 {
                     string named = made[field].GetType().Name;
-                    stopped[field] = new Stop(named, Said(named, failure));
+                    stopped[field] = new Stop(named, Said(named, failure), made[field] is Control);
                 }
                 if (theirs.Count > 0)
                 {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The nearest of a design's components a control is or lies in, whose failure it is where the failure's stack names none: a method that names what can't be loaded is never entered, and so
+    /// in no stack.</summary>
+    public static bool AddAt(Dictionary<string, Stop> stopped, Exception failure, Dictionary<string, object> made, Control? at)
+    {
+        for (; at is not null; at = at.Parent)
+        {
+            if (made.FirstOrDefault(m => m.Value == at) is { Key: { } field } && at is not Absent && !stopped.ContainsKey(field))
+            {
+                stopped[field] = new Stop(at.GetType().Name, Said(at.GetType().Name, failure));
+                return true;
             }
         }
         return false;

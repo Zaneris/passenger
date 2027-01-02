@@ -181,12 +181,12 @@ internal static class Inspecting
     /// as the form's code declares a handler.</summary>
     public static List<DesignEvent> Events(IComponent component, IEventBindingService events, Func<Type, string> spell, Func<Type, string> declare, bool nullable) =>
         [.. TypeDescriptor.GetEvents(component, [BrowsableAttribute.Yes]).Cast<EventDescriptor>().Where(e => OwnForms.Lists(component.GetType(), e.Name)).OrderBy(e => e.Name, StringComparer.Ordinal)
-            .Select(e => Signed(new DesignEvent(e.Name, e.Category)
+            .Select(e => new DesignEvent(e.Name, e.Category)
             {
                 Handler = events.GetEventProperty(e).GetValue(component) as string,
                 Description = e.Description is { Length: > 0 } said ? said : null,
                 Delegate = spell(e.EventType),
-            }, e.EventType, declare, nullable))];
+            } is var listed ? Asked(e.Name, () => Signed(listed, e.EventType, declare, nullable), listed) : listed)];
 
     /// <summary>An event with its handler's return type and parameters as the form's code declares them; as it is where its
     /// type is no delegate.</summary>

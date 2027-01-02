@@ -10,5 +10,8 @@ internal sealed class Absent : Control
     public Stop? Stands { get; set; }
 }
 
-/// <summary>A control its own code stops: its type's name, which the design lists it by, and why it is not drawn.</summary>
-internal sealed record Stop(string Type, DesignerSaid Why);
+/// <summary>A component its own code stops: its type's name, which the design lists it by, and why it is not drawn.</summary>
+/// <param name="Type">Its type's name.</param>
+/// <param name="Why">What stops it.</param>
+/// <param name="Stands">Whether a box stands for it, as for a control; any other is left out, the line that makes it saying why.</param>
+internal sealed record Stop(string Type, DesignerSaid Why, bool Stands = true);

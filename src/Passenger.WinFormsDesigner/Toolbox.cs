@@ -124,12 +124,9 @@ internal static class Toolbox
             yield break;
         }
         yield return project;
-        string framework = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        string desktop = Path.GetDirectoryName(typeof(Form).Assembly.Location)!;
         foreach (Assembly taken in Types.Referenced(project, " for the Toolbox"))
         {
-            if (taken is { IsDynamic: false } && Path.GetDirectoryName(taken.Location) is { } folder && folder != framework && folder != desktop
-                && taken.GetReferencedAssemblies().Any(r => r.Name == "System.Windows.Forms"))
+            if (Types.Outside(taken) && taken.GetReferencedAssemblies().Any(r => r.Name == "System.Windows.Forms"))
             {
                 yield return taken;
             }
@@ -223,18 +220,17 @@ internal static class Toolbox
     {
         if (TypeDescriptor.GetAttributes(type)[typeof(ToolboxItemAttribute)] is ToolboxItemAttribute { ToolboxItemTypeName: { Length: > 0 } named } attribute)
         {
-            Type? itemType = null;
             try
             {
-                itemType = attribute.ToolboxItemType;
+                if (attribute.ToolboxItemType is { } itemType && itemType != typeof(ToolboxItem) && Activator.CreateInstance(itemType, type) is ToolboxItem own)
+                {
+                    return own;
+                }
             }
-            catch (Exception missing) when (missing is TypeLoadException or FileNotFoundException or ArgumentException)
+            catch (Exception unmade)
             {
-                StandardOutput.Log.WriteLine($"{type.Name}'s Toolbox item {named} is not found: {missing.Message}");
-            }
-            if (itemType is not null && itemType != typeof(ToolboxItem) && Activator.CreateInstance(itemType, type) is ToolboxItem own)
-            {
-                return own;
+                // A plain one makes the control as well.
+                StandardOutput.Log.WriteLine($"{type.Name}'s Toolbox item {named} is not made: {unmade}");
             }
             if (named.Contains("AutoSizeToolboxItem", StringComparison.Ordinal))
             {
