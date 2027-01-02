@@ -73,6 +73,12 @@ internal static partial class MacObjC
     public static partial nint Send(nint receiver, nint selector, nint argument, nint second, nint third);
 
     [LibraryImport(Runtime, EntryPoint = "objc_msgSend")]
+    public static partial nint Send(nint receiver, nint selector, nint argument, nint second, nint third, nint fourth);
+
+    [LibraryImport(Runtime, EntryPoint = "objc_msgSend")]
+    public static partial nint Send(nint receiver, nint selector, nint argument, nint second, double third);
+
+    [LibraryImport(Runtime, EntryPoint = "objc_msgSend")]
     public static partial nint Send(nint receiver, nint selector, NSRange argument);
 
     [LibraryImport(Runtime, EntryPoint = "objc_msgSend")]

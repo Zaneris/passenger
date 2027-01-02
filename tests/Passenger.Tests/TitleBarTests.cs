@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
+using Passenger.Core;
 
 namespace Passenger.Tests;
 
@@ -207,6 +208,128 @@ public sealed class TitleBarTests : IDisposable
         window.WindowState = WindowState.Normal;
         window.Close();
     }
+
+    /// <summary>macOS's own buttons in the middle of a bar of each height Passenger's takes, at the size and the distances the
+    /// system gives them, and there still once macOS has laid them out again for the window's new size or look: asked of AppKit
+    /// for a window never shown, by a program of its own, as AppKit makes windows on a process's first thread alone. Where the
+    /// Mac has Apple's vtool, as a program built with macOS 26's SDK too, whose buttons stand further apart (#4318).</summary>
+    [Fact]
+    public async Task macOSs_own_buttons_stand_in_the_middle_of_the_bar_however_high_it_is_and_stay_there()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "The buttons are macOS's");
+        string program = Path.Combine(folder, "Buttons.dll");
+        TestProjects.CompileProgram(program, ButtonsProgram, "the program asking AppKit for the buttons",
+            [.. ((string[])["Passenger.dll", "Passenger.Core.dll", "Avalonia.Base.dll", "Avalonia.Controls.dll"]).Select(name => Path.Combine(AppContext.BaseDirectory, name))]);
+        List<string> distances = [];
+        string own = Path.Combine(Dotnet.Root(), "dotnet");
+        foreach (string dotnet in File.Exists("/usr/bin/vtool") ? (string[])[own, await BuiltForNewerAsync(own)] : [own])
+        {
+            ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(dotnet, ["exec", program], folder), limit: TimeSpan.FromMinutes(1), cancel: TestContext.Current.CancellationToken);
+            Assert.True(said.Succeeded, $"The program asking AppKit failed: {said.Error}{said.Output}");
+            string[][] lines = [.. said.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split('|'))];
+            string system = lines[0][1];
+            Assert.Equal(["40", "50", "36", "30", "60", "resized", "dark", "light"], lines[1..].Select(line => line[0]));
+            foreach (string[] line in lines[1..])
+            {
+                Assert.True(line[1] == system, $"{line[0]}: the buttons have the sizes and distances {line[1]}, where the system gives them {system}");
+                Assert.True(line[2] == "True", $"{line[0]}: the buttons' middles are not the bar's, or the first is not {MacWindowButtons.Left} in: {line[3]}");
+            }
+            distances.Add(system);
+        }
+        Assert.True(distances.Distinct().Count() == distances.Count, $"A program built with macOS 26's SDK has the buttons an older one has: {string.Join("; ", distances)}");
+    }
+
+    /// <summary>A .NET whose program says it was built with macOS 26.5's SDK, its runtime the one given.</summary>
+    private async Task<string> BuiltForNewerAsync(string dotnet)
+    {
+        string root = Directory.CreateDirectory(Path.Combine(folder, "newer")).FullName;
+        string made = Path.Combine(root, "dotnet");
+        foreach (string part in (string[])["host", "shared"])
+        {
+            Directory.CreateSymbolicLink(Path.Combine(root, part), Path.Combine(Path.GetDirectoryName(dotnet)!, part));
+        }
+        foreach ((string tool, string[] arguments) in (IEnumerable<(string, string[])>)[
+            ("/usr/bin/vtool", ["-set-build-version", "macos", "14.0", "26.5", "-replace", "-output", made, dotnet]), ("/usr/bin/codesign", ["--force", "--sign", "-", made])])
+        {
+            ChildResult done = await ChildProcesses.RunAsync(ChildProcesses.Command(tool, arguments, folder), limit: TimeSpan.FromMinutes(1), cancel: TestContext.Current.CancellationToken);
+            Assert.True(done.Succeeded, $"{tool}: {done.Error}");
+        }
+        return made;
+    }
+
+    /// <summary>Says the system's own sizes and distances, then, for each height and each thing that has macOS lay the buttons
+    /// out again, those the buttons then have, and whether they stand in the middle.</summary>
+    private const string ButtonsProgram = """
+        using System;
+        using System.Linq;
+        using System.Runtime.InteropServices;
+        using Passenger.App;
+
+        internal static class Buttons
+        {
+            [StructLayout(LayoutKind.Sequential)]
+            private struct Rect { public double X, Y, W, H; }
+
+            [DllImport("/usr/lib/libobjc.A.dylib")] private static extern nint objc_getClass(string name);
+            [DllImport("/usr/lib/libobjc.A.dylib")] private static extern nint sel_registerName(string name);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static extern nint Send(nint to, nint what);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static extern nint Send(nint to, nint what, nint with);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static extern nint Send(nint to, nint what, string with);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static extern nint Make(nint to, nint what, Rect at, nuint style, nuint backing, byte later);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static extern void Size(nint to, nint what, Rect at, byte shown);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static extern Rect InRegisters(nint to, nint what);
+            [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend_stret")] private static extern void InMemory(out Rect at, nint to, nint what);
+
+            private static nint Send(nint to, string what) => Send(to, sel_registerName(what));
+
+            private static Rect Frame(nint of)
+            {
+                if (RuntimeInformation.ProcessArchitecture != Architecture.X64) { return InRegisters(of, sel_registerName("frame")); }
+                InMemory(out Rect at, of, sel_registerName("frame"));
+                return at;
+            }
+
+            private static int Main()
+            {
+                NativeLibrary.Load("/System/Library/Frameworks/AppKit.framework/AppKit");
+                // In no Dock and never in front: its window is made and not shown.
+                Send(Send(objc_getClass("NSApplication"), "sharedApplication"), sel_registerName("setActivationPolicy:"), (nint)2);
+                const nuint Titled = 1 | 2 | 4 | 8, WholeSize = 1 << 15;
+                nint window = Make(Send(objc_getClass("NSWindow"), "alloc"), sel_registerName("initWithContentRect:styleMask:backing:defer:"), new Rect { W = 900, H = 600 }, Titled | WholeSize, 2, 1);
+                Send(window, sel_registerName("setTitlebarAppearsTransparent:"), (nint)1);
+                nint[] each = Enumerable.Range(0, 3).Select(at => Send(window, sel_registerName("standardWindowButton:"), (nint)at)).ToArray();
+                nint holder = Send(Send(each[0], "superview"), "superview");
+                string Given() { Rect[] at = each.Select(Frame).ToArray(); return $"{at[0].W}x{at[0].H} {at[1].X - at[0].X} {at[2].X - at[1].X}"; }
+                Console.WriteLine("system|" + Given());
+                MacWindowButtons kept = MacWindowButtons.Of(window);
+                double bar = 0;
+                void Say(string what)
+                {
+                    Rect over = Frame(holder), whole = Frame(Send(holder, "superview"));
+                    Rect[] at = each.Select(Frame).ToArray();
+                    bool stands = at.All(b => Math.Abs(whole.H - (over.Y + b.Y + b.H / 2) - bar / 2) < 0.01) && at[0].X == MacWindowButtons.Left && kept.Right == at[2].X + at[2].W;
+                    Console.WriteLine($"{what}|{Given()}|{stands}|{string.Join(" ", at.Select(b => $"{b.X},{whole.H - (over.Y + b.Y + b.H / 2)}"))} of {bar}, the last ending at {kept.Right}");
+                }
+                foreach (double height in new double[] { 40, 50, 36, 30, 60 })
+                {
+                    kept.Place(bar = height);
+                    Say($"{height}");
+                }
+                Size(window, sel_registerName("setFrame:display:"), new Rect { W = 700, H = 480 }, 0);
+                Send(Send(holder, "superview"), "layoutSubtreeIfNeeded");
+                Say("resized");
+                foreach ((string what, string look) in new[] { ("dark", "NSAppearanceNameDarkAqua"), ("light", "NSAppearanceNameAqua") })
+                {
+                    nint name = Send(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), look);
+                    Send(window, sel_registerName("setAppearance:"), Send(objc_getClass("NSAppearance"), sel_registerName("appearanceNamed:"), name));
+                    Send(Send(holder, "superview"), "layoutSubtreeIfNeeded");
+                    Say(what);
+                }
+                kept.Dispose();
+                return 0;
+            }
+        }
+        """;
 
     [AvaloniaFact]
     public void Linux_alone_offers_the_merged_title_bar_on_at_first_as_riders_merge_main_menu_with_window_title()

@@ -807,8 +807,8 @@ public sealed class SettingsTests : IDisposable
                 if (window.TitleBarMerged && OperatingSystem.IsMacOS())
                 {
                     double barStart = window.FindControl<Control>("ToolbarContent")!.TranslatePoint(default, window)!.Value.X;
-                    Assert.True(barStart >= TrafficLights.Button(2).Right,
-                        $"At {chosen} the toolbar's widgets began {barStart} points in, under macOS's traffic lights, drawn at the system's scale and ending {TrafficLights.Button(2).Right} in");
+                    Assert.True(barStart >= TrafficLights.Button(2, 40).Right,
+                        $"At {chosen} the toolbar's widgets began {barStart} points in, under macOS's traffic lights, drawn at the system's scale and ending {TrafficLights.Button(2, 40).Right} in");
                 }
                 if (size is Declared.LeastDisplayScale or 1.5)
                 {

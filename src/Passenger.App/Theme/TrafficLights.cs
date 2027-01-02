@@ -13,9 +13,6 @@ namespace Passenger.App;
 /// Aqua under the Dark theme, Aqua under the Light), the same in every look, so no tokens.</summary>
 public sealed class TrafficLights : Control
 {
-    /// <summary>The close button's left edge and every button's top, centred in macOS's 32-point title bar.</summary>
-    public const double Left = 9, Top = 9;
-
     public const double Diameter = 14;
 
     /// <summary>From one button's left edge to the next's.</summary>
@@ -39,18 +36,22 @@ public sealed class TrafficLights : Control
         new(Upper: 0xF75FCE2B, Middle: 0xDE6AD13C, Lower: 0xBA78D24A, Edge: 0xFF004E00, Inside: 0xFF297E16, Shadow: 0x262EA600),
     ];
 
-    public TrafficLights()
+    /// <summary>The height of the bar they stand in the middle of, in points.</summary>
+    private readonly double bar;
+
+    public TrafficLights(double bar)
     {
+        this.bar = bar;
         IsHitTestVisible = false;
         HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Top;
-        Width = (2 * Left) + (2 * Pitch) + Diameter;
-        Height = (2 * Top) + Diameter;
+        Width = (2 * MacWindowButtons.Left) + (2 * Pitch) + Diameter;
+        Height = bar;
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     }
 
-    /// <summary>Where each button stands in the window, close first.</summary>
-    public static Rect Button(int index) => new(Left + (index * Pitch), Top, Diameter, Diameter);
+    /// <summary>Where each button stands in a window whose bar is this high, close first.</summary>
+    public static Rect Button(int index, double bar) => new(MacWindowButtons.Left + (index * Pitch), (bar - Diameter) / 2, Diameter, Diameter);
 
     public override void Render(DrawingContext context)
     {
@@ -59,11 +60,11 @@ public sealed class TrafficLights : Control
         {
             if (dark)
             {
-                Draw(context, Button(i), DarkAqua[i]);
+                Draw(context, Button(i, bar), DarkAqua[i]);
             }
             else
             {
-                Draw(context, Button(i), Aqua[i]);
+                Draw(context, Button(i, bar), Aqua[i]);
             }
         }
     }

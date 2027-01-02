@@ -21,13 +21,17 @@ namespace Passenger.App;
 /// taskbar, Alt+Tab and Mission Control; the bar draws none.</summary>
 public partial class MainWindow
 {
-    /// <summary>Room at the bar's left for macOS's traffic lights (<see cref="TrafficLights"/>), in the system's points, as
-    /// macOS draws the lights at its own scale whatever the display scale.</summary>
-    private const double MacWindowButtons = 72;
+    /// <summary>macOS's own buttons, kept in the middle of the bar; null before the window is on macOS's screen, and for one that
+    /// never is, which counts on them as they are drawn for a screenshot (<see cref="TrafficLights"/>).</summary>
+    private MacWindowButtons? macButtons;
 
-    /// <summary>The traffic lights' room in the bar's units: their points whole below a display scale of 100%, grown with
-    /// the bar above it.</summary>
-    private double TrafficLightsRoom => MacWindowButtons / Math.Min(1, settingsStore.Effective.DisplayScale);
+    /// <summary>The bar's height in the system's points, which macOS draws its buttons in whatever the display scale.</summary>
+    private double BarPoints => Toolbar.Height * settingsStore.Effective.DisplayScale;
+
+    /// <summary>The traffic lights' room in the bar's units: to past where the last one stands, its points whole below a display
+    /// scale of 100%, grown with the bar above it.</summary>
+    private double TrafficLightsRoom =>
+        ((macButtons is { Right: > 0 and var right } ? right : TrafficLights.Button(2, BarPoints).Right) + Gaps.Tight) / Math.Min(1, settingsStore.Effective.DisplayScale);
 
     /// <summary>Linux's edge round a window that draws its own frame, inside the resize grips' width.</summary>
     private const double LinuxEdge = 1;
@@ -45,6 +49,13 @@ public partial class MainWindow
     {
         WindowDecorationsTheme = (ControlTheme)Resources["TitleBarDecorations"]!;
         MergeTitleBar(TitleBars.Merged(settings));
+        Opened += (_, _) =>
+        {
+            macButtons ??= MacWindowButtons.Of(this);
+            macButtons?.Moved += (_, _) => LayOutTitleBar();
+            PlaceMacButtons();
+        };
+        Closed += (_, _) => macButtons?.Dispose();
         // Its badge's letters come first on its face, its name being what a screen reader should say.
         AutomationProperties.SetLabeledBy(ProjectButton, ProjectName);
     }
@@ -66,6 +77,14 @@ public partial class MainWindow
         LayOutTitleBar();
     }
 
+    private void PlaceMacButtons()
+    {
+        if (ShowsTrafficLights)
+        {
+            macButtons?.Place(BarPoints);
+        }
+    }
+
     private void FollowTitleBar(AppSettings next)
     {
         if (TitleBars.Merged(next) != TitleBarMerged)
@@ -83,6 +102,7 @@ public partial class MainWindow
     /// window's buttons but in full screen; the restore glyph while maximized; Linux's edge while the window has a frame.</summary>
     private void LayOutTitleBar()
     {
+        PlaceMacButtons();
         bool fullScreen = WindowState == WindowState.FullScreen;
         WindowButtons.IsVisible = TitleBarMerged && !OperatingSystem.IsMacOS() && !fullScreen;
         // With the row on it Settings stands over the tabs along the window's right edge, what is before it ending where the panels do.
@@ -106,7 +126,7 @@ public partial class MainWindow
             return false;
         }
         double scale = settingsStore.Effective.DisplayScale;
-        Root.Children.Add(new TrafficLights { RenderTransform = new ScaleTransform(1 / scale, 1 / scale), RenderTransformOrigin = RelativePoint.TopLeft });
+        Root.Children.Add(new TrafficLights(BarPoints) { RenderTransform = new ScaleTransform(1 / scale, 1 / scale), RenderTransformOrigin = RelativePoint.TopLeft });
         return true;
     }
 

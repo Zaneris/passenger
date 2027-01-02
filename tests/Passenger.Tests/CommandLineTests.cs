@@ -428,14 +428,14 @@ public sealed class CommandLineTests : IDisposable
     /// <summary>The headless capture has none of the system's chrome, so on macOS the traffic lights are missing unless
     /// --window-buttons draws them, where macOS puts them on the merged bar, at any scale. Windows and Linux draw the bar's
     /// own buttons, so there the flag changes nothing. The places and colours are AppKit's own drawing of an active Dark
-    /// Aqua window made as Avalonia makes Passenger's, measured in points from its top-left and in sRGB.</summary>
+    /// Aqua window, measured in points from its top-left and in sRGB, in the middle of Passenger's bar.</summary>
     private async Task A_screenshot_with_window_buttons_shows_the_traffic_lights_a_person_sees_on_macOS_and_changes_nothing_elsewhere()
     {
         (string Name, Point At, SKColor Centre)[] buttons =
         [
-            ("close", new Point(16, 16), new SKColor(0xF3, 0x5B, 0x50)),
-            ("minimise", new Point(39, 16), new SKColor(0xFD, 0xBE, 0x00)),
-            ("zoom", new Point(62, 16), new SKColor(0x26, 0xC0, 0x00)),
+            ("close", new Point(19, 20), new SKColor(0xF3, 0x5B, 0x50)),
+            ("minimise", new Point(42, 20), new SKColor(0xFD, 0xBE, 0x00)),
+            ("zoom", new Point(65, 20), new SKColor(0x26, 0xC0, 0x00)),
         ];
         (int code, string error) = await Run(". --size 960x500 --scale 1 --crop 0,0,80,40 --theme dark --screenshot plain.png");
         Assert.True(code == 0, $"The screenshot without the window's buttons was not taken: exit code {code}\n{error}");

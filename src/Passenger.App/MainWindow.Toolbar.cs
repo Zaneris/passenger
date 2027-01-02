@@ -173,6 +173,7 @@ public partial class MainWindow
         if (barGroups is { } groups)
         {
             Toolbar.Height = ToolbarInRow && !SystemMenuBar && firstStart is null ? TitleBarOverRow : groups.Height;
+            PlaceMacButtons();
         }
     }
 
