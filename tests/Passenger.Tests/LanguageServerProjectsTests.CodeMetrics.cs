@@ -196,13 +196,16 @@ public sealed partial class LanguageServerProjectsTests
         filter.Text = string.Empty;
         Ui.Settle();
         string[] cleared = [.. MetricRows(view).Select(RowName)];
-        Assert.True(cleared is ["Solution summary", "App", "App", "Reporter", ..] && cleared.Contains("Format(bool)"),
-            $"The filter emptied lists [{string.Join(", ", cleared)}], where the summary comes back and the rows it opened stay open");
-        // A row the words fit is listed with every row under it, as in Coverage: a type's name lists its members.
+        Assert.True(cleared is ["Solution summary", "App", "App", ..] && !cleared.Contains("Reporter") && !cleared.Contains("Format(bool)"),
+            $"The filter emptied lists [{string.Join(", ", cleared)}], where the summary comes back and the rows it alone opened are closed again");
+        // A row the words fit has every row under it, as in Coverage: a type's name lists its members once it is opened.
         filter.Text = "Reporter";
         Ui.Settle();
+        Assert.Equal(["App", "App", "Reporter"], MetricRows(view).Select(RowName));
+        Ui.Click(ToolPaneButton(view, AppActions.ExpandAll));
+        Ui.Settle();
         Assert.True(MetricRows(view).Select(RowName).ToArray() is ["App", "App", "Reporter", ..] and var listed && listed.Contains("Format(bool)"),
-            $"The filter Reporter lists [{string.Join(", ", MetricRows(view).Select(RowName))}], where Reporter is listed with its members");
+            $"The filter Reporter opened lists [{string.Join(", ", MetricRows(view).Select(RowName))}], where Reporter is listed with its members");
         filter.Text = string.Empty;
         Ui.Settle();
         // The side bar calculates again, as the window has nothing chosen in the Explorer the whole solution's.
