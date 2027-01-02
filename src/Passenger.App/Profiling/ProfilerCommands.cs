@@ -288,7 +288,7 @@ public sealed class ProfilerCommands
     public async Task CompareAsync(SnapshotFile before, SnapshotFile after)
     {
         ProjectSession comparing = Session;
-        int asked = ++comparisons;
+        int asked = ++showings;
         IReadOnlyList<string> folders = OwnFolders(comparing);
         IReadOnlyDictionary<string, SnapshotFacts> known = Facts.Runs;
         parts.Say(ProfilingWords.ComparingSnapshots);
@@ -300,7 +300,7 @@ public sealed class ProfilerCommands
                 Snapshot now = Read(after);
                 return new RunComparison(was, now, MethodSources.OwnAmong(was.Candidates.Concat(now.Candidates).Select(c => c.ModuleFile), OwnIn(folders)));
             });
-            if (asked != comparisons || comparing != Session || comparing.IsEnded)
+            if (asked != showings || comparing != Session || comparing.IsEnded)
             {
                 return;
             }
@@ -327,8 +327,9 @@ public sealed class ProfilerCommands
         }
     }
 
-    /// <summary>How many comparisons were asked for.</summary>
-    private int comparisons;
+    /// <summary>How many snapshots and comparisons were asked for or shown: one read for longer than it took another to come is not
+    /// shown over that.</summary>
+    private int showings;
 
     /// <summary>What a recording read again tells that was not kept of it, one of before anything was, kept from now on.</summary>
     private void Remember(SnapshotFile file, Snapshot read)
@@ -1331,11 +1332,12 @@ public sealed class ProfilerCommands
 
     /// <summary>Shows a snapshot in the profiler window, its controls' rows naming their elements' lines in the editor's
     /// count, each file read once for it.</summary>
-    private void Show(Snapshot snapshot, string name, IReadOnlyDictionary<MethodCode, MethodLines> own, bool released = false)
+    private void Show(Snapshot snapshot, string name, IReadOnlyDictionary<MethodCode, MethodLines> own, bool released = false, bool beside = false)
     {
+        showings++;
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
         View.FramesPage.LineOf = control => AppPlaces.LineOf(control, texts);
-        View.Show(snapshot, name, released, own);
+        View.Show(snapshot, name, released, own, beside);
         // Room for its rows as it comes, until the person sizes the window themselves.
         parts.Dock.Lift(ToolWindowIds.Profiler);
     }
@@ -1643,19 +1645,26 @@ public sealed class ProfilerCommands
         return run.HasExited;
     }
 
-    /// <summary>Opens a snapshot written before (a .nettrace file, Passenger's or dotnet-trace's) in the profiler window.</summary>
+    /// <summary>Opens a snapshot written before (a .nettrace file, Passenger's or dotnet-trace's) in the profiler window, beside a run under
+    /// way, which goes on; read, and not shown, where another was asked for or came meanwhile.</summary>
     public async Task<Snapshot?> OpenSnapshotAsync(string path)
     {
         parts.Dock.Show(ToolWindowIds.Profiler);
         parts.Say(ProfilingWords.ReadingFile(Path.GetFileName(path)));
+        int asked = ++showings;
+        ProjectSession opening = Session;
         try
         {
-            IReadOnlyList<string> folders = OwnFolders(Session);
+            IReadOnlyList<string> folders = OwnFolders(opening);
             (Snapshot snapshot, IReadOnlyDictionary<MethodCode, MethodLines> own) = await BackgroundWork.Run(async () =>
             {
                 Snapshot read = Snapshot.Read(path);
                 return (read, await OwnCodeAsync(read, folders));
             });
+            if (asked != showings || opening != Session)
+            {
+                return snapshot;
+            }
             shownProcess = null;
             string file = Path.GetFileNameWithoutExtension(path);
             SnapshotFile? listing = listed is ({ } folder, { } files) && PathNames.Same(folder, Path.GetDirectoryName(path) ?? string.Empty) ? files.FirstOrDefault(f => f.Name == file) : null;
@@ -1668,7 +1677,7 @@ public sealed class ProfilerCommands
             {
                 Remember(listing, snapshot);
             }
-            Show(snapshot, known?.Name ?? file, own);
+            Show(snapshot, known?.Name ?? file, own, beside: starting is not null || Session.Profiling is not null);
             ShowKill();
             parts.Say(snapshot.CutShort is { } cut ? ProfilingWords.FileSamplesCutShort(Path.GetFileName(path), snapshot.Samples, cut.TrimEnd('.'))
                 : ProfilingWords.FileSamples(Path.GetFileName(path), snapshot.Samples));

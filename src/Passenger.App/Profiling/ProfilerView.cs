@@ -691,10 +691,14 @@ public sealed class ProfilerView : DockPanel
     public string Placeholder => placeholder.IsVisible ? placeholder.Text ?? string.Empty : string.Empty;
 
     /// <summary>Shows a snapshot of the run named; <paramref name="released"/> where its Release build may be profiled in
-    /// its place, offered beside one not optimized, and <paramref name="ownCode"/> the person's own methods in it.</summary>
-    public void Show(Snapshot snapshot, string name, bool released = false, IReadOnlyDictionary<MethodCode, MethodLines>? ownCode = null)
+    /// its place, offered beside one not optimized, and <paramref name="ownCode"/> the person's own methods in it; with
+    /// <paramref name="beside"/>, an older one looked at while a run goes on, which is followed as before.</summary>
+    public void Show(Snapshot snapshot, string name, bool released = false, IReadOnlyDictionary<MethodCode, MethodLines>? ownCode = null, bool beside = false)
     {
-        Stopped();
+        if (!beside)
+        {
+            Stopped();
+        }
         own = ownCode ?? new Dictionary<MethodCode, MethodLines>();
         release.IsVisible = released && snapshot.BuiltAs is { Optimized: false };
         snapshotName = name;

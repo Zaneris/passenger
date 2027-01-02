@@ -1100,9 +1100,17 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Passenger.App.ToolWindows.OutputView run = window.BottomPanel.Run;
             Ui.WaitFor(() => Shows(run, "waiting"), "the program to wait on its input");
 
+            // An older snapshot looked at meanwhile leaves the run as it was (#4193).
+            Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+            string older = Path.Combine(pids, "older.nettrace");
+            Ui.Await(Waiting.Apart(() => RecordMemory(older)), "a snapshot of another program");
+            Snapshot? opened = Ui.Await(window.OpenSnapshotAsync(older), "the older snapshot to open");
+            Assert.True(opened is not null && view.Snapshot == opened, $"The older snapshot is not shown while a program is profiled: {window.Status}");
+            Assert.True(view is { IsFollowing: true, CanKill: true }, $"An older snapshot opened took the run from the profiler window: Get Snapshot {view.IsFollowing}, Kill {view.CanKill}");
+
             Passenger.App.Profiling.SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the snapshot", TimeSpan.FromMinutes(2));
             Assert.True(read.Snapshot is not null, read.Message.English);
-            Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+            Assert.True(view.Snapshot == read.Snapshot && !view.IsFollowing, "Get Snapshot did not show the run's own snapshot over the older one, or left the window following the run");
             Assert.True(Processes.IsRunning(program), "The program Profile started ended with its snapshot");
             Assert.True(view.CanKill, "Kill went with the snapshot, though the program Profile started goes on");
             Assert.Null(window.Actions.WhyNot(AppActions.Stop, window.Actions.Context())?.Shown);
@@ -1447,6 +1455,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Snapshot? one = Ui.Await(first, "the first of two reads at once");
             Snapshot? other = Ui.Await(second, "the second of two reads at once");
             Assert.True(one is not null && other is not null, $"Of two reads of one snapshot at once, one did not open it: {window.Status}");
+            Assert.True(window.ProfilerView.Snapshot == other, "Of two snapshots opened at once, the profiler window shows the one asked for first");
             Assert.Equal([trace], Directory.GetFiles(kept));
         }
         finally
