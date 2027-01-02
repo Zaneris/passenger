@@ -258,6 +258,11 @@ public sealed class McpUnityTests : McpRig
             Assert.True(Speed(set) == "5" && JsonMembers.Bool(set, "unsaved") == true && !File.ReadAllText(scene).Contains("Wheel", StringComparison.Ordinal),
                 $"The Spinner's Speed was not set in the scene as the editor holds it, unsaved, its file as it was: {set}");
 
+            // The scene's file, which the editor holds unsaved, is the person's to write over (#4260).
+            string held = Refusals.HeldInUnity(App.Unity.UnityWording.UnsavedIn("Main.unity")).English;
+            await Until(async () => (said = Text(await Result(client, McpTools.CodeEdit, new() { ["path"] = "Assets/Scenes/Main.unity", ["oldText"] = "m_Name: Main Camera", ["newText"] = "m_Name: Camera" })))
+                .Contains(held, StringComparison.Ordinal), $"an edit of the scene Unity holds unsaved to be refused: {said}");
+
             // One undo in Unity takes back the property alone, the step the agent's set made.
             string undone = Path.Combine(keep, "undone");
             File.WriteAllText(Path.Combine(keep, "undo"), "undo\n");

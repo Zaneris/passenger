@@ -71,6 +71,7 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
         peer.Muted = JsonMembers.Bool(hello, "muted") == true;
         peer.Optimization = JsonMembers.Text(hello, "optimization");
         peer.Batch = JsonMembers.Bool(hello, "batch") == true;
+        peer.Unsaved = [.. JsonMembers.Texts(hello, "unsaved")];
         return new JsonObject { ["passenger"] = Product.Version };
     }
 }
@@ -103,6 +104,9 @@ internal sealed class UnityEditorPeer(TcpClient client, Stream stream, EditorLin
 
     /// <summary>Whether Unity compiled the project's code as the editor last loaded it for release.</summary>
     public bool CompiledForRelease => Optimization == "Release";
+
+    /// <summary>The scenes and prefab it holds changes of that aren't saved, by their paths under the project, as it last said.</summary>
+    public IReadOnlyList<string> Unsaved { get; set; } = [];
 
     private TaskCompletionSource<IReadOnlyList<string>> compiled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

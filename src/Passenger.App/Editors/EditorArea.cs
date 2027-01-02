@@ -16,6 +16,10 @@ using Passenger.Text;
 
 namespace Passenger.App.Editors;
 
+/// <summary>The edits an engine's editor holds of a file that it hasn't saved: what it holds, in words, and why an agent's write of
+/// the file is refused, as only the person may choose to write over them.</summary>
+public sealed record HeldEdits(Passenger.Workspace.GameEngine Engine, Words Said, Words ToAgent);
+
 /// <summary>The editors: one group of tabs, or several split right and down, one of them active (the one the person
 /// works in, whose editor <see cref="CodeEditor"/> is). A tab dragged onto a group's edge splits it there, onto its
 /// middle or its tab strip moves into it, and out of the editors into a window of its own (<see cref="EditorWindow"/>),
@@ -789,12 +793,12 @@ public sealed partial class EditorArea : UserControl
     /// the change is made.</summary>
     public Func<History.LocalHistory.Activity?>? Recording { get; set; }
 
-    /// <summary>What another program holds of a file that a write of it would go over (the person's Godot editor's unsaved
-    /// edits), in words, or null.</summary>
-    public Func<string, string?> HeldElsewhere { get; set; } = _ => null;
+    /// <summary>What another program holds of a file that a write of it would go over (the unsaved edits of the person's Godot or
+    /// Unity editor), or null.</summary>
+    public Func<string, HeldEdits?> HeldElsewhere { get; set; } = _ => null;
 
     /// <summary>The window's answer to a write of files held elsewhere (<see cref="HeldElsewhere"/>): null where the person
-    /// lets it go over them, else why not, an agent's always refused (<see cref="Refusals.HeldInGodot"/>).</summary>
+    /// lets it go over them, else why not, an agent's always refused (<see cref="HeldEdits.ToAgent"/>).</summary>
     public Func<IReadOnlyList<string>, Task<Words?>> WritingOver { get; set; } = _ => Task.FromResult<Words?>(null);
 
     /// <summary>The one gate every write of files takes first (a command's files, open or not, Undo's and Redo's, the IDE's
@@ -1536,7 +1540,7 @@ public sealed partial class EditorArea : UserControl
         // Over what another program holds only as the person asked, or let it (ClearAsync).
         if (!writtenOver.Remove(document.Path) && !asked && HeldElsewhere(document.Path) is { } elsewhere)
         {
-            return Words.Verbatim(elsewhere);
+            return elsewhere.Said;
         }
         if (!overDisk && document.ChangedOnDisk())
         {

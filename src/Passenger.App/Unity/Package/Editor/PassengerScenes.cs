@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,7 +18,8 @@ namespace Passenger.Unity
     /// its components' types and whether it is active in the hierarchy; one GameObject looked at closely, its components'
     /// serialized properties as the Inspector shows them and its project script's file (object), each Passenger sets with how
     /// to set it; one set through its SerializedObject, one step of Unity's Undo, with where Keep writes it (set). A change of
-    /// the hierarchy in Play mode is told (hierarchy), at most twice a second.</summary>
+    /// the hierarchy in Play mode is told (hierarchy), at most twice a second, and which scenes and prefab hold changes not
+    /// saved as that changes (unsaved).</summary>
     [NoAutoStaticsCleanup]
     public static partial class PassengerScenes
     {
@@ -29,6 +31,9 @@ namespace Passenger.Unity
 
         private static bool changed;
         private static double toldAt;
+        private static volatile string[] unsaved = Array.Empty<string>();
+        private static bool looked;
+        private static double lookedAt;
 
         [OnCodeInitializing]
         private static void Register()
@@ -43,6 +48,7 @@ namespace Passenger.Unity
             PassengerLink.Handle("references", References);
             EditorApplication.hierarchyChanged += HierarchyChanged;
             EditorApplication.update += TellChanged;
+            EditorApplication.update += TellUnsaved;
         }
 
         [OnCodeDeinitializing]
@@ -50,6 +56,50 @@ namespace Passenger.Unity
         {
             EditorApplication.hierarchyChanged -= HierarchyChanged;
             EditorApplication.update -= TellChanged;
+            EditorApplication.update -= TellUnsaved;
+        }
+
+        /// <summary>The scenes and the prefab open in Prefab Mode that hold changes not saved, by their assets' paths, as last
+        /// looked at: read by the link's own thread for its hello.</summary>
+        public static JsonArray Unsaved()
+        {
+            JsonArray paths = new JsonArray();
+            foreach (string path in unsaved)
+            {
+                paths.Add(path);
+            }
+            return paths;
+        }
+
+        /// <summary>Looks four times a second which hold changes not saved, whatever made, saved or undid them, and tells it where that
+        /// changed. Play mode's changes are the game's: what was unsaved as it began stays so.</summary>
+        private static void TellUnsaved()
+        {
+            if (EditorApplication.timeSinceStartup - lookedAt < 0.25 || (looked && EditorApplication.isPlayingOrWillChangePlaymode))
+            {
+                return;
+            }
+            lookedAt = EditorApplication.timeSinceStartup;
+            looked = true;
+            List<string> now = new List<string>();
+            for (int index = 0; index < SceneManager.sceneCount; index++)
+            {
+                Scene scene = SceneManager.GetSceneAt(index);
+                if (scene.isLoaded && scene.isDirty && scene.path.Length > 0)
+                {
+                    now.Add(scene.path);
+                }
+            }
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null && stage.scene.isDirty)
+            {
+                now.Add(stage.assetPath);
+            }
+            if (!now.SequenceEqual(unsaved))
+            {
+                unsaved = now.ToArray();
+                PassengerLink.Tell("unsaved", new JsonObject { ["paths"] = Unsaved() });
+            }
         }
 
         private static void HierarchyChanged() => changed |= EditorApplication.isPlaying;

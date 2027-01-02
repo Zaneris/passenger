@@ -1887,6 +1887,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">{held}, que seule la personne peut choisir d’écraser : enregistrez-le d’abord dans Godot</target>
         <note>A change an agent asked for that would write over what the person's Godot editor holds of a file (GodotHolds), which only the person may choose to.</note>
       </trans-unit>
+      <trans-unit id="HeldInUnity">
+        <source>{held}, which only the person may choose to write over: save it in Unity first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{held}, que seule la personne peut choisir d’écraser : enregistrez-le d’abord dans Unity</target>
+        <note>A change an agent asked for that would write over scenes or prefabs the person's Unity Editor holds unsaved; {held} says which.</note>
+      </trans-unit>
       <trans-unit id="NothingToTidy">
         <source>{what} found no file it lays out {of}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} n’a trouvé aucun fichier qu’il met en forme {of}</target>

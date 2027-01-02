@@ -35,8 +35,9 @@ namespace Passenger.Unity
     {
         /// <summary>The link's version, which Passenger reads from its hello: 2 takes an agent's edits (PassengerEditing), 3
         /// keeps Play mode's values (PassengerKeeping), lists what a reference may name and reads Unity's counters, 4
-        /// records Play mode's frames for the profiler (PassengerFrames).</summary>
-        public const int Version = 4;
+        /// records Play mode's frames for the profiler (PassengerFrames), 5 tells which scenes and prefab it holds unsaved
+        /// (PassengerScenes).</summary>
+        public const int Version = 5;
 
         private const string ListingFolder = "unity-editors";
         private const int Kept = 1000;
@@ -414,6 +415,7 @@ namespace Passenger.Unity
                     ["paused"] = paused,
                     ["optimization"] = optimization,
                     ["batch"] = Batch,
+                    ["unsaved"] = PassengerScenes.Unsaved(),
                 };
                 byte[] asking = Encoding.UTF8.GetBytes(new JsonObject { ["id"] = 0, ["method"] = "hello", ["params"] = hello }.ToJsonString() + "\n");
                 wire.Write(asking, 0, asking.Length);

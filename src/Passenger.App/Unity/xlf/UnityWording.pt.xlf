@@ -412,6 +412,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{game}: lidos do profiler do Unity a cada segundo</target>
         <note>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>The Unity Editor holds unsaved changes in {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity contém alterações não salvas em {files}</target>
+        <note>What a write of scenes or prefabs would go over; {files} their names, listed (Main.unity and Enemy.prefab).</note>
+      </trans-unit>
+      <trans-unit id="WriteOverAsked">
+        <source>Write Over What Unity Holds?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gravar sobre o que o Unity Contém?</target>
+        <note>The question's title before Passenger writes files the Unity Editor holds unsaved.</note>
+      </trans-unit>
+      <trans-unit id="WriteOverQuestion">
+        <source>{held}. Passenger writes {count, plural, one {that file} other {those files}} now. Saving in Unity afterwards writes over this change, and loading {count, plural, one {the file} other {the files}} there again loses what is unsaved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{held}. O Passenger grava {count, plural, one {esse arquivo} other {esses arquivos}} agora. Salvar depois no Unity grava por cima desta alteração, e recarregar {count, plural, one {o arquivo} other {os arquivos}} lá descarta o que não foi salvo.</target>
+        <note>The question before Passenger writes files the Unity Editor holds unsaved; {held} says which.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

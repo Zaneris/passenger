@@ -1,13 +1,13 @@
+using Passenger.App.Editors;
 using Passenger.App.Godot;
 using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.App;
 
-/// <summary>The one gate every write of files takes (<see cref="Editors.EditorArea.ClearAsync"/>), for what the person's
-/// Godot editor holds of them, as Passenger's addon there says (<see cref="GodotHolds"/>): a person's change that would
-/// write over it asks first, saying what Godot holds; an agent's is refused (<see cref="Refusals.HeldInGodot"/>); an
-/// autosave passes such a file by. Once Passenger has written a scene Godot has open and saved, the addon has Godot read
+/// <summary>The one gate every write of files takes (<see cref="EditorArea.ClearAsync"/>), for what the person's
+/// Godot or Unity editor holds of them, as Passenger's addon (<see cref="GodotHolds"/>) or package there says: a person's
+/// change that would write over it asks first, saying what the editor holds; an agent's is refused; an autosave passes such a file by. Once Passenger has written a scene Godot has open and saved, the addon has Godot read
 /// it again, so no "newer on disk" question comes.</summary>
 public partial class MainWindow
 {
@@ -35,18 +35,43 @@ public partial class MainWindow
     public bool GodotHasOpen(string path) => PathNames.Canonical(path) is var file && GodotOfFile(file) is { } folder && GodotResPaths.Of(folder, file) is { } res
         && session.GodotEditors.Editors.Any(e => PathNames.Same(e.Project, folder) && e.OpenScenes.Contains(res, StringComparer.Ordinal));
 
-    /// <summary>The gate's answer to a write of files Godot's editor holds: null where the person lets it go over them, else
+    /// <summary>What an engine's editor holds of a file that a write of it would go over, or null.</summary>
+    private HeldEdits? HeldInEngine(string path) => HeldInGodot(path) is { } held ? new HeldEdits(GameEngine.Godot, Words.Verbatim(held), Refusals.HeldInGodot(held))
+        : HeldInUnity(path) ? HeldByUnity([path]) : null;
+
+    /// <summary>Whether a Unity Editor on the file's own project holds changes of it that aren't saved (#4260).</summary>
+    private bool HeldInUnity(string path) => session.UnityEditors.Editors.Any(e => e.Unsaved.Any(held => PathNames.Same(Path.GetFullPath(held, e.Project), path)));
+
+    private static HeldEdits HeldByUnity(IReadOnlyList<string> paths)
+    {
+        Words said = Unity.UnityWording.UnsavedIn(Plural.Listed(Words.Names(paths.Select(p => Path.GetFileName(p)))));
+        return new HeldEdits(GameEngine.Unity, said, Refusals.HeldInUnity(said));
+    }
+
+    /// <summary>The gate's answer to a write of files an engine's editor holds: null where the person lets it go over them, else
     /// why not, an agent's refused unasked.</summary>
-    private async Task<Words?> WritingOverGodotAsync(IReadOnlyList<string> paths)
+    private async Task<Words?> WritingOverEnginesAsync(IReadOnlyList<string> paths)
     {
         UiThread.Check();
-        string said = string.Join("; ", paths.Select(HeldInGodot).OfType<string>());
-        if (Mcp.AgentCall.Current is not null || AgentAsks.Beside || AgentsOwn)
+        bool agents = Mcp.AgentCall.Current is not null || AgentAsks.Beside || AgentsOwn;
+        foreach (IGrouping<GameEngine, (string Path, HeldEdits Held)> engine in paths.Select(p => (Path: p, Held: Editors.HeldElsewhere(p))).Where(h => h.Held is not null)
+            .Select(h => (h.Path, h.Held!)).GroupBy(h => h.Item2.Engine))
         {
-            return Refusals.HeldInGodot(said);
+            (bool unity, int count) = (engine.Key == GameEngine.Unity, engine.Count());
+            string inGodot = string.Join("; ", engine.Select(h => h.Held.Said.Shown));
+            HeldEdits held = unity ? HeldByUnity([.. engine.Select(h => h.Path)]) : new HeldEdits(engine.Key, Words.Verbatim(inGodot), Refusals.HeldInGodot(inGodot));
+            if (agents)
+            {
+                return held.ToAgent;
+            }
+            bool over = unity ? await ConfirmAsync(Unity.UnityWording.WriteOverAsked, Unity.UnityWording.WriteOverQuestion(held.Said, count), GodotWording.WriteAnyway, null, lasting: true)
+                : await ConfirmAsync(GodotWording.WriteOverAsked, GodotWording.WriteOverQuestion(inGodot, count), GodotWording.WriteAnyway, null, lasting: true);
+            if (!over)
+            {
+                return GodotWording.WriteOverLeft(held.Said, count);
+            }
         }
-        return await ConfirmAsync(GodotWording.WriteOverAsked, GodotWording.WriteOverQuestion(said, paths.Count), GodotWording.WriteAnyway, null, lasting: true)
-            ? null : GodotWording.WriteOverLeft(said, paths.Count);
+        return null;
     }
 
     /// <summary>A file Passenger wrote, from any thread: a scene Godot's editor has open and saved is read there again.</summary>

@@ -16,7 +16,7 @@ What the window, its actions, its state and its words keep to.
   words through `WordSearch` (a row's `…Words` hold them, in each language its own). A generated
   words method takes its arguments in the English's order, so a call passes them by name; an ICU message writes a
   literal apostrophe beside a brace as `''`.
-- **Writes go one way.** Every write first passes `EditorArea.ClearAsync` (what the person's Godot editor holds
+- **Writes go one way.** Every write first passes `EditorArea.ClearAsync` (what the person's Godot or Unity editor holds
   unsaved). A workspace file: `FileText.Save`; a file the IDE makes `SaveNew`/`SaveNewOnly`/`SaveOver`; one the window
   changes itself `MainWindow.ChangeFileAsync`, an export `MainWindow.ExportAsync`; a file landed byte for byte
   `LandedFiles`; one handed to git for a call `CommitFile`, never `GetTempFileName`; any other whole file

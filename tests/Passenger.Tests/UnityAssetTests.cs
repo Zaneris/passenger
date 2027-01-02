@@ -393,6 +393,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             Flow.Step("Structure shows a scenes GameObjects with their components and a prefab instance", () => Structure_shows_a_scenes_GameObjects_with_their_components_and_a_prefab_instance(window));
             Flow.Step("A stored fields rename keeps its values under the old name by default", () => A_stored_fields_rename_keeps_its_values_under_the_old_name_by_default(window));
             Flow.Step("A stored fields rename asked to writes the scene and prefab anew in one step of Undo", () => A_stored_fields_rename_asked_to_writes_the_scene_and_prefab_anew_in_one_step_of_Undo(window));
+            Flow.Step("A rename over a scene Unity holds unsaved asks the person and an agents is refused", () => A_rename_over_a_scene_Unity_holds_unsaved_asks_the_person_and_an_agents_is_refused(window));
             Flow.Step("A method a UnityEvent calls renamed follows into the call", () => A_method_a_UnityEvent_calls_renamed_follows_into_the_call(window));
             Flow.Step("A tag the project lacks is marked and the projects tags are offered", () => A_tag_the_project_lacks_is_marked_and_the_projects_tags_are_offered(window));
             Flow.Step("A members signpost waits for the scenes uses and never says no usages before", () => A_members_signpost_waits_for_the_scenes_uses_and_never_says_no_usages_before(window));
@@ -549,6 +550,89 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         Assert.True(File.ReadAllText(ScenePath) == Scene && File.ReadAllText(PrefabPath) == Prefab && window.EditorArea.Active?.Text.Snapshot.ToString() == Mover,
             "Undo did not take the rename back in the code, the scene and the prefab at once");
         window.Assist.RenameSettings = window.Assist.RenameSettings with { KeepStoredValues = true };
+    }
+
+    /// <summary>With the scene unsaved in the linked Unity Editor, as its package tells, a stored field's rename asks before anything is
+    /// written: declined, the code, scene and prefab are as they were; an agent's is refused, asking nobody; once Unity saved it
+    /// nothing is asked. The editor says so in its hello too (#4260).</summary>
+    private void A_rename_over_a_scene_Unity_holds_unsaved_asks_the_person_and_an_agents_is_refused(MainWindow window)
+    {
+        Func<string, string, string, Task<bool>> agrees = window.Confirm;
+        List<string> asked = [];
+        window.Confirm = (title, _, _) =>
+        {
+            asked.Add(title);
+            return Task.FromResult(false);
+        };
+        string question = Passenger.App.Unity.UnityWording.WriteOverAsked.Shown;
+        Ui.WaitFor(() => UnityEditorStandIn.ListingOf(project.Folder) is not null, () => $"the window to list itself for the Unity project's editors: {Ui.Said(window)}");
+        try
+        {
+            using (UnityEditorStandIn editor = Linked("Assets/Scenes/Main.unity"))
+            {
+                Ui.WaitFor(() => window.EditorArea.HeldElsewhere(ScenePath) is not null, "the scene to be held by the editor linked");
+                Renamed();
+                Ui.WaitFor(() => asked.Count > 0, () => $"the rename to ask before it writes what Unity holds ({window.Status})");
+                Ui.Settle();
+                Assert.True(asked.SequenceEqual([question]) && AsItWas(), $"The rename declined asked [{string.Join("; ", asked)}] and left ({window.Status}):\n{File.ReadAllText(ScenePath)}\n{File.ReadAllText(PrefabPath)}\n{File.ReadAllText(MoverPath)}");
+
+                Passenger.App.Mcp.AgentCall call = Passenger.App.Mcp.AgentCall.Begin(null, null, null, "rename", "Rename", "a test's agent", "the test", traced: false);
+                try
+                {
+                    Task<string> renamed = new Passenger.App.Mcp.PassengerTools(window).Rename("pace", symbol: "Mover.speed");
+                    Ui.WaitFor(() => renamed.IsCompleted, "an agent's rename to be answered", TimeSpan.FromMinutes(1));
+                    string refused = Refusals.HeldInUnity(Passenger.App.Unity.UnityWording.UnsavedIn("Main.unity")).English;
+                    Assert.True(renamed.IsFaulted && renamed.Exception!.InnerException!.Message.Contains(refused, StringComparison.Ordinal),
+                        $"An agent's rename over the scene Unity holds was not refused saying why: {(renamed.IsFaulted ? renamed.Exception!.InnerException!.Message : Ui.Await(renamed, "the rename's answer"))}");
+                }
+                finally
+                {
+                    Ui.Await(call.DisposeAsync().AsTask().ContinueWith(_ => true, TaskScheduler.Default), "the agent's call to end");
+                }
+                Assert.True(asked.Count == 1 && AsItWas(), $"The agent's rename asked [{string.Join("; ", asked)}] or changed a file");
+
+                // Saved in Unity, nothing is held any more.
+                Ui.Await(Waiting.Apart(async () =>
+                {
+                    await editor.TellAsync("unsaved", new System.Text.Json.Nodes.JsonObject { ["paths"] = new System.Text.Json.Nodes.JsonArray() });
+                    return true;
+                }), "the editor to tell its scene saved");
+                Ui.WaitFor(() => window.EditorArea.HeldElsewhere(ScenePath) is null, "the scene saved in Unity to be held no more");
+                Renamed();
+                Ui.Settle();
+                Ui.Run(window, AppActions.SaveAll);
+                Ui.WaitFor(() => File.ReadAllText(ScenePath).Contains("pace:", StringComparison.Ordinal), () => $"the rename to write the scene Unity saved ({window.Status}; asked {string.Join("; ", asked)})");
+                window.Confirm = agrees;
+                Ui.Run(window, AppActions.FocusExplorer);
+                Ui.Run(window, EditorActions.Undo);
+                Ui.Settle();
+                Ui.Run(window, AppActions.SaveAll);
+                Ui.Settle();
+                Assert.True(asked.Count == 1 && AsItWas(), $"A rename of a scene Unity saved asked [{string.Join("; ", asked)}], or Undo left it ({window.Status})");
+            }
+        }
+        finally
+        {
+            window.Confirm = agrees;
+            window.Assist.RenameSettings = window.Assist.RenameSettings with { KeepStoredValues = true };
+        }
+
+        UnityEditorStandIn Linked(string unsaved) => Ui.Await(Waiting.Apart(() => UnityEditorStandIn.ConnectAsync(UnityEditorStandIn.ListingOf(project.Folder)!.Value, project.Folder, unsaved: [unsaved])),
+            "the Unity Editor's package to link");
+
+        void Renamed()
+        {
+            window.OpenFile(MoverPath);
+            CheckBox option = Renaming(window, "int spe");
+            if (option.IsChecked == true)
+            {
+                Ui.Click(option);
+            }
+            window.KeyTextInput("pace");
+            Ui.Press(window, "ENTER");
+        }
+
+        bool AsItWas() => File.ReadAllText(ScenePath) == Scene && File.ReadAllText(PrefabPath) == Prefab && window.EditorArea.Find(MoverPath)?.Text.Snapshot.ToString() == Mover;
     }
 
     private void A_method_a_UnityEvent_calls_renamed_follows_into_the_call(MainWindow window)

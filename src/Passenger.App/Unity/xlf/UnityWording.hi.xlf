@@ -412,6 +412,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{game}: हर सेकंड Unity के प्रोफ़ाइलर से पढ़ा जाता है</target>
         <note>The Live Visual Tree window: over the charts of a Unity Editor Play mode's counters once they come; {game} is its run configuration's name.</note>
       </trans-unit>
+      <trans-unit id="UnsavedIn">
+        <source>The Unity Editor holds unsaved changes in {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर {files} में बिना सहेजे बदलाव रखे है</target>
+        <note>What a write of scenes or prefabs would go over; {files} their names, listed (Main.unity and Enemy.prefab).</note>
+      </trans-unit>
+      <trans-unit id="WriteOverAsked">
+        <source>Write Over What Unity Holds?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity जो रखे है उस पर लिखें?</target>
+        <note>The question's title before Passenger writes files the Unity Editor holds unsaved.</note>
+      </trans-unit>
+      <trans-unit id="WriteOverQuestion">
+        <source>{held}. Passenger writes {count, plural, one {that file} other {those files}} now. Saving in Unity afterwards writes over this change, and loading {count, plural, one {the file} other {the files}} there again loses what is unsaved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{held}। Passenger {count, plural, one {वह फ़ाइल} other {वे फ़ाइलें}} अभी लिखता है। इसके बाद Unity में सहेजने पर यह बदलाव मिट जाता है, और वहाँ {count, plural, one {फ़ाइल} other {फ़ाइलें}} फिर से लोड करने पर जो सहेजा नहीं गया वह खो जाता है।</target>
+        <note>The question before Passenger writes files the Unity Editor holds unsaved; {held} says which.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

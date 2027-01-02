@@ -1513,6 +1513,10 @@ The databases its files name</value>
     <value>{held}, which only the person may choose to write over: save it in Godot first</value>
     <comment>A change an agent asked for that would write over what the person's Godot editor holds of a file (GodotHolds), which only the person may choose to.</comment>
   </data>
+  <data name="HeldInUnity" xml:space="preserve">
+    <value>{held}, which only the person may choose to write over: save it in Unity first</value>
+    <comment>A change an agent asked for that would write over scenes or prefabs the person's Unity Editor holds unsaved; {held} says which.</comment>
+  </data>
   <data name="NothingToTidy" xml:space="preserve">
     <value>{what} found no file it lays out {of}</value>
     <comment>A run of Reformat Code, Code Cleanup or Optimize Imports (what) over what the Explorer has chosen (of, "of src/App") that holds no file it lays out.</comment>

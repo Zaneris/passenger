@@ -241,7 +241,7 @@ public sealed class GodotProjectPageTests
             window.OpenFolder(folder);
             Ui.Settle();
             string project = Path.Combine(PathNames.Canonical(folder), GodotProject.FileName);
-            window.EditorArea.HeldElsewhere = path => PathNames.Same(PathNames.Canonical(path), project) ? "Godot's editor holds project.godot" : null;
+            window.EditorArea.HeldElsewhere = path => PathNames.Same(PathNames.Canonical(path), project) ? new Passenger.App.Editors.HeldEdits(Passenger.Workspace.GameEngine.Godot, Words.Verbatim("Godot's editor holds project.godot"), Refusals.HeldInGodot("Godot's editor holds project.godot")) : null;
             List<string> asked = [];
             window.Confirm = (title, _, _) =>
             {

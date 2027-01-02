@@ -342,7 +342,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>Files left unsaved as an agent reads them, each with why where Passenger knows it.</summary>
     private string Unsaved(IEnumerable<OpenDocument> left) => string.Join(", ", left.Select(d => FileText.IsReadOnly(d.Path) ? $"{Relative(d.Path)} (read-only)"
-        : Editors.HeldElsewhere(d.Path) is { } held ? $"{Relative(d.Path)} ({Refusals.HeldInGodot(held).English})" : Relative(d.Path)));
+        : Editors.HeldElsewhere(d.Path) is { } held ? $"{Relative(d.Path)} ({held.ToAgent.English})" : Relative(d.Path)));
 
     /// <summary>As <see cref="SaveLandedAsync(CancellationToken)"/>, answering every file left unsaved instead.</summary>
     private async Task<IReadOnlyList<OpenDocument>> SavedLandedAsync(CancellationToken cancel)

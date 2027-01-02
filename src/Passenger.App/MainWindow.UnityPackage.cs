@@ -128,6 +128,7 @@ public partial class MainWindow
                 }
             }
         });
+        link.Hear("unsaved", (peer, told) => peer.Unsaved = [.. JsonMembers.Texts(told, "paths")]);
         link.Hear("compiled", (peer, told) => peer.Compiled(told));
         // A keep asked as the editor played, done once it stopped.
         link.Hear("kept", (peer, told) =>

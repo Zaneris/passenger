@@ -23,8 +23,8 @@ public partial class MainWindow
 {
     private void AddGodotAddon()
     {
-        Editors.HeldElsewhere = HeldInGodot;
-        Editors.WritingOver = WritingOverGodotAsync;
+        Editors.HeldElsewhere = HeldInEngine;
+        Editors.WritingOver = WritingOverEnginesAsync;
         // Saves come from any window of the process: each takes those of its own folder's scenes.
         Action<string, byte[]?, byte[]?> wrote = (path, _, _) => WroteForGodot(path);
         Text.FileText.Wrote += wrote;
