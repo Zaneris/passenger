@@ -82,6 +82,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} a besoin d’un composant COM absent de ce système</target>
         <note>Said in a control's place in a Windows Forms design where the control is not drawn: it shows a component Windows or another program registers (Internet Explorer's, for a WebBrowser); {type} the control's type.</note>
       </trans-unit>
+      <trans-unit id="ActiveX">
+        <source>{type} is an ActiveX control, and those run on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} est un contrôle ActiveX, et ceux-ci ne fonctionnent que sous Windows</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn, on macOS and Linux: it is an ActiveX control, which no system but Windows has; {type} the control's type, as AxWindowsMediaPlayer.</note>
+      </trans-unit>
       <trans-unit id="Gone">
         <source>Windows Forms no longer has {type}, on Windows either: {instead} takes its place</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms n’a plus {type}, même sous Windows : {instead} l’a remplacé</target>

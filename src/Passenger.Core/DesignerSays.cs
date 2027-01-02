@@ -51,6 +51,9 @@ public static class DesignerSays
 
     public static DesignerSaid NeedsComponent(string type) => Of($"{type} needs a COM component that isn't on this system", nameof(NeedsComponent), Text("type", type));
 
+    /// <summary>The same of an ActiveX control, off Windows: none is there for anyone to add.</summary>
+    public static DesignerSaid ActiveX(string type) => Of($"{type} is an ActiveX control, and those run on Windows alone", nameof(ActiveX), Text("type", type));
+
     public static DesignerSaid Gone(string type, string instead) => Of($"Windows Forms no longer has {type}, on Windows either: {instead} takes its place", nameof(Gone), Text("type", type), Text("instead", instead));
 
     public static DesignerSaid BuiltOnGone(string type, string on, string instead) =>

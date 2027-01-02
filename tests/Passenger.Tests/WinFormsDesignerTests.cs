@@ -455,7 +455,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
         Assert.Equal(FormWords.LiveNeitherDrawn(controls: 6, statements: 1).English, pane.Design.Status.English);
         Assert.Equal([DesignerSays.NeedsLibrary("AcmeGrid", "acmegrid64.dll").English, DesignerSays.Failed("Meter", "No sound card").English, DesignerSays.Failed("Viewer", "No viewer").English,
-            DesignerSays.Failed("Gauge", "No gauge").English, DesignerSays.Failed("Dial", "No needle").English, DesignerSays.NeedsComponent("Player").English],
+            DesignerSays.Failed("Gauge", "No gauge").English, DesignerSays.Failed("Dial", "No needle").English, (OperatingSystem.IsWindows() ? DesignerSays.NeedsComponent("Player") : DesignerSays.ActiveX("Player")).English],
             pane.Design.Components.Where(c => c.Stopped is not null).OrderBy(c => c.Y).Select(c => c.Stopped!.English));
         Assert.Equal(pane.Design.Components.Where(c => c.Stopped is not null).Select(c => c.Stopped!.English).Order(), pane.StoppedShown.Order());
         int menu = Array.FindIndex(File.ReadAllLines(file), l => l.Contains("new System.Windows.Forms.MainMenu()", StringComparison.Ordinal)) + 1;

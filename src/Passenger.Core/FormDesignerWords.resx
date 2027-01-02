@@ -76,6 +76,10 @@
     <value>{type} needs a COM component that isn't on this system</value>
     <comment>Said in a control's place in a Windows Forms design where the control is not drawn: it shows a component Windows or another program registers (Internet Explorer's, for a WebBrowser); {type} the control's type.</comment>
   </data>
+  <data name="ActiveX" xml:space="preserve">
+    <value>{type} is an ActiveX control, and those run on Windows alone</value>
+    <comment>Said in a control's place in a Windows Forms design where the control is not drawn, on macOS and Linux: it is an ActiveX control, which no system but Windows has; {type} the control's type, as AxWindowsMediaPlayer.</comment>
+  </data>
   <data name="Gone" xml:space="preserve">
     <value>Windows Forms no longer has {type}, on Windows either: {instead} takes its place</value>
     <comment>Why a Windows Forms design does not draw a control of .NET Framework's that today's .NET keeps by name alone, failing as it is made; {type} that type (MainMenu) and {instead} the one that took its place (MenuStrip), both as code names them.</comment>

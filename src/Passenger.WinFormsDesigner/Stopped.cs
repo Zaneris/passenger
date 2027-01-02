@@ -94,6 +94,8 @@ internal static partial class Stopped
                     return DesignerSays.CallsAbsent(type, function.Groups[1].Value, library.Groups[1].Value);
                 case DllNotFoundException when Quoted().Match(at.Message) is { Success: true } library:
                     return DesignerSays.NeedsLibrary(type, library.Groups[1].Value);
+                case COMException { HResult: ClassNotRegistered } when !OperatingSystem.IsWindows() && new StackTrace(at, false).GetFrames().Any(frame => frame.GetMethod()?.DeclaringType == typeof(AxHost)):
+                    return DesignerSays.ActiveX(type);
                 case COMException { HResult: ClassNotRegistered }:
                     return DesignerSays.NeedsComponent(type);
             }

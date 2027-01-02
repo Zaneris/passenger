@@ -82,6 +82,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} ਨੂੰ ਅਜਿਹਾ COM ਕੰਪੋਨੈਂਟ ਚਾਹੀਦਾ ਹੈ ਜੋ ਇਸ ਸਿਸਟਮ 'ਤੇ ਨਹੀਂ ਹੈ</target>
         <note>Said in a control's place in a Windows Forms design where the control is not drawn: it shows a component Windows or another program registers (Internet Explorer's, for a WebBrowser); {type} the control's type.</note>
       </trans-unit>
+      <trans-unit id="ActiveX">
+        <source>{type} is an ActiveX control, and those run on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} ਇੱਕ ActiveX ਕੰਟਰੋਲ ਹੈ, ਅਤੇ ਇਹ ਸਿਰਫ਼ Windows ’ਤੇ ਚੱਲਦੇ ਹਨ</target>
+        <note>Said in a control's place in a Windows Forms design where the control is not drawn, on macOS and Linux: it is an ActiveX control, which no system but Windows has; {type} the control's type, as AxWindowsMediaPlayer.</note>
+      </trans-unit>
       <trans-unit id="Gone">
         <source>Windows Forms no longer has {type}, on Windows either: {instead} takes its place</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms ਵਿੱਚ ਹੁਣ {type} ਨਹੀਂ ਹੈ, Windows 'ਤੇ ਵੀ ਨਹੀਂ: ਇਸ ਦੀ ਥਾਂ {instead} ਹੈ</target>
