@@ -75,7 +75,7 @@ public sealed class Win32AnswersTests
     public void Every_area_windows_was_asked_is_asked_here_once()
     {
         // A web page's are asked below, and the designer's by WinFormsAnswersTests.
-        string[] apart = ["Differs", "elements", "scripts", "queries", "says", "forms", "page-states", "page-least"];
+        string[] apart = ["Differs", "elements", "scripts", "queries", "says", "forms", "page-states", "page-least", "page-markup", "page-mode"];
         string[] told = [.. Directory.EnumerateFiles(Path.GetDirectoryName(Told("Differs.txt"))!, "*.txt").Select(file => Path.GetFileNameWithoutExtension(file)).Except(apart).Order(StringComparer.Ordinal)];
         string[] asked = [.. typeof(Win32AnswersTests).Assembly.GetTypes().SelectMany(type => type.GetMethods()).Where(method => method.Name == nameof(The_answers_windows_forms_runs_on_are_windows_own))
             .SelectMany(method => method.GetCustomAttributes<InlineDataAttribute>()).Select(each => (string)each.Data[0]!).Order(StringComparer.Ordinal)];
@@ -95,6 +95,8 @@ public sealed class Win32AnswersTests
         await HoldAsync("says", display);
         await HoldAsync("page-states", display);
         await HoldAsync("page-least", display);
+        await HoldAsync("page-markup", display);
+        await HoldAsync("page-mode", display);
     }
 
     private const string Lists = "lists", DarkLists = "dark-lists", Turned = "turned";

@@ -4,11 +4,18 @@ namespace FormsApp;
 /// changed in it.</summary>
 internal static class UnseenPages
 {
-    public const string Own = "own", Pool = "pool", Later = "later", Raises = "raises";
+    public const string Own = "own", Pool = "pool", Later = "later", Raises = "raises", Eleven = "version-11";
 
     public static void Run(string file, string way)
     {
         const int GivesUp = 30000, Stays = 2500;
+        if (way == Eleven)
+        {
+            // As an app asks for the ways of Internet Explorer 11, by its own name.
+            const string Emulation = @"Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_BROWSER_EMULATION";
+            using Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Emulation);
+            key.SetValue(Path.GetFileNameWithoutExtension(Application.ExecutablePath) + ".exe", 11001, Microsoft.Win32.RegistryValueKind.DWord);
+        }
         using Control nowhere = new();
         using Form form = new() { Text = "Later", ClientSize = new Size(300, 200) };
         using WebBrowser page = new() { Parent = nowhere, Size = new Size(640, 480) };
@@ -16,6 +23,7 @@ internal static class UnseenPages
         page.DocumentCompleted += (_, e) =>
         {
             Program.Say($"there {++there}, reads {page.Document?.Body?.InnerText}, as wide as its control {IsAsWide(page)}");
+            Program.Say($"its tags {(page.Document?.Body?.OuterHtml.Contains("<BODY", StringComparison.Ordinal) is true ? "in capitals" : "in small letters")}");
             if (way == Raises)
             {
                 Raise(page.Document!);

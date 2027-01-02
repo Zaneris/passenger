@@ -14,6 +14,9 @@ internal sealed class PageScripts(Browser browser)
     private readonly string key = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
     private readonly Dictionary<int, Element> known = [];
 
+    /// <summary>Whether its pages are read back in Internet Explorer's older ways, as a script asks it.</summary>
+    public string AreOld { get; } = PageWays.AreOld(PageWays.OfProgram());
+
     /// <summary>Which of the browser's pages it is about, counted.</summary>
     public int Page { get; private set; }
 

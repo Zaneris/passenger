@@ -66,6 +66,8 @@ internal static class Program
         ["pages"] = Pages.Ask,
         ["page-states"] = Pages.AskStates,
         ["page-least"] = Pages.AskLeast,
+        ["page-markup"] = Pages.AskMarkup,
+        ["page-mode"] = Pages.AskMode,
         ["elements"] = Pages.AskParts,
         ["addresses"] = Pages.AskAddresses,
         ["queries"] = Pages.AskQueries,

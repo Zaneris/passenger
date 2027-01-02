@@ -1,0 +1,48 @@
+'' with no doctype = String <P id=x>a</P>
+'' with a doctype = String <P id=x>a</P>
+'' with an older one = String <P id=x>a</P>
+'IE=5' with no doctype = String <P id=x>a</P>
+'IE=5' with a doctype = String <P id=x>a</P>
+'IE=5' with an older one = String <P id=x>a</P>
+'IE=7' with no doctype = String <P id=x>a</P>
+'IE=7' with a doctype = String <P id=x>a</P>
+'IE=7' with an older one = String <P id=x>a</P>
+'IE=8' with no doctype = String <P id=x>a</P>
+'IE=8' with a doctype = String <P id=x>a</P>
+'IE=8' with an older one = String <P id=x>a</P>
+'IE=9' with no doctype = String <p id="x">a</p>
+'IE=9' with a doctype = String <p id="x">a</p>
+'IE=9' with an older one = String <p id="x">a</p>
+'IE=10' with no doctype = String <p id="x">a</p>
+'IE=10' with a doctype = String <p id="x">a</p>
+'IE=10' with an older one = String <p id="x">a</p>
+'IE=11' with no doctype = String <p id="x">a</p>
+'IE=11' with a doctype = String <p id="x">a</p>
+'IE=11' with an older one = String <p id="x">a</p>
+'IE=edge' with no doctype = String <p id="x">a</p>
+'IE=edge' with a doctype = String <p id="x">a</p>
+'IE=edge' with an older one = String <p id="x">a</p>
+'IE=EmulateIE7' with no doctype = String <P id=x>a</P>
+'IE=EmulateIE7' with a doctype = String <P id=x>a</P>
+'IE=EmulateIE7' with an older one = String <P id=x>a</P>
+'IE=EmulateIE8' with no doctype = String <P id=x>a</P>
+'IE=EmulateIE8' with a doctype = String <P id=x>a</P>
+'IE=EmulateIE8' with an older one = String <P id=x>a</P>
+'IE=EmulateIE9' with no doctype = String <P id=x>a</P>
+'IE=EmulateIE9' with a doctype = String <p id="x">a</p>
+'IE=EmulateIE9' with an older one = String <P id=x>a</P>
+'IE=7,IE=9' with no doctype = String <p id="x">a</p>
+'IE=7,IE=9' with a doctype = String <p id="x">a</p>
+'IE=7,IE=9' with an older one = String <p id="x">a</p>
+'IE=9; IE=8' with no doctype = String <p id="x">a</p>
+'IE=9; IE=8' with a doctype = String <p id="x">a</p>
+'IE=9; IE=8' with an older one = String <p id="x">a</p>
+'IE=99' with no doctype = String <p id="x">a</p>
+'IE=99' with a doctype = String <p id="x">a</p>
+'IE=99' with an older one = String <p id="x">a</p>
+'chrome=1' with no doctype = String <P id=x>a</P>
+'chrome=1' with a doctype = String <P id=x>a</P>
+'chrome=1' with an older one = String <P id=x>a</P>
+'IE=edge,chrome=1' with no doctype = String <p id="x">a</p>
+'IE=edge,chrome=1' with a doctype = String <p id="x">a</p>
+'IE=edge,chrome=1' with an older one = String <p id="x">a</p>

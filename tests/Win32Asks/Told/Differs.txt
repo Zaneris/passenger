@@ -49,10 +49,7 @@ byhand | a hole in what is drawn on | Windows counts what GDI+ hands over as cut
 elements | a link pressed by the app | the page gone to is told as one the program goes to itself is
 elements | a class | class is an attribute as any other, which Internet Explorer has as className alone
 elements | a choice | a choice's value is told, where Internet Explorer has none to tell by that name
-elements | inner html | elements are written as today's browsers do, their names in small letters and each one ended
-elements | outer html | the same
-elements | one made and put in | the same
-elements | a style | a style is written as today's browsers do
+elements | inner html | each element is ended, where Internet Explorer leaves out an end that wasn't written
 elements | gives several | a list a script gives isn't handed over, which is told
 elements | gives a thing | the same of an object
 elements | written anew | a page written anew keeps the address of the one before and is complete at once, where Internet Explorer has it without one and unfinished until it is closed
@@ -99,10 +96,23 @@ page-least | made of '<b>' | the same
 page-least | made of '<input | the same
 page-least | made of 'two words' | a name with a blank in it is none to today's browsers
 page-least | empty: scrolled | an element with nothing in it has no height
-page-least | style | a style is written as today's browsers do
+page-least | style COLOR: Red | a style's value is written as it was given
 page-least | written into it | no title is made up for a page that has none
 page-least | a moment later | a page written anew is complete at once and at no place of its own
 page-least | frames | the frames of a page are not told apart
+page-markup | as it is: <dl><dt>a<dd>b</dl> | each element is ended, where Internet Explorer leaves out an end that wasn't written
+page-markup | as it is: <p align=center>a whole | the same
+page-markup | as it is: <form action='go'> | an attribute that says what is so without it is left in
+page-markup | as it is: <a href='other.html'> | an address is as it was written in a page that has none to begin from
+page-markup | as it is: <img src='pic.png' | the same
+page-markup | as it is: <span OWN=X> | a name of the page's own is in small letters, as today's browsers keep it
+page-markup | as it is: <span style='color:red;font-size:12px'> | a style is in the order it was written
+page-markup | as it is: <p class=MsoNormal style | a style's value is written as it was given
+page-markup | as it is: <td nowrap>a</td> within | an end with no beginning is left out
+page-markup | as it is: <!-- said -->a within | what is said before everything else is kept
+page-markup | as it is: <unknown>a</unknown> | an element Internet Explorer didn't know is one
+page-markup | as it is: <section>a</section> | the same
+page-markup | a page ends in test\n<script> | a script's tag stands on no line of its own
 pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
 pages | back | the same
 pages | forward | the same

@@ -1,0 +1,316 @@
+a page ends in test</body></html> = String 'test' 'test' '\r\n<BODY>test</BODY>'
+a page ends in test</body></html>\n = String 'test ' 'test ' '\r\n<BODY>test </BODY>'
+a page ends in test\n</body>\n</html>\n = String 'test ' 'test ' '\r\n<BODY>test </BODY>'
+a page ends in <p>test</p>\n</body>\n</html>\n = String 'test' '<P>test</P>' '\r\n<BODY><P>test</P></BODY>'
+a page ends in <b>test</b>\n</body> = String 'test ' '<B>test</B> ' '\r\n<BODY><B>test</B> </BODY>'
+a page ends in  test <b> </b> </body> = String 'test ' 'test <B></B>' '\r\n<BODY>test <B></B></BODY>'
+a page ends in test\n<script>var a;</script>\n</body> = String 'test ' 'test\r\n<SCRIPT>var a;</SCRIPT>\r\n ' '\r\n<BODY>test\r\n<SCRIPT>var a;</SCRIPT>\r\n </BODY>'
+IE=7: <p>one</p><p>two</p> within = String <P>one</P>\r\n<P>two</P>
+IE=7: <p>one</p><p>two</p> whole = String \r\n<P>one</P>
+IE=7: <p>one</p><p>two</p> text = String one\r\ntwo
+IE=7: <div id=x></div> within = String <DIV id=x></DIV>
+IE=7: <div id=x></div> whole = String \r\n<DIV id=x></DIV>
+IE=7: <div id=x></div> text = null
+IE=7: <div>a<div>b</div>c</div> within = String <DIV>a\r\n<DIV>b</DIV>c</DIV>
+IE=7: <div>a<div>b</div>c</div> whole = String \r\n<DIV>a\r\n<DIV>b</DIV>c</DIV>
+IE=7: <div>a<div>b</div>c</div> text = String a\r\nb\r\nc
+IE=7: <b>a<p>b</p></b> within = String <B>a\r\n<P>b</P></B>
+IE=7: <b>a<p>b</p></b> whole = String <B>a\r\n<P>b</P></B>
+IE=7: <b>a<p>b</p></b> text = String a\r\nb
+IE=7: <span class='one two'>a</span> within = String <SPAN class="one two">a</SPAN>
+IE=7: <span class='one two'>a</span> whole = String <SPAN class="one two">a</SPAN>
+IE=7: <span class='one two'>a</span> text = String a
+IE=7: <hr> within = String <HR>
+IE=7: <hr> whole = String \r\n<HR>
+IE=7: <hr> text = null
+IE=7: <input disabled value='a b'> within = String <INPUT disabled value="a b">
+IE=7: <input disabled value='a b'> whole = String <INPUT disabled value="a b">
+IE=7: <input disabled value='a b'> text = null
+IE=8: <p>one</p><p>two</p> within = String <P>one</P>\r\n<P>two</P>
+IE=8: <p>one</p><p>two</p> whole = String \r\n<P>one</P>
+IE=8: <p>one</p><p>two</p> text = String one\r\ntwo
+IE=8: <div id=x></div> within = String <DIV id=x></DIV>
+IE=8: <div id=x></div> whole = String \r\n<DIV id=x></DIV>
+IE=8: <div id=x></div> text = null
+IE=8: <div>a<div>b</div>c</div> within = String <DIV>a\r\n<DIV>b</DIV>c</DIV>
+IE=8: <div>a<div>b</div>c</div> whole = String \r\n<DIV>a\r\n<DIV>b</DIV>c</DIV>
+IE=8: <div>a<div>b</div>c</div> text = String a\r\nb\r\nc
+IE=8: <b>a<p>b</p></b> within = String <B>a\r\n<P>b</P></B>
+IE=8: <b>a<p>b</p></b> whole = String <B>a\r\n<P>b</P></B>
+IE=8: <b>a<p>b</p></b> text = String a\r\nb
+IE=8: <span class='one two'>a</span> within = String <SPAN class="one two">a</SPAN>
+IE=8: <span class='one two'>a</span> whole = String <SPAN class="one two">a</SPAN>
+IE=8: <span class='one two'>a</span> text = String a
+IE=8: <hr> within = String <HR>
+IE=8: <hr> whole = String \r\n<HR>
+IE=8: <hr> text = null
+IE=8: <input disabled value='a b'> within = String <INPUT disabled value="a b">
+IE=8: <input disabled value='a b'> whole = String <INPUT disabled value="a b">
+IE=8: <input disabled value='a b'> text = null
+IE=9: <p>one</p><p>two</p> within = String <p>one</p><p>two</p>
+IE=9: <p>one</p><p>two</p> whole = String <p>one</p>
+IE=9: <p>one</p><p>two</p> text = String one\r\n\r\ntwo
+IE=9: <div id=x></div> within = String <div id="x"></div>
+IE=9: <div id=x></div> whole = String <div id="x"></div>
+IE=9: <div id=x></div> text = null
+IE=9: <div>a<div>b</div>c</div> within = String <div>a<div>b</div>c</div>
+IE=9: <div>a<div>b</div>c</div> whole = String <div>a<div>b</div>c</div>
+IE=9: <div>a<div>b</div>c</div> text = String a\r\nb\r\nc
+IE=9: <b>a<p>b</p></b> within = String <b>a<p>b</p></b>
+IE=9: <b>a<p>b</p></b> whole = String <b>a<p>b</p></b>
+IE=9: <b>a<p>b</p></b> text = String a\r\nb
+IE=9: <span class='one two'>a</span> within = String <span class="one two">a</span>
+IE=9: <span class='one two'>a</span> whole = String <span class="one two">a</span>
+IE=9: <span class='one two'>a</span> text = String a
+IE=9: <hr> within = String <hr>
+IE=9: <hr> whole = String <hr>
+IE=9: <hr> text = null
+IE=9: <input disabled value='a b'> within = String <input disabled="" value="a b">
+IE=9: <input disabled value='a b'> whole = String <input disabled="" value="a b">
+IE=9: <input disabled value='a b'> text = null
+IE=10: <p>one</p><p>two</p> within = String <p>one</p><p>two</p>
+IE=10: <p>one</p><p>two</p> whole = String <p>one</p>
+IE=10: <p>one</p><p>two</p> text = String one\r\n\r\ntwo
+IE=10: <div id=x></div> within = String <div id="x"></div>
+IE=10: <div id=x></div> whole = String <div id="x"></div>
+IE=10: <div id=x></div> text = null
+IE=10: <div>a<div>b</div>c</div> within = String <div>a<div>b</div>c</div>
+IE=10: <div>a<div>b</div>c</div> whole = String <div>a<div>b</div>c</div>
+IE=10: <div>a<div>b</div>c</div> text = String a\r\nb\r\nc
+IE=10: <b>a<p>b</p></b> within = String <b>a<p>b</p></b>
+IE=10: <b>a<p>b</p></b> whole = String <b>a<p>b</p></b>
+IE=10: <b>a<p>b</p></b> text = String a\r\nb
+IE=10: <span class='one two'>a</span> within = String <span class="one two">a</span>
+IE=10: <span class='one two'>a</span> whole = String <span class="one two">a</span>
+IE=10: <span class='one two'>a</span> text = String a
+IE=10: <hr> within = String <hr>
+IE=10: <hr> whole = String <hr>
+IE=10: <hr> text = null
+IE=10: <input disabled value='a b'> within = String <input disabled="" value="a b">
+IE=10: <input disabled value='a b'> whole = String <input disabled="" value="a b">
+IE=10: <input disabled value='a b'> text = null
+IE=edge: <p>one</p><p>two</p> within = String <p>one</p><p>two</p>
+IE=edge: <p>one</p><p>two</p> whole = String <p>one</p>
+IE=edge: <p>one</p><p>two</p> text = String one\r\n\r\ntwo
+IE=edge: <div id=x></div> within = String <div id="x"></div>
+IE=edge: <div id=x></div> whole = String <div id="x"></div>
+IE=edge: <div id=x></div> text = null
+IE=edge: <div>a<div>b</div>c</div> within = String <div>a<div>b</div>c</div>
+IE=edge: <div>a<div>b</div>c</div> whole = String <div>a<div>b</div>c</div>
+IE=edge: <div>a<div>b</div>c</div> text = String a\r\nb\r\nc
+IE=edge: <b>a<p>b</p></b> within = String <b>a<p>b</p></b>
+IE=edge: <b>a<p>b</p></b> whole = String <b>a<p>b</p></b>
+IE=edge: <b>a<p>b</p></b> text = String a\r\nb
+IE=edge: <span class='one two'>a</span> within = String <span class="one two">a</span>
+IE=edge: <span class='one two'>a</span> whole = String <span class="one two">a</span>
+IE=edge: <span class='one two'>a</span> text = String a
+IE=edge: <hr> within = String <hr>
+IE=edge: <hr> whole = String <hr>
+IE=edge: <hr> text = null
+IE=edge: <input disabled value='a b'> within = String <input disabled="" value="a b">
+IE=edge: <input disabled value='a b'> whole = String <input disabled="" value="a b">
+IE=edge: <input disabled value='a b'> text = null
+as it is: plain within = String plain
+as it is: plain whole = null
+as it is: plain text = String plain
+as it is: a <b>bold</b> <i>word</i> within = String a <B>bold</B> <I>word</I>
+as it is: a <b>bold</b> <i>word</i> whole = null
+as it is: a <b>bold</b> <i>word</i> text = String a bold word
+as it is: <p>one</p><p>two</p> within = String <P>one</P>\r\n<P>two</P>
+as it is: <p>one</p><p>two</p> whole = String \r\n<P>one</P>
+as it is: <p>one</p><p>two</p> text = String one\r\ntwo
+as it is: <p>one</p>after within = String <P>one</P>after
+as it is: <p>one</p>after whole = String \r\n<P>one</P>
+as it is: <p>one</p>after text = String one\r\nafter
+as it is: before<p>one</p> within = String before\r\n<P>one</P>
+as it is: before<p>one</p> whole = null
+as it is: before<p>one</p> text = String before\r\none
+as it is: <div>a<div>b</div>c</div> within = String <DIV>a\r\n<DIV>b</DIV>c</DIV>
+as it is: <div>a<div>b</div>c</div> whole = String \r\n<DIV>a\r\n<DIV>b</DIV>c</DIV>
+as it is: <div>a<div>b</div>c</div> text = String a\r\nb\r\nc
+as it is: <div><p>a</p></div> within = String <DIV>\r\n<P>a</P></DIV>
+as it is: <div><p>a</p></div> whole = String \r\n<DIV><P>a</P></DIV>
+as it is: <div><p>a</p></div> text = String a
+as it is: <div><span>a</span></div><span>b</span> within = String <DIV><SPAN>a</SPAN></DIV><SPAN>b</SPAN>
+as it is: <div><span>a</span></div><span>b</span> whole = String \r\n<DIV><SPAN>a</SPAN></DIV>
+as it is: <div><span>a</span></div><span>b</span> text = String a\r\nb
+as it is: <h1>a</h1><h2>b</h2> within = String <H1>a</H1>\r\n<H2>b</H2>
+as it is: <h1>a</h1><h2>b</h2> whole = String \r\n<H1>a</H1>
+as it is: <h1>a</h1><h2>b</h2> text = String a\r\nb
+as it is: one<br>two<br/>three within = String one<BR>two<BR>three
+as it is: one<br>two<br/>three whole = null
+as it is: one<br>two<br/>three text = String one\r\ntwo\r\nthree
+as it is: <hr> within = String <HR>
+as it is: <hr> whole = String \r\n<HR>
+as it is: <hr> text = null
+as it is: <ul><li>a</li><li>b</li></ul> within = String <UL>\r\n<LI>a</LI>\r\n<LI>b</LI></UL>
+as it is: <ul><li>a</li><li>b</li></ul> whole = String \r\n<UL><LI>a</LI>\r\n<LI>b</LI></UL>
+as it is: <ul><li>a</li><li>b</li></ul> text = String a\r\nb
+as it is: <ol><li>a<ul><li>b</ul></ol> within = String <OL>\r\n<LI>a\r\n<UL>\r\n<LI>b</LI></UL></LI></OL>
+as it is: <ol><li>a<ul><li>b</ul></ol> whole = String \r\n<OL><LI>a\r\n<UL>\r\n<LI>b</LI></UL></LI></OL>
+as it is: <ol><li>a<ul><li>b</ul></ol> text = String a\r\nb
+as it is: <dl><dt>a<dd>b</dl> within = String <DL>\r\n<DT>a\r\n<DD>b</DD></DL>
+as it is: <dl><dt>a<dd>b</dl> whole = String \r\n<DL><DT>a\r\n<DD>b</DD></DL>
+as it is: <dl><dt>a<dd>b</dl> text = String a\r\nb
+as it is: <table><tr><td>a</td><td>b</td></tr></table> within = String <TABLE>\r\n<TBODY>\r\n<TR>\r\n<TD>a</TD>\r\n<TD>b</TD></TR></TBODY></TABLE>
+as it is: <table><tr><td>a</td><td>b</td></tr></table> whole = String \r\n<TABLE><TBODY>\r\n<TR>\r\n<TD>a</TD>\r\n<TD>b</TD></TR></TBODY></TABLE>
+as it is: <table><tr><td>a</td><td>b</td></tr></table> text = String ab
+as it is: <table border=1><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table> within = String <TABLE border=1>\r\n<THEAD>\r\n<TR>\r\n<TH>a</TH></TR></THEAD>\r\n<TBODY>\r\n<TR>\r\n<TD>b</TD></TR></TBODY></TABLE>
+as it is: <table border=1><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table> whole = String \r\n<TABLE border=1><THEAD>\r\n<TR>\r\n<TH>a</TH></TR></THEAD>\r\n<TBODY>\r\n<TR>\r\n<TD>b</TD></TR></TBODY></TABLE>
+as it is: <table border=1><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table> text = String a\r\nb
+as it is: <pre>a\n  b</pre> within = String <PRE>a\r\n  b</PRE>
+as it is: <pre>a\n  b</pre> whole = String <PRE>a\r\n  b</PRE>
+as it is: <pre>a\n  b</pre> text = String a\r\n  b
+as it is: <blockquote>a</blockquote> within = String <BLOCKQUOTE>a</BLOCKQUOTE>
+as it is: <blockquote>a</blockquote> whole = String \r\n<BLOCKQUOTE>a</BLOCKQUOTE>
+as it is: <blockquote>a</blockquote> text = String a
+as it is: <center>a</center> within = String <CENTER>a</CENTER>
+as it is: <center>a</center> whole = String \r\n<CENTER>a</CENTER>
+as it is: <center>a</center> text = String a
+as it is: <form action='go'><input type=text name=n value=v><textarea rows=2>a\nb</textarea><select><option value=1 selected>x</option><option>y</option></select><button>c</button></form> within = String <FORM action=go><INPUT value=v name=n><TEXTAREA>a\r\nb</TEXTAREA><SELECT><OPTION selected value=1>x</OPTION><OPTION>y</OPTION></SELECT><BUTTON>c</BUTTON></FORM>
+as it is: <form action='go'><input type=text name=n value=v><textarea rows=2>a\nb</textarea><select><option value=1 selected>x</option><option>y</option></select><button>c</button></form> whole = String \r\n<FORM action=go><INPUT value=v name=n><TEXTAREA>a\r\nb</TEXTAREA><SELECT><OPTION selected value=1>x</OPTION><OPTION>y</OPTION></SELECT><BUTTON>c</BUTTON></FORM>
+as it is: <form action='go'><input type=text name=n value=v><textarea rows=2>a\nb</textarea><select><option value=1 selected>x</option><option>y</option></select><button>c</button></form> text = String a\r\nbxyc
+as it is: <a href='other.html'>a</a> within = String <A href="about:other.html">a</A>
+as it is: <a href='other.html'>a</a> whole = String <A href="about:other.html">a</A>
+as it is: <a href='other.html'>a</a> text = String a
+as it is: <a href='http://example.org/x?a=1&amp;b=2'>a</a> within = String <A href="http://example.org/x?a=1&amp;b=2">a</A>
+as it is: <a href='http://example.org/x?a=1&amp;b=2'>a</a> whole = String <A href="http://example.org/x?a=1&amp;b=2">a</A>
+as it is: <a href='http://example.org/x?a=1&amp;b=2'>a</a> text = String a
+as it is: <a href='#here' name=there>a</a> within = String <A href="about:blank#here" name=there>a</A>
+as it is: <a href='#here' name=there>a</a> whole = String <A href="about:blank#here" name=there>a</A>
+as it is: <a href='#here' name=there>a</a> text = String a
+as it is: <img src='pic.png' width=10 height=20 alt='a b'> within = String <IMG alt="a b" src="about:pic.png" width=10 height=20>
+as it is: <img src='pic.png' width=10 height=20 alt='a b'> whole = String <IMG alt="a b" src="about:pic.png" width=10 height=20>
+as it is: <img src='pic.png' width=10 height=20 alt='a b'> text = null
+as it is: <span class=one>a</span> within = String <SPAN class=one>a</SPAN>
+as it is: <span class=one>a</span> whole = String <SPAN class=one>a</SPAN>
+as it is: <span class=one>a</span> text = String a
+as it is: <span class='one two'>a</span> within = String <SPAN class="one two">a</SPAN>
+as it is: <span class='one two'>a</span> whole = String <SPAN class="one two">a</SPAN>
+as it is: <span class='one two'>a</span> text = String a
+as it is: <span id='a-b'>a</span> within = String <SPAN id=a-b>a</SPAN>
+as it is: <span id='a-b'>a</span> whole = String <SPAN id=a-b>a</SPAN>
+as it is: <span id='a-b'>a</span> text = String a
+as it is: <span id='a_b'>a</span> within = String <SPAN id=a_b>a</SPAN>
+as it is: <span id='a_b'>a</span> whole = String <SPAN id=a_b>a</SPAN>
+as it is: <span id='a_b'>a</span> text = String a
+as it is: <span id='a.b'>a</span> within = String <SPAN id=a.b>a</SPAN>
+as it is: <span id='a.b'>a</span> whole = String <SPAN id=a.b>a</SPAN>
+as it is: <span id='a.b'>a</span> text = String a
+as it is: <span id='1'>a</span> within = String <SPAN id=1>a</SPAN>
+as it is: <span id='1'>a</span> whole = String <SPAN id=1>a</SPAN>
+as it is: <span id='1'>a</span> text = String a
+as it is: <span title='it&quot;s'>a</span> within = String <SPAN title='it"s'>a</SPAN>
+as it is: <span title='it&quot;s'>a</span> whole = String <SPAN title='it"s'>a</SPAN>
+as it is: <span title='it&quot;s'>a</span> text = String a
+as it is: <span title="it's">a</span> within = String <SPAN title="it's">a</SPAN>
+as it is: <span title="it's">a</span> whole = String <SPAN title="it's">a</SPAN>
+as it is: <span title="it's">a</span> text = String a
+as it is: <span title=''>a</span> within = String <SPAN title="">a</SPAN>
+as it is: <span title=''>a</span> whole = String <SPAN title="">a</SPAN>
+as it is: <span title=''>a</span> text = String a
+as it is: <span own='x'>a</span> within = String <SPAN own="x">a</SPAN>
+as it is: <span own='x'>a</span> whole = String <SPAN own="x">a</SPAN>
+as it is: <span own='x'>a</span> text = String a
+as it is: <span OWN=X>a</span> within = String <SPAN OWN="X">a</SPAN>
+as it is: <span OWN=X>a</span> whole = String <SPAN OWN="X">a</SPAN>
+as it is: <span OWN=X>a</span> text = String a
+as it is: <span data-it='x y'>a</span> within = String <SPAN data-it="x y">a</SPAN>
+as it is: <span data-it='x y'>a</span> whole = String <SPAN data-it="x y">a</SPAN>
+as it is: <span data-it='x y'>a</span> text = String a
+as it is: <span style='color:red;font-size:12px'>a</span> within = String <SPAN style="FONT-SIZE: 12px; COLOR: red">a</SPAN>
+as it is: <span style='color:red;font-size:12px'>a</span> whole = String <SPAN style="FONT-SIZE: 12px; COLOR: red">a</SPAN>
+as it is: <span style='color:red;font-size:12px'>a</span> text = String a
+as it is: <span style='background:#ff0000'>a</span> within = String <SPAN style="BACKGROUND: #ff0000">a</SPAN>
+as it is: <span style='background:#ff0000'>a</span> whole = String <SPAN style="BACKGROUND: #ff0000">a</SPAN>
+as it is: <span style='background:#ff0000'>a</span> text = String a
+as it is: <div onclick='go()'>a</div> within = String <DIV onclick=go()>a</DIV>
+as it is: <div onclick='go()'>a</div> whole = String \r\n<DIV onclick=go()>a</DIV>
+as it is: <div onclick='go()'>a</div> text = String a
+as it is: <div onclick="go('a b')">a</div> within = String <DIV onclick="go('a b')">a</DIV>
+as it is: <div onclick="go('a b')">a</div> whole = String \r\n<DIV onclick="go('a b')">a</DIV>
+as it is: <div onclick="go('a b')">a</div> text = String a
+as it is: <input type=checkbox checked> within = String <INPUT CHECKED type=checkbox>
+as it is: <input type=checkbox checked> whole = String <INPUT CHECKED type=checkbox>
+as it is: <input type=checkbox checked> text = null
+as it is: <input disabled readonly value='a b'> within = String <INPUT disabled readOnly value="a b">
+as it is: <input disabled readonly value='a b'> whole = String <INPUT disabled readOnly value="a b">
+as it is: <input disabled readonly value='a b'> text = null
+as it is: <td nowrap>a</td> within = String a</TD>
+as it is: <td nowrap>a</td> whole = null
+as it is: <td nowrap>a</td> text = String a
+as it is: <font color=red size=2>a</font> within = String <FONT color=red size=2>a</FONT>
+as it is: <font color=red size=2>a</font> whole = String <FONT color=red size=2>a</FONT>
+as it is: <font color=red size=2>a</font> text = String a
+as it is: &lt;b&gt; &amp; &quot; ' &nbsp; &copy; &eacute; &#8364; within = String &lt;b&gt; &amp; " ' &nbsp; © é €
+as it is: &lt;b&gt; &amp; &quot; ' &nbsp; &copy; &eacute; &#8364; whole = null
+as it is: &lt;b&gt; &amp; &quot; ' &nbsp; &copy; &eacute; &#8364; text = String <b> & " '   © é €
+as it is: a  b   c within = String a b c
+as it is: a  b   c whole = null
+as it is: a  b   c text = String a b c
+as it is:  a  within = String a 
+as it is:  a  whole = null
+as it is:  a  text = String a 
+as it is: <p> a </p>\n<p> b </p> within = String <P>a </P>\r\n<P>b </P>
+as it is: <p> a </p>\n<p> b </p> whole = String \r\n<P>a </P>
+as it is: <p> a </p>\n<p> b </p> text = String a \r\nb 
+as it is: <!-- said -->a within = String a
+as it is: <!-- said -->a whole = null
+as it is: <!-- said -->a text = String a
+as it is: <b></b> within = String <B></B>
+as it is: <b></b> whole = String <B></B>
+as it is: <b></b> text = null
+as it is: <p></p> within = String <P></P>
+as it is: <p></p> whole = String \r\n<P></P>
+as it is: <p></p> text = null
+as it is: <div></div> within = String <DIV></DIV>
+as it is: <div></div> whole = String \r\n<DIV></DIV>
+as it is: <div></div> text = null
+as it is: <unknown>a</unknown> within = String a</UNKNOWN>
+as it is: <unknown>a</unknown> whole = null
+as it is: <unknown>a</unknown> text = String a
+as it is: <section>a</section> within = String a</SECTION>
+as it is: <section>a</section> whole = null
+as it is: <section>a</section> text = String a
+as it is: <b>a<p>b</p></b> within = String <B>a\r\n<P>b</P></B>
+as it is: <b>a<p>b</p></b> whole = String <B>a\r\n<P>b</P></B>
+as it is: <b>a<p>b</p></b> text = String a\r\nb
+as it is: <p align=center>a within = String <P align=center>a</P>
+as it is: <p align=center>a whole = String \r\n<P align=center>a
+as it is: <p align=center>a text = String a
+as it is: <div>\n  <p>a</p>\n  <p>b</p>\n</div> within = String <DIV>\r\n<P>a</P>\r\n<P>b</P></DIV>
+as it is: <div>\n  <p>a</p>\n  <p>b</p>\n</div> whole = String \r\n<DIV><P>a</P>\r\n<P>b</P></DIV>
+as it is: <div>\n  <p>a</p>\n  <p>b</p>\n</div> text = String a\r\nb
+as it is: <address>a</address> within = String <ADDRESS>a</ADDRESS>
+as it is: <address>a</address> whole = String \r\n<ADDRESS>a</ADDRESS>
+as it is: <address>a</address> text = String a
+as it is: <fieldset><legend>a</legend>b</fieldset> within = String <FIELDSET><LEGEND>a</LEGEND>b</FIELDSET>
+as it is: <fieldset><legend>a</legend>b</fieldset> whole = String \r\n<FIELDSET><LEGEND>a</LEGEND>b</FIELDSET>
+as it is: <fieldset><legend>a</legend>b</fieldset> text = String ab
+as it is: <iframe></iframe> within = String <IFRAME></IFRAME>
+as it is: <iframe></iframe> whole = String <IFRAME></IFRAME>
+as it is: <iframe></iframe> text = null
+as it is: <object></object> within = String <OBJECT></OBJECT>
+as it is: <object></object> whole = String \r\n<OBJECT></OBJECT>
+as it is: <object></object> text = null
+as it is: <map name=m><area href='x'></map> within = String <MAP name=m><AREA href="x"></MAP>
+as it is: <map name=m><area href='x'></map> whole = String <MAP name=m><AREA href="x"></MAP>
+as it is: <map name=m><area href='x'></map> text = null
+as it is: <label for=x>a</label> within = String <LABEL for=x>a</LABEL>
+as it is: <label for=x>a</label> whole = String <LABEL for=x>a</LABEL>
+as it is: <label for=x>a</label> text = String a
+as it is: <nobr>a</nobr> within = String <NOBR>a</NOBR>
+as it is: <nobr>a</nobr> whole = String <NOBR>a</NOBR>
+as it is: <nobr>a</nobr> text = String a
+as it is: <div align=right id=i class=c title=t lang=en dir=rtl>a</div> within = String <DIV lang=en id=i title=t class=c dir=rtl align=right>a</DIV>
+as it is: <div align=right id=i class=c title=t lang=en dir=rtl>a</div> whole = String \r\n<DIV lang=en id=i title=t class=c dir=rtl align=right>a</DIV>
+as it is: <div align=right id=i class=c title=t lang=en dir=rtl>a</div> text = String a
+as it is: <p class=MsoNormal style='margin:0'>a</p> within = String <P class=MsoNormal style="MARGIN: 0px">a</P>
+as it is: <p class=MsoNormal style='margin:0'>a</p> whole = String \r\n<P class=MsoNormal style="MARGIN: 0px">a</P>
+as it is: <p class=MsoNormal style='margin:0'>a</p> text = String a
+as it is: <div id=x></div> within = String <DIV id=x></DIV>
+as it is: <div id=x></div> whole = String \r\n<DIV id=x></DIV>
+as it is: <div id=x></div> text = null
+as it is: <input disabled value='a b'> within = String <INPUT disabled value="a b">
+as it is: <input disabled value='a b'> whole = String <INPUT disabled value="a b">
+as it is: <input disabled value='a b'> text = null

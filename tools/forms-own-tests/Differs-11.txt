@@ -2,7 +2,7 @@
 # Windows fails 15 of its own where these were run with a screen (Windows-11.txt), 11 of them among these, where that is said.
 # tests: 16250
 # failed on Linux: 199 of 16250
-# failed on Linux, of web pages: 31 of 522
+# failed on Linux, of web pages: 23 of 522
 # failed on macOS: 199 of 16250
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterDisabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.ArgumentException) Actual: typeof(System.IO.DirectoryNotFoundException) -
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterEnabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.PlatformNotSupportedException) Actual: typeof(System.IO.DirectoryNotFound
@@ -123,32 +123,24 @@ System.Windows.Forms.Tests.DragDropFormatTests.DragDropFormat_Set_GetData_Return
 System.Windows.Forms.Tests.DragDropFormatTests.DragDropFormat_Set_RefreshData_ReturnsExpected | the values it is given are made by a call of .NET's own COM in the tests, which refuses off Windows
 System.Windows.Forms.Tests.FileDialogTests.FileDialog_GetMultiselectFiles_ReturnsExpected | the rest; not looked into: Assert.Equal() Failure: Collections differ at index 0 ↓ (pos 7) Expected: \"C:\\\\test\\\\testfile.txt\" Actual: \"C:\\\…/" ↑ (pos 7)
 System.Windows.Forms.Tests.GroupBoxTests.GroupBox_ModernVisualStyles_TiledBackgroundImageUsesClientOrigin | the rest; not looked into: Assert.Equal() Failure: Values differ Expected: -16776961 Actual: -65536
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ActiveElement_GetNoActiveElement_ReturnsNull | web pages; not looked into: Assert.Null() Failure: Value is not null Expected: null Actual: HtmlElement { All = [···], CanHaveChildren = True, Children = [···], ClientRectangle = {X=0,Y=0,
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_All_GetEmpty_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 4 Actual: 3
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Body_GetNoBody_ReturnsNull | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ContextMenuShowing_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_CreateElement_Invoke_ReturnsExpected | web pages; not looked into: System.NullReferenceException : Object reference not set to an instance of an object.
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_DomDocument_Get_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Stop_InvokeEvent_Success | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Write_InvokeEmpty_Success | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 1) Expected: \"<P>Hi</P>\" Actual: \"<p>Hi</p>\" ↑ (pos 1)
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Write_InvokeNotEmpty_Success | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 1) Expected: \"<P>Hi</P>\" Actual: \"<p>Hi</p>\" ↑ (pos 1)
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ActiveElement_GetNoActiveElement_ReturnsNull | web pages; an element without the keys leaves them to the body, where Internet Explorer has none then
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_All_GetEmpty_ReturnsExpected | web pages; no title is made up for a page that has none
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Body_GetNoBody_ReturnsNull | web pages; takes the body out of the page by COM itself, which is not answered
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ContextMenuShowing_InvokeEvent_Success | web pages; not answered: the web view asks nobody before its menu comes
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_CreateElement_Invoke_ReturnsExpected | web pages; an element without a name is none to today's browsers
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_DomDocument_Get_ReturnsExpected | web pages; needs Internet Explorer itself: asks for an object of COM's own
+System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Stop_InvokeEvent_Success | web pages; not answered
 System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_ClientRectangle_Get_ReturnsExpected | web pages; the system's web view gives every element its size, where Internet Explorer's older ways give none to one without a layout of its own
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DomElement_Get_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerHtml_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"undefined\"
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerHtml_GetOnAttribute_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 1) Expected: \"<P>InnerText</P>\" Actual: \"<p>InnerText</p>\" ↑ (pos 1)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerHtml_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"undefined\"
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerText_GetWithInnerText_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 9) Expected: \"InnerText\\nMoreText\" Actual: \"InnerText\…/" ↑ (pos 9)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InvokeMember_MemberExists_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: Actual: value
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"\\n<DIV id=id></DIV>\" Actual: \"<div id=\"id\">undefined</div>\" ↑ (pos 0)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetEmpty_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"\\n<DIV id=id></DIV>\" Actual: \"<div id=\"id\"></div>\" ↑ (pos 0)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetOnAttribute_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"\\n<DIV id=id><P>OuterText</P></DIV>\" Actual: \"<div id=\"id\"><p>OuterText</p></div>\" ↑ (pos 0)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"\\n<DIV id=id></DIV>\" Actual: \"<div id=\"id\"></div>\" ↑ (pos 0)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterText_GetWithOuterText_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 9) Expected: \"OuterText\\nMoreText\" Actual: \"OuterText\…/" ↑ (pos 9)
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Style_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"\"
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Style_GetOnAttribute_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"\"
-System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_Style_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ Expected: null Actual: \"\"
-System.Windows.Forms.Tests.HtmlWindowTests.HtmlWindow_DomWindow_Get_ReturnsExpected | web pages; not looked into: Expected boolean to be True, but found False.
-System.Windows.Forms.Tests.HtmlWindowTests.HtmlWindow_NavigateAround_MaintainsEquality | web pages; not looked into: Expected object to be System.Windows.Forms.HtmlWindow { Document = System.Windows.Forms.HtmlDocument { ActiveElement = System.Windows.Forms.HtmlElement { All = 
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_DomElement_Get_ReturnsExpected | web pages; needs Internet Explorer itself: asks for an object of COM's own
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InnerText_GetWithInnerText_ReturnsExpected | web pages; compares the page's end of a line, Windows' two characters, with the system's one
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_InvokeMember_MemberExists_ReturnsExpected | web pages; an attribute is found whichever way its letters are written
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetCustomValueSet_ReturnsExpected | web pages; the same
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetEmpty_ReturnsExpected | web pages; the same
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_GetOnAttribute_ReturnsExpected | web pages; the same
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterHtml_Set_GetReturnsExpected | web pages; the same
+System.Windows.Forms.Tests.HtmlElementTests.HtmlElement_OuterText_GetWithOuterText_ReturnsExpected | web pages; the same
+System.Windows.Forms.Tests.HtmlWindowTests.HtmlWindow_DomWindow_Get_ReturnsExpected | web pages; needs Internet Explorer itself: asks for an object of COM's own
+System.Windows.Forms.Tests.HtmlWindowTests.HtmlWindow_NavigateAround_MaintainsEquality | web pages; the frames of a page are not told apart
 System.Windows.Forms.Tests.ImageCollectionTests.ImageCollection_AddRange_NonBitmapImage_ThrowsArgumentException | the rest; not looked into: System.NotImplementedException : Not implemented.
 System.Windows.Forms.Tests.ImageCollectionTests.ImageCollection_Add_NonBitmapImage_ThrowsArgumentException | the rest; not looked into: System.NotImplementedException : Not implemented.
 System.Windows.Forms.Tests.ImageCollectionTests.ImageCollection_Contains_ThrowsNotSupportedException | the values it is given can't be made: metafiles, which are drawn by nothing here; not looked into
@@ -229,8 +221,8 @@ System.Windows.Forms.Tests.ToolStripTests.ToolStrip_AllowDrop_SetWithHandleNonST
 System.Windows.Forms.Tests.ToolStripTests.ToolStrip_AllowItemReorder_SetWithHandleNonSTAThread_ThrowsInvalidOperationException | the rest; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.InvalidOperationException)
 System.Windows.Forms.Tests.ToolStripTests.ToolStrip_KeyboardAccelerators_ReturnsExpected | Windows fails it too where these were run: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.ToolStripTests.ToolStrip_RendersBackgroundCorrectly | metafiles, which are drawn by nothing here; not looked into: System.ComponentModel.Win32Exception : Could not create metafile
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_AttachInterfaces_InvokeWithInstance_Success | web pages; not looked into: System.ArgumentNullException : Value cannot be null. (Parameter 'type')
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_AttachInterfaces_Invoke_Success | web pages; not looked into: System.ArgumentNullException : Value cannot be null. (Parameter 'type')
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Ctor_Default | web pages; not looked into: System.IO.FileNotFoundException : …/mshtml.dll
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_NavigateToFileFolder | web pages; not looked into: Expected string to be \"file:///C:/\", but found <null>.
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Version_GetWithInstance_ReturnsExpected | web pages; not looked into: System.IO.FileNotFoundException : …/mshtml.dll
+System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_AttachInterfaces_InvokeWithInstance_Success | web pages; needs Internet Explorer itself: makes one by its class
+System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_AttachInterfaces_Invoke_Success | web pages; needs Internet Explorer itself: makes one by its class
+System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Ctor_Default | web pages; needs Internet Explorer itself: reads the version of mshtml.dll
+System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_NavigateToFileFolder | web pages; goes to C:\, which is a folder of Windows' own
+System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Version_GetWithInstance_ReturnsExpected | web pages; needs Internet Explorer itself: reads the version of mshtml.dll

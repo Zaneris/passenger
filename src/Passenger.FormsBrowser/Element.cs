@@ -24,6 +24,12 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
         return HRESULT.S_OK;
     }
 
+    private HRESULT Given(BSTR* into, string expression)
+    {
+        *into = PageScripts.Told(scripts.TextOf(expression));
+        return HRESULT.S_OK;
+    }
+
     private HRESULT Whole(int* into, string member)
     {
         *into = scripts.WholeOf($"{Script}.{member}");
@@ -57,7 +63,7 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public override HRESULT put_id(BSTR value) => Put("id", PageScripts.Text(value));
 
-    public override HRESULT get_innerHTML(BSTR* into) => Text(into, "innerHTML");
+    public override HRESULT get_innerHTML(BSTR* into) => Given(into, PageMarkup.Inner(Script, scripts.AreOld));
 
     private const string Root = "e===document.documentElement", Empty = "/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i.test(e.tagName)";
 
@@ -81,7 +87,7 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
     /// <summary>Its words with Windows' ends of lines, and none at the end, as programs cut them up by; every space is one that breaks.</summary>
     private HRESULT Words(BSTR* into)
     {
-        *into = PageScripts.Told(scripts.TextOf($"{Script}.innerText").ReplaceLineEndings("\r\n").TrimEnd('\r', '\n').Replace(HardSpace, ' '));
+        *into = PageScripts.Told(scripts.TextOf(PageMarkup.Words(Script, scripts.AreOld)).ReplaceLineEndings("\r\n").TrimEnd('\r', '\n').Replace(HardSpace, ' '));
         return HRESULT.S_OK;
     }
 
@@ -89,7 +95,7 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public override HRESULT put_innerText(BSTR value) => Fill("e.innerText=v", value, $"{Root}||{Empty}&&e.tagName!=='INPUT'");
 
-    public override HRESULT get_outerHTML(BSTR* into) => Text(into, "outerHTML");
+    public override HRESULT get_outerHTML(BSTR* into) => Given(into, PageMarkup.Outer(Script, scripts.AreOld));
 
     public override HRESULT put_outerHTML(BSTR value) => Fill("e.outerHTML=v", value, Root);
 
@@ -310,13 +316,13 @@ internal sealed unsafe class ElementStyle(PageScripts scripts, Element element) 
 {
     public override HRESULT get_cssText(BSTR* into)
     {
-        *into = PageScripts.Told(scripts.TextOf($"{element.Script}.style.cssText"));
+        *into = PageScripts.Told(scripts.TextOf(PageMarkup.Style(element.Script, scripts.AreOld)));
         return HRESULT.S_OK;
     }
 
     public override HRESULT put_cssText(BSTR value)
     {
-        scripts.Do($"{element.Script}.style.cssText={PageScripts.Written(PageScripts.Text(value))}");
+        scripts.Do($"{element.Script}.setAttribute('style',{PageScripts.Written(PageScripts.Text(value))})");
         return HRESULT.S_OK;
     }
 }
