@@ -2185,6 +2185,23 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   empty (0 of 450 rounds left a fork), and the Build window's builds keep MSBuild's nodes their own, which Stop kills
   with what they run. The test now names, on failure, the file that grew, the process that wrote it and when against
   Stop, with the build's processes before and after (#1731).
+- `BlazorBrowserDebuggingTests`' `An_edit_applied_at_a_stop_in_the_browser_runs_there_once_the_page_goes_on_and_in_a_page_loaded_after`
+  is red on Ubuntu for three reasons, told apart by what it waited for:
+  - "the open page to say it runs the edit as it goes on", the server's tab Paused: **ASP.NET Core's own race**, 7 of 232
+    tries of the step by itself. The server stands at an unhandled ArgumentException, "The renderer does not have a
+    component with ID 0", out of `Renderer.RenderRootComponentsOnHotReload`: taking an update, it draws every live page's
+    root components again and doesn't ask whether one has ended meanwhile. A small app shows it under dotnet watch with no
+    Passenger, on .NET 10 and 11; which page meets it here is not known, and waiting until the server had answered all it was
+    asked didn't help (2 of 96). Reported as
+    dotnet/aspnetcore#71412. Not ours to mend, and the test isn't made to pass over it.
+  - "the component of the page loaded again to stop where its line is now", both tabs Running and the page's console ending
+    with "Updates applied." (run 53241892691): **the IDE.** The page was loaded again as its breakpoint was being set, which
+    .NET's debug proxy then kept for the old document alone. Found by reading the proxy, seen once in hundreds of tries. A
+    breakpoint is asked for again where the page's document came meanwhile (`PageBreakpoints`), and the edit is said to be
+    taken only once the breakpoints are in the new code.
+  - "the page's component to stop in the browser", the page's console full of "TypeError: Failed to fetch" (run 53232969880):
+    **not known.** So reads a page whose browser's network service ended (#1732, below), but such a page is loaded again and
+    the console says so, which it didn't here. The failure names what the browser said from now on.
 - `BlazorBrowserDebuggingTests`' `A_Blazor_Web_App_an_AppHost_starts_debugged_has_its_WebAssembly_component_stop_in_the_browser`,
   CI 43716463750 (macOS shard 1 of the report lane): "Waited 360 s for the service's page component to stop in the
   browser", both sessions running, the WebAssembly tab's console showing the page's every download of its .NET code
