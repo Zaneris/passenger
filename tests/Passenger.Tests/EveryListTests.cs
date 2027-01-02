@@ -226,10 +226,14 @@ public sealed class EveryListTests : IDisposable
             Put(redo: false);
             Assert.Equal([(3, null), (5, "three > 2")], breakpoints.All.Select(b => (b.Line, b.Condition)));
             Assert.Same(breakpoints.All.First(), breakpoints.All.Last().WaitsFor);
+            // Another line typed above before Redo, and a breakpoint of its own set on the line one of them stood on: Redo takes those two alone.
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            breakpoints.Set(PathNames.Canonical(code), 3);
             Put(redo: true);
-            Assert.Empty(breakpoints.All);
+            Assert.Equal([3], breakpoints.All.Select(b => b.Line));
             Put(redo: false);
-            Assert.Equal(2, breakpoints.All.Count());
+            Assert.Equal([3, 4, 6], breakpoints.All.Select(b => b.Line).Order());
 
             void Put(bool redo) => Assert.Null(Ui.Await(window.EditorArea.Commands.PutAsync(removed, redo, put => put()), redo ? "Redo" : "Undo").Why?.English);
         }

@@ -1317,10 +1317,7 @@ public sealed class BreakpointStore
     /// what it waited for; a line or method with one since keeps its own.</summary>
     public void PutBack(RemovedBreakpoints removed)
     {
-        foreach ((CodeBreakpoint breakpoint, _) in removed.Gone)
-        {
-            AtOf(breakpoint).Follow();
-        }
+        Follow(removed);
         Restore(new BreakpointsState
         {
             Breakpoints = [.. removed.Gone.Select(g => g.Breakpoint is LineBreakpoint line ? Kept(line, g.WaitsFor) : null).OfType<KeptBreakpoint>()],
@@ -1329,8 +1326,20 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Takes away again what <see cref="PutBack"/> set, those set since left.</summary>
-    public RemovedBreakpoints RemoveAgain(RemovedBreakpoints removed) =>
-        TakeAway([.. removed.Gone.Select(g => Found(Kept(g.Breakpoint))).OfType<CodeBreakpoint>().Distinct()]);
+    public RemovedBreakpoints RemoveAgain(RemovedBreakpoints removed)
+    {
+        Follow(removed);
+        return TakeAway([.. removed.Gone.Select(g => Found(Kept(g.Breakpoint))).OfType<CodeBreakpoint>().Distinct()]);
+    }
+
+    /// <summary>Reads where the lines of breakpoints taken away have gone with their text.</summary>
+    private static void Follow(RemovedBreakpoints removed)
+    {
+        foreach ((CodeBreakpoint breakpoint, _) in removed.Gone)
+        {
+            AtOf(breakpoint).Follow();
+        }
+    }
 
     private RemovedBreakpoints TakeAway(IReadOnlyList<CodeBreakpoint> gone)
     {
