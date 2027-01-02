@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Passenger.App.Aspire;
 using Passenger.App.Mcp;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -349,9 +350,18 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Assert.Equal(TraceId, trace.GetProperty("traceId").GetString());
         Assert.Equal(2, trace.GetProperty("spans").GetArrayLength());
         Assert.DoesNotContain(Token, Text(traceAnswer), StringComparison.Ordinal);
+        Assert.False(trace.TryGetProperty("leftOut", out _), $"A whole trace says it lacks some: {trace}");
         File.Delete(env);
         string askedTrace = Assert.Single(dashboard.Requests.Skip(beforeTrace)).PathAndQuery;
         Assert.True(askedTrace.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && askedTrace.EndsWith("&resource=api", StringComparison.Ordinal), askedTrace);
+
+        // One larger than is kept of a trace says how many of its spans the answer goes without (#4164).
+        dashboard.Answer = _ => (200, "application/json", AspireDashboardHost.Wrapped(Spans[..(Spans.IndexOf("\"spans\":[", StringComparison.Ordinal) + "\"spans\":[".Length)]
+            + StandInAppHost.LargeTrace(1, AspireClient.TraceSpanLimit + 1, root: true) + "]}]}]}"));
+        JsonElement large = Assert.Single((await Call(client, McpTools.RunTelemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = StandInAppHost.LargeTraceId }))
+            .GetProperty("traces").EnumerateArray());
+        Assert.Equal(AspireClient.TraceSpanLimit, large.GetProperty("spans").GetArrayLength());
+        Assert.StartsWith(Passenger.App.Mcp.AgentAnswers.More(2, "span", string.Empty).Trim(), large.GetProperty("leftOut").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("Stopped", (await Call(client, McpTools.RunStop)).GetString());
         Assert.Empty(resources.Errors);
     }

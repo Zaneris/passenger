@@ -133,7 +133,7 @@ public static class AspireTelemetry
 
     /// <summary>The recent traces a reader keeps, newest first, within the dashboard's bounds: each span counted as it comes
     /// and goes (its bytes, its resource), each trace moved to the front in place and made again only when an envelope
-    /// touched it.</summary>
+    /// touched it. One over its share of the bounds keeps its root and its first spans, others kept or not (#4164).</summary>
     private sealed class RecentTraces
     {
         private sealed class Kept(LinkedListNode<string> place)
@@ -141,6 +141,15 @@ public static class AspireTelemetry
             public LinkedListNode<string> Place { get; } = place;
             public Dictionary<string, KeptSpan> Spans { get; } = new(StringComparer.Ordinal);
             public AspireTrace? Made { get; set; }
+
+            /// <summary>Its spans' bytes, together.</summary>
+            public int Bytes { get; set; }
+
+            /// <summary>Its spans by when they began, once it is over what is kept of one and its later ones go.</summary>
+            public SortedSet<(ulong Start, string Id)>? Order { get; set; }
+
+            /// <summary>How many spans went so, when the last of them ended, and whether one failed: the trace's still.</summary>
+            public (int Count, ulong End, bool Failed) Let { get; set; }
         }
 
         private readonly Dictionary<string, Kept> traces = new(StringComparer.Ordinal);
@@ -172,16 +181,34 @@ public static class AspireTelemetry
             if (kept.Spans.Remove(span.Id, out KeptSpan previous))
             {
                 Forget(previous);
+                kept.Bytes -= previous.Bytes;
+                kept.Order?.Remove((previous.Start, previous.Id));
             }
             kept.Spans.Add(span.Id, span);
+            kept.Bytes += span.Bytes;
+            kept.Order?.Add((span.Start, span.Id));
             kept.Made = null;
             bytes += span.Bytes;
             count++;
             sources[span.Source] = sources.GetValueOrDefault(span.Source) + 1;
+            while (kept.Spans.Count > 1 && (kept.Spans.Count > AspireClient.TraceSpanLimit || kept.Bytes > AspireClient.ResponseByteLimit / 2))
+            {
+                LetLast(kept);
+            }
             while (traces.Count > AspireClient.TraceLimit || count > AspireClient.SpanLimit || bytes > AspireClient.ResponseByteLimit
                 || sources.Count > AspireClient.ResourceLimit)
             {
                 string oldest = recent.Last!.Value;
+                if (traces.Count == 1)
+                {
+                    // Alone, it is over by its resources.
+                    if (kept.Spans.Count == 1)
+                    {
+                        return;
+                    }
+                    LetLast(kept);
+                    continue;
+                }
                 recent.RemoveLast();
                 foreach (KeptSpan removed in traces[oldest].Spans.Values)
                 {
@@ -189,6 +216,18 @@ public static class AspireTelemetry
                 }
                 traces.Remove(oldest);
             }
+        }
+
+        /// <summary>Lets a trace's last span to begin go, never its root, which an app sends after all it holds.</summary>
+        private void LetLast(Kept kept)
+        {
+            kept.Order ??= [.. kept.Spans.Values.Select(each => (each.Start, each.Id))];
+            (ulong Start, string Id) last = kept.Order.Reverse().FirstOrDefault(each => kept.Spans[each.Id].Span.ParentSpanId is not null, kept.Order.Max);
+            kept.Order.Remove(last);
+            kept.Spans.Remove(last.Id, out KeptSpan gone);
+            kept.Bytes -= gone.Bytes;
+            Forget(gone);
+            kept.Let = (kept.Let.Count + 1, Math.Max(kept.Let.End, gone.End), kept.Let.Failed || gone.Failed);
         }
 
         private void Forget(KeptSpan span)
@@ -213,19 +252,19 @@ public static class AspireTelemetry
             foreach (string id in recent)
             {
                 Kept kept = traces[id];
-                made[at++] = kept.Made ??= Trace(id, kept.Spans.Values);
+                made[at++] = kept.Made ??= Trace(id, kept.Spans.Values, kept.Let);
             }
             return Array.AsReadOnly(made);
         }
     }
 
-    private static AspireTrace Trace(string id, Dictionary<string, KeptSpan>.ValueCollection values)
+    private static AspireTrace Trace(string id, Dictionary<string, KeptSpan>.ValueCollection values, (int Count, ulong End, bool Failed) left)
     {
         KeptSpan[] spans = new KeptSpan[values.Count];
         values.CopyTo(spans, 0);
         Array.Sort(spans, static (one, other) => one.Start != other.Start ? one.Start.CompareTo(other.Start) : string.CompareOrdinal(one.Id, other.Id));
-        ulong end = 0;
-        bool failed = false;
+        ulong end = left.End;
+        bool failed = left.Failed;
         AspireSpan? root = null;
         AspireSpan[] kept = new AspireSpan[spans.Length];
         for (int i = 0; i < spans.Length; i++)
@@ -241,7 +280,7 @@ public static class AspireTelemetry
             title = (root ?? spans[0].Span).Name,
             durationMs = (end - spans[0].Start) / 1_000_000d,
             hasError = failed,
-        }), Array.AsReadOnly(kept));
+        }), Array.AsReadOnly(kept)) { LeftOut = left.Count };
     }
 
     private static async Task ReadAsync(Uri baseUri, string apiKey, string kind, Action<JsonElement> receive, CancellationToken cancel,

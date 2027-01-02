@@ -58,7 +58,10 @@ public sealed partial class PassengerTools
         Func<string, string> masking = ContainerSecrets.Masking(current.Folder);
         return await BackgroundWork.Run(() => new TelemetryInfo([.. logs.Select(log => ContainerSecrets.InRecord(log.Data, masking))],
             [.. traces.Select(trace => new TraceInfo(trace.TraceId, ContainerSecrets.InRecord(trace.Data, masking),
-                [.. trace.Spans.Select(span => ContainerSecrets.InRecord(span.Data, masking))]))]));
+                [.. trace.Spans.Select(span => ContainerSecrets.InRecord(span.Data, masking))])
+            {
+                LeftOut = trace.LeftOut == 0 ? null : AgentAnswers.More(trace.LeftOut, "span", "the trace's root and the first to begin are listed"),
+            })]));
     });
 
     /// <summary>The run an agent's <c>telemetry</c> reads, with the resource it reads alone: a project run's that collects
@@ -272,7 +275,11 @@ public sealed partial class PassengerTools
         $"{name} collects no logs or traces: run it again with run_start's telemetry true (Edit Configurations' {RunConfigurationsDialog.TelemetryWords.English})";
 }
 
-public sealed record TraceInfo(string TraceId, JsonElement Summary, IReadOnlyList<JsonElement> Spans);
+public sealed record TraceInfo(string TraceId, JsonElement Summary, IReadOnlyList<JsonElement> Spans)
+{
+    /// <summary>What a trace larger than is kept of one goes without; null for a whole one.</summary>
+    public string? LeftOut { get; init; }
+}
 public sealed record TelemetryInfo(IReadOnlyList<JsonElement> Logs, IReadOnlyList<TraceInfo> Traces)
 {
     /// <summary>kind metrics': each instrument's latest value as the Stats tab says it.</summary>

@@ -157,6 +157,10 @@ public sealed class AspireTrace(JsonElement data, IReadOnlyList<AspireSpan> span
 
     public JsonElement Data { get; } = data;
     public IReadOnlyList<AspireSpan> Spans { get; } = spans;
+
+    /// <summary>How many of its later spans were let go, the trace being larger than is kept of one.</summary>
+    public int LeftOut { get; init; }
+
     public string TraceId => traceId ??= AspireJson.RequiredString(Data, "traceId");
     public override string ToString() => $"{AspireJson.String(Data, "title") ?? TraceId} · {AspireJson.Duration(Data)}{(AspireJson.Boolean(Data, "hasError") ? " · Error" : string.Empty)}";
 }

@@ -959,6 +959,18 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Contains(TelemetryWords.ExceptionTitle.Shown, span);
             StackLines thrown = telemetry.SpanDetails.GetVisualDescendants().OfType<StackLines>().Single();
             Ui.WaitFor(() => thrown.FrameLinks.Count == 1, () => $"the span's exception's frame a link to its file ({thrown.Text})");
+
+            // A trace past what is kept of one, its root sent last as an app does, keeps the root and its first spans and says what it lacks (#4164).
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[" + StandInAppHost.LargeTrace(1, AspireClient.SpanLimit + 1, root: true) + "]}]}]}");
+            KeepsItsStart(left: AspireClient.SpanLimit + 2 - AspireClient.TraceSpanLimit);
+            // Another request's trace comes beside it, the large one as it was; then more of the large one, its later spans only counted.
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[{\"traceId\":\"2cf7651916cd43dd8448eb211c80319e\",\"spanId\":\"00000000000a0001\","
+                + "\"name\":\"GET /health\",\"startTimeUnixNano\":\"1760000005000000000\",\"endTimeUnixNano\":\"1760000005100000000\"}]}]}]}");
+            Ui.WaitFor(() => telemetry.Traces.Any(t => t.Data.GetProperty("title").GetString() == "GET /health"), "the small trace to land");
+            KeepsItsStart(left: AspireClient.SpanLimit + 2 - AspireClient.TraceSpanLimit);
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[" + StandInAppHost.LargeTrace(AspireClient.SpanLimit + 2, 10, root: false) + "]}]}]}");
+            KeepsItsStart(left: AspireClient.SpanLimit + 12 - AspireClient.TraceSpanLimit);
+            Assert.Contains(telemetry.Traces, t => t.Data.GetProperty("title").GetString() == "GET /health");
             Assert.Empty(backend.Errors);
         }
         finally
@@ -969,6 +981,18 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
 
         static string Shown(Control details) => string.Join('\n', details.GetVisualDescendants().OfType<TextBlock>().Select(words => words.Text).OfType<string>());
+
+        void KeepsItsStart(int left)
+        {
+            TelemetryView telemetry = window.AspireWindow.Telemetry;
+            Ui.WaitFor(() => telemetry.Traces.Any(t => t.TraceId == StandInAppHost.LargeTraceId && t.LeftOut == left),
+                () => $"the large trace to say {left} of its spans are left out ({string.Join("; ", telemetry.Traces.Select(t => $"{t.Spans.Count} of {t} and {t.LeftOut} left out"))})", TimeSpan.FromMinutes(1));
+            AspireTrace large = telemetry.Traces.Single(t => t.TraceId == StandInAppHost.LargeTraceId);
+            Assert.True(large.Spans.Count == AspireClient.TraceSpanLimit && large.Spans[0].Name == "GET /report" && large.Spans[1].Name == "SELECT 1" && large.Data.GetProperty("title").GetString() == "GET /report",
+                $"A large trace, {left} of its spans left out, is listed with {large.Spans.Count}, from {large.Spans[0].Name}, as {large.Data}");
+            Ui.Settle();
+            Assert.Contains(TelemetryWords.TraceRowCut(trace: Passenger.Core.Words.Verbatim(string.Empty), count: left).Shown.Trim(), Shown(telemetry.TraceList), StringComparison.Ordinal);
+        }
     }
 
     /// <summary>The apiservice's logs after the first <paramref name="sent"/>, as many as <paramref name="count"/>, sent by
@@ -4339,6 +4363,18 @@ public sealed class StandInAppHost : SharedProject
     /// child and said what the child wrote; given STAND_IN_PID_FILE, it writes its process's id there and goes round
     /// <see cref="ApiLoop"/>, its id a local.</summary>
     public const string Api = "StandIn.Api";
+
+    public const string LargeTraceId = "1bf7651916cd43dd8448eb211c80319d";
+
+    /// <summary>Spans of one large trace as a dashboard sends them: a query for each of <paramref name="count"/> rows from
+    /// <paramref name="first"/>, one after another, then the request they are of, which an app sends last.</summary>
+    public static string LargeTrace(int first, int count, bool root)
+    {
+        const string Root = "00000000000f0000";
+        return string.Join(",", Enumerable.Range(first, count)
+            .Select(i => $"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{i:x16}\",\"parentSpanId\":\"{Root}\",\"name\":\"SELECT {i}\",\"startTimeUnixNano\":\"17600000010{i:D8}\",\"endTimeUnixNano\":\"17600000020{i:D8}\"}}")
+            .Concat(root ? [$"{{\"traceId\":\"{LargeTraceId}\",\"spanId\":\"{Root}\",\"name\":\"GET /report\",\"startTimeUnixNano\":\"1760000001000000000\",\"endTimeUnixNano\":\"1760000003000000000\"}}"] : []));
+    }
 
     /// <summary>What the service says as it starts, a line in two writes and one in one.</summary>
     public static readonly string[] ApiSays = ["A line of two writes", "The stand-in API is up"];

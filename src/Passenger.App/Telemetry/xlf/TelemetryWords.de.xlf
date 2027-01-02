@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{title} · {took}{failed, select, true { · Fehler} other {}}</target>
         <note>A row of the Aspire window's Traces list: the trace's title (its root span's name, as the program named it), how long it took (TookMilliseconds or TookUnknown) and, where a span of it failed, that it did.</note>
       </trans-unit>
+      <trans-unit id="TraceRowCut">
+        <source>{trace} · {count, plural, one {# later span left out} other {# later spans left out}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{trace} · {count, plural, one {# späterer Span ausgelassen} other {# spätere Spans ausgelassen}}</target>
+        <note>The row of a trace with more spans than are kept of one: {trace} as TraceRow says it, and how many of its spans, the last to begin, aren't shown.</note>
+      </trans-unit>
       <trans-unit id="SpanRow">
         <source>{source} · {name} · {took} · {status}</source>
         <target state="translated" state-qualifier="leveraged-mt">{source} · {name} · {took} · {status}</target>

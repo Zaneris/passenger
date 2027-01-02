@@ -1033,9 +1033,12 @@ public sealed class TelemetryView : IDisposable
         });
     }
 
-    /// <summary>A trace's row: its title, how long it took, and whether a span of it failed.</summary>
-    private static Words Said(AspireTrace trace) =>
-        TelemetryWords.TraceRow(Words.Verbatim(TitleOf(trace)), Took(trace.Data), AspireJson.Boolean(trace.Data, "hasError") ? "true" : "false");
+    /// <summary>A trace's row: its title, how long it took, whether a span of it failed, and how many of its spans aren't here.</summary>
+    private static Words Said(AspireTrace trace)
+    {
+        Words row = TelemetryWords.TraceRow(Words.Verbatim(TitleOf(trace)), Took(trace.Data), AspireJson.Boolean(trace.Data, "hasError") ? "true" : "false");
+        return trace.LeftOut == 0 ? row : TelemetryWords.TraceRowCut(trace: row, count: trace.LeftOut);
+    }
 
     /// <summary>A span's row: its service, its name, how long it took and its status as the program sent them.</summary>
     private static Words Said(AspireSpan span) => TelemetryWords.SpanRow(Words.Verbatim(span.Source ?? string.Empty), Words.Verbatim(span.Name ?? string.Empty),

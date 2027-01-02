@@ -16,6 +16,10 @@ public sealed class AspireClient(string? program = null)
     public const int LogLimit = 1000;
     public const int TraceLimit = 50;
     public const int SpanLimit = 4000;
+
+    /// <summary>The spans kept of one trace, half of all: more than a person reads through, with as much room left for every other
+    /// request, which a large one would otherwise push out, or be pushed out by whole.</summary>
+    public const int TraceSpanLimit = SpanLimit / 2;
     public const int ResponseByteLimit = 8 * 1024 * 1024;
     public const int LineByteLimit = 1024 * 1024;
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(20);
