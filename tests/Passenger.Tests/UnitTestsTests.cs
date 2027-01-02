@@ -877,17 +877,20 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     {
         Write(solution, "Frameworks.Tests/Frameworks.Tests.csproj", TestProject($"{TestProjects.Framework};net11.0"));
         return Write(solution, "Frameworks.Tests/RuntimeTests.cs",
-            "using Xunit;\n\nnamespace Frameworks.Tests;\n\npublic class RuntimeTests\n{\n    [Fact]\n    public void Runs_anywhere() { }\n\n    [Fact]\n    public void Runs_too() { }\n}\n");
+            "using Xunit;\n\nnamespace Frameworks.Tests;\n\npublic class RuntimeTests\n{\n    [Fact]\n    public void Runs_anywhere() { }\n\n    [Fact]\n    public void Runs_too() { }\n\n    [Fact]\n    public void Falls() => Assert.Fail(\"as written\");\n}\n");
     }
 
     /// <summary>The first run of a multi-targeted project's test, from its run icon before any build, runs it under each
     /// framework, where the tree's row the menu chose, from the code, is gone once the build's tests come; and the method's
-    /// row chosen in the window before a build runs it under each too.</summary>
+    /// row chosen in the window before a build runs it under each too, as its class's and its namespace's run all of theirs, and Run Until
+    /// Failure of such a row ends at its first failure (#4200).</summary>
     private void The_first_run_of_a_multi_targeted_projects_test_from_its_run_icon_runs_it_under_each_framework(string solution, string file)
     {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Ui.WaitFor(() => Method(window, "Runs_too") is not null, "the tests from their code");
-        TestNode chosenBefore = Method(window, "Runs_too")!;
+        TestNode chosenBefore = Method(window, "Runs_too")!, falls = Method(window, "Falls")!;
+        TestNode type = chosenBefore.Parent!, space = type.Parent!;
+        Assert.Equal((TestNodeKind.Class, TestNodeKind.Namespace), (type.Kind, space.Kind));
 
         string runAnywhere = TestingWords.RunNamed("Runs_anywhere").Shown;
         Assert.Contains(runAnywhere, TestMarkMenu(window, file, "    public void Runs_anywhere() { }").Select(i => i.Header as string));
@@ -902,6 +905,14 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [chosenBefore]), "the run of the row chosen before the build", TimeSpan.FromSeconds(180));
         Assert.All(window.Tests.Tree.Methods.Where(m => m.Name == "Runs_too"), m => Assert.Equal(TestState.Passed, m.State));
         Assert.StartsWith("Tests passed: 2, failed: 0 of 2", window.BottomPanel.Tests.Status, StringComparison.Ordinal);
+        foreach (TestNode group in (TestNode[])[type, space])
+        {
+            Assert.True(group.Gone, $"The {group.Kind} row from the code stayed in the tree once the build found its tests under each framework");
+            Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [group]), $"the run of the {group.Kind} row chosen before the build", TimeSpan.FromSeconds(180));
+            Assert.Equal((4, 2), (window.Tests.RunOutcomes.Count(o => o.State == TestState.Passed), window.Tests.RunOutcomes.Count(o => o.State == TestState.Failed)));
+        }
+        Ui.Launched(window, window.Tests.RunUntilFailureAsync(window.Folder!, [falls]), "the runs until a failure of the row chosen before the build", TimeSpan.FromSeconds(180));
+        Assert.Equal(1, window.Tests.Runs);
         window.Close();
     }
 

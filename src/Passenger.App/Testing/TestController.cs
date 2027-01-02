@@ -498,7 +498,8 @@ public sealed class TestController : IAsyncDisposable
             {
                 return problem;
             }
-            List<TestNode> chosen = [.. lastRun];
+            // As the tree has them since the build, a row it lost taking no result.
+            List<TestNode> chosen = [.. lastRun.SelectMany(Now).Distinct()];
             choice = new Choice(chosen, null, null, lastNamed);
             Runs = run;
             if (FirstFailed(chosen) is { } failed)
@@ -1049,12 +1050,12 @@ public sealed class TestController : IAsyncDisposable
         {
             return [row];
         }
-        TestNode? method = row.Kind switch
+        if (row.Kind is not (TestNodeKind.Method or TestNodeKind.Row))
         {
-            TestNodeKind.Method => row,
-            TestNodeKind.Row => row.Parent,
-            _ => null,
-        };
+            // A group keeps the methods it held as it left the tree.
+            return row.Methods.SelectMany(Now).Distinct();
+        }
+        TestNode? method = row.Kind == TestNodeKind.Method ? row : row.Parent;
         if (method is not { FullName: { } name, ProjectPath: { } project })
         {
             return [];
