@@ -54,7 +54,7 @@ internal static unsafe partial class PageKeys
         // A busy page hears its press late, maybe after the person pressed elsewhere, where the keys are then to stay.
         void Take(uint at)
         {
-            if ((int)(at - beside) >= 0)
+            if ((int)(at - beside) > 0)
             {
                 view.Focus();
             }
