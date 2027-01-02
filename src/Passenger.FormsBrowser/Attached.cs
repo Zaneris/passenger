@@ -10,12 +10,17 @@ internal sealed unsafe class Attached(PageEvents events, string script)
 {
     private readonly List<(HtmlToClrEventProxy Told, int Number)> all = [];
 
+    /// <summary>Hears an event by its name: Internet Explorer hears nothing by none at all, and refuses an empty one.</summary>
     public HRESULT Add(BSTR name, IDispatch* told, VARIANT_BOOL* into)
     {
         *into = false;
-        if (Named(name) is var refused && refused.Failed)
+        if (name.Value is null)
         {
-            return refused;
+            return HRESULT.S_OK;
+        }
+        if (name.Length == 0)
+        {
+            return HRESULT.DISP_E_UNKNOWNNAME;
         }
         if (ComHelpers.GetObjectForIUnknown(told) is HtmlToClrEventProxy proxy)
         {
@@ -37,7 +42,4 @@ internal sealed unsafe class Attached(PageEvents events, string script)
         }
         return HRESULT.S_OK;
     }
-
-    /// <summary>What Internet Explorer says of a name that is none.</summary>
-    private static HRESULT Named(BSTR name) => name.Value is null ? HRESULT.E_INVALIDARG : name.Length == 0 ? HRESULT.DISP_E_UNKNOWNNAME : HRESULT.S_OK;
 }
