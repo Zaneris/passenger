@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -49,6 +50,8 @@ TOGETHER = 10
 # A process that takes longer, or says nothing for so long, has a test that waits for what never comes: each test says that it begins. One that an exception ended may stay so as well.
 LONGEST = 900
 SILENT = 90
+# How many may fall silent one after another before the run is stopped.
+IN_A_ROW = 3
 ENDED = 5
 # How many tests of one process's classes may end it before they are given up.
 CRASHES = 60
@@ -160,7 +163,24 @@ def tail(path):
         return read.read().decode("utf-8", errors="replace")
 
 
-def run_classes(number, names, run, env, logs):
+class Silence:
+    """Processes that fell silent one after another, with none between that gave results: what each waits for is then no test's own, and every next one would cost as long. Three end the run."""
+
+    def __init__(self):
+        (self.row, self.why, self.lock) = ([], None, threading.Lock())
+
+    def heard(self):
+        with self.lock:
+            self.row = []
+
+    def fell(self, test):
+        with self.lock:
+            self.row.append(test or "before any test")
+            if len(self.row) >= IN_A_ROW:
+                self.why = f"{IN_A_ROW} processes in a row said nothing for {SILENT} s, so the run was stopped: at {', '.join(self.row)}"
+
+
+def run_classes(number, names, run, env, logs, silence):
     """Some classes in one process, and once more without each test that ended it or never ended. Where each test that began has ended and the process gives no results all the same, one of the
     classes left something behind that it waits for: they are run in halves, down to that one."""
     (log, kept) = (os.path.join(logs, f"{number}.log"), os.path.join(logs, f"{number}.xml"))
@@ -170,7 +190,9 @@ def run_classes(number, names, run, env, logs):
         if os.path.exists(kept):
             os.remove(kept)
         without = [word for method in gone for word in ("-method-", method)]
-        late = False
+        (late, quiet) = (False, False)
+        if silence.why:
+            sys.exit(f"forms-own-tests: {silence.why}")
         with open(log, "wb") as to:
             program = subprocess.Popen([*run, *chosen, *without, "-parallel", "none", "-noColor", "-verbose", *FAILING, "-xml", kept], env=env, stdout=to, stderr=subprocess.STDOUT,
                                        stdin=subprocess.DEVNULL)
@@ -180,15 +202,21 @@ def run_classes(number, names, run, env, logs):
                     code = program.wait(1)
                     break
                 except subprocess.TimeoutExpired:
+                    if silence.why:
+                        program.kill()
+                        program.wait()
+                        sys.exit(f"forms-own-tests: {silence.why}")
                     (now, length) = (time.monotonic(), os.path.getsize(log))
                     (said, size) = (now, length) if length != size else (said, size)
-                    if now - said > SILENT or now - begun > LONGEST or (now - said > ENDED and "[FATAL ERROR]" in tail(log)):
+                    quiet = now - said > SILENT
+                    if quiet or now - begun > LONGEST or (now - said > ENDED and "[FATAL ERROR]" in tail(log)):
                         program.kill()
                         (code, late) = (program.wait(), True)
                         break
         if os.path.exists(kept) and os.path.getsize(kept) > 0:
             try:
                 found = results(kept)
+                silence.heard()
                 break
             except ET.ParseError:
                 pass
@@ -196,10 +224,12 @@ def run_classes(number, names, run, env, logs):
             words = read.read()
         started = [line.split("[STARTING]")[0].strip() for line in words.splitlines() if "[STARTING]" in line]
         method = re.sub(r"\(.*", "", started[-1], flags=re.S) if started else None
+        if late and quiet:
+            silence.fell(method)
         if method is not None and any(line.strip().startswith(started[-1]) and "[FINISHED]" in line for line in words.splitlines()[-40:]):
             if len(names) > 1:
                 half = len(names) // 2
-                found = {**run_classes(f"{number}a", names[:half], run, env, logs), **run_classes(f"{number}b", names[half:], run, env, logs)}
+                found = {**run_classes(f"{number}a", names[:half], run, env, logs, silence), **run_classes(f"{number}b", names[half:], run, env, logs, silence)}
             else:
                 found = {f"{names[0]}.": {"passed": 0, "failed": 1, "skipped": 0, "why": "its tests end and its process doesn't", "at": words[-3000:]}}
             break
@@ -277,12 +307,12 @@ def main():
             classes = of_pages if asked.pages else [each for each in classes if each not in of_pages]
             if of_pages and not asked.pages:
                 print(f"{len(of_pages)} classes of web pages are left out, as there is no web view: --pages runs them")
-        every = {}
+        (every, silence) = ({}, Silence())
         with concurrent.futures.ThreadPoolExecutor(asked.processes) as pool:
             count = (len(classes) + TOGETHER - 1) // TOGETHER
             # Every so manieth, so that the long ones, which stand together by their names, don't share a process.
             shares = [classes[each::count] for each in range(count)]
-            begun = [pool.submit(run_classes, f"{each:03}", shares[each], run, env, logs) for each in range(count)]
+            begun = [pool.submit(run_classes, f"{each:03}", shares[each], run, env, logs, silence) for each in range(count)]
             for (done, each) in enumerate(concurrent.futures.as_completed(begun), 1):
                 every.update(each.result())
                 print(f"{done} of {count} processes", flush=True)
