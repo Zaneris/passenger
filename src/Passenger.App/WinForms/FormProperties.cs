@@ -457,10 +457,9 @@ public sealed class FormProperties : DockPanel
         {
             Add(design.Shared.OrderBy(p => p.Parenthesized ? 0 : 1), 0);
         }
-        // A design whose designer does not run (elsewhere than Windows) says why itself, once, in its own place.
         Words? instead = design is null ? Refusals.NoComponentChosen
-            : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : FormWords.DesignSaysWhy)
-            : now.Count == 0 ? (design.Running ? FormWords.ReadingProperties : FormWords.DesignSaysWhy) : null;
+            : design.Inspected is null ? (design is { Running: true, Frame: not null } ? Refusals.NoComponentChosen : design.Instead)
+            : now.Count == 0 ? (design.Running ? FormWords.ReadingProperties : design.Instead) : null;
         // A row whose value is being typed keeps its box, and what is typed in it, until Enter or Escape.
         bool kept = properties.Show(now, (shown, made) => shown.Alike(made), instead);
         if (kept || typed.Name is not null)

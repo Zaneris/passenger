@@ -256,6 +256,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>What the design is doing, or why it shows nothing.</summary>
     public Words Status { get; private set; } = FormWords.Starting;
 
+    /// <summary>What the windows beside a design say where it gives them nothing to list: that its designer starts, while it does; else
+    /// that the design says why itself, which it does once, in its own place.</summary>
+    public Words Instead => Status.Key is nameof(FormWords.Starting) or nameof(FormWords.StartingOn) or nameof(FormWords.StartingWithoutBuild)
+        ? FormWords.Starting : FormWords.DesignSaysWhy;
+
     /// <summary>What the designer could not make of the code, each at its line ("line 12: …"); none where it made all of it.</summary>
     public IReadOnlyList<Words> Notes { get; private set; } = [];
 

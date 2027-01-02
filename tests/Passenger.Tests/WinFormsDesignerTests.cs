@@ -303,7 +303,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
     }
 
     /// <summary>A form's design in a folder not trusted runs no designer, which would load the project's built controls,
-    /// and says why in its place; Trust Folder draws it.</summary>
+    /// and says why in its place, where the Toolbox and Properties lead to; Trust Folder draws it, both saying that it starts until then.</summary>
     private void A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted()
     {
         using IDisposable asked = WorkspaceTrust.Ask(PathNames.Canonical(app.Folder));
@@ -313,9 +313,26 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         FormDesignPane pane = Assert.IsType<FormDesignPane>(window.EditorArea.ActiveGroup.Side);
         Assert.True(pane.Design is { Running: false, Frame: null } && pane.Design.Status.English == Refusals.Untrusted.English && Said(pane) == Refusals.Untrusted.English,
             $"The design of a folder not trusted {(pane.Design.Running ? "runs a designer" : "runs none")}, saying \"{pane.Design.Status}\" in its place, not that the folder is not trusted");
+        window.Perform(AppActions.ShowToolbox);
+        window.Perform(AppActions.ShowProperties);
+        Ui.Settle();
+        string why = FormWords.DesignSaysWhy.Shown, starts = FormWords.Starting.Shown;
+        Assert.True(Beside() == (why, why), $"Beside a design that isn't drawn the Toolbox and Properties say {Beside()}");
+        List<(string? Toolbox, string? Properties)> starting = [];
+        // Looked at once the change has reached both, each of which hears it in its turn.
+        pane.Design.Changed += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (pane.Design is { Frame: null, Status.Key: nameof(FormWords.StartingOn) or nameof(FormWords.StartingWithoutBuild) })
+            {
+                starting.Add(Beside());
+            }
+        }, Avalonia.Threading.DispatcherPriority.Send);
         Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
         Drawn(window);
+        Assert.True(starting.Count > 0 && starting.All(s => s == (starts, starts)), $"While a form's designer starts, the Toolbox and Properties say {string.Join("; ", starting)}, which reads as an error");
         window.Close();
+
+        (string? Toolbox, string? Properties) Beside() => (window.ToolboxWindow.Said, window.FormProperties?.Said ?? window.PropertiesWindow.Said);
     }
 
     /// <summary>A control whose code needs a library that is not there, one that fails as its window is made, one that fails as

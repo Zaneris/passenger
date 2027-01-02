@@ -867,9 +867,9 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The Toolbox lists the items of the design the active group shows, or says why it lists none: a design whose
-    /// designer does not run is said to say why itself, which it does once, in its own place; one designed in another
-    /// language than its default one takes no component.</summary>
+    /// <summary>The Toolbox lists the items of the design the active group shows, or says why it lists none: a design that draws
+    /// nothing yet, or whose designer does not run (<see cref="FormDesign.Instead"/>); one designed in another language than its
+    /// default one takes no component.</summary>
     private void FollowToolbox()
     {
         if (toolbox is null)
@@ -879,7 +879,7 @@ public partial class MainWindow
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
         // A design that takes nothing now (designed in another language) offers nothing to add, saying why.
         toolbox.Show(design is { WhyNotAdded: null } ? design.Toolbox : [],
-            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy), design?.ToolboxLacks);
+            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design is { Running: true, Frame: not null } ? design.Status : design.Instead), design?.ToolboxLacks);
     }
 
     /// <summary>The editor's actions a design with the keys takes (<see cref="DesignTakes"/>).</summary>
