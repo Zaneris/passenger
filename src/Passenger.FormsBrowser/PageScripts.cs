@@ -94,6 +94,12 @@ internal sealed class PageScripts(Browser browser)
         return element;
     }
 
+    /// <summary>A text of the program's, which is an empty one where it gives none.</summary>
+    public static string Text(BSTR given) => given.ToString() ?? string.Empty;
+
+    /// <summary>A text of the page's as Internet Explorer hands it on, which is none where it is empty: a program asks whether an element has an id by that.</summary>
+    public static BSTR Told(string text) => text.Length == 0 ? default : new BSTR(text);
+
     /// <summary>A value of the program's as a script writes it.</summary>
     public static string Written(object? value) => value switch
     {

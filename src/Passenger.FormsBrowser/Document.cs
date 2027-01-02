@@ -80,13 +80,13 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     public override HRESULT get_cookie(BSTR* into)
     {
-        *into = new BSTR(asks.TextOf("document.cookie"));
+        *into = PageScripts.Told(asks.TextOf("document.cookie"));
         return HRESULT.S_OK;
     }
 
     public override HRESULT put_cookie(BSTR value)
     {
-        asks.Do($"document.cookie={PageScripts.Written(value.ToString())}");
+        asks.Do($"document.cookie={PageScripts.Written(PageScripts.Text(value))}");
         return HRESULT.S_OK;
     }
 
@@ -98,7 +98,7 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     public override HRESULT put_title(BSTR value)
     {
-        asks.Do($"document.title={PageScripts.Written(value.ToString())}");
+        asks.Do($"document.title={PageScripts.Written(PageScripts.Text(value))}");
         return HRESULT.S_OK;
     }
 

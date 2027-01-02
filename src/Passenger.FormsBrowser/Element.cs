@@ -20,7 +20,7 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     private HRESULT Text(BSTR* into, string member)
     {
-        *into = new BSTR(scripts.TextOf($"{Script}.{member}"));
+        *into = PageScripts.Told(scripts.TextOf($"{Script}.{member}"));
         return HRESULT.S_OK;
     }
 
@@ -48,30 +48,30 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public override HRESULT get_id(BSTR* into) => Text(into, "id");
 
-    public override HRESULT put_id(BSTR value) => Put("id", value.ToString());
+    public override HRESULT put_id(BSTR value) => Put("id", PageScripts.Text(value));
 
     public override HRESULT get_innerHTML(BSTR* into) => Text(into, "innerHTML");
 
-    public override HRESULT put_innerHTML(BSTR value) => Put("innerHTML", value.ToString());
+    public override HRESULT put_innerHTML(BSTR value) => Put("innerHTML", PageScripts.Text(value));
 
     /// <summary>Its words with Windows' ends of lines, and none at the end, as programs cut them up by.</summary>
     private HRESULT Words(BSTR* into)
     {
-        *into = new BSTR(scripts.TextOf($"{Script}.innerText").ReplaceLineEndings("\r\n").TrimEnd('\r', '\n'));
+        *into = PageScripts.Told(scripts.TextOf($"{Script}.innerText").ReplaceLineEndings("\r\n").TrimEnd('\r', '\n'));
         return HRESULT.S_OK;
     }
 
     public override HRESULT get_innerText(BSTR* into) => Words(into);
 
-    public override HRESULT put_innerText(BSTR value) => Put("innerText", value.ToString());
+    public override HRESULT put_innerText(BSTR value) => Put("innerText", PageScripts.Text(value));
 
     public override HRESULT get_outerHTML(BSTR* into) => Text(into, "outerHTML");
 
-    public override HRESULT put_outerHTML(BSTR value) => Put("outerHTML", value.ToString());
+    public override HRESULT put_outerHTML(BSTR value) => Put("outerHTML", PageScripts.Text(value));
 
     public override HRESULT get_outerText(BSTR* into) => Words(into);
 
-    public override HRESULT put_outerText(BSTR value) => Do($"replaceWith({PageScripts.Written(value.ToString())})");
+    public override HRESULT put_outerText(BSTR value) => Do($"replaceWith({PageScripts.Written(PageScripts.Text(value))})");
 
     /// <summary>What the element has by a name, its own state first, then what its tag says: text alone, as Windows Forms makes nothing of the rest.</summary>
     public override HRESULT getAttribute(BSTR name, int how, VARIANT* into)
@@ -83,7 +83,7 @@ internal sealed unsafe class Element(Browser browser, PageScripts scripts, PageE
 
     public override HRESULT setAttribute(BSTR name, VARIANT value, int how)
     {
-        scripts.Do($"(function(e,n,v){{if(n in e&&typeof e[n]!=='object')e[n]=v;else e.setAttribute(n,v);}})({Script},{PageScripts.Written(name.ToString())},{PageScripts.Written(value.ToObject())})");
+        scripts.Do($"(function(e,n,v){{if(n in e&&typeof e[n]!=='object')e[n]=v;else e.setAttribute(n,v);}})({Script},{PageScripts.Written(name.ToString())},{PageScripts.Written(value.ToObject() ?? string.Empty)})");
         return HRESULT.S_OK;
     }
 
@@ -261,13 +261,13 @@ internal sealed unsafe class ElementStyle(PageScripts scripts, Element element) 
 {
     public override HRESULT get_cssText(BSTR* into)
     {
-        *into = new BSTR(scripts.TextOf($"{element.Script}.style.cssText"));
+        *into = PageScripts.Told(scripts.TextOf($"{element.Script}.style.cssText"));
         return HRESULT.S_OK;
     }
 
     public override HRESULT put_cssText(BSTR value)
     {
-        scripts.Do($"{element.Script}.style.cssText={PageScripts.Written(value.ToString())}");
+        scripts.Do($"{element.Script}.style.cssText={PageScripts.Written(PageScripts.Text(value))}");
         return HRESULT.S_OK;
     }
 }
