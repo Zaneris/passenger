@@ -105,6 +105,9 @@
          compiler's other internals share names with the server's. -->
     <Publicize Include="Microsoft.CodeAnalysis" IncludeCompilerGeneratedMembers="false"
                MemberPattern="^Microsoft\.CodeAnalysis\.(Diagnostics\.(SeverityFilter|AnalyzerDriver|AnalyzerDriver\+CompilationData|AnalyzerManager|AnalysisScope|AsyncQueue`1|CompilationEvent|CachingSemanticModelProvider|Telemetry\.AnalyzerActionCounts)(\..*)?|SemanticModelProvider|Compilation\.(CreateAnalyzerDriver|WithEventQueue|WithSemanticModelProvider))$" />
+    <!-- The table a library's System.Array keeps (IdleCollection), and the way to it from a compilation's own symbol. -->
+    <Publicize Include="Microsoft.CodeAnalysis.CSharp" IncludeCompilerGeneratedMembers="false"
+               MemberPattern="^Microsoft\.CodeAnalysis\.CSharp\.(Symbol|Symbols\.(NamespaceOrTypeSymbol|NamedTypeSymbol|TypeSymbol(\._lazyInterfaceInfo|\+SymbolAndDiagnostics|\+InterfaceInfo(\._implementationForInterfaceMemberMap)?)?|PublicModel\.(Symbol|NamespaceOrTypeSymbol|TypeSymbol|NamedTypeSymbol(\.UnderlyingNamedTypeSymbol)?)))$" />
     <!-- The nodes of Razor's syntax tree and what its generator read of each file, and nothing else of its compiler's, whose own copies of .NET's types would stand beside .NET's. -->
     <Publicize Include="Microsoft.CodeAnalysis.Razor.Compiler" IncludeCompilerGeneratedMembers="false" MemberPattern="^Microsoft\.(AspNetCore\.(Razor\.Language|Mvc\.Razor\.Extensions)\.|NET\.Sdk\.Razor\.SourceGenerators\.RazorGeneratorResult)" />
   </ItemGroup>

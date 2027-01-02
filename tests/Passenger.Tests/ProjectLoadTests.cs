@@ -542,11 +542,10 @@ public sealed class ProjectLoadTests : IDisposable
         }
     }
 
-    /// <summary>#3356: an agent's long session of edits, each analysed again across the solution, its file looked at in a
-    /// tab and its usages asked, leaves the language server near its footprint after the first once its work stops: what
-    /// the analyses bound is let go of and the heap given back as the server falls quiet. Its classes derive from a
-    /// library's class and implement the project's own interface, as a desktop app's controls do, so a library's symbols
-    /// keep each analysis's copy of the compilation.</summary>
+    /// <summary>#3356, #4351: an agent's long session of edits, each analysed across the solution, its file looked at in a tab and its
+    /// usages asked, leaves the language server near its footprint after the first once its work stops, and holding no compilation
+    /// of a solution since gone. Its classes derive from a library's class, implement the project's own interface, and count an
+    /// array of their own through a collection's, by which a library's symbols keep each analysis's copy of the compilation.</summary>
     [AvaloniaFact]
     public void A_long_session_of_edits_analysed_again_leaves_the_language_server_near_its_first_footprint_once_it_falls_quiet()
     {
@@ -605,6 +604,11 @@ public sealed class ProjectLoadTests : IDisposable
         Assert.True(most - last > (most - first) / 2,
             $"The language server held {Sizes.Said(last)} once quiet after its last round, near the {Sizes.Said(most)} it held while it worked: "
             + "it keeps what its work committed for as long as it then sits idle");
+        // Only now, as reading a heap adds to the server's footprint.
+        int? left = Compilations(server);
+        TestContext.Current.TestOutputHelper?.WriteLine($"Compilations in the language server's heap: {left?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "not read"}");
+        Assert.True(left is null || left < SessionRounds,
+            $"The language server holds {left} compilations once quiet after {SessionRounds} rounds of edits, one or more of each: it keeps those of solutions since gone");
         window.Close();
     }
 
@@ -616,6 +620,21 @@ public sealed class ProjectLoadTests : IDisposable
             TimeSpan.FromMinutes(2).Scaled());
         return HelperMemory.Of(server.ProcessId) ?? 0;
     }
+
+    /// <summary>How many compilations the server's heap keeps alive; null where only the server itself could write its heap down, into
+    /// the output it speaks over (Linux's ptrace kept to a program's ancestors).</summary>
+    private static int? Compilations(Passenger.Lsp.LanguageServer server) => Ui.Await(Waiting.Apart(async () =>
+    {
+        await using Passenger.Profiler.ProfilingSession session = await Passenger.Profiler.ProfilingSession.AttachAsync(server.ProcessId, "server", TestFolders.Create("server-heap-"));
+        try
+        {
+            return (int?)(await session.TakeMemorySnapshotAsync()).Types.Where(t => t.Name == "Microsoft.CodeAnalysis.CSharp.CSharpCompilation").Sum(t => t.Count);
+        }
+        catch (Passenger.Profiler.DumpIntoOutputException)
+        {
+            return null;
+        }
+    }), "the language server's heap read", TimeSpan.FromMinutes(5));
 
     /// <summary>How many times the server's log says it collected its heap once its work stopped.</summary>
     private static int Collections(Passenger.Lsp.LanguageServer server) =>
@@ -639,7 +658,13 @@ public sealed class ProjectLoadTests : IDisposable
                 return System.Linq.Enumerable.Sum(made);
             }
 
-            public override string ToString() => string.Join(", ", Shown, Count({{round}}));
+            public override string ToString() => string.Join(", ", Shown, Count({{round}}), Kept([this]));
+
+            private static int Kept(Item{{file}}[] all)
+            {
+                System.Collections.Generic.IReadOnlyList<Item{{file}}> kept = all;
+                return kept.Count;
+            }
         }
 
         """;

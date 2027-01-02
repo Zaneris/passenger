@@ -1,6 +1,8 @@
 using System.Runtime;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.Extensions.Logging;
+using PublicModel = Microsoft.CodeAnalysis.CSharp.Symbols.PublicModel;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -9,7 +11,8 @@ namespace Passenger.Roslyn.Extension;
 /// the server's for as long as it then sits idle, days in an agent's session, while the system pages it out (#3356).
 /// Looked at every <see cref="Every"/>: <see cref="QuietLooks"/> looks in a row finding the server allocated less than
 /// <see cref="Quiet"/>, after it allocated a quarter of what it held then since it was last collected (<see cref="Collects"/>),
-/// let go of the bound files analyses kept and collect it compacting, its free memory decommitted. Any thread.</summary>
+/// let go of the bound files analyses kept and of what libraries' symbols keep of compilations, and collect it compacting, its
+/// free memory decommitted. Any thread.</summary>
 internal static class IdleCollection
 {
     /// <summary>How often the server's allocations are looked at.</summary>
@@ -29,6 +32,7 @@ internal static class IdleCollection
     /// object.</summary>
     private static readonly Action ClearModels = Cleared(CachingSemanticModelProvider.s_providerCache);
 
+    private static Microsoft.CodeAnalysis.Workspace? followed;
     private static readonly Lock Gate = new();
     private static Timer? timer;
     private static ILogger? log;
@@ -37,8 +41,8 @@ internal static class IdleCollection
     private static long heldAfter;
     private static int quietLooks;
 
-    /// <summary>Begins looking, once for the server's life; what it collects said in the server's log.</summary>
-    public static void Begin(ILogger logger)
+    /// <summary>Begins looking, once for the server's life, over the workspace of its projects; what it collects said in the server's log.</summary>
+    public static void Begin(ILogger logger, Microsoft.CodeAnalysis.Workspace workspace)
     {
         lock (Gate)
         {
@@ -47,6 +51,7 @@ internal static class IdleCollection
                 return;
             }
             log = logger;
+            followed = workspace;
             lookedAt = collectedAt = GC.GetTotalAllocatedBytes();
             timer = new Timer(static _ => Look(), null, Every, Timeout.InfiniteTimeSpan);
         }
@@ -77,10 +82,25 @@ internal static class IdleCollection
 
     private static Action Cleared(object table) => table.GetType().GetMethod(nameof(System.Runtime.CompilerServices.ConditionalWeakTable<object, object>.Clear))!.CreateDelegate<Action>(table);
 
+    /// <summary>Empties the table in which each library's System.Array keeps what it implements of the interfaces it was asked about:
+    /// a library's symbols are shared by every compilation, and a collection of a source file's type asked about holds that
+    /// file's whole compilation, long gone (dotnet/roslyn#77220). Filled again as it is asked, as the compiler fills it.</summary>
+    private static void EmptyArrayTables()
+    {
+        foreach (Project project in followed?.CurrentSolution.Projects ?? [])
+        {
+            if (project.TryGetCompilation(out Compilation? compilation) && compilation.GetSpecialType(SpecialType.System_Array) is PublicModel.NamedTypeSymbol array)
+            {
+                array.UnderlyingNamedTypeSymbol._lazyInterfaceInfo?._implementationForInterfaceMemberMap?.Clear();
+            }
+        }
+    }
+
     private static void Collect()
     {
         long committed = GC.GetGCMemoryInfo().TotalCommittedBytes;
         ClearModels();
+        EmptyArrayTables();
         GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         GCMemoryInfo after = GC.GetGCMemoryInfo(GCKind.FullBlocking);
