@@ -1114,7 +1114,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         app.Resources.Add(resource.Id, resource);
         using CancellationTokenSource starting = CancellationTokenSource.CreateLinkedTokenSource(cancellation, app.Lifetime.Token, resource.Stopping.Token);
         cancellation = starting.Token;
-        string? failure = null;
+        Words? failure = null;
         try
         {
             // Held as the run decides from its first start (FirstHold); the one Profile records, for the profiler.
@@ -1208,7 +1208,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         catch (Exception error)
         {
-            failure = error.Message;
+            failure = RefusedException.Of(error);
             await StopResourceAsync(app, resource.Id);
             throw;
         }
@@ -1672,7 +1672,7 @@ public sealed class AspireAppRun : ServiceRun
 
     /// <summary>Each replica's next start (by <see cref="AspireResourceRun.IdentityKey"/>), as a restart waits for it: its
     /// failure, or null once started and attached to.</summary>
-    private readonly Dictionary<string, TaskCompletionSource<string?>> nextStarts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TaskCompletionSource<Words?>> nextStarts = new(StringComparer.Ordinal);
 
     private long started;
 
@@ -1995,14 +1995,14 @@ public sealed class AspireAppRun : ServiceRun
             : starts.Select(start => new[] { start });
         foreach (AspireResourceRun[] round in rounds)
         {
-            (string Name, Task<string?> Next)[] nexts = [.. round.Select(start => (((IRunService)start).Name, NextStart(start)))];
+            (string Name, Task<Words?> Next)[] nexts = [.. round.Select(start => (((IRunService)start).Name, NextStart(start)))];
             foreach ((string name, _) in nexts)
             {
                 Console.Say(why is null ? AspireWords.ServiceRestarting(name) : AspireWords.ServiceRestartingWhy(name, why));
             }
             await (Restarting ?? throw new RefusedException(AspireWords.RestartUnavailable(Name)))(this, round, build, cancel);
             TimeSpan limit = Waits.Of(StartLimit);
-            foreach ((string name, Task<string?> next) in nexts)
+            foreach ((string name, Task<Words?> next) in nexts)
             {
                 try
                 {
@@ -2041,9 +2041,9 @@ public sealed class AspireAppRun : ServiceRun
 
     /// <summary>The next start of a service's replica (the start given's, <see cref="AspireResourceRun.IdentityKey"/>), its
     /// failure or null.</summary>
-    private Task<string?> NextStart(AspireResourceRun start)
+    private Task<Words?> NextStart(AspireResourceRun start)
     {
-        if (!nextStarts.TryGetValue(start.IdentityKey, out TaskCompletionSource<string?>? next))
+        if (!nextStarts.TryGetValue(start.IdentityKey, out TaskCompletionSource<Words?>? next))
         {
             nextStarts[start.IdentityKey] = next = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
@@ -2095,9 +2095,9 @@ public sealed class AspireAppRun : ServiceRun
     public string? StateOf(AspireResource resource) => IsLeftUnstarted(resource) ? NotStarted : resource.State;
 
     /// <summary>A service's start has landed: started, attached to where held, or failed (<paramref name="failure"/>).</summary>
-    internal void Landed(AspireResourceRun resource, string? failure)
+    internal void Landed(AspireResourceRun resource, Words? failure)
     {
-        if (nextStarts.Remove(resource.IdentityKey, out TaskCompletionSource<string?>? next))
+        if (nextStarts.Remove(resource.IdentityKey, out TaskCompletionSource<Words?>? next))
         {
             next.TrySetResult(failure);
         }

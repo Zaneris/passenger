@@ -2345,6 +2345,27 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 $"the API restarted through its run and attached to again ({window.Status})", TimeSpan.FromMinutes(2));
             Assert.Equal(["resource-restart"], backend.Commands.Select(command => command.CommandName));
             Assert.Equal($"{config}: restarted apiservice", window.Status);
+
+            // Its next start fails, its profile naming a folder that isn't there: why is said in the person's language too (#4165).
+            Ui.Await(again!, "the restart's start request").Notified.Dispose();
+            TestFolders.Write(project.Folder, $"{StandInAppHost.Api}/Properties/launchSettings.json", """{ "profiles": { "gone": { "commandName": "Project", "workingDirectory": "no-such-folder" } } }""");
+            OwnProcess second = OwnProcess.Of(Api(window));
+            backend.OnCommand = command =>
+            {
+                if (command.CommandName == "resource-restart")
+                {
+                    second.Kill();
+                    again = Waiting.Apart(() => project.StartApiAsync("apiservice", subscribe: false, launchProfile: "gone"));
+                }
+            };
+            window.ApplySettings(window.Settings with { DisplayLanguage = "de" });
+            Ui.Settle();
+            IRunService api = window.AspireRuntime.Apps.Single().Services.Single();
+            Task<Passenger.Core.Words?> restarting = window.AspireRuntime.Apps.Single().RestartAsync([api], TestContext.Current.CancellationToken);
+            Passenger.Core.Words? failed = Ui.Await(restarting, "the restart to say its service did not start", TimeSpan.FromMinutes(4));
+            Assert.NotNull(failed);
+            string why = failed.English[LaunchWords.DidNotStartAgain(name: "apiservice", why: Passenger.Core.Words.Verbatim(string.Empty)).English.Length..];
+            Assert.True(why.Length > 0 && !failed.Shown.Contains(why, StringComparison.Ordinal), $"Why the service did not start again is said in English to a person reading German: {failed.Shown}");
             Assert.Empty(backend.Errors);
         }
         finally
@@ -2354,6 +2375,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             {
                 Ui.Await(again, "the restart's start request").Notified.Dispose();
             }
+            File.Delete(project.PathOf($"{StandInAppHost.Api}/Properties/launchSettings.json"));
             Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
@@ -4466,7 +4488,7 @@ public sealed class StandInAppHost : SharedProject
     /// second refuses), and reading them as DCP does until the socket closes. The IDE's answer is no status at all when it
     /// closed its endpoint as it stopped the AppHost.</summary>
     internal async Task<(System.Net.WebSockets.ClientWebSocket Notified, System.Net.HttpStatusCode Answer)> StartApiAsync(string resource, string mode = "NoDebug",
-        IReadOnlyDictionary<string, string>? environment = null, bool subscribe = true, string? projectPath = null, string[]? arguments = null)
+        IReadOnlyDictionary<string, string>? environment = null, bool subscribe = true, string? projectPath = null, string[]? arguments = null, string? launchProfile = null)
     {
         string[] session = (await File.ReadAllTextAsync(SessionFile)).Split('\n', 3);
         using JsonDocument info = JsonDocument.Parse(session[2]);
@@ -4487,7 +4509,7 @@ public sealed class StandInAppHost : SharedProject
         {
             Content = new StringContent(JsonSerializer.Serialize(new
             {
-                launch_configurations = new[] { new { type = "project", project_path = projectPath ?? ApiProject, mode } },
+                launch_configurations = new[] { new { type = "project", project_path = projectPath ?? ApiProject, mode, launch_profile = launchProfile } },
                 env = new[] { new { name = OtelVariables.ServiceName, value = resource } }
                     .Concat((environment ?? new Dictionary<string, string>()).Select(variable => new { name = variable.Key, value = variable.Value })).ToArray(),
                 args = arguments ?? [],
