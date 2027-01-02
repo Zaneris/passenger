@@ -98,7 +98,27 @@ def command(version, pages=False):
     host = os.path.join(ROOT, "artifacts", "bin", "Passenger.FormsHost", "debug", "passenger-forms.dll")
     # By exec alone: the command line's own first start would make a certificate in the person's keychain.
     shown = ["--windows", os.path.join(ROOT, "artifacts", "bin", "Passenger.FormsWindows", "debug", "Passenger.FormsWindows.dll")] if pages else []
-    return [shutil.which("dotnet"), "exec", host, *shown, program + ".dll"]
+    return [shutil.which("dotnet"), "exec", *carried(host, version), host, *shown, program + ".dll"]
+
+
+def carried(host, version):
+    """BinaryFormatter's package, which the tests bring as an app does that needs it, in the place of the runtime's assembly of its name: .NET takes the newer of the two where an app runs by
+    itself, and a host that loads the tests has to name it for that."""
+    packages = os.environ.get("NUGET_PACKAGES") or os.path.join(os.path.expanduser("~"), ".nuget", "packages")
+    at = f"system.runtime.serialization.formatters/{version}"
+    # By number, as net9.0 stands after net11.0 by its letters.
+    built = max((each for each in os.listdir(os.path.join(packages, at, "lib")) if re.fullmatch(r"net\d+\.\d+", each)), key=lambda each: [int(part) for part in each[3:].split(".")])
+    (name, full) = ("System.Runtime.Serialization.Formatters", ".".join(version.split("-")[0].split(".")[:1] + ["0", "0", "0"]))
+    with open(os.path.splitext(host)[0] + ".deps.json", encoding="utf-8") as read:
+        deps = json.load(read)
+    for target in deps["targets"].values():
+        target[f"{name}/{version}"] = {"runtime": {f"lib/{built}/{name}.dll": {"assemblyVersion": full, "fileVersion": "9999.0.0.0"}}}
+    deps["libraries"][f"{name}/{version}"] = {"type": "package", "serviceable": False, "sha512": "", "path": at}
+    # Beside the host, whose own files .NET looks for where this stands.
+    path = os.path.join(os.path.dirname(host), "forms-own-tests.deps.json")
+    with open(path, "w", encoding="utf-8") as to:
+        json.dump(deps, to, indent=1)
+    return ["--depsfile", path, "--additionalprobingpath", packages]
 
 
 def surroundings(run, home, pages=False):
