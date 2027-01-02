@@ -1163,18 +1163,23 @@ public sealed class ExplorerTree
 
     /// <summary>A shared project a project imports, under its Dependencies: a name alone where the view shows that shared
     /// project, else what it holds under it, as nowhere else shows its files.</summary>
-    private ExplorerNode SharedLeaf(ProjectModel owner, string items, string? project, int depth)
+    private ExplorerNode SharedLeaf(ProjectModel owner, (string Project, string? Apart) shown, string? project, int depth)
     {
-        string named = project ?? Beside(items) ?? items;
+        string named = shown.Project;
         string name = Path.GetFileNameWithoutExtension(named);
         ProjectModel holder = ProjectModel.Unevaluated(named);
-        return new(NodeKind.SharedProject, name, null, depth, false, project is null ? node => HeldIn(holder, string.Empty, node.Depth + 1) : null, ExplorerWords.Shared)
+        return new(NodeKind.SharedProject, name, null, depth, false, project is null ? node => HeldIn(holder, string.Empty, node.Depth + 1) : null,
+            shown.Apart is { } apart ? Clauses.Beside(apart, ExplorerWords.Shared) : ExplorerWords.Shared)
         {
             Owner = owner.Path,
             Referenced = named,
             ProjectKind = ProjectKinds.Of(holder),
         };
     }
+
+    /// <summary>The file a shared project's row under the Dependencies of what imports its items is named for: the shared project the
+    /// view shows, else the one beside the items file, else that file.</summary>
+    private static string NamedFor(string items, string? project) => project ?? Beside(items) ?? items;
 
     /// <summary>The shared project beside an items file whose items it is, which no row shows; null for none.</summary>
     private static string? Beside(string items)
@@ -1229,8 +1234,8 @@ public sealed class ExplorerTree
                 children.AddRange(Generators(project.Path, null, below));
             }
             children.AddRange(BuildsCode(given, below));
-            children.AddRange(SharedImports(project).OrderBy(s => Path.GetFileName(s.Items), NameOrder.Instance)
-                .Select(s => SharedLeaf(project, s.Items, s.Project, below)));
+            (string Items, string? Project)[] imports = [.. SharedImports(project).OrderBy(s => Path.GetFileName(s.Items), NameOrder.Instance)];
+            children.AddRange(imports.Zip(ApartOf([.. imports.Select(s => NamedFor(s.Items, s.Project))]), (s, named) => SharedLeaf(project, named, s.Project, below)));
             if (!generated.ContainsKey(project.Path))
             {
                 GeneratedAsked?.Invoke(project.Path);
@@ -1331,14 +1336,19 @@ public sealed class ExplorerTree
         (generated.GetValueOrDefault(project) ?? []).Where(f => framework is null || string.Equals(f.Framework, framework, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The projects, assemblies and packages a project (or one framework of it, <paramref name="framework"/>)
-    /// references, each project by its kind, each assembly by its name, its file in its tip; packages the SDK adds of itself
-    /// are left out.</summary>
+    /// references, each project by its kind, with what tells it apart from another of its name (<see cref="ApartOf"/>), each
+    /// assembly by its name, its file in its tip; packages the SDK adds of itself are left out.</summary>
     private IEnumerable<ExplorerNode> Referenced(ProjectModel project, IEnumerable<string> referenced, IReadOnlyList<AssemblyDependency> assemblies,
         IReadOnlyList<PackageDependency> packages, int depth, string? framework) =>
-        referenced.Select(r => Leaf(NodeKind.ProjectReference, Path.GetFileNameWithoutExtension(r), null, depth, project, r, KindOf(r)))
+        ApartOf([.. referenced]).Select(r => Leaf(NodeKind.ProjectReference, Path.GetFileNameWithoutExtension(r.Project), r.Apart is { } apart ? Words.Verbatim(apart) : null, depth, project, r.Project, KindOf(r.Project)))
             .Concat(assemblies.OrderBy(a => a.Name, NameOrder.Instance).Select(a => AssemblyLeaf(project, a, depth)))
             .Concat((packages.Count > 0 ? packages.Where(p => !p.Implicit).Select(p => (p.Name, p.Version)) : project.Packages)
                 .Select(p => PackageNode(project.Path, framework, p.Name, p.Version is { } version ? Words.Verbatim(version) : null, depth, [])));
+
+    /// <summary>Projects a row's children name, each with what tells it apart from another of its name, in the solution or among
+    /// them: the folder it is in, by where it differs; null for a name none shares.</summary>
+    private IEnumerable<(string Project, string? Apart)> ApartOf(IReadOnlyList<string> named) =>
+        named.Zip(NamesApart.OfNamed([.. named.Select(p => (p, Path.GetFileNameWithoutExtension(p)))]), (p, told) => (p, projects.GetValueOrDefault(p)?.Apart ?? told));
 
     /// <summary>An assembly a project references, by its name, the file it names (from the solution's folder) in its tip.</summary>
     private ExplorerNode AssemblyLeaf(ProjectModel project, AssemblyDependency assembly, int depth)
@@ -1995,9 +2005,9 @@ public sealed class ExplorerNode : Observable, ITreeRow
         {
             return false;
         }
-        Dictionary<string, ExplorerNode> before = children.ToDictionary(Identity);
+        Dictionary<string, Queue<ExplorerNode>> before = children.GroupBy(Identity).ToDictionary(g => g.Key, g => new Queue<ExplorerNode>(g));
         bool had = HasChildren;
-        List<ExplorerNode> fresh = [.. load(this).Select(c => KeptOrFresh(before.TryGetValue(Identity(c), out ExplorerNode? kept) && remade?.Invoke(kept) != true ? kept : null, c))];
+        List<ExplorerNode> fresh = [.. load(this).Select(c => KeptOrFresh(before.TryGetValue(Identity(c), out Queue<ExplorerNode>? alike) && alike.TryDequeue(out ExplorerNode? kept) && remade?.Invoke(kept) != true ? kept : null, c))];
         bool same = fresh.Count == children.Count && fresh.SequenceEqual(children);
         children = fresh;
         Probe(fresh);
@@ -2026,10 +2036,10 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>What makes a row the same row when its parent is read again: its name is part of it, so a linked file
     /// whose Link changes shows its new name, a package's version, so one updated shows its new version, and what it
     /// brings and holds of its own, so one restored again opens to them, what the SDK reads a folder as, so a web root
-    /// found shows as one, whether a shared project leaves a file out, a source generator's whole type, as two of one
-    /// short name differ, and the package a folder is only the place of.</summary>
+    /// found shows as one, whether a shared project leaves a file out, what it stands for by its file or whole type (a project
+    /// referenced, a source generator), as two of one short name differ, and the package a folder is only the place of.</summary>
     private static string Identity(ExplorerNode node) =>
-        $"{node.Kind}/{node.Name}/{node.Path}/{node.Nested}/{(node.Path is null ? node.Detail?.English : null)}/{node.SdkFolder}/{node.Unlisted}/{(node.Kind == NodeKind.Generator ? node.Referenced : null)}/{node.PlacedBy}/{node.MadeBy?.English}";
+        $"{node.Kind}/{node.Name}/{node.Path}/{node.Nested}/{(node.Path is null ? node.Detail?.English : null)}/{node.SdkFolder}/{node.Unlisted}/{(node.Kind is NodeKind.Generator or NodeKind.ProjectReference or NodeKind.SharedProject or NodeKind.AssemblyReference ? node.Referenced : null)}/{node.PlacedBy}/{node.MadeBy?.English}";
 
     public bool IsExpanded
     {

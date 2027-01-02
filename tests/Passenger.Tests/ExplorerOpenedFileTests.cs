@@ -50,6 +50,7 @@ public sealed class ExplorerOpenedFileTests : IDisposable
         Flow.StepApart<ExplorerOpenedFileTests>("with open files with single click a plain click opens a file keeping the keys and no other click does", t => t.With_open_files_with_single_click_a_plain_click_opens_a_file_keeping_the_keys_and_no_other_click_does());
         Flow.StepApart<ExplorerOpenedFileTests>("a file with an error waves its name and every row holding it until the error is gone", t => t.A_file_with_an_error_waves_its_name_and_every_row_holding_it_until_the_error_is_gone());
         Flow.StepApart<ExplorerOpenedFileTests>("a double click on a project's row opens its project file and with the setting off expands it", t => t.A_double_click_on_a_projects_row_opens_its_project_file_and_with_the_setting_off_expands_it());
+        Flow.StepApart<ExplorerOpenedFileTests>("two projects of one name a project references are two rows told apart and kept as it is evaluated again", t => t.Two_projects_of_one_name_a_project_references_are_two_rows_told_apart_and_kept_as_it_is_evaluated_again());
     }
 
     /// <summary>An error in an open file waves the name of its row and of its folder's, its project's and the solution's,
@@ -284,6 +285,37 @@ public sealed class ExplorerOpenedFileTests : IDisposable
             window.ApplySettings(window.Settings with { OpenProjectFileOnDoubleClick = true });
             window.Close();
         }
+    }
+
+    /// <summary>Billing's Domain and Shipping's, and two shared projects named Common, under Shop.App's Dependencies: a row
+    /// each, saying its folder, each the same row once Shop.App was evaluated again (#4122).</summary>
+    private void Two_projects_of_one_name_a_project_references_are_two_rows_told_apart_and_kept_as_it_is_evaluated_again()
+    {
+        string references = string.Empty;
+        foreach (string part in (string[])["Billing", "Shipping"])
+        {
+            TestFolders.Write(folder, $"{part}/Domain.csproj", TestProjects.Library($"<AssemblyName>{part}.Domain</AssemblyName>"));
+            TestFolders.Write(folder, $"{part}.Shared/Common.projitems", "<Project xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n</Project>\n");
+            references += $"  <ItemGroup>\n    <ProjectReference Include=\"../{part}/Domain.csproj\" />\n  </ItemGroup>\n  <Import Project=\"../{part}.Shared/Common.projitems\" Label=\"Shared\" />\n";
+        }
+        TestFolders.Write(folder, "Shop.App/Shop.App.csproj", TestProjects.Console().With(references));
+        MainWindow window = Open();
+        ExplorerTree tree = window.ExplorerView.Tree;
+        string app = At("Shop.App/Shop.App.csproj");
+        Ui.WaitFor(() => window.ProjectOf(At("Shop.App/Program.cs")) is { IsEvaluated: true }, "Shop.App evaluated");
+        Row(window, At("Shop.App/Program.cs"));
+        tree.Expand(tree.Rows.First(r => r.Kind == NodeKind.Dependencies && r.Owner == app));
+        Ui.Settle();
+        ExplorerNode[] Named() => [.. tree.Rows.Where(r => r.Kind is NodeKind.ProjectReference or NodeKind.SharedProject && r.Owner == app)];
+        ExplorerNode[] rows = Named();
+        Assert.Equal([("Domain", "Billing"), ("Domain", "Shipping"), ("Common", Clauses.Beside("Billing.Shared", ExplorerWords.Shared).English), ("Common", Clauses.Beside("Shipping.Shared", ExplorerWords.Shared).English)],
+            rows.Select(r => (r.Name, r.Detail?.English ?? string.Empty)));
+
+        TestFolders.Write(folder, "Shop.App/Shop.App.csproj", TestProjects.Console("<Nullable>enable</Nullable>").With(references));
+        Ui.WaitFor(() => window.ProjectOf(At("Shop.App/Program.cs"))?.Property(Passenger.Host.CarriedProperties.Nullable) == "enable", "Shop.App evaluated again");
+        Ui.Settle();
+        Assert.True(rows.SequenceEqual(Named()), $"Shop.App evaluated again shows other rows: [{string.Join(", ", Named().Select(r => $"{r.Name} {r.Detail?.English}"))}]");
+        window.Close();
     }
 
     /// <summary>An item of the Explorer's options in its header, chosen as a person chooses it.</summary>
