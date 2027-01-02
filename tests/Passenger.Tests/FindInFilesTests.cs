@@ -1324,6 +1324,35 @@ public sealed class FindInFilesTests : IDisposable
         listed.SelectedIndex = 0;
         Ui.ChooseFromMenu(listed, "Remove Bookmark");
         Assert.Empty(window.Bookmarks.All);
+        A_lines_breakpoint_and_bookmark_stay_with_its_code_wherever_the_line_is_broken_moved_or_commented(window);
+    }
+
+    /// <summary>A line broken anywhere in front of its code takes its marks down with the code, and back as that is undone; one
+    /// broken in its code, moved, duplicated or commented keeps them (#4356).</summary>
+    private void A_lines_breakpoint_and_bookmark_stay_with_its_code_wherever_the_line_is_broken_moved_or_commented(MainWindow window)
+    {
+        string path = Path.Combine(folder, "Broken.cs");
+        File.WriteAllText(path, "class Broken\n{\n    int above;\n    int value;\n    int below;\n}\n");
+        window.OpenFile(path);
+        Ui.Settle();
+        Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+        window.Bookmarks.Toggle(path, 3);
+        window.Debugger.Breakpoints.Toggle(path, 3);
+        string was = editor.Document.Snapshot.ToString();
+        void Marked(int line, string why) => Assert.True(window.Bookmarks.LinesIn(path) is [int kept] && kept == line && window.Debugger.Breakpoints.In(path) is [{ } stop] && stop.Line == line,
+            $"{why}: the bookmark is at {string.Join(", ", window.Bookmarks.LinesIn(path))} and the breakpoint at {string.Join(", ", window.Debugger.Breakpoints.In(path).Select(b => b.Line))}, not at {line} of\n{editor.Document.Snapshot}");
+        foreach ((int column, string keys, int line) in ((int, string, int)[])
+            [(6, Ui.Shortcut(EditorActions.MoveLineUp), 2), (6, Ui.Shortcut(EditorActions.MoveLineDown), 4), (6, Ui.Shortcut(EditorActions.Duplicate), 3),
+                (6, Ui.Shortcut(EditorActions.ToggleLineComment), 3), (8, "ENTER", 3), (0, "ENTER", 4), (2, "ENTER", 4), (4, "ENTER", 4)])
+        {
+            editor.GoTo(new TextPosition(3, column));
+            editor.Focus();
+            Ui.Press(window, keys);
+            Marked(line, $"{keys} at column {column}");
+            Ui.Press(window, Ui.Command("Z"));
+            Assert.Equal(was, editor.Document.Snapshot.ToString());
+            Marked(3, $"{keys} at column {column}, undone");
+        }
     }
 
     /// <summary>A file open with no folder stays open as a folder opens, and the session left lets go of all it carried in

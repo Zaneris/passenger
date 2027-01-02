@@ -638,7 +638,27 @@ public class EditingTests
     [Fact]
     public void Carets_merge_where_they_meet_and_offsets_follow_the_edits() => Cases.All(
         ("Carets at one place merge and a caret at a selections edge joins it but two selections that meet stay apart", Carets_at_one_place_merge_and_a_caret_at_a_selections_edge_joins_it_but_two_selections_that_meet_stay_apart),
-        ("Offsets carried through edits go before or after text inserted at them and to a removals start", Offsets_carried_through_edits_go_before_or_after_text_inserted_at_them_and_to_a_removals_start));
+        ("Offsets carried through edits go before or after text inserted at them and to a removals start", Offsets_carried_through_edits_go_before_or_after_text_inserted_at_them_and_to_a_removals_start),
+        ("A line carried through an edit goes with its code where it is broken in front of it", A_line_carried_through_an_edit_goes_with_its_code_where_it_is_broken_in_front_of_it));
+
+    /// <summary>The second line of a text carried through one edit of it (#4356).</summary>
+    private void A_line_carried_through_an_edit_goes_with_its_code_where_it_is_broken_in_front_of_it() => Cases.Each<(string text, TextEdit edit, int line)>(
+    [
+        ("{\n    a;\n}", new TextEdit(2, 4, "\n    "), 2),
+        ("{\n    a;\n}", new TextEdit(4, 2, "\n    "), 2),
+        ("{\n    a;\n}", new TextEdit(6, 0, "\n    "), 2),
+        ("{\na;\n}", new TextEdit(2, 0, "\n"), 2),
+        ("{\n    a;\n}", new TextEdit(7, 0, "\n    "), 1),
+        ("{\n    a;\n}", new TextEdit(6, 0, "b;\n    "), 1),
+        ("{\n    a;\n}", new TextEdit(2, 4, "  "), 1),
+        ("{\n    a;\n}", new TextEdit(2, 7, string.Empty), 1),
+        ("{\n    a;\n}", new TextEdit(1, 5, string.Empty), 0),
+        ("{\n    \n}", new TextEdit(6, 0, "\n    "), 1),
+    ], row =>
+    {
+        TextSnapshot before = new TextDocument(row.text).Snapshot;
+        Assert.Equal(row.line, TextEditing.MapLine(before, [row.edit], before.Apply([row.edit]), 1));
+    });
 
     private void Carets_at_one_place_merge_and_a_caret_at_a_selections_edge_joins_it_but_two_selections_that_meet_stay_apart()
     {

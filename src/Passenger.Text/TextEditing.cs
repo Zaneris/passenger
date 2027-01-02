@@ -1257,11 +1257,14 @@ public static class TextEditing
 
     /// <summary>A line (from zero) carried through edits from one text to the other, as a breakpoint is: with its first
     /// character, which text inserted before it or at its very start pushes along, so a line broken at its start goes
-    /// down with its code; a line removed lands where the removal did.</summary>
+    /// down with its code, as one broken in its indent does (<see cref="TextNavigation.LineOfCode"/>); a line removed lands
+    /// where the removal did.</summary>
     public static int MapLine(TextSnapshot before, IReadOnlyList<TextEdit> edits, TextSnapshot after, int line)
     {
-        int start = before.GetLineStart(Math.Min(line, before.LineCount - 1));
-        return after.GetLineFromOffset(Math.Min(Map(edits, start, afterInsertions: true), after.Length));
+        LineSpan span = before.GetLine(Math.Min(line, before.LineCount - 1));
+        int code = TextNavigation.CodeStart(before, span);
+        return TextNavigation.LineOfCode(after, Math.Min(Map(edits, span.Start, afterInsertions: true), after.Length),
+            Math.Min(Map(edits, code, afterInsertions: true), after.Length));
     }
 
     /// <summary>Carries carets through edits someone else made (sorted, non-overlapping, in the old
