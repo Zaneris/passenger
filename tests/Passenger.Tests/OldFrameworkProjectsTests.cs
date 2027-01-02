@@ -18,6 +18,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Packages;
 using Passenger.Workspace;
+using SkiaSharp;
 
 namespace Passenger.Tests;
 
@@ -234,7 +235,8 @@ public sealed class OldFrameworkProjectsTests
     }
 
     /// <summary>A form's picture is there as the app runs on Windows, written as .NET Framework itself writes it: no library
-    /// comes beside the app. Elsewhere the build says why it can't, in place of an app that ends as it starts.</summary>
+    /// comes beside the app. It is compiled again only once a picture or its file of resources changed. Elsewhere the build
+    /// says why it can't, in place of an app that ends as it starts.</summary>
     [AvaloniaFact]
     public void A_picture_in_a_resource_file_is_in_the_app_on_windows_and_refused_elsewhere()
     {
@@ -252,9 +254,12 @@ public sealed class OldFrameworkProjectsTests
               <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
               <data name="Dot" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64"><value>{Dot}</value></data>
               <data name="Place" type="System.Drawing.Point, System.Drawing"><value>3, 4</value></data>
+              <data name="Beside" type="System.Resources.ResXFileRef, System.Windows.Forms"><value>Beside.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value></data>
             </root>
 
             """);
+        string beside = Path.Combine(folder, "Form", "Beside.png");
+        Picture(beside, 2);
         // Another language's, as a form laid out for each has it.
         TestFolders.Write(folder, "Form/Pictures.fr.resx", File.ReadAllText(pictures).Replace("3, 4", "5, 6", StringComparison.Ordinal));
         TestFolders.Write(folder, "Form/Program.cs", """
@@ -269,7 +274,8 @@ public sealed class OldFrameworkProjectsTests
                 {
                     ResourceManager pictures = new ResourceManager("Form.Pictures", typeof(Program).Assembly);
                     Console.WriteLine("a dot of " + ((Bitmap)pictures.GetObject("Dot")).Width + " at " + ((Point)pictures.GetObject("Place", CultureInfo.InvariantCulture)).Y
-                        + ", " + ((Point)pictures.GetObject("Place", new CultureInfo("fr"))).Y);
+                        + ", " + ((Point)pictures.GetObject("Place", new CultureInfo("fr"))).Y
+                        + ", beside " + ((Bitmap)pictures.GetObject("Beside")).Width);
                 }
             }
 
@@ -313,13 +319,38 @@ public sealed class OldFrameworkProjectsTests
             Assert.True(built.Succeeded, $"The app with a picture did not build: {built.Message.English}\n{string.Join("\n", built.Output)}");
             Assert.Equal(["Form.exe"], Directory.EnumerateFiles(Path.Combine(folder, "Form", "bin", "Debug"), "*.*").Select(f => Path.GetFileName(f)!).Where(f => f.EndsWith(".exe", StringComparison.Ordinal) || f.EndsWith(".dll", StringComparison.Ordinal)));
             Assert.True(window.SelectConfiguration("Form"));
-            Ui.Launched(window, window.RunAsync(), "Run of the app with a picture", TimeSpan.FromMinutes(2));
-            Ui.WaitFor(() => !window.Runner.IsRunning, "the app with a picture to end");
-            Assert.Contains("a dot of 1 at 4, 6", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            Runs("a dot of 1 at 4, 6, beside 2");
+
+            string compiled = Path.Combine(folder, "Form", "obj", "Debug", "Form.exe");
+            DateTime first = File.GetLastWriteTimeUtc(compiled);
+            Assert.True(Ui.Await(window.BuildAsync(), "a second build", TimeSpan.FromMinutes(4)).Succeeded);
+            Assert.True(first == File.GetLastWriteTimeUtc(compiled), "An app with a picture is compiled again at every build, though nothing of it changed");
+            Picture(beside, 3);
+            Runs("a dot of 1 at 4, 6, beside 3");
+            File.WriteAllText(pictures, File.ReadAllText(pictures).Replace("3, 4", "3, 9", StringComparison.Ordinal));
+            Runs("a dot of 1 at 9, 6, beside 3");
+            window.Perform(AppActions.CleanSolution);
+            Ui.WaitFor(() => !window.IsBuilding, "the clean", TimeSpan.FromMinutes(2));
+            Assert.False(File.Exists(compiled), "The app wasn't cleaned, so nothing says that a build after a clean is whole");
+            Runs("a dot of 1 at 9, 6, beside 3");
         }
         finally
         {
             window.Close();
+        }
+
+        static void Picture(string path, int width)
+        {
+            using SKBitmap picture = new(width, 1);
+            using SKData png = picture.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(path, png.ToArray());
+        }
+
+        void Runs(string said)
+        {
+            Ui.Launched(window, window.RunAsync(), "Run of the app with a picture", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => !window.Runner.IsRunning, "the app with a picture to end");
+            Assert.Contains(said, window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
         }
     }
 

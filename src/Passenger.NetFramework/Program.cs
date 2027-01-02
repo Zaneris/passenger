@@ -149,8 +149,12 @@ internal static class Program
                     writer.AddResource((string)each.Key, each.Value);
                 }
             }
-            // The compiler of a build beside this one never reads half a file.
-            File.Copy(beside, output, overwrite: true);
+            // Left as it is where it holds the same: the compiler takes one written again as changed, and compiles the project again at every build.
+            if (!File.Exists(output) || !File.ReadAllBytes(output).SequenceEqual(File.ReadAllBytes(beside)))
+            {
+                // The compiler of a build beside this one never reads half a file.
+                File.Copy(beside, output, overwrite: true);
+            }
             return true;
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or TypeLoadException or BadImageFormatException
