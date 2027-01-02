@@ -2706,6 +2706,15 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         LetGoOfQuietRestores();
         loadSaid = Stopwatch.GetTimestamp();
+        // Restored without what is gone from it, it is the solution all the same.
+        if (session?.Solution is { } whole)
+        {
+            report = report with
+            {
+                Project = report.Project is { } given && GoneProjects.IsFilter(given) ? whole : report.Project,
+                Problem = report.Problem is { } met && GoneProjects.IsFilter(met.Project) ? met with { Project = whole } : report.Problem,
+            };
+        }
         switch (report)
         {
             case { Kind: LoadReportKind.Problem or LoadReportKind.RestoreFailed, Problem: { } problem }:

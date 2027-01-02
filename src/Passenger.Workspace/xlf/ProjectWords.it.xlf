@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} è un progetto SharePoint. Il suo codice viene compilato, ma non il pacchetto con cui viene distribuito (.wsp), che spetta agli strumenti di Visual Studio</target>
         <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
       </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{project} is in the solution, but its file {file} isn''t there. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} è nella soluzione, ma il suo file {file} non c’è. Passenger lo salta e compila il resto</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
+      </trans-unit>
       <trans-unit id="SetupUnbuilt">
         <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} è un progetto di installazione (.vdproj), che solo un’estensione di Visual Studio compila. Passenger lo salta e compila il resto</target>

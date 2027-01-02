@@ -585,6 +585,8 @@ public sealed partial class BuildRunController
                 await JoinAsync();
             }
             sdk = await SdkOfAsync(folder, stopping);
+            withoutGone = session.Workspace?.Solution is { } solution && buildQueue.Any(t => PathNames.Same(t, solution.Path)) && parts.StateFolder() is var state
+                ? await BackgroundWork.Run(() => GoneProjects.Filter(solution.Path, State.StateStore.CacheIn(state), (file, text) => AtomicFile.Write(file, Encoding.UTF8.GetBytes(text)))) : null;
             unready = await session.PackagesFolders.BringAsync(asked, said => work?.Say(said), stopping) ?? await UnsignedAsync(asked, work);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
@@ -609,6 +611,9 @@ public sealed partial class BuildRunController
             BuildNext(first: true);
         }
     }
+
+    /// <summary>What dotnet builds in the solution's place where a project it lists is gone (<see cref="GoneProjects"/>).</summary>
+    private (string Filter, IReadOnlyList<string> Gone)? withoutGone;
 
     /// <summary>The SDK the folder's dotnet runs, as dotnet --version names it there, whose MSBuild every step of a build
     /// runs on (<see cref="BuildOutput.TakenBy"/>); null where it names none (a folder gone, a global.json asking for an SDK
@@ -687,7 +692,8 @@ public sealed partial class BuildRunController
         buildWork?.Say(doing);
         bool windows = WindowsTargeting(together?.Projects ?? [target]);
         IReadOnlyList<string> arguments = BuildOutput.TakenBy(publishing is { } publish ? publish.Arguments(windows)
-            : BuildOutput.Arguments(target, buildKind, buildFramework, windows, buildOutput, [.. Configured(target), .. buildProperties ?? []]), buildSdk);
+            : BuildOutput.Arguments(withoutGone is var (filter, _) && session.Workspace?.Solution is { } whole && PathNames.Same(whole.Path, target) ? filter : target,
+                buildKind, buildFramework, windows, buildOutput, [.. Configured(target), .. buildProperties ?? []]), buildSdk);
         Func<CancellationToken, Task>? after = first ? BeforeFirstStepAsync : null;
         if (checking is { } checks)
         {
@@ -916,6 +922,11 @@ public sealed partial class BuildRunController
             : new BuildOutcome(BuildStatus.Failed, FailedIn(problems) is { } failedIn
                 ? (errors > 0 ? BuildWords.FailedInListed(kind, failedIn, errors, warnings) : BuildWords.FailedInEnded(kind, failedIn, errors, warnings, ExitCodes.Words(code)))
                 : errors > 0 ? BuildWords.FailedListed(kind, errors, warnings) : BuildWords.FailedEnded(kind, errors, warnings, ExitCodes.Words(code)));
+        if (ended.Succeeded && withoutGone is var (_, gone))
+        {
+            // Said with the success, which is else read as the whole solution's.
+            ended = ended with { Message = BuildWords.Without(ended.Message, FewNames.Of(gone), gone.Count) };
+        }
         if (ended.Succeeded && buildKind != BuildKind.Clean && CompilingXaml() is { Count: > 0 } xaml)
         {
             IdeErrors.Observe(CheckXamlAsync(xaml, ended));

@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 是 SharePoint 项目。它的代码会生成，但用来部署它的包 (.wsp) 不会生成，那要由 Visual Studio 自己的工具来完成</target>
         <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
       </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{project} is in the solution, but its file {file} isn''t there. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 在解决方案中，但它的文件 {file} 不存在。Passenger 会跳过它并生成其余项目</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
+      </trans-unit>
       <trans-unit id="SetupUnbuilt">
         <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} 是安装项目 (.vdproj)，只有 Visual Studio 的扩展才能生成。Passenger 会跳过它并生成其余项目</target>

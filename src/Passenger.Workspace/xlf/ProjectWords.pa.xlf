@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} ਇੱਕ SharePoint ਪ੍ਰੋਜੈਕਟ ਹੈ। ਇਸਦਾ ਕੋਡ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਪਰ ਉਹ ਪੈਕੇਜ ਨਹੀਂ ਜਿਸ ਨਾਲ ਇਸਨੂੰ ਡਿਪਲੌਏ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (.wsp): ਉਹ Visual Studio ਦੇ ਆਪਣੇ ਟੂਲਾਂ 'ਤੇ ਛੱਡਿਆ ਗਿਆ ਹੈ</target>
         <note>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</note>
       </trans-unit>
+      <trans-unit id="FileGone">
+        <source>{project} is in the solution, but its file {file} isn''t there. Passenger passes over it and builds the rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਸੌਲਿਊਸ਼ਨ ਵਿੱਚ ਹੈ, ਪਰ ਇਸਦੀ ਫ਼ਾਈਲ {file} ਉੱਥੇ ਨਹੀਂ ਹੈ। Passenger ਇਸਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ ਅਤੇ ਬਾਕੀ ਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ</target>
+        <note>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</note>
+      </trans-unit>
       <trans-unit id="SetupUnbuilt">
         <source>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਇੱਕ ਸੈੱਟਅੱਪ ਪ੍ਰੋਜੈਕਟ (.vdproj) ਹੈ, ਜਿਸਨੂੰ ਸਿਰਫ਼ Visual Studio ਦੀ ਇੱਕ ਐਕਸਟੈਂਸ਼ਨ ਬਿਲਡ ਕਰਦੀ ਹੈ। Passenger ਇਸਨੂੰ ਛੱਡ ਕੇ ਬਾਕੀ ਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ</target>

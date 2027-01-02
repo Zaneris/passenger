@@ -264,6 +264,10 @@
     <value>{project} is a SharePoint project. Its code is built, but not the package it is deployed by (.wsp), which is left to Visual Studio's own tools</value>
     <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .wsp the package's extension.</comment>
   </data>
+  <data name="FileGone" xml:space="preserve">
+    <value>{project} is in the solution, but its file {file} isn''t there. Passenger passes over it and builds the rest</value>
+    <comment>A row of Problems, a warning; {project} is the project's name, {file} its file's path. The rest is the solution's other projects.</comment>
+  </data>
   <data name="SetupUnbuilt" xml:space="preserve">
     <value>{project} is a setup project (.vdproj), which only an extension of Visual Studio's builds. Passenger passes over it and builds the rest</value>
     <comment>A row of Problems, a warning, what a build says, and what its row in the Explorer says under the pointer; {project} is its name, .vdproj its file's extension. The rest is the solution's other projects.</comment>

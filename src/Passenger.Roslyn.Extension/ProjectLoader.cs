@@ -206,7 +206,12 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             return projectsThatNeedRestore;
         }
         ImmutableArray<string> outside = [.. projectsThatNeedRestore.Where(p => !inSolution.Contains(p))];
-        return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore : [solution, .. outside];
+        return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore
+            : [GoneProjects.Filter(solution, Path.GetTempPath(), static (file, text) =>
+            {
+                using StreamWriter written = new(new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.Read));
+                written.Write(text);
+            })?.Path ?? solution, .. outside];
     }
 
     /// <summary>Whether a solution lists a web site of no project file, by which .NET's own MSBuild refuses the solution whole (MSB4249).</summary>

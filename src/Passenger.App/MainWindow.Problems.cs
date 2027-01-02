@@ -243,6 +243,11 @@ public partial class MainWindow
     {
         foreach (ProjectModel project in Projects.Concat(session.Workspace?.SetupProjects ?? []))
         {
+            if (!project.Exists && !project.IsElsewhere && session.Workspace is { Solution: { } solution } && !VisualStudioProjects.IsSetup(project.Path))
+            {
+                Words gone = ProjectWords.FileGone(project: project.Name, file: PathNames.Shown(project.Path, session.Folder));
+                yield return Row(ProblemSeverity.Warning, gone, project) with { Path = solution.Path };
+            }
             if (project.PackageUnmade is { } unmade)
             {
                 yield return Row(ProblemSeverity.Warning, unmade, project);

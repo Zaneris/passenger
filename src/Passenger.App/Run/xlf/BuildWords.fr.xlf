@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {La régénération a réussi} clean {Le nettoyage a réussi} publish {La publication a réussi} other {La génération a réussi}}</target>
         <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
       </trans-unit>
+      <trans-unit id="Without">
+        <source>{built}, without {projects}: {count, plural, one {its file isn''t there} other {their files aren''t there}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{built}, sans {projects} : {count, plural, one {son fichier n’est pas là} other {leurs fichiers ne sont pas là}}</target>
+        <note>How a build of a solution ended that passed over projects whose files are gone. {built} is such as Build succeeded, {projects} their names, {count} how many.</note>
+      </trans-unit>
       <trans-unit id="SucceededWarned">
         <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {La régénération a réussi avec {warnings, plural, one {# avertissement} many {# d’avertissements} other {# avertissements}}} clean {Le nettoyage a réussi avec {warnings, plural, one {# avertissement} many {# d’avertissements} other {# avertissements}}} publish {La publication a réussi avec {warnings, plural, one {# avertissement} many {# d’avertissements} other {# avertissements}}} other {La génération a réussi avec {warnings, plural, one {# avertissement} many {# d’avertissements} other {# avertissements}}}}</target>

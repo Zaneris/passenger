@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {ਰੀਬਿਲਡ ਸਫਲ} clean {ਕਲੀਨ ਸਫਲ} publish {ਪਬਲਿਸ਼ ਸਫਲ} other {ਬਿਲਡ ਸਫਲ}}</target>
         <note>A build (a build, rebuild, clean or publish) that succeeded.</note>
       </trans-unit>
+      <trans-unit id="Without">
+        <source>{built}, without {projects}: {count, plural, one {its file isn''t there} other {their files aren''t there}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{built}, {projects} ਤੋਂ ਬਿਨਾਂ: {count, plural, one {ਇਸਦੀ ਫ਼ਾਈਲ ਉੱਥੇ ਨਹੀਂ ਹੈ} other {ਇਹਨਾਂ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਉੱਥੇ ਨਹੀਂ ਹਨ}}</target>
+        <note>How a build of a solution ended that passed over projects whose files are gone. {built} is such as Build succeeded, {projects} their names, {count} how many.</note>
+      </trans-unit>
       <trans-unit id="SucceededWarned">
         <source>{kind, select, rebuild {Rebuild succeeded with {warnings, plural, one {# warning} other {# warnings}}} clean {Clean succeeded with {warnings, plural, one {# warning} other {# warnings}}} publish {Publish succeeded with {warnings, plural, one {# warning} other {# warnings}}} other {Build succeeded with {warnings, plural, one {# warning} other {# warnings}}}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, rebuild {ਰੀਬਿਲਡ ਸਫਲ, {warnings, plural, one {# ਚੇਤਾਵਨੀ} other {# ਚੇਤਾਵਨੀਆਂ}}} clean {ਕਲੀਨ ਸਫਲ, {warnings, plural, one {# ਚੇਤਾਵਨੀ} other {# ਚੇਤਾਵਨੀਆਂ}}} publish {ਪਬਲਿਸ਼ ਸਫਲ, {warnings, plural, one {# ਚੇਤਾਵਨੀ} other {# ਚੇਤਾਵਨੀਆਂ}}} other {ਬਿਲਡ ਸਫਲ, {warnings, plural, one {# ਚੇਤਾਵਨੀ} other {# ਚੇਤਾਵਨੀਆਂ}}}}</target>
