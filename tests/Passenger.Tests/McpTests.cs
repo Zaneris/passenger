@@ -2967,7 +2967,7 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
     /// <summary>An agent's change of a project file, through edit or written by its own file tool, then at once a question
     /// whose answer is what the project compiles now (a folder it removed no longer removed, a symbol it defines): the
     /// project is evaluated anew and the language server's load of it again waited for, so code_find_symbol finds what the change
-    /// brought in.</summary>
+    /// brought in. Until then code_problems never answers as clean a file the project leaves out, only its syntax checked.</summary>
     private async Task An_agents_question_after_its_change_of_a_project_file_waits_for_the_project_to_load_again()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-reloaded-"));
@@ -2977,14 +2977,24 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         TestFolders.Write(folder, "Lib/Extra/Helper.cs", "namespace Lib;\n\npublic static class Helper\n{\n    public static string Help() => \"help\";\n}\n");
         await using McpClient client = await Start(["--mcp", folder]);
         Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Fine", ["exact"] = true })).EnumerateArray());
+        TestFolders.Write(folder, "Lib/Extra/Wrong.cs", "namespace Lib;\n\npublic static class Wrong\n{\n    public static void Twice(int one)\n    {\n        int all = 0;\n"
+            + "        for (int i = 0; i < one; i++)\n        {\n            int all = i;\n        }\n    }\n}\n");
+        Assert.Equal(("info", (string?)null), Assert.Single(await OfWrong("error")));
 
         await Call(client, McpTools.CodeEdit, new() { ["path"] = "Lib/Lib.csproj", ["oldText"] = "    <Compile Remove=\"Extra/**\" />\n", ["newText"] = string.Empty });
         JsonElement helper = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Helper", ["exact"] = true })).EnumerateArray());
         Assert.Equal(Path.Combine("Lib", "Extra", "Helper.cs"), helper.GetProperty("path").GetString());
+        Assert.Equal(("error", (string?)"CS0136"), Assert.Single(await OfWrong("error")));
+        // Asked from warnings up, the error is told too: warnings alone would read as a file that compiles.
+        Assert.Contains(("error", (string?)"CS0136"), await OfWrong("warning"));
 
         TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library("<DefineConstants>$(DefineConstants);PASSENGER_GATED</DefineConstants>"));
         JsonElement gated = Assert.Single((await Call(client, McpTools.CodeFindSymbol, new() { ["query"] = "Gated", ["exact"] = true })).EnumerateArray());
         Assert.Equal(Path.Combine("Lib", "Fine.cs"), gated.GetProperty("path").GetString());
+
+        async Task<(string?, string?)[]> OfWrong(string severity) =>
+            [.. (await Call(client, McpTools.CodeProblems, new() { ["path"] = "Lib/Extra/Wrong.cs", ["severity"] = severity })).EnumerateArray()
+                .Select(f => (f.GetProperty("severity").GetString(), f.TryGetProperty("code", out JsonElement code) ? code.GetString() : null))];
     }
 
 

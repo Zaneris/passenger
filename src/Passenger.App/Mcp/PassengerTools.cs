@@ -405,7 +405,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new ArgumentException("project narrows the Problems window's lists, which code_problems answers with no path or a folder's; a file's are its own");
             }
             IReadOnlyList<Finding> found = await FileDiagnostics(path, cancel);
-            return HeldFindings([.. found.Where(f => Takes(severity, f.Severity, alone: from is not null) && (from is null || f.Line >= from))]);
+            // What was not checked is told whatever severity is asked for, once: no finding would read as clean code.
+            return HeldFindings([.. found.Where(f => f.Unchecked ? from is null : Takes(severity, f.Severity, alone: from is not null) && (from is null || f.Line >= from))]);
         }
         return from is null ? await Problems(full, severity, project, cancel)
             : throw new ArgumentException("from reads on a file's findings: the Problems window's lists, with no path or a folder's, take severity, project or a path within", nameof(from));
@@ -501,7 +502,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             if (Session.Web is { } serving && serving.For(marked) is { CompiledByProjects: true } && serving.RunningServerOf(marked) is { } compiler
                 && await CompiledByNoneAsync(compiler, marked, cancel))
             {
-                missing.Add(new Finding("info", null, WebWords.CompiledByNoProject(marked.Name).English, Relative(marked.Path), 1, 1));
+                missing.Add(new Finding("info", null, WebWords.CompiledByNoProject(marked.Name).English, Relative(marked.Path), 1, 1) { Unchecked = true });
             }
             if (window.Assist.Languages.NamesCode(marked) is not null && Session.CSharp is not null)
             {
@@ -515,7 +516,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             TimeSpan waited = await Checked(marked, cancel);
             if (unmatched is not null)
             {
-                missing.Add(new Finding("info", null, unmatched, Relative(marked.Path), 1, 1));
+                missing.Add(new Finding("info", null, unmatched, Relative(marked.Path), 1, 1) { Unchecked = true });
             }
             if (marked.Unanswered is { Count: > 0 } unanswered)
             {
@@ -523,7 +524,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 string who = Plural.Agreeing(unanswered.Count, "it", "they");
                 string within = marked.IsChecking ? $", still checking after a wait of {Durations.Said(waited)}" : string.Empty;
                 missing.Add(new Finding("info", null, $"Not yet checked as it stands by {string.Join(", ", unanswered)}{within}: what {who} found before is listed",
-                    Relative(marked.Path), 1, 1));
+                    Relative(marked.Path), 1, 1) { Unchecked = true });
             }
             // A GDScript's own checks are Passenger's reading's, Godot's server or none.
             if (Session.Web is { } web && web.For(marked) is { Lsp: null, Kind: not WebServerKind.GDScript })
@@ -534,7 +535,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     throw new InvalidOperationException(web.Unready("Its diagnostics", marked).English);
                 }
                 // A Dockerfile's or compose file's container engine checks it without the server: its findings, and a word that the server's are missing.
-                missing.Add(new Finding("info", null, web.Unready("Checking it beyond the container engine", marked).English, Relative(marked.Path), 1, 1));
+                missing.Add(new Finding("info", null, web.Unready("Checking it beyond the container engine", marked).English, Relative(marked.Path), 1, 1) { Unchecked = true });
             }
             TextSnapshot text = marked.Text.Snapshot;
             return (IReadOnlyList<Finding>)[.. marked.Markers.Where(m => m.Kind is not MarkerKind.Unnecessary).Select(m =>
@@ -550,6 +551,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return (IReadOnlyList<Finding>)[new Finding("info", null, CSharp.AssistWords.CSharpTooDeep.English, Relative(deep.Path), place.Line + 1, place.Column + 1)];
         }
         (OpenDocument document, LspDocument lsp) = await Code(path, cancel);
+        bool inNone = await HeldInNoProjectAsync(document.Path, cancel);
         (IReadOnlyList<Diagnostic> found, _) = await lsp.LastDiagnosticsAsync(Session.CSharp?.SolutionWide == true, cancel);
         // Passenger's own markers too: a service's missing references, unset AppHost parameters and configuration keys.
         if (Session.CSharp?.For(document) is { } csharp)
@@ -566,8 +568,24 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             TextPosition at = ServerPlaces.PositionOf(answered, d.Range.Start);
             return new Finding(d.Severity switch { DiagnosticSeverity.Error => "error", DiagnosticSeverity.Warning => "warning", DiagnosticSeverity.Information => "info", _ => "hint" }, d.Code, messages[i],
                 Relative(document.Path), at.Line + 1, at.Column + 1);
-        }), .. stale is null ? [] : (Finding[])[new Finding("warning", null, stale.English, Relative(document.Path), 1, 1)]];
+        }), .. stale is null ? [] : (Finding[])[new Finding("warning", null, stale.English, Relative(document.Path), 1, 1)],
+            .. inNone ? (Finding[])[new Finding("info", null, $"The C# language server holds {Path.GetFileName(document.Path)} in no project, so only its syntax was checked and no other error in it is listed: "
+                + "its project leaves it out, has yet to take it in, or there is none", Relative(document.Path), 1, 1) { Unchecked = true }] : []];
     });
+
+    /// <summary>Whether the C# language server holds a file in none of its projects as it is asked: it then answers of its
+    /// syntax alone, which with nothing found would read as clean code. False where the server cannot say.</summary>
+    private async Task<bool> HeldInNoProjectAsync(string path, CancellationToken cancel)
+    {
+        try
+        {
+            return Session.CSharp?.Session is { } server && (await server.HeldTextsAsync([path], cancel)).All(h => h.Hash is null);
+        }
+        catch (LanguageServerFailed)
+        {
+            return false;
+        }
+    }
 
     /// <summary>The generators that take this feature, once the folder has seen new files and MSBuild has read
     /// their projects. Before a first restore even the generator's item type may be missing.</summary>
@@ -5940,7 +5958,12 @@ public sealed record ProjectInfo(string Name, string Path, string? OutputType, I
     public IReadOnlyList<string>? SharedBy { get; init; }
 }
 
-public sealed record Finding(string Severity, string? Code, string Message, string? Path, int Line, int Column);
+public sealed record Finding(string Severity, string? Code, string Message, string? Path, int Line, int Column)
+{
+    /// <summary>Whether it says what was not checked, rather than what a check found.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Unchecked { get; init; }
+}
 
 public sealed record Place(string Path, int Line, int Column, string Text)
 {
