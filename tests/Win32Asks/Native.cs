@@ -62,6 +62,7 @@ internal static unsafe partial class Native
     [LibraryImport("user32")] public static partial int EndDeferWindowPos(nint held);
     [LibraryImport("user32")] public static partial nint SetParent(nint hwnd, nint parent);
     [LibraryImport("user32")] public static partial nint GetParent(nint hwnd);
+    [LibraryImport("user32")] public static partial nint GetDesktopWindow();
     [LibraryImport("user32")] public static partial nint GetAncestor(nint hwnd, uint which);
     [LibraryImport("user32")] public static partial nint GetWindow(nint hwnd, uint which);
     [LibraryImport("user32")] public static partial int IsWindow(nint hwnd);

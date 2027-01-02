@@ -314,7 +314,8 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         {
             case Wm.SetText:
                 int before = Text.Length;
-                DefaultProcedure.Answer(Window, message, w, l);
+                // Kept by itself, of any length, where a plain window holds no more than 65,535 letters.
+                Window.Text = l == 0 ? string.Empty : new string((char*)l);
                 Edited(0, before, Text.Length);
                 (anchor, caret, first, across, change, goesOn, atEnd, modified, composed) = (0, 0, 0, 0, null, false, false, false, (string.Empty, 0));
                 Changed(told: true);

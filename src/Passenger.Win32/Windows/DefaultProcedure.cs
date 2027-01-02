@@ -29,7 +29,10 @@ internal static unsafe class DefaultProcedure
                 ((Rect*)l)->Top += ChildMenuBar.Of(window) is null ? 0 : ChildMenuBar.Height;
                 return 0;
             case Wm.SetText:
-                window.Text = l == 0 ? string.Empty : new string((char*)l);
+                // A window of Windows' holds no longer one, and has none then: what people type in, and what files are shown in, keep their own.
+                const int Most = ushort.MaxValue;
+                string text = l == 0 ? string.Empty : new string((char*)l);
+                window.Text = text.Length > Most ? string.Empty : text;
                 window.FrameWaits |= window.IsShown && window.Has(Style.Caption);
                 Shown.Follow(window);
                 return 1;
