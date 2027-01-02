@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Windows Forms' own unit tests (dotnet/winforms, MIT) run over Passenger's layer, or over Windows itself on Windows:
-`just forms-own-tests [--forms 11|10] [--processes N] [--pages] [--write] [CLASS...]`, by hand alone (ToolsRulesTests).
+`just forms-own-tests [--forms 11|10] [--processes N] [--pages] [--write | --count] [CLASS...]`, by hand alone (ToolsRulesTests).
 
-Their sources are fetched at the commit of each of our two versions of Windows Forms and never edited, nor is a build file of
-theirs read. They run several processes at once, in a home of the run's own with no window system, printer or sound, on Windows
-on a window station of its own; a test that ends its process is named, and the rest run again without it. What failed is held to
-the base of today, Differs-VERSION.txt over the layer and Windows-VERSION.txt on Windows, a test a line with why: what got worse
-or better fails the run, as do fewer tests than the base counts, and --write makes the run the base, keeping each reason. The
-tests of web pages are run by --pages alone, on an X server; each other class left out is in FormsOwnTests.csproj, with why.
+Their sources are fetched at the commit of each of our two versions of Windows Forms and never edited, nor is a build file of theirs
+read. They run several processes at once, in a home of the run's own with no window system, printer or sound, on Windows on a window
+station of its own; a test that ends its process is named, and the rest run again without it. What failed is held to the base of today,
+Differs-VERSION.txt over the layer and Windows-VERSION.txt on Windows, a test a line with why: what got worse or better fails the run, as
+do fewer tests than the base counts. --write makes the run the base, keeping each reason; --count writes only how many failed on this
+system. The tests of web pages are run by --pages alone, on an X server; each other class left out is in FormsOwnTests.csproj, with why.
 """
 import argparse
 import concurrent.futures
@@ -45,6 +45,9 @@ FAILING = ["-trait-", "category=failing"]
 PAGES = ["Html", "WebBrowser"]
 # The base's first line, which says how many tests there were.
 COUNTED = "# tests: "
+# The lines after it, one a system: how many of how many failed in its last whole run.
+FAILED = "# failed on "
+SYSTEM = {"darwin": "macOS", "win32": "Windows"}.get(sys.platform, "Linux")
 # How many classes share a process, which takes longer to begin than most take to run.
 TOGETHER = 10
 # A process that takes longer, or says nothing for so long, has a test that waits for what never comes: each test says that it begins. One that an exception ended may stay so as well.
@@ -128,6 +131,8 @@ def carried(host, version):
 def surroundings(run, home, pages=False):
     """A home of the run's own, and no printer: nothing here is a person's."""
     env = {**os.environ, "FORMS_OWN_TESTS_COMMAND": json.dumps(run), "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_GENERATE_ASPNET_CERTIFICATE": "false"}
+    # Some of them write a date as an American does, which the machine they are written on does too.
+    env["LANG"] = env["LC_ALL"] = "en_US.UTF-8"
     if not WINDOWS:
         env.update(HOME=home, CFFIXED_USER_HOME=home, XDG_DATA_HOME=os.path.join(home, "data"), XDG_CONFIG_HOME=os.path.join(home, "config"),
                    PASSENGER_FORMS_DATABASES=os.path.join(home, "databases"), CUPS_SERVER=os.path.join(home, "no-printers"))
@@ -262,18 +267,35 @@ def counted(path):
         return next((int(line[len(COUNTED):]) for line in read if line.startswith(COUNTED)), 0)
 
 
+def by_system(path):
+    """How many failed on each system as it was run whole there last, as the base says it."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as read:
+        return dict(line[len(FAILED):].rstrip("\n").split(": ", 1) for line in read if line.startswith(FAILED))
+
+
 def first_line(why):
     """What a test said, as far as it goes on a line of the base, without this machine's own folders."""
     said = re.sub(r"(?:[A-Za-z]:|(?<![\w.]))(?:[\\/]+[\w.@~+ -]+){2,}[\\/]+", "…/", why or "said nothing")
     return " ".join(said.split())[:160].replace(" | ", " ")
 
 
-def write_base(path, every, failed, base, count):
+def write_base(path, every, failed, base, whole):
     """The base as this run was; a test that wasn't run keeps its line, and one that is new says what it said."""
     rows = {name: why for (name, why) in base.items() if name not in every}
     rows.update({name: base.get(name) or f"not looked into: {first_line(every[name]['why'])}" for name in failed})
+    write_rows(path, rows, every, failed, whole)
+
+
+def write_rows(path, rows, every, failed, whole):
+    """The base with these lines, and the count of this system where all of its tests were run."""
+    (count, systems) = (counted(path), by_system(path))
+    if whole:
+        (count, systems[SYSTEM]) = (len(every), f"{len(failed)} of {len(every)}")
     with open(path, "w", encoding="utf-8", newline="\n") as to:
         to.write(f"# The tests that fail today, each with why: see run.py, which writes this with --write.\n{COUNTED}{count}\n")
+        to.writelines(f"{FAILED}{system}: {systems[system]}\n" for system in sorted(systems))
         to.writelines(f"{name} | {rows[name]}\n" for name in sorted(rows))
 
 
@@ -283,11 +305,16 @@ def main():
     asked.add_argument("--processes", type=int, default=4)
     asked.add_argument("--no-build", action="store_true")
     asked.add_argument("--pages", action="store_true", help="the tests of web pages alone, on the X server DISPLAY names")
-    asked.add_argument("--write", action="store_true", help="make what fails now the base")
+    writes = asked.add_mutually_exclusive_group()
+    writes.add_argument("--write", action="store_true", help="make what fails now the base")
+    writes.add_argument("--count", action="store_true", help="write into the base how many failed on this system, after a whole run")
     asked.add_argument("classes", nargs="*", help="a class's name or a part of it; all of them where none is given")
     asked = asked.parse_args()
     if asked.pages and not (sys.platform == "linux" and os.environ.get("DISPLAY")):
         sys.exit("forms-own-tests: --pages needs an X server on Linux, as Xvfb is one: a web view is a window")
+    whole = not asked.classes and not asked.pages
+    if asked.count and not whole:
+        sys.exit("forms-own-tests: --count is of a whole run, with no class named and no --pages")
     (version, commit) = pinned(asked.forms)
     fetch(version, commit)
     if not asked.no_build:
@@ -324,7 +351,7 @@ def main():
     base = listed(path)
     print(f"Windows Forms {version}: {len(every)} tests in {len(classes)} classes, {counts['passed']} cases passed, {counts['failed']} failed in {len(failed)} tests, {counts['skipped']} skipped ({kept})")
     if asked.write:
-        write_base(path, every, failed, base, counted(path) if asked.pages or asked.classes else len(every))
+        write_base(path, every, failed, base, whole)
         print(f"{path} is what failed now")
         return
     worse = [f"{name} | {first_line(every[name]['why'])}" for name in sorted(failed - base.keys())]
@@ -333,7 +360,9 @@ def main():
         for name in names:
             print(f"{what}: {name}")
     print(f"{len(worse)} worse, {len(better)} better than the base")
-    fewer = not asked.classes and not asked.pages and len(every) < counted(path)
+    if asked.count:
+        write_rows(path, base, every, failed, whole)
+    fewer = whole and len(every) < counted(path)
     if fewer:
         print(f"only {len(every)} tests were there, where the base counts {counted(path)}")
     sys.exit(1 if worse or better or fewer else 0)
