@@ -135,8 +135,8 @@ public partial class MainWindow
     private (ItemTarget Target, string Name, Words? Problem) Placed(ItemTarget target, string name)
     {
         string[] parts = [.. name.Trim().Split('/', '\\').Where(p => p.Length > 0)];
-        return parts.Length < 2 ? (target, name.Trim(), null)
-            : Invalid(name) is { } problem ? (target, name, problem)
+        return parts.Length < 2 ? (target, parts is [{ } alone] ? alone : name.Trim(), null)
+            : WhyNotNamed(name, out _) is { } problem ? (target, name, problem)
             : (ItemTargetOf(Path.Combine([target.Folder, .. parts[..^1]])), parts[^1], null);
     }
 

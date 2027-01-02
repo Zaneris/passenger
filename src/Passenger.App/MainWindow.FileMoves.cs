@@ -240,15 +240,16 @@ public partial class MainWindow
             string target = Path.Combine(into, name);
             if (PathNames.Same(target, source))
             {
-                if (!copy || await AskNameAsync(WindowWords.DuplicateTitle(name), name, other => Invalid(other) ?? Taken(into, other)
-                    ?? (claimed.Contains(other) ? WindowWords.NameOfAnotherGoing(other) : null), BeforeExtension(source)) is not { } other)
+                string other = name;
+                if (!copy || await AskNameAsync(WindowWords.DuplicateTitle(name), name, typed => WhyNotNamed(typed, out other) ?? Taken(into, other)
+                    ?? (claimed.Contains(other) ? WindowWords.NameOfAnotherGoing(other) : null), BeforeExtension(source)) is null)
                 {
                     continue;
                 }
                 target = Path.Combine(into, other);
             }
             List<(string From, string To)> going = [(source, target), .. following[source]
-                .Select(d => (d, Path.Combine(into, FileNesting.Renamed(d, name, Path.GetFileName(target)))))
+                .Select(d => (d, Path.Combine(Path.GetDirectoryName(target)!, FileNesting.Renamed(d, name, Path.GetFileName(target)))))
                 .Where(d => !PathNames.Same(d.Item1, d.Item2))];
             foreach ((string from, string to) in going)
             {
@@ -343,6 +344,7 @@ public partial class MainWindow
             await PutReplacedBackAsync(said);
             return (Joined(said), false);
         }
+        IReadOnlyList<string> over = CommandHistory.NotThere(Path.GetDirectoryName(target)!);
         try
         {
             if (await CopyOnDiskAsync(source, target, WindowWords.CopyingTo(name, Path.GetFileName(into))) is { } uncopied)
@@ -360,6 +362,7 @@ public partial class MainWindow
             return (await UncopiedAsync(WindowWords.NotCopiedAsGodot(name, unfit), [target, .. made]), false);
         }
         kept.AddRange(unchanged);
+        recording.Over(over);
         await recording.CopiedAsync(target);
         foreach (string beside in made)
         {
@@ -397,6 +400,7 @@ public partial class MainWindow
                     said.Add(WindowWords.CopyLeft(Path.GetFileName(copied), left));
                 }
             }
+            LandedFiles.TakeAwayEmpty(over);
             came.Add(target);
             await PutReplacedBackAsync(said);
             return Joined(said)!;
@@ -553,7 +557,7 @@ public partial class MainWindow
 
     /// <summary>Copies a file or a folder with all it holds off the window's thread, as work saying <paramref name="copying"/>, whose Stop
     /// an OperationCanceledException tells; the open files among them are saved first, so the copy is what the editor
-    /// shows. Null once copied, else why not, what was copied by then left to the caller to take away.</summary>
+    /// shows; the folders over its place are made where they are not there. Null once copied, else why not, what was copied by then left to the caller to take away.</summary>
     private async Task<Words?> CopyOnDiskAsync(string source, string target, Words copying)
     {
         foreach (OpenDocument document in Editors.Documents.Where(d => d.IsModified && PathNames.Within(d.Path, source)))
@@ -565,6 +569,7 @@ public partial class MainWindow
         }
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             await MadeFolders.CopyAsync(source, target, () => work.Begin(MadeFolders.Carrying, copying));
             return null;
         }

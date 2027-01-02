@@ -116,7 +116,9 @@ public partial class MainWindow
     /// <paramref name="caret"/> in it, its start where none is given.</summary>
     public Words? CreateFile(string into, string name, string text, string? meta = null, TextPosition? caret = null)
     {
-        if (WhyNotMade(into, name, out string path) is { } problem)
+        string path = string.Empty;
+        // A name that ends in a slash names folders and no file.
+        if ((name.TrimEnd() is [.., '/' or '\\'] ? WindowWords.NameNeeded : WhyNotMade(into, name, out path)) is { } problem)
         {
             return problem;
         }
@@ -241,7 +243,7 @@ public partial class MainWindow
         {
             return WindowWords.NotACSharpName(bare);
         }
-        if (Invalid(name) is { } problem)
+        if (WhyNotNamed(name, out _) is { } problem)
         {
             return problem;
         }
@@ -337,14 +339,14 @@ public partial class MainWindow
     /// and the XAML naming it following, all one command for Undo. Null once renamed, else why not.</summary>
     public async Task<Words?> RenameWithTypeAsync(string path, string name, TypeRename.FileType type, bool renameType)
     {
+        if (WhyNotNamed(name, out name) is { } problem)
+        {
+            return problem;
+        }
         string renamed = TypeRename.Stem(name);
         if (!renameType || renamed == type.Name)
         {
             return await RenameAsync(path, name);
-        }
-        if (Invalid(name) is { } problem)
-        {
-            return problem;
         }
         string extension = Path.GetExtension(path);
         if (!name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
@@ -474,7 +476,7 @@ public partial class MainWindow
     public async Task<Words?> RenameProjectAsync(string project, string name)
     {
         string extension = Path.GetExtension(project);
-        return Invalid(name) ?? await RenameAsync(project, name.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? name : name + extension);
+        return WhyNotNamed(name, out name) ?? await RenameAsync(project, name.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? name : name + extension);
     }
 
     /// <summary>Renames a file or folder in place, and the files nested under a file with it (Counter.razor.cs going
@@ -484,7 +486,12 @@ public partial class MainWindow
     /// it wrote of the files that follow it has landed.</summary>
     public async Task<Words?> RenameAsync(string path, string name)
     {
-        if (Invalid(name) is { } problem)
+        // Its own name is left as it is, which off Windows may hold a backslash.
+        if (name == Path.GetFileName(path))
+        {
+            return null;
+        }
+        if (WhyNotNamed(name, out name) is { } problem)
         {
             return problem;
         }
@@ -561,7 +568,7 @@ public partial class MainWindow
     /// <summary>Where the files nested under a file go as it takes a new name: beside it, named after it.</summary>
     private IEnumerable<(string From, string To)> WithDependents(string path, string name) =>
         DependentsOf(path)
-            .Select(d => (d, Path.Combine(Path.GetDirectoryName(d)!, FileNesting.Renamed(d, Path.GetFileName(path), name))))
+            .Select(d => (d, Path.Combine(Path.GetDirectoryName(d)!, Path.GetDirectoryName(name) ?? string.Empty, FileNesting.Renamed(d, Path.GetFileName(path), name))))
             .Where(d => d.Item1 != d.Item2);
 
     /// <summary>A file or folder moved, by a rename here or a code fix: what knows a file by its path follows it. The
@@ -1035,12 +1042,17 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Why a name given a new or renamed file or folder is none: empty, holding a character no name may, or with a
-    /// part that climbs out of its folder (".."), where two dots inside a name (release..notes.txt) are its own.</summary>
-    private static Words? Invalid(string name) =>
-        name.Trim().Length == 0 ? WindowWords.NameNeeded
-        : name.IndexOfAny(Path.GetInvalidFileNameChars().Where(c => c is not '/' and not '\\').ToArray()) >= 0 || name.Split(['/', '\\']).Contains("..") ? WindowWords.NotAFileName(name)
-        : null;
+    /// <summary>A name typed for a file or folder, read alike wherever one is: <paramref name="name"/> is its parts between
+    /// either slash, those before the last its folders, one at its start naming none, so it lies below the folder it is typed
+    /// for. Why it is none else: empty, holding a character no name may, or a part ".." (release..notes.txt is a name).</summary>
+    private static Words? WhyNotNamed(string typed, out string name)
+    {
+        string[] parts = [.. typed.Trim().Split('/', '\\').Where(p => p.Length > 0)];
+        name = Path.Combine(parts);
+        return parts.Length == 0 ? WindowWords.NameNeeded
+            : parts.Contains("..") || parts.Any(p => p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) ? WindowWords.NotAFileName(typed)
+            : null;
+    }
 
     /// <summary>A file the person named written whole with <paramref name="text"/> (an export), as every export is
     /// (<see cref="ExportAsync(Words, string, Encoding?, Func{Stream, Task})"/>): over the file there in the encoding it was
@@ -1178,11 +1190,11 @@ public partial class MainWindow
     }
 
     /// <summary>Why no file or folder may be made by <paramref name="name"/> in <paramref name="into"/>: the name is none
-    /// (<see cref="Invalid"/>), or something is there already. Null where one may, with the full path it is made at.</summary>
+    /// (<see cref="WhyNotNamed"/>), or something is there already. Null where one may, with the full path it is made at.</summary>
     private static Words? WhyNotMade(string into, string name, out string path)
     {
         path = string.Empty;
-        if (Invalid(name) is { } problem)
+        if (WhyNotNamed(name, out name) is { } problem)
         {
             return problem;
         }

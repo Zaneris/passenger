@@ -1424,8 +1424,8 @@ public sealed partial class EditorArea : UserControl
     public Words? SaveSaying(OpenDocument document) => TrySave(document);
 
     /// <summary>Moves a file or folder on disk with its open files, which keep their tabs in every split, their undo
-    /// and carets: each is saved first, so what moves is what the editor shows. Null when it moved, else why not, with
-    /// nothing moved.</summary>
+    /// and carets: each is saved first, so what moves is what the editor shows. The folders over its new place are made where
+    /// they are not there. Null when it moved, else why not, with nothing moved.</summary>
     public Words? MoveFile(string from, string to) => MoveFile(from, to, out _);
 
     /// <summary>Moves a file or folder as <see cref="MoveFile(string, string)"/> does, <paramref name="made"/> the move as
@@ -1443,8 +1443,13 @@ public sealed partial class EditorArea : UserControl
             }
         }
         bool free = !Path.Exists(to);
+        IReadOnlyList<string> missing = CommandHistory.NotThere(Path.GetDirectoryName(Path.GetFullPath(to))!);
         try
         {
+            if (missing.Count > 0)
+            {
+                Directory.CreateDirectory(missing[^1]);
+            }
             if (Directory.Exists(from))
             {
                 Directory.Move(from, to);
@@ -1460,6 +1465,7 @@ public sealed partial class EditorArea : UserControl
             {
                 TakeAwayHalf(to);
             }
+            LandedFiles.TakeAwayEmpty(missing);
             return RefusedException.Of(error);
         }
         made = new FileMove(source, PathNames.Canonical(to), moving);

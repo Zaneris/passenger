@@ -572,6 +572,7 @@ public sealed class CommandHistory
                 }
                 done.Add(() => Task.FromResult(moving(() => editors.MoveFile(from, to))));
             }
+            LandedFiles.TakeAwayEmpty(command.MadeOver);
             Step(command, redo: false);
             done.Add(() => Task.FromResult(Restep(command, redo: true)));
             return null;
@@ -1090,6 +1091,10 @@ public sealed class CommandHistory
 
         public IReadOnlyList<(string From, string To)> Moves { get; } = moves;
 
+        /// <summary>The folders it made over where its moves and copies went, each over the next: its Undo takes away those it
+        /// leaves empty.</summary>
+        public IReadOnlyList<string> MadeOver { get; init; } = [];
+
         /// <summary>What its Undo does not put back (a database rolled back), a sentence said as Undo asks and once it is done;
         /// null for nothing.</summary>
         public Words? Leaves { get; init; }
@@ -1239,6 +1244,9 @@ public sealed class CommandHistory
         private readonly List<LocalHistory.Activity> naming = [];
         private readonly TaskCompletionSource ending = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly List<(string From, string To)> moves = [];
+
+        /// <summary>The folders it made over where its moves and copies went (<see cref="Command.MadeOver"/>).</summary>
+        private readonly List<string> madeOver = [];
         private readonly List<Trashing> deletions = [];
         private readonly List<Trashing> copies = [];
         private readonly List<Part> parts = [];
@@ -1398,9 +1406,11 @@ public sealed class CommandHistory
         /// person, another command or an Undo. Null once moved, else why not, nothing moved.</summary>
         public Words? Move(string from, string to)
         {
+            IReadOnlyList<string> missing = NotThere(Path.GetDirectoryName(Path.GetFullPath(to))!);
             Words? failed = editors.MoveFile(from, to, out FileMove? made);
             if (made is not null)
             {
+                madeOver.AddRange(missing);
                 moves.Add((made.From, made.To));
             }
             return failed;
@@ -1419,6 +1429,8 @@ public sealed class CommandHistory
                 }
                 moves.RemoveAt(moves.Count - 1);
             }
+            LandedFiles.TakeAwayEmpty(madeOver);
+            madeOver.Clear();
             return ([], null);
         }
 
@@ -1462,6 +1474,9 @@ public sealed class CommandHistory
             deletions.Remove(deleted);
             return null;
         }
+
+        /// <summary>Folders made for what the command copied into them, the highest first (<see cref="Command.MadeOver"/>).</summary>
+        public void Over(IReadOnlyList<string> folders) => madeOver.AddRange(folders);
 
         /// <summary>A file or folder the command made by copying another, or wrote whole too large for Undo to hold its text (an
         /// export), at its path now, kept as each file in it was left (<see cref="MadeFolders.Stamps"/>, read off the window's
@@ -1913,7 +1928,7 @@ public sealed class CommandHistory
             if (texts.Count > 1 || texts.Any(t => t.Document is null || editors.Goes(t.Document)) || moves.Count > 0 || created.Count > 0 || parts.Count > 0 || deletions.Count > 0
                 || copies.Count > 0)
             {
-                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started, Leaves = Leaves });
+                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started, Leaves = Leaves, MadeOver = [.. madeOver] });
             }
         }
 

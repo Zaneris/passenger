@@ -606,6 +606,38 @@ public sealed class ExplorerFilesTests : ExplorerRig
             Assert.Equal($"{climbing} is not a file name", window.CreateFile(models, climbing, string.Empty)?.English);
         }
         Assert.False(File.Exists(Path.Combine(root, "out.txt")), "A name climbing out of its folder made a file outside it");
+
+        // Either slash parts a name's folders, and one at its start leaves it in the folder it is typed for, wherever a name is asked (#4121).
+        string deep = Path.Combine(models, "Deep");
+        foreach ((string typed, string name) in (IEnumerable<(string, string)>)[("/Deep/one.txt", "one.txt"), ("\\Deep\\two.txt", "two.txt"), ("Deep\\Form.cs", "Form.cs"), ("Deep/Form.Designer.cs", "Form.Designer.cs")])
+        {
+            Assert.Null(window.CreateFile(models, typed, "// made\n"));
+            Assert.True(File.Exists(Path.Combine(deep, name)), $"New File {typed} made no Deep/{name}: [{string.Join(", ", Left(models))}]");
+        }
+        Assert.Null(Ui.Await(window.CreateFolderAsync(models, "/Deep\\Down/"), "New Folder"));
+        Assert.True(Directory.Exists(Path.Combine(deep, "Down")), "New Folder /Deep\\Down/ made no Deep/Down");
+        foreach (string none in (string[])["/", "Deep/"])
+        {
+            Assert.Equal(WindowWords.NameNeeded.English, window.CreateFile(models, none, string.Empty)?.English);
+        }
+        Assert.Null(Ui.Await(window.RenameAsync(Path.Combine(deep, "Form.cs"), "\\Forms/Main.cs"), "the rename"));
+        Assert.True(File.Exists(Path.Combine(deep, "Forms", "Main.cs")) && File.Exists(Path.Combine(deep, "Forms", "Main.Designer.cs")),
+            $"A form renamed into a folder left a file of it behind: [{string.Join(", ", Directory.EnumerateFiles(deep, "*", SearchOption.AllDirectories))}]");
+        Answer(window);
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows[0]);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.Exists(Path.Combine(deep, "Form.cs")) && File.Exists(Path.Combine(deep, "Form.Designer.cs")) && !Directory.Exists(Path.Combine(deep, "Forms")),
+            () => $"one Undo to take the form back out and its folder away: {window.Status}");
+        Task<IReadOnlyList<string>> duplicated = window.PutAsync([Path.Combine(deep, "two.txt")], deep, copy: true);
+        Ui.WaitFor(() => window.Popup is NamePopup, "the copy's name asked for");
+        ((NamePopup)window.Popup!).Text = string.Empty;
+        window.KeyTextInput("/Copies\\two.txt");
+        Ui.Press(window, "ENTER");
+        string copy = Path.Combine(deep, "Copies", "two.txt");
+        Assert.True(Ui.Await(duplicated, "the copy") is [{ } put] && put == copy && File.Exists(copy), $"The copy went to no Deep/Copies: {window.Status}");
+        Ui.ClickRow(window, window.ExplorerView.Tree.Rows[0]);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => !Directory.Exists(Path.Combine(deep, "Copies")), () => $"one Undo to take the copy away with its folder: {window.Status}");
     }
 
     private void A_file_renamed_in_the_explorer_keeps_its_tab_in_both_splits_its_undo_its_bookmark_and_its_breakpoint(ref MainWindow? shared)
