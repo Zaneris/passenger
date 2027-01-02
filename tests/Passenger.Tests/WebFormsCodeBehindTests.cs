@@ -102,6 +102,41 @@ public sealed class WebFormsCodeBehindTests : FileColoursFolder
     {
         TestFolders.Write(folder, "Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <Reference Include=\"System.Web\" />\n  </ItemGroup>\n</Project>\n");
         TestFolders.Write(folder, "Web.config", "<configuration><system.web><compilation targetFramework=\"4.8\" /></system.web></configuration>\n");
+        TestFolders.Write(folder, "Shelf.cs", """
+            using System.Web.UI;
+
+            namespace Stock
+            {
+                public class Row : Control, INamingContainer
+                {
+                    public int Index { get; set; }
+                    public int Price { get; set; }
+                }
+
+                [ParseChildren(true)]
+                public class Shelf : Control
+                {
+                    [TemplateContainer(typeof(Row)), PersistenceMode(PersistenceMode.InnerProperty)]
+                    public ITemplate Each { get; set; }
+
+                    [PersistenceMode(PersistenceMode.InnerProperty)]
+                    public ITemplate Plain { get; set; }
+                }
+            }
+
+            """);
+        TestFolders.Write(folder, "Shelves.aspx", """
+            <%@ Page Language="C#" %>
+            <%@ Register TagPrefix="s" Namespace="Stock" Assembly="Shop" %>
+            <s:Shelf ID="Own" runat="server">
+              <Each><b><%# Container.Index %></b> <%# Container.Gone %></Each>
+              <Plain><%# Container.Any %></Plain>
+            </s:Shelf>
+            <asp:Repeater ID="Given" runat="server">
+              <ItemTemplate><%# Container.ItemIndex %> <%# Container.Lost %></ItemTemplate>
+            </asp:Repeater>
+
+            """);
         TestFolders.Write(folder, "Terms.aspx", "<%@ Page Language=\"C#\" %>\n<%@ Import Namespace=\"Shop\" %>\n<p><%= typeof(Orders).Name %></p>\n");
         TestFolders.Write(folder, "Orders.aspx", Page.Replace("  \n", "  <asp:Button ID=\"Pay\" OnClick=\"Pay_Click\" runat=\"server\" />\n", StringComparison.Ordinal));
         TestFolders.Write(folder, "Orders.aspx.cs", Code.Replace("        {\n        }\n", "        {\n            Pay.Text = \"Pay\";\n        }\n\n        protected void Pay_Click(object sender, EventArgs e)\n        {\n        }\n", StringComparison.Ordinal));
@@ -155,6 +190,21 @@ public sealed class WebFormsCodeBehindTests : FileColoursFolder
                 Typed("Text");
                 Ui.Press(window, "ENTER");
                 Ui.WaitFor(() => shown.Markers.Count == 0, () => $"nothing marked: {string.Join("; ", shown.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+            });
+            Flow.Step("a template's Container has the members of what its control says it is made in, and no other", () =>
+            {
+                string shelves = PathNames.Canonical(Path.Combine(folder, "Shelves.aspx"));
+                window.OpenFile(shelves);
+                OpenDocument shown = window.EditorArea.Active!;
+                // The template that names no container, and the one in another, say nothing of what can't be known.
+                Ui.WaitFor(() => shown.Markers.Select(m => shown.Text.Snapshot.GetText(m.Range.Start, m.Range.Length)).SequenceEqual(["Gone", "Lost"]), () => $"the two mistakes: {string.Join("; ", shown.Markers.Select(m => m.Message))}", TimeSpan.FromMinutes(1));
+                Ui.PlaceAfter(window.EditorArea.CodeEditor, "Container.Index");
+                Typed(" + Container.");
+                Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Index") && window.Assist.CompletionLabels.Contains("Price"), () => $"the container's members: {string.Join(", ", window.Assist.CompletionLabels.Take(20))}", TimeSpan.FromMinutes(1));
+                Ui.Press(window, "ESCAPE");
+                Typed("Index");
+                Ui.Press(window, "ESCAPE");
+                window.OpenFile(page);
             });
             Flow.Step("a rename reaches the C# in the page", () =>
             {

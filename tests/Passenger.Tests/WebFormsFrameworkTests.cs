@@ -129,7 +129,9 @@ public sealed class WebFormsFrameworkTests
             PageDesigner.FieldsOf(page, controls)!.Select(f => (f.Name, f.Type[(f.Type.LastIndexOf('.') + 1)..])));
         Assert.Empty(PageDiagnostics.Of(page, controls).Select(p => $"{Templated.Substring(p.Range.Start, p.Range.Length)}: {p.Message.English}"));
         string[] opened = [.. PageScript.Of(page, controls, [])!.Pieces.Select(p => p.Before.Trim().Split('\n')[0])];
-        Assert.True(opened.Length == 2 && opened.All(o => o.Contains(" Container, ", StringComparison.Ordinal)), $"The two templates' code isn't given the Container it asks: {string.Join("; ", opened)}");
+        // As .NET Framework's own assembly says, which a library's control is read from too.
+        Assert.True(opened is [var row, var old] && row.Contains("(global::System.Web.UI.IDataItemContainer Container, ", StringComparison.Ordinal)
+            && old.Contains("(global::System.Web.UI.WebControls.DataGridItem Container, ", StringComparison.Ordinal), $"The two templates' code isn't given the Container they are made in: {string.Join("; ", opened)}");
 
         foreach ((string inside, string template) in ((string, string)[])[("<asp:GridView runat=\"server\"><Columns><asp:TemplateField><", "ItemTemplate"), ("<asp:DataGrid runat=\"server\"><Columns><asp:TemplateColumn><", "EditItemTemplate"),
             ("<asp:LoginView runat=\"server\"><RoleGroups><asp:RoleGroup><", "ContentTemplate")])

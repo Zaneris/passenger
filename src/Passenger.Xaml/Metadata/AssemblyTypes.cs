@@ -29,6 +29,7 @@ public sealed class AssemblyTypes
         "InheritDataTypeFromItemsAttribute", "TemplateContentAttribute", "DataTypeAttribute", "ControlTemplateAttribute",
         "TrimSurroundingWhitespaceAttribute", "WhitespaceSignificantCollectionAttribute", "UsableDuringInitializationAttribute", "ExtensionMarkerAttribute",
         "ParseChildrenAttribute", "PersistenceModeAttribute", "ControlBuilderAttribute", "BrowsableAttribute", "IDReferencePropertyAttribute", "TemplateInstanceAttribute",
+        "TemplateContainerAttribute",
     };
 
     private readonly PEReader pe;

@@ -62,7 +62,7 @@ public sealed partial record PageScript(string Base, IReadOnlyList<string> Using
             into.Add(piece.Kind == PagePieceKind.Statements ? new PageCodePiece(code.Start, code.Length, "\n", "\n") : new PageCodePiece(code.Start, code.Length, "\n__written = (", "\n);"));
         }
         List<PageCodePiece> pieces = [.. members];
-        foreach ((List<PageCodePiece> held, string opens) in templates.Select((t, i) => (t.Value, MethodOf(page, controls, t.Key, i))).Prepend((body, "void __Render(System.Web.UI.HtmlTextWriter __w)\n{\n")))
+        foreach ((List<PageCodePiece> held, string opens) in templates.Select((t, i) => (t.Value, MethodOf(page, controls, t.Key, t.Value, i))).Prepend((body, "void __Render(System.Web.UI.HtmlTextWriter __w)\n{\n")))
         {
             string open = opens;
             foreach (PageCodePiece piece in held)
@@ -82,16 +82,36 @@ public sealed partial record PageScript(string Base, IReadOnlyList<string> Using
 
     /// <summary>A template's method: what it is made for, where its type is known, is its Container, and its Item where a control above it
     /// says its type.</summary>
-    private static string MethodOf(PageFile page, PageControls controls, PageTag template, int number)
+    private static string MethodOf(PageFile page, PageControls controls, PageTag template, IReadOnlyList<PageCodePiece> held, int number)
     {
-        string container = PageItems.PropertyOf(controls, template)?.Attributes.FirstOrDefault(a => a.ShortName == "TemplateContainer")?.Arguments.FirstOrDefault() is string named
-            && controls.Types.Find(named.Split(',')[0].Trim()) is { } type ? "global::" + type.FullName.Replace('+', '.') : "dynamic";
+        string container = ContainerOf(controls, template) is { Arity: 0 } type && !held.Any(p => InAnother(page, controls, template, p.Start)) ? "global::" + type.FullName.Replace('+', '.') : "dynamic";
         string? item = null;
         for (PageTag? at = template.Parent; at is not null && item is null; at = at.Parent)
         {
             item = at.Attributes.FirstOrDefault(a => a.Name.Equals("ItemType", StringComparison.OrdinalIgnoreCase))?.Value?.Trim();
         }
         return $"void __Template{number.ToString(CultureInfo.InvariantCulture)}({container} Container, {(item is { Length: > 0 } && controls.Types.Find(item) is { } known ? "global::" + known.FullName.Replace('+', '.') : "dynamic")} Item)\n{{\n";
+    }
+
+    /// <summary>The type a template's property says it is made in (<c>[TemplateContainer(typeof(Row))]</c>), named in full by a library and as
+    /// its own file reads it by source; null where it says none.</summary>
+    private static ClrType? ContainerOf(PageControls controls, PageTag template) =>
+        PageItems.PropertyOf(controls, template) is { } property && property.Attributes.FirstOrDefault(a => a.ShortName == "TemplateContainer")?.Arguments.FirstOrDefault() is string named
+            ? property.Type.Scope is { } scope ? controls.Types.Resolve(named, scope) : controls.Types.Find(named.Split(',')[0].Trim()) : null;
+
+    /// <summary>Whether a place in a template stands in a control that may be a container of its own, as the nearest is what ASP.NET binds
+    /// to: a naming container, or one whose bases aren't all known. What is written in a control's own tag is bound outside it.</summary>
+    private static bool InAnother(PageFile page, PageControls controls, PageTag template, int offset)
+    {
+        for (PageTag? at = page.Tags.LastOrDefault(t => t.Start < offset); at is not null && !ReferenceEquals(at, template); at = at.Parent)
+        {
+            if (at.End <= offset && !IsEnded(at, offset) && (at.Prefix is not null || at.RunsAtServer) && PageItems.PropertyOf(controls, at) is null
+                && (controls.TypeOf(at) is not { } type || !controls.IsWhole(type) || controls.Types.IsA(type, "System.Web.UI.INamingContainer")))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Whether a tag begun before a place ended before it too: the last begun, and those it stands in, hold the place otherwise.</summary>

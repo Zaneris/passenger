@@ -17,6 +17,7 @@ public sealed class PagesTests
         {
             public interface ITemplate { }
             public interface IAttributeAccessor { }
+            public interface INamingContainer { }
             public class Control : System.Object { public string ID { get; set; } public bool Visible { get; set; } public event System.EventHandler Load; [Browsable(false)] public string UniqueID { get; } }
             public class UserControl : Control, IAttributeAccessor { }
             public class Page : Control { protected void Render(object sender, object e) { } }
@@ -58,6 +59,30 @@ public sealed class PagesTests
         namespace Shop.Controls { public class Star : System.Web.UI.Control { public int Points { get; set; } } public class Half : Vendor.Missing { } }
         """;
 
+    private const string Shelves = """
+        using Placed = Shop.Rows.Row;
+        namespace Shop.Rows
+        {
+            public class Row : System.Web.UI.Control, System.Web.UI.INamingContainer { public int Index { get; set; } }
+            public class Of<T> : System.Web.UI.Control { }
+        }
+        namespace Shop.Controls
+        {
+            using Shop.Rows;
+            [ParseChildren(true)] public class Shelf : System.Web.UI.Control
+            {
+                public class Seat : System.Web.UI.Control { }
+                [TemplateContainer(typeof(Row))] public System.Web.UI.ITemplate Each { get; set; }
+                [TemplateContainer(typeof(Seat))] public System.Web.UI.ITemplate Seats { get; set; }
+                [System.Web.UI.TemplateContainerAttribute(typeof(Placed))] public System.Web.UI.ITemplate Renamed { get; set; }
+                [TemplateContainer(typeof(Gone))] public System.Web.UI.ITemplate Lost { get; set; }
+                [TemplateContainer(typeof(Of<int>))] public System.Web.UI.ITemplate Many { get; set; }
+                public System.Web.UI.ITemplate Plain { get; set; }
+            }
+            public class Nest : System.Web.UI.Control, System.Web.UI.INamingContainer { public string Title { get; set; } }
+        }
+        """;
+
     private const string Code = """
         namespace Shop
         {
@@ -84,7 +109,7 @@ public sealed class PagesTests
 
     private static readonly string Root = Path.Combine(Path.GetTempPath(), $"passenger-pages-{Guid.NewGuid():N}");
 
-    private static readonly TypeSystem Types = new([], [SourceTypes.Read("web.cs", SystemWeb, "System.Web", CSharpParseOptions.Default), SourceTypes.Read("site.cs", Site, "Shop", CSharpParseOptions.Default),
+    private static readonly TypeSystem Types = new([], [SourceTypes.Read("web.cs", SystemWeb, "System.Web", CSharpParseOptions.Default), SourceTypes.Read("site.cs", Site, "Shop", CSharpParseOptions.Default), SourceTypes.Read("Shelf.cs", Shelves, "Shop", CSharpParseOptions.Default),
         SourceTypes.Read("Orders.aspx.designer.cs", "namespace Shop { public partial class Orders { protected global::System.Web.UI.WebControls.Button Pay; } }", "Shop", CSharpParseOptions.Default), SourceTypes.Read("Orders.aspx.cs", Code, "Shop", CSharpParseOptions.Default)], "Shop");
 
     /// <summary>A page read with a caret at its '|', where it has one.</summary>
@@ -463,6 +488,30 @@ public sealed class PagesTests
         Assert.Null(PageScript.Of(PageFile.Read("<%@ Page Inherits=\"Shop.Orders\" %><p></p>"), controls, []));
         Assert.Null(PageScript.Of(PageFile.Read("<%@ Page Inherits=\"Shop.Gone\" %><%= 1 %>"), controls, []));
     }
+
+    /// <summary>A template's Container is what its property says it is made in, its name read as the control's own file reads it; where the
+    /// property says nothing, or something that isn't known, and where some of its code stands in another container, it is nothing known.</summary>
+    [Fact]
+    public void A_templates_container_is_what_its_property_names() => Assert.All((IEnumerable<(string Template, string Container)>)
+    [
+        ("<Each><%# Container.Index %></Each>", "global::Shop.Rows.Row"),
+        ("<Seats><%# Container.ID %></Seats>", "global::Shop.Controls.Shelf.Seat"),
+        ("<Renamed><%# Container.Index %></Renamed>", "global::Shop.Rows.Row"),
+        ("<Each><asp:Label Text='<%# Container.Index %>' runat=\"server\" /><b><%# 1 %></b></Each>", "global::Shop.Rows.Row"),
+        ("<Plain><%# Container.Index %></Plain>", "dynamic"),
+        ("<Lost><%# Container.Index %></Lost>", "dynamic"),
+        ("<Many><%# Container.Index %></Many>", "dynamic"),
+        // What a container's own tag binds is bound outside it, and what stands in it to it.
+        ("<Each><shop:Nest Title='<%# Container.Index %>' runat=\"server\" /></Each>", "global::Shop.Rows.Row"),
+        ("<Each><shop:Nest runat=\"server\"><%# Container.Title %></shop:Nest></Each>", "dynamic"),
+        ("<Each><shop:Half runat=\"server\"><%# Container.Index %></shop:Half></Each>", "dynamic"),
+        ("<Each><shop:Nest runat=\"server\"></shop:Nest><%# Container.Index %></Each>", "global::Shop.Rows.Row"),
+    ], row =>
+    {
+        (PageFile page, _, PageControls controls) = Read($"<%@ Page Inherits=\"Shop.Orders\" %><shop:Shelf runat=\"server\">{row.Template}</shop:Shelf>");
+        string opened = Assert.Single(PageScript.Of(page, controls, [])!.Pieces.Select(p => p.Before.Trim().Split('\n')[0]), b => b.Contains("__Template", StringComparison.Ordinal));
+        Assert.Equal($"void __Template0({row.Container} Container, dynamic Item)", opened);
+    });
 
     /// <summary>A data binding's names are the properties of what it is bound to, through its dots, where that is known.</summary>
     [Fact]
