@@ -150,6 +150,13 @@ internal static unsafe partial class BarPress
         }
     }
 
+    /// <summary>A bar that is a window pressed once on a part of it, as a program does that has it do that part's deed.</summary>
+    public static void Once(Window bar, bool upright, int what)
+    {
+        Tell(bar.Parent ?? bar, upright, bar.Handle, what, 0);
+        Tell(bar.Parent ?? bar, upright, bar.Handle, Ends, 0);
+    }
+
     private static void Tell(Window told, bool upright, nint own, int what, int where)
     {
         if (!told.Destroyed)

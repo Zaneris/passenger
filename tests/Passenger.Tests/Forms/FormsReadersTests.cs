@@ -284,7 +284,7 @@ public sealed class FormsReadersTests
     private static async Task<string> ListensUntilAsync(UnseenHands hands, string part)
     {
         string last = string.Empty;
-        await FormsWindowsTests.UntilAsync(async () => (last = await hands.OfDeskAsync("listens")).Contains(part, StringComparison.Ordinal), $"nobody is told of {part}");
+        await FormsWindowsTests.UntilAsync(async () => (last = await hands.OfDeskAsync("listens")).Contains(part, StringComparison.Ordinal), () => $"nobody is told of {part}, but of: {last}");
         return last;
     }
 
@@ -292,7 +292,7 @@ public sealed class FormsReadersTests
     private static async Task<string> HearsAsync(UnseenHands hands, string part)
     {
         string heard = string.Empty;
-        await FormsWindowsTests.UntilAsync(async () => (heard += await hands.OfDeskAsync("heard")).Contains(part, StringComparison.Ordinal), $"nobody hears {part}");
+        await FormsWindowsTests.UntilAsync(async () => (heard += await hands.OfDeskAsync("heard")).Contains(part, StringComparison.Ordinal), () => $"nobody hears {part}, but: {heard}");
         return heard;
     }
 }

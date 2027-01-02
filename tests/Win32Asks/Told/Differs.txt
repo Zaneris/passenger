@@ -232,8 +232,6 @@ readers | list with the keys/ | the same
 readers | tabs/ | the same of a tab
 readers | link/0 | a range measures as wide as its text with its spaces
 readers | number | the field of a number box is found among the system's windows, which it lists to no program here; a reader is told of it as a window
-readers | slider/ | the parts of a bar are told to nobody: a person has the bar itself
-readers | bar | the same
 readers | rich | the end of a rich text's last paragraph is no letter of it
 mdi-menus | Alt+Minus, then Escape, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
 mdi-menus | Alt+Minus, down and up, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
@@ -426,3 +424,11 @@ asked-rows | List: fewer, drawn | the same
 asked-rows | List: its column narrower, drawn | the same
 month-grids | a hundred years, 0: one month | Windows begins the ten years it names with their last
 month-grids | with no foot, from Monday: of it | a calendar without its foot is two pixels higher here
+parts | scroll across nowhere: part | a bar with nowhere to go is all thumb here, and on Windows a pixel short of it at each side
+parts | track from the right | what is mirrored stands from left to right here
+parts | button: itself | what a press does is told in words of Windows' own, which it has in its person's language: a button has none made up here
+parts | edit box: found at points | its foot is a pixel higher here
+parts | list box: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
+parts | combo box: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
+parts | tabs: | Windows Forms tells its rows and its parts itself, and who reads the screen would hear of them twice
+parts | panel with two in it: part | what is beside a window in another isn't told by its number

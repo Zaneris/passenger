@@ -195,7 +195,11 @@ internal sealed unsafe class Speaker(nint accessible, nint fragment, nint simple
         get
         {
             int count = 0;
-            return ((delegate* unmanaged<nint, int*, int>)Call(accessible, ChildCount))(accessible, &count) == Results.Ok ? count : 0;
+            // A reader finds the windows in a window by itself (ScreenReader), and would hear of each twice.
+            WindowAccessible.TellsWindows = false;
+            bool came = ((delegate* unmanaged<nint, int*, int>)Call(accessible, ChildCount))(accessible, &count) == Results.Ok;
+            WindowAccessible.TellsWindows = true;
+            return came ? count : 0;
         }
     }
 

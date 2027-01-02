@@ -78,6 +78,29 @@ internal sealed unsafe partial class TrackBar
         }
     }
 
+    /// <summary>The ways beside its thumb, each a page of it, and that, as the system tells them to a program that asks; one that stands has its least below.</summary>
+    public SystemPart[] Parts
+    {
+        get
+        {
+            Rect channel = ChannelPlace, thumb = ThumbPlace;
+            (int from, int to) = IsUpright ? (thumb.Top, thumb.Bottom) : (thumb.Left, thumb.Right);
+            (string back, string on) = IsUpright ? ("up", "down") : ("left", "right");
+            return
+            [
+                new SystemPart(SystemParts.Named("page", back), null, Turned(channel.Left, at > least ? from : channel.Left, channel.Top, channel.Bottom), () => Pressed(PageBack)),
+                new SystemPart("Position", null, thumb, null),
+                new SystemPart(SystemParts.Named("page", on), null, Turned(at < most ? to : channel.Right, channel.Right, channel.Top, channel.Bottom), () => Pressed(PageOn)),
+            ];
+        }
+    }
+
+    private void Pressed(int what)
+    {
+        Step(what);
+        Say(Ended);
+    }
+
     private static int? WhatOf(int key) => key switch
     {
         VirtualKey.Left or VirtualKey.Up => LineBack, VirtualKey.Right or VirtualKey.Down => LineOn, VirtualKey.PageUp => PageBack, VirtualKey.PageDown => PageOn, VirtualKey.Home => ToTop, VirtualKey.End => ToBottom, _ => null,

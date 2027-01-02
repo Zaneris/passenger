@@ -43,12 +43,28 @@ internal static class SystemSays
     /// <summary>What a window is by its older numbers (ROLE_SYSTEM_), or one of the rows of a list box or a strip of tabs by its number from 1; null for one there isn't.</summary>
     public static int? RoleOf(Window window, int row)
     {
-        const int Client = 0xA, ListItem = 0x22, PageTab = 0x25;
+        const int Client = 0xA, ListItem = 0x22, PageTab = 0x25, Graphic = 0x28;
+        const uint DrawsItself = 0xD;
+        if (row == 0 && window.State is StaticText && (window.Style & StaticText.KindMask) == DrawsItself)
+        {
+            return Graphic;
+        }
         return row > 0 ? StateOf(window, row) is null ? null : window.State is TabStrip ? PageTab : ListItem : KindOf(window) switch
         {
             SaidKinds.ScrollBar => 0x3, SaidKinds.Group => 0x14, SaidKinds.List => 0x21, SaidKinds.Tree => 0x23, SaidKinds.Image => 0x28, SaidKinds.Text => 0x29, SaidKinds.Link => 0x1E, SaidKinds.Edit => 0x2A, SaidKinds.Button => 0x2B, SaidKinds.CheckBox => 0x2C,
             SaidKinds.Radio => 0x2D, SaidKinds.ComboBox => 0x2E, SaidKinds.ProgressBar => 0x30, SaidKinds.Slider => 0x33, SaidKinds.Tab => 0x3C, _ => Client,
         };
+    }
+
+    /// <summary>What the system itself calls a button or a text: what it says, without the mark of the letter that leads there.</summary>
+    public static string? NameOf(Window window) => window.State is PushButton or StaticText && window.Text.Length > 0 ? Spoken(window.Text) : null;
+
+    /// <summary>The keys that lead to one, by the letter marked in what it says.</summary>
+    public static string? ShortcutOf(Window window)
+    {
+        string words = window.State is PushButton or StaticText ? window.Text.Replace("&&", string.Empty, StringComparison.Ordinal) : string.Empty;
+        int mark = words.IndexOf('&', StringComparison.Ordinal);
+        return mark >= 0 && mark + 1 < words.Length ? $"Alt+{char.ToLower(words[mark + 1], CultureInfo.CurrentCulture)}" : null;
     }
 
     /// <summary>What a window holds: its words where a person writes or chooses them, or how far along it is, in hundredths.</summary>

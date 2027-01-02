@@ -138,11 +138,15 @@ internal static unsafe class ComCalls
     /// <summary>A library of types by its number: Windows Forms asks for the one of its accessible objects as it makes the first of them, and for nothing in it.</summary>
     public static int LoadRegTypeLib(Guid* which, ushort major, ushort minor, uint language, nint* made) => Face(new TypeLibrary(), typeof(ITypeLibrary).GUID, made);
 
-    /// <summary>What the system itself says of a window, or of its client area, to who reads the screen; no list of what is in it.</summary>
+    /// <summary>What the system itself says of a window, or of its client area, to who reads the screen; one of no window's parts by its number is none.</summary>
     public static int CreateStdAccessibleObject(nint window, int which, Guid* face, nint* made)
     {
-        const int Whole = 0;
+        const int Whole = 0, Last = -12;
         *made = 0;
+        if (which is > Whole or < Last)
+        {
+            return Results.InvalidArgument;
+        }
         return *face == typeof(IWindowAccessible).GUID && Desk.Of(window) is not null ? Face(new WindowAccessible(window, which == Whole), face, made) : Results.NoInterface;
     }
 
