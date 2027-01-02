@@ -1126,10 +1126,17 @@ public sealed record InspectionPlace(
     [property: JsonPropertyName("severity")] string Severity,
     [property: JsonPropertyName("project")] string Project);
 
-/// <summary>Where a rule reports, each place once, and how many projects run an analyzer of it.</summary>
+/// <summary>Where a rule reports, each place once, how many projects run an analyzer of it, and the projects in which one threw,
+/// so what it reports there isn't known.</summary>
 public sealed record InspectionFound(
     [property: JsonPropertyName("places")] IReadOnlyList<InspectionPlace> Places,
-    [property: JsonPropertyName("projects")] int Projects);
+    [property: JsonPropertyName("projects")] int Projects,
+    [property: JsonPropertyName("threw")] IReadOnlyList<InspectionThrew> Threw);
+
+/// <summary>A project in which a rule's analyzer threw, and what it threw first, as it says it.</summary>
+public sealed record InspectionThrew(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("why")] string Why);
 
 /// <summary>The symbol at a caret named whole, its namespace and the types it is in before it (<see cref="Handlers.SymbolReference"/>):
 /// <c>Shop.Pet.Describe</c>; null where the caret stands on no symbol named apart from its method (a local, a parameter).</summary>

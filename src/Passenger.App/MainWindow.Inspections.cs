@@ -122,10 +122,14 @@ public partial class MainWindow
         Words said = problems.Length == 0
             ? WindowWords.InspectionFoundNone(rule.Id, rule.Title, found.Projects)
             : WindowWords.InspectionFound(rule.Id, rule.Title, problems.Length, files);
+        if (found.Threw is [var first, ..])
+        {
+            said = WindowWords.InspectionThrew(said, Plural.Listed(Words.Names(found.Threw.Select(t => t.Project))), Words.Verbatim(first.Why));
+        }
         Bottom.Problems.ShowInspection(said, problems);
         ShowToolWindow(ToolWindowIds.Problems);
         Say(said);
-        running.Tell(true, said);
+        running.Tell(found.Threw.Count == 0, said);
     }
 
     /// <summary>A rule's severity, as .editorconfig writes it, as Problems lists it: a suggestion, or a rule turned off, a message.</summary>

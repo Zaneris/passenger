@@ -52,6 +52,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{rule} {title}: {files, plural, other {# 個のファイル}}に {places, plural, other {# 箇所}}</target>
         <note>What Run Inspection by Name came to: {rule} the rule's id (CA1822), {title} its title, {places} how many places it reported, in how many {files}.</note>
       </trans-unit>
+      <trans-unit id="InspectionThrew">
+        <source>{found}. Its analyzer failed in {projects}, so what it reports there isn't known: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{found}。アナライザーが {projects} で失敗したため、そこで何を報告するかは不明です: {why}</target>
+        <note>What Run Inspection by Name came to where the rule's analyzer threw an exception as it ran: {found} what the run came to (InspectionFound, InspectionFoundNone), {projects} the names of the projects it threw in, {why} the exception's type and message, as the analyzer gives them.</note>
+      </trans-unit>
       <trans-unit id="InspectionStopped">
         <source>Run Inspection by Name stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">名前を指定して検査を実行を停止しました</target>

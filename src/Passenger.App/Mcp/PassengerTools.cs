@@ -434,7 +434,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 return new Finding(p.Severity switch { "error" => "error", "warning" => "warning", _ => "info" }, rule, p.Message, Relative(p.Path), at.Line + 1, at.Column + 1);
             })
             .Where(f => Takes(severity, f.Severity))];
-        return HeldFindings(places);
+        // What isn't known is told whatever severity is asked for: no finding would read as clean code.
+        return HeldFindings([.. places, .. found.Threw.Where(t => named is null || string.Equals(t.Project, Path.GetFileNameWithoutExtension(named.Path), StringComparison.OrdinalIgnoreCase))
+            .Select(t => new Finding("warning", rule, $"The rule's analyzer failed in {t.Project}, so what it reports there isn't known: {t.Why}", null, 1, 1))]);
     });
 
     /// <summary>A file's findings as an answer holds them (<see cref="AgentAnswers.Severest"/>): all of them by place, as the

@@ -136,6 +136,8 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             SwitchStandalone(standalone, standaloneDefaults, project.Elsewhere);
             Flow.Step("an open file's project-wide diagnostics come from the analyzers that report elsewhere alone, its suggestions and fading kept",
                 () => An_open_files_project_wide_diagnostics_come_from_the_analyzers_that_report_elsewhere_alone_its_suggestions_and_fading_kept(standalone));
+            Flow.Step("a rule whose analyzer throws is said to have failed, with its project and why, never to have found nothing",
+                () => A_rule_whose_analyzer_throws_is_said_to_have_failed(standalone));
             SwitchStandalone(standalone, standaloneDefaults, project.CSharp15);
             Flow.Step("a net11 project's collection expression arguments at LangVersion latest list no error",
                 () => A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error(standalone));
@@ -571,6 +573,20 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             + "and warns where the folder's .editorconfig raises it, by the rule's severity and by its option's");
     }
 
+    /// <summary>Run Inspection by Name, and an agent, asking for a rule whose analyzer throws on one of the project's files are told
+    /// that it failed, in which project and what it threw: "no place" would read as clean code (#4284).</summary>
+    private static void A_rule_whose_analyzer_throws_is_said_to_have_failed(MainWindow window)
+    {
+        Passenger.Roslyn.Extension.EditorConfigDiagnostic rule = new("PSGE4", "Throws", "Test", "warning", false, "Elsewhere", null);
+        Hearing told = ActionWork.Hear();
+        Ui.Await(window.RunInspectionAsync(rule), "the run of a rule whose analyzer throws", TimeSpan.FromMinutes(2));
+        string expected = WindowWords.InspectionThrew(WindowWords.InspectionFoundNone(rule.Id, rule.Title, 1), Words.Verbatim("Sample"), Words.Verbatim("InvalidOperationException: on One.cs")).Shown;
+        Assert.Equal(expected, window.BottomPanel.Problems.InspectionSaid);
+        Assert.True(told.Outcome is { Failed: true } outcome && outcome.Said.Shown == expected, $"The run is told of as {told.Outcome}");
+        string answer = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new PassengerTools(window).Diagnostics(rule: rule.Id, severity: "error"), "an agent's run of it", TimeSpan.FromMinutes(2)));
+        Assert.True(answer.Contains("Sample", StringComparison.Ordinal) && answer.Contains("InvalidOperationException: on One.cs", StringComparison.Ordinal), $"An agent's run of a rule whose analyzer throws is answered: {answer}");
+    }
+
     /// <summary>An open file's diagnostics from analysing its whole project run only the analyzers that can report outside
     /// the file they analyse, those with a compilation-end or symbol-start action, never every analyzer over every other file,
     /// which on a project with one huge method took minutes after each pause (#3011): reports into the open file from a
@@ -845,6 +861,28 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                         });
                     }
                 }, SymbolKind.NamedType);
+            }
+        }
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class Throwing : DiagnosticAnalyzer
+        {
+            // Off unless it is asked for, so it throws in no run but Run Inspection's.
+            private static readonly DiagnosticDescriptor Rule = new("PSGE4", "Throws", "Never said", "Test", DiagnosticSeverity.Warning, false);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterSyntaxTreeAction(tree =>
+                {
+                    if (tree.Tree.FilePath.EndsWith("One.cs"))
+                    {
+                        throw new System.InvalidOperationException("on One.cs");
+                    }
+                });
             }
         }
         """;
