@@ -32,6 +32,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Le concepteur s’est terminé avec {how} : {last}</target>
         <note>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</note>
       </trans-unit>
+      <trans-unit id="DesignerSilent">
+        <source>The designer hasn't answered for a minute</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le concepteur ne répond pas depuis une minute</target>
+        <note>A form's design whose designer, still running, has answered nothing for a minute, as where a control's own code waits for something; under it a link starts it again.</note>
+      </trans-unit>
+      <trans-unit id="StartItAgain">
+        <source>Start it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Redémarrer</target>
+        <note>The link under the words that a form's design hasn't been answered for a minute: its designer is ended and another started.</note>
+      </trans-unit>
       <trans-unit id="CannotRead">
         <source>{designer} or {code} can no longer be read</source>
         <target state="translated" state-qualifier="leveraged-mt">{designer} ou {code} ne peut plus être lu</target>

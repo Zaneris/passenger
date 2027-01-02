@@ -1,4 +1,7 @@
+using Avalonia.Headless.XUnit;
+using Passenger.App;
 using Passenger.App.Run;
+using Passenger.App.WinForms;
 using Passenger.Core;
 using Passenger.Languages.WinForms;
 using Passenger.TestTables;
@@ -56,6 +59,50 @@ public sealed partial class WinFormsUnloadableTests
             Assert.Contains(lacks.Why.Key, Lacking);
             await Cases.EachAsync((IEnumerable<string>)[.. Boxed, .. Drawn, .. Noted, Ticking], each => DrawsAsync(designer, each), each => $"{each} ({bitness})");
         }, bitness => bitness);
+    }
+
+    /// <summary>A control whose own code waits for something, as one that asks for its licence may, holds its designer: the design says so after a while and waits on, as a large form on a slow machine is
+    /// drawn at last; a press starts another.</summary>
+    [AvaloniaFact]
+    public void A_designer_that_answers_nothing_is_said_to_waited_for_and_started_again_by_a_press()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("silent-")), held = TestFolders.Write(folder, "held.txt", string.Empty);
+        TestFolders.Write(folder, "Waits/Waits.csproj", Project(string.Empty));
+        TestFolders.Write(folder, "Waits/Gauge.cs", "namespace Waits\n{\n    public class Gauge : System.Windows.Forms.Control\n    {\n        public Gauge()\n        {\n"
+            + $"            while (System.IO.File.Exists(@\"{held}\"))\n            {{\n                System.Threading.Thread.Sleep(50);\n            }}\n        }}\n    }}\n}}\n");
+        string form = TestFolders.Write(folder, "Waits/Form1.cs", "namespace Waits\n{\n    public partial class Form1 : System.Windows.Forms.Form\n    {\n        public Form1()\n        {\n            InitializeComponent();\n        }\n    }\n}\n");
+        TestFolders.Write(folder, "Waits/Form1.Designer.cs", "namespace Waits\n{\n    partial class Form1\n    {\n        private void InitializeComponent()\n        {\n            this.gauge1 = new Waits.Gauge();\n"
+            + "            this.gauge1.Name = \"gauge1\";\n            this.Controls.Add(this.gauge1);\n            this.Name = \"Form1\";\n        }\n\n        private Waits.Gauge gauge1;\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the form's build", TimeSpan.FromMinutes(4));
+            Assert.True(built.Succeeded, string.Join("\n", built.Output));
+            window.OpenFile(form);
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane, "the form's design");
+            FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
+            pane.Design.AnswerLimit = TimeSpan.FromSeconds(3);
+            Silent();
+            File.Delete(held);
+            Drawn("by the designer that was waited for");
+
+            File.WriteAllText(held, string.Empty);
+            IdeErrors.Observe(pane.Design.RestartAsync());
+            Silent();
+            File.Delete(held);
+            Ui.ClickButton(pane, FormWords.StartItAgain.English);
+            Drawn("by another designer");
+
+            void Silent() => Ui.WaitFor(() => pane.Design.IsSilent, () => $"the design to say that its designer is silent, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(3));
+
+            void Drawn(string how) => Ui.WaitFor(() => pane.Design is { IsSilent: false, Frame: not null } && pane.Design.Status.English != FormWords.DesignerSilent.English && pane.Design.Answers,
+                () => $"the form drawn {how}, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(2));
+            Assert.Contains(pane.Design.Components, c => c is { Field: "gauge1", Stopped: null });
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>What the designer says of what can't be loaded.</summary>

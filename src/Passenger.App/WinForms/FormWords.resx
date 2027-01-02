@@ -36,6 +36,14 @@
     <value>The designer ended with {how}: {last}</value>
     <comment>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</comment>
   </data>
+  <data name="DesignerSilent" xml:space="preserve">
+    <value>The designer hasn't answered for a minute</value>
+    <comment>A form's design whose designer, still running, has answered nothing for a minute, as where a control's own code waits for something; under it a link starts it again.</comment>
+  </data>
+  <data name="StartItAgain" xml:space="preserve">
+    <value>Start it again</value>
+    <comment>The link under the words that a form's design hasn't been answered for a minute: its designer is ended and another started.</comment>
+  </data>
   <data name="CannotRead" xml:space="preserve">
     <value>{designer} or {code} can no longer be read</value>
     <comment>A form's design whose files can no longer be read; both are file names.</comment>

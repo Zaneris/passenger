@@ -25,7 +25,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private readonly Func<FormProject> project;
 
     /// <summary>The window's waits held while the designer draws what it was sent.</summary>
-    private readonly AnswerHold drawing = new();
+    private readonly AnswerHold drawing;
     private FormDesignHost? host;
 
     /// <summary>The build the designer was last started on and the Windows Forms it was compiled against, as its project named
@@ -82,6 +82,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         Files = files;
         this.texts = texts;
         this.project = project;
+        drawing = new AnswerHold(Silent);
     }
 
     /// <summary>The component whose properties and events the designer lists with each frame (the root's empty); none for none.</summary>
@@ -232,6 +233,25 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     public FormScale Scale { get; private set; } = FormScale.None;
 
     private DesignedBox? Of(string? field) => field is null ? null : Components.FirstOrDefault(c => c.Field == field);
+
+    /// <summary>Whether its designer, still running, has let what it was asked go unanswered for as long as <see cref="AnswerLimit"/>.</summary>
+    public bool IsSilent { get; private set; }
+
+    /// <summary>How long the designer may take over an answer until the design says that it is silent.</summary>
+    public TimeSpan AnswerLimit
+    {
+        get => drawing.Limit;
+        set => drawing.Limit = value;
+    }
+
+    private void Silent()
+    {
+        if (!disposed && !resting && host is not null)
+        {
+            IsSilent = true;
+            Say(FormWords.DesignerSilent);
+        }
+    }
 
     /// <summary>What the design is doing, or why it shows nothing.</summary>
     public Words Status { get; private set; } = FormWords.Starting;
@@ -1955,6 +1975,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return;
         }
+        IsSilent = false;
         if (awaited is var (asked, answered) && answer.Sequence >= asked)
         {
             answered.TrySetResult();
@@ -2084,6 +2105,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private void Stop()
     {
         drawing.Let();
+        IsSilent = false;
         host?.Dispose();
         host = null;
         foreach (TaskCompletionSource<FormDesignReply?> trial in trials.Values)

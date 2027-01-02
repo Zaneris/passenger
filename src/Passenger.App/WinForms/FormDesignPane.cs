@@ -648,8 +648,11 @@ public sealed partial class FormDesignPane : DockPanel
         marks.Height = image.Height;
         ShowStopped();
         edge.IsVisible = frame is not null;
+        // What it drew last may no longer be what the code says.
+        room.IsVisible = !design.IsSilent;
         waiting.Say(design.Status);
-        waiting.IsVisible = frame is null;
+        waiting.Lead(design.IsSilent ? [(FormWords.StartItAgain, () => IdeErrors.Observe(design.RestartAsync()))] : []);
+        waiting.IsVisible = frame is null || design.IsSilent;
         notes.Say(design.Notes.Count == 0 ? null : design.Notes.Count > 5 ? FormWords.NotesMore(design.Notes.Take(5).Aggregate(Clauses.Below), design.Notes.Count - 5)
             : design.Notes.Aggregate(Clauses.Below));
         ShowTray();
