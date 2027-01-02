@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Reflection.Metadata;
@@ -21,8 +22,8 @@ internal sealed class OwnForms
     /// <summary>The project's, read as the designer starts; none where it is the one the design runs on, or unknown.</summary>
     private static OwnForms? own;
 
-    /// <summary>The public types of the assembly by their full names, each with the properties and events it declares, and what
-    /// each one's [Browsable] says, null where it has none.</summary>
+    /// <summary>The public types of the assembly by their full names, each with the properties, events and constants it declares,
+    /// and what each one's [Browsable] says, null where it has none.</summary>
     private readonly Dictionary<string, Dictionary<string, bool?>> types = new(StringComparer.Ordinal);
 
     private OwnForms(MetadataReader read)
@@ -37,6 +38,10 @@ internal sealed class OwnForms
             foreach (EventDefinition raised in type.GetEvents().Select(read.GetEventDefinition))
             {
                 members[read.GetString(raised.Name)] = Browsed(read, raised.GetCustomAttributes());
+            }
+            foreach (FieldDefinition named in type.GetFields().Select(read.GetFieldDefinition).Where(f => (f.Attributes & FieldAttributes.Literal) != 0))
+            {
+                members[read.GetString(named.Name)] = null;
             }
             types[$"{read.GetString(type.Namespace)}.{read.GetString(type.Name)}"] = members;
         }
@@ -61,6 +66,28 @@ internal sealed class OwnForms
 
     /// <summary>Whether the project can name a type.</summary>
     public static bool Has(Type type) => own is null || type.Assembly != Running || own.types.ContainsKey(type.FullName!);
+
+    /// <summary>Whether the project can name a value: it can't one of an enum's newer members (DialogResult.TryAgain), nor the one colour .NET Framework has not.</summary>
+    public static bool Names(object? value) => value switch
+    {
+        Color { IsKnownColor: true } colour => !IsFrameworks || colour.ToKnownColor() != KnownColor.RebeccaPurple,
+        Enum when own is not null && value.GetType() is var type && type.Assembly == Running && own.types.TryGetValue(type.FullName!, out Dictionary<string, bool?>? members) =>
+            Enum.GetName(type, value) is null || Enum.GetNames(type).Any(name => members.ContainsKey(name) && Enum.Parse(type, name).Equals(value)),
+        _ => true,
+    };
+
+    /// <summary>A component begun as the project's Windows Forms begins it: on .NET Framework a list view hides its selection where its code says nothing of it.</summary>
+    public static void Begin(IComponent made)
+    {
+        if (IsFrameworks && made is ListView list)
+        {
+            list.HideSelection = true;
+        }
+    }
+
+    /// <summary>What a property is where the code says nothing of it, which its attribute says, but for what <see cref="Begin"/> changes.</summary>
+    public static object? Default(PropertyDescriptor property, object? said) =>
+        IsFrameworks && property.ComponentType == typeof(ListView) && property.Name == nameof(ListView.HideSelection) ? true : said;
 
     /// <summary>Whether the project's Windows Forms lists a property or an event of a component's, or of a value's, as the one the
     /// design runs on does: one of its own types', or one only the designer gives, always.</summary>

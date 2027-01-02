@@ -79,7 +79,7 @@ internal static class Inspecting
         bool content = property.SerializationVisibility == DesignerSerializationVisibility.Content;
         bool typed = !content && Asked(path, () => converter.CanConvertFrom(context, typeof(string)), false);
         IReadOnlyList<string>? choices = !typed ? null : Asked<IReadOnlyList<string>?>(path, () => converter.GetStandardValuesSupported(context) && converter.GetStandardValues(context) is { } standard
-            ? [.. standard.Cast<object?>().Select(v => Written(converter, context, v)).Distinct()] : null, null);
+            ? [.. standard.Cast<object?>().Where(OwnForms.Names).Select(v => Written(converter, context, v)).Distinct()] : null, null);
         bool exclusive = choices is not null && Asked(path, () => converter.GetStandardValuesExclusive(context), false);
         Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
         IReadOnlyList<DesignProperty>? parts = null;
@@ -107,7 +107,7 @@ internal static class Inspecting
             Provider = provider?.Site is { } site ? site is INestedSite { FullName: { } full } ? full : site.Name : null,
             Argb = value is System.Drawing.Color colour ? (uint)colour.ToArgb() : null,
             Flags = type.IsEnum && type.IsDefined(typeof(FlagsAttribute), inherit: false)
-                ? [.. Enum.GetValues(type).Cast<object>().Where(v => Convert.ToInt64(v, CultureInfo.InvariantCulture) is var bits and > 0 && (bits & (bits - 1)) == 0)
+                ? [.. Enum.GetValues(type).Cast<object>().Where(OwnForms.Names).Where(v => Convert.ToInt64(v, CultureInfo.InvariantCulture) is var bits and > 0 && (bits & (bits - 1)) == 0)
                     .Select(v => Enum.GetName(type, v)!).Distinct()]
                 : null,
             Parts = parts,
@@ -120,7 +120,7 @@ internal static class Inspecting
             Enum = type.IsEnum,
             DesignOnly = property.DesignTimeOnly,
             Kept = property.DesignTimeOnly ? FormResources.Framework(type) : null,
-            Default = property.Attributes[typeof(DefaultValueAttribute)] is DefaultValueAttribute { Value: var given } ? Written(converter, context, given) : null,
+            Default = property.Attributes[typeof(DefaultValueAttribute)] is DefaultValueAttribute { Value: var given } ? Written(converter, context, OwnForms.Default(property, given)) : null,
         };
     }
 

@@ -469,13 +469,13 @@ public sealed partial class WinFormsAnswersTests
         private readonly ConcurrentQueue<string> said = new();
         private int sequence;
 
-        /// <param name="anchorLayoutV2">Whether it runs with Windows Forms' second anchor layout on, as a project's runtime
-        /// configuration turns it on.</param>
+        /// <param name="anchorLayoutV2">Whether it runs with Windows Forms' second anchor layout on, as a project's runtime configuration turns it on.</param>
         /// <param name="assembly">The build of a project for .NET Framework it draws from; none for none.</param>
         /// <param name="x86">The x86 .NET's folder, for a 32-bit designer of Windows'; none for the machine's own.</param>
-        public Designer(bool anchorLayoutV2 = false, string? assembly = null, string? x86 = null)
+        /// <param name="forms">The Windows Forms the project is compiled against, its reference assembly; none for one not known.</param>
+        public Designer(bool anchorLayoutV2 = false, string? assembly = null, string? x86 = null, string? forms = null)
         {
-            string[] built = assembly is null ? [] : ["--assembly", assembly];
+            string[] built = [.. assembly is null ? [] : new[] { "--assembly", assembly }, .. forms is null ? [] : new[] { "--forms", forms }];
             ProcessStartInfo start = OperatingSystem.IsWindows()
                 ? ChildProcesses.DotnetCommand(["exec", .. anchorLayoutV2 ? new[] { "--runtimeconfig", Path.ChangeExtension(Second(), ".runtimeconfig.json") } : [], Program, .. built])
                 : ChildProcesses.FormsCommand(Program, anchorLayoutV2 ? ["--assembly", Second()] : built);

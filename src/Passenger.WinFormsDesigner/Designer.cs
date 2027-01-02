@@ -848,6 +848,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             try
             {
                 IComponent made = host.CreateComponent(type, field);
+                OwnForms.Begin(made);
                 Asked(made, host.RootComponent);
                 return made;
             }

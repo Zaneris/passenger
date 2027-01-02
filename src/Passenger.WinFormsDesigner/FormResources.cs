@@ -184,6 +184,8 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
             "System.Drawing.Common" or "System.Drawing.Primitives" => "System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
             "System.Windows.Forms" or "System.Windows.Forms.Primitives" => "System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
             "System.Private.CoreLib" => "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+            // A package's on modern .NET, which reads it by no forward.
+            "System.CodeDom" when OwnForms.IsFrameworks => "System, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
             _ => null,
         };
         return first is null || type.IsGenericType ? type.AssemblyQualifiedName ?? type.FullName ?? type.Name : $"{type.FullName}, {first}";
