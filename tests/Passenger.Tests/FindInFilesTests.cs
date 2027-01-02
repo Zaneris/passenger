@@ -1331,7 +1331,7 @@ public sealed class FindInFilesTests : IDisposable
     /// broken in its code, moved, duplicated or commented keeps them (#4356).</summary>
     private void A_lines_breakpoint_and_bookmark_stay_with_its_code_wherever_the_line_is_broken_moved_or_commented(MainWindow window)
     {
-        string path = Path.Combine(folder, "Broken.cs");
+        string path = PathNames.Canonical(Path.Combine(folder, "Broken.cs"));
         File.WriteAllText(path, "class Broken\n{\n    int above;\n    int value;\n    int below;\n}\n");
         window.OpenFile(path);
         Ui.Settle();

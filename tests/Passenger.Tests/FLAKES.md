@@ -4031,3 +4031,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
 - `DatabaseTests`' `closing over a statement that runs says so`, once on Windows on 2027-01-01 (run 53198695563): "Committed: 1 statement"
   where SQLite was to roll back. **The test's own**: it stopped the endless INSERT before SQLite had begun it, which takes nothing back. It
   waits until the database's file grows now.
+- `FindInFilesTests`' `Recent_files_bookmarks_and_breakpoints_follow_the_files_and_hold_nothing_once_let_go`, every time on macOS on
+  2027-01-02 (run 53315638457, 1.0.0-preview.4's, both attempts): a line moved up, its bookmark and breakpoint still said to be where it
+  was. **The test's own**: it marked the file by the path it made, which goes through the /var link there, and an open file goes by its
+  real one. `test-run.py` gives a run here a folder no link leads to, so it never failed here; it does with TMPDIR at /tmp.
