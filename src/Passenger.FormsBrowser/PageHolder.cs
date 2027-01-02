@@ -1,5 +1,8 @@
+using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
 using Passenger.Win32;
+using SystemColors = System.Drawing.SystemColors;
 
 namespace Passenger.FormsBrowser;
 
@@ -143,30 +146,77 @@ internal sealed unsafe class PageHolder
 
     private void Paint()
     {
-        const uint Centered = 0x1, Lines = 0x10, Measured = 0x400;
-        const int Beside = 12, High = -12, Plain = 400;
         Painting paint;
         nint context = PaintCalls.BeginPaint(Handle, &paint);
         Rect whole = Desk.Of(Handle)?.Client ?? default;
         whole = new Rect(0, 0, whole.Width, whole.Height);
-        SystemCalls.FillRect(context, &whole, SystemCalls.GetSysColorBrush(SystemColor.Window));
+        nint ground = Contexts.CreateSolidBrush((uint)ColorTranslator.ToWin32(SystemColors.Window));
+        SystemCalls.FillRect(context, &whole, ground);
+        Contexts.DeleteObject(ground);
         if (lacking is { } words)
         {
-            Rect area = new(Beside, 0, Math.Max(Beside, whole.Right - Beside), 0);
-            nint font = Handles.Add(new GdiFont(FontDescribed.Of("Segoe UI", High, Plain, italic: false))), before = Contexts.SelectObject(context, font);
-            fixed (char* text = words)
-            {
-                TextCalls.DrawTextW(context, text, words.Length, &area, Lines | Measured);
-                Cut?.Invoke(area.Height > whole.Height || area.Right > whole.Right ? words : null);
-                int top = Math.Max(0, (whole.Height - area.Height) / 2);
-                area = new Rect(Beside, top, whole.Right - Beside, whole.Bottom);
-                TextCalls.DrawTextW(context, text, words.Length, &area, Centered | Lines);
-            }
-            Contexts.SelectObject(context, before);
-            Contexts.DeleteObject(font);
+            Write(context, whole, words);
         }
         PaintCalls.EndPaint(Handle, &paint);
     }
+
+    /// <summary>The words in the middle of the place, in whole lines and with dots after the last where there are more, and an edge around them, as an empty place would look like a part of the form.</summary>
+    private void Write(nint context, Rect whole, string words)
+    {
+        const uint Centered = 0x1, Lines = 0x10, Single = 0x20, Measured = 0x400, AsWritten = 0x800, WholeLines = 0x2000, Dots = 0x8000;
+        const int High = -12, Plain = 400, Transparent = 1, LeastBeside = 3, MostBeside = 12, PartBeside = 16;
+        nint edge = Contexts.CreateSolidBrush((uint)ColorTranslator.ToWin32(SystemColors.ControlDark));
+        SystemCalls.FrameRect(context, &whole, edge);
+        Contexts.DeleteObject(edge);
+        nint font = Handles.Add(new GdiFont(FontDescribed.Of("Segoe UI", High, Plain, italic: false))), before = Contexts.SelectObject(context, font);
+        Contexts.SetTextColor(context, (uint)ColorTranslator.ToWin32(SystemColors.WindowText));
+        Contexts.SetBkMode(context, Transparent);
+        int beside = Math.Clamp(whole.Width / PartBeside, LeastBeside, MostBeside), room = Math.Max(0, whole.Width - (2 * beside));
+        Rect one = Lay(words, default, Single);
+        int line = Math.Max(1, one.Height), fit = Math.Max(1, whole.Height / line);
+        // One line is cut where it ends, and not at a part of the name before that.
+        uint how = fit == 1 ? Centered | Single | Dots : Centered | Lines | WholeLines | Dots;
+        string shown = fit == 1 ? words : Parted(words, room, text => Lay(text, default, Single).Width);
+        int needs = fit == 1 ? line : Lay(shown, new Rect(0, 0, room, 0), Lines | WholeLines).Height, height = Math.Min(needs, fit * line), top = (whole.Height - height) / 2;
+        Cut?.Invoke(height < needs || (fit == 1 && one.Width > room) ? words : null);
+        Rect area = new(beside, top, beside + room, top + height);
+        fixed (char* text = shown)
+        {
+            TextCalls.DrawTextW(context, text, shown.Length, &area, how | AsWritten);
+        }
+        Contexts.SelectObject(context, before);
+        Contexts.DeleteObject(font);
+
+        Rect Lay(string text, Rect within, uint format)
+        {
+            fixed (char* read = text)
+            {
+                TextCalls.DrawTextW(context, read, text.Length, &within, format | Measured | AsWritten);
+            }
+            return within;
+        }
+    }
+
+    /// <summary>A text whose words wider than the room, as a class's long name is, go on in the next line before one of their capitals.</summary>
+    private static string Parted(string words, int room, Func<string, int> width) => string.Join(' ', words.Split(' ').Select(word =>
+    {
+        StringBuilder parted = new();
+        int from = 0, last = 0;
+        for (int i = 1; i <= word.Length; i++)
+        {
+            if (i < word.Length && !char.IsUpper(word[i]))
+            {
+                continue;
+            }
+            if (last > from && width(word[from..i]) > room)
+            {
+                parted.Append(word, from, last - from).Append('\n');
+                from = last;
+            }
+            last = i;
+        }
+        return parted.Append(word, from, word.Length - from).ToString();
+    }));
 
     /// <summary>Leaves something for the thread of the window, to be done as it next takes a message.</summary>
     public void Later(Action does)

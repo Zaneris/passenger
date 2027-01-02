@@ -9,6 +9,7 @@ using System.IO;
 using System.Reflection;
 using System.Resources;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
 using Passenger.Core;
@@ -763,7 +764,16 @@ internal sealed class Designer(Assembly? project) : IDisposable
             }
             catch (Exception unmade) when (typeof(Control).IsAssignableFrom(type))
             {
-                return Boxed(field, new Stop(type.Name, Stopped.Said(type.Name, unmade)));
+                try
+                {
+                    return Boxed(field, new Stop(type.Name, Stopped.Said(type.Name, unmade)));
+                }
+                catch (ArgumentException)
+                {
+                    // One that failed as it was sited keeps its name on the surface, though no list there has it: its own failure is what the person is told, and the form is drawn anew with its box.
+                    ExceptionDispatchInfo.Throw(unmade);
+                    throw;
+                }
             }
         }
 

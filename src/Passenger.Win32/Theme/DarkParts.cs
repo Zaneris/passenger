@@ -18,7 +18,7 @@ internal static class DarkParts
     /// <summary>The words on a button, and the arrows of a scroll bar and of one that has nowhere to go.</summary>
     public const uint ButtonInk = 0xFFFFFFFF, Arrow = 0xFFCDCDCD, OffArrow = 0xFF505050;
 
-    /// <summary>What a list's groups are titled in, which is as hard to read on Windows, the line beside a title, and the two lines each column ends with.</summary>
+    /// <summary>What a list's groups are titled in, the line beside a title, and the two lines each column ends with. Windows 11's own titles are as hard to read in the dark, and they are kept so.</summary>
     public const uint GroupInk = 0xFF1E3287, GroupLine = 0xFF2D2D2D, ColumnEnd = 0xFF515151, BesideColumn = 0xFF2E3741, ColumnInChosen = 0x1FFFFFFF;
 
     /// <summary>One chosen in a list or a tree: its ground and its edge, with the keys there and with them elsewhere.</summary>
