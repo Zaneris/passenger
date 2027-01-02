@@ -43,13 +43,13 @@ internal sealed class ListViewLayout
         {
             ListViewStyle.LargeIcons => (list.IconCell ?? OwnIconCell) is var own ? new Size(own.Width + Box, own.Height) : default,
             ListViewStyle.SmallIcons => new Size(list.ColumnsMeasure > 0 ? list.ColumnsMeasure : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
-            ListViewStyle.List => new Size(list.ColumnsMeasure > 0 ? list.ColumnsMeasure : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
+            ListViewStyle.List => new Size(list.ColumnsMeasure > 0 ? list.ColumnsMeasure : list.IsAsked ? narrow : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
             ListViewStyle.Tiles => new Size(list.TileCell.Width > 0 ? list.TileCell.Width : tile.Width, list.TileCell.Height > 0 ? list.TileCell.Height : tile.Height),
             _ => new Size(list.Columns.Sum(column => column.Width), Math.Max(line + RowEdges, picture.Height + 1)),
         };
         Header = list.HasHeader ? Math.Max(LeastHeader, line + HeaderEdges) : 0;
         IsGrouped = list.IsGrouped && list.Groups.Count > 0 && list.Kind != ListViewStyle.List;
-        places = new (Rect, Rect, Rect)[HasRows || list.Kind == ListViewStyle.List ? 0 : list.Count];
+        places = new (Rect, Rect, Rect)[HasRows || HasCells || list.Kind == ListViewStyle.List ? 0 : list.Count];
         Down = Stand();
         Across = list.Kind switch
         {
@@ -107,10 +107,13 @@ internal sealed class ListViewLayout
     public bool IsGrouped { get; }
 
     /// <summary>Whether each item stands where its number says, and by nothing of those before it.</summary>
-    public bool HasMeasure => HasRows || (list.Kind == ListViewStyle.List && list.ColumnsMeasure > 0);
+    public bool HasMeasure => HasRows || HasCells || (list.Kind == ListViewStyle.List && list.ColumnsMeasure > 0);
 
     /// <summary>Whether they are rows one under another, of one height.</summary>
     private bool HasRows => list.Kind == ListViewStyle.Details && !IsGrouped;
+
+    /// <summary>Whether each has a cell of its own by its number, its words asked for only where they are needed: those the program has, which may be a hundred thousand.</summary>
+    private bool HasCells => list.IsAsked && !IsGrouped && list.Kind is ListViewStyle.LargeIcons or ListViewStyle.SmallIcons or ListViewStyle.Tiles;
 
     /// <summary>How many it stands, and which it stands at a place, counted as a person sees them.</summary>
     public int Count => list.Count;
@@ -124,6 +127,10 @@ internal sealed class ListViewLayout
         if (HasRows)
         {
             return Moved(RowAt(index, Header + ((index - list.Position) * Cell.Height)), Left, 0);
+        }
+        if (HasCells)
+        {
+            return Moved(CellAt(index, index % PerRow * Cell.Width, index / PerRow * Cell.Height, grouped: false), Left, -list.Position);
         }
         return list.Kind == ListViewStyle.List ? SmallAt(((index / PerColumn) - list.PositionAcross) * Cell.Width, index % PerColumn * Cell.Height, Cell.Width) : Moved(places[index], Left, -list.Position);
     }
@@ -140,6 +147,12 @@ internal sealed class ListViewLayout
         if (list.Kind == ListViewStyle.List)
         {
             return (Math.Min(Count, list.PositionAcross * PerColumn), Math.Min(Count, (list.PositionAcross + (Room.Width / Math.Max(1, Cell.Width)) + 1) * PerColumn));
+        }
+        if (HasCells)
+        {
+            // None but those in sight, as each is asked for.
+            int high = Math.Max(1, Cell.Height), first = Math.Max(0, top + list.Position) / high, last = Math.Max(first + 1, (bottom + list.Position + high - 1) / high);
+            return (Math.Min(Count, first * PerRow), Math.Min(Count, last * PerRow));
         }
         int from = Math.Max(0, RowBefore(top + list.Position) - 1), to = RowBefore(bottom + list.Position) + 1;
         return rows.Count == 0 ? (0, 0) : (rows[from].First, to < rows.Count ? rows[to].First : Count);
@@ -258,7 +271,7 @@ internal sealed class ListViewLayout
         }
         int foot = StandInCells(0, list.Count, 0);
         // Pictures end with the last label, and not with its cell.
-        return (list.Kind switch { ListViewStyle.LargeIcons when list.Count > 0 => Furthest(place => place.Bottom) + LabelEdges, ListViewStyle.SmallIcons => Furthest(place => place.Bottom), _ => foot }, Room.Height);
+        return (list.Kind switch { _ when HasCells => foot, ListViewStyle.LargeIcons when list.Count > 0 => Furthest(place => place.Bottom) + LabelEdges, ListViewStyle.SmallIcons => Furthest(place => place.Bottom), _ => foot }, Room.Height);
     }
 
     /// <summary>How far its items reach to a side; small pictures in no groups need a little more than that.</summary>
@@ -278,7 +291,7 @@ internal sealed class ListViewLayout
         {
             int index = At(place);
             list.Steps++;
-            int taken = list.Kind == ListViewStyle.SmallIcons ? Math.Max(1, (SmallWidth(index) + Cell.Width - 1) / Cell.Width) : 1;
+            int taken = list.Kind == ListViewStyle.SmallIcons && !HasCells ? Math.Max(1, (SmallWidth(index) + Cell.Width - 1) / Cell.Width) : 1;
             // One wider than the room left in its row begins there still, and runs past it.
             if (column >= PerRow)
             {
@@ -288,17 +301,22 @@ internal sealed class ListViewLayout
             {
                 rows.Add((y, place));
             }
-            int x = column * Cell.Width;
-            places[index] = list.Kind switch
+            if (!HasCells)
             {
-                ListViewStyle.LargeIcons => LargeAt(index, x, y),
-                ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
-                _ => list.IsTurned || IsGrouped ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
-            };
+                places[index] = CellAt(index, column * Cell.Width, y, grouped);
+            }
             column += taken;
         }
         return from == to ? top : y + Cell.Height + (grouped ? 1 : 0);
     }
+
+    /// <summary>An item in the cell that begins at a place.</summary>
+    private (Rect, Rect, Rect) CellAt(int index, int x, int y, bool grouped) => list.Kind switch
+    {
+        ListViewStyle.LargeIcons => LargeAt(index, x, y),
+        ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
+        _ => list.IsTurned || IsGrouped || HasCells ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width + Box == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
+    };
 
     private (int Most, int Page) StandInGroups()
     {

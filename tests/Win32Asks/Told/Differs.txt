@@ -416,3 +416,11 @@ rich-drags | moved to the other, and a word before it goes | what is typed there
 rich-drags | moved to the other, and it goes | the same
 copies | a text in the older letters alone: by hand | a sign a console has no letter for is a question mark here, as Windows has it where the text came in two bytes a letter, and a low line there where it came in one
 copies | by a thread of no apartment | .NET has no apartments off Windows, so a thread an app meant for windows can't be told from one it didn't
+asked-rows | SmallIcon: shown and drawn | a small icon that the list's foot cuts is asked for here, and on Windows one of them isn't
+asked-rows | SmallIcon: drawn again | a small icon that the list's foot cuts is asked for here, and on Windows one of them isn't
+asked-rows | SmallIcon: drawn there | a small icon that the list's foot cuts is asked for here, and on Windows one of them isn't
+asked-rows | SmallIcon: its column narrower, drawn | small icons are drawn anew here though no column of theirs shows
+asked-rows | List: brought to a far one | Windows draws each step of the way there, and here the list stands there at once
+asked-rows | List: more of them | Windows goes back to the first with another count, and here the list stays where it was
+asked-rows | List: fewer, drawn | the same
+asked-rows | List: its column narrower, drawn | the same

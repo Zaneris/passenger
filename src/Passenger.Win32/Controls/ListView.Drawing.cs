@@ -35,6 +35,7 @@ internal sealed unsafe partial class ListView
             context.Draw(canvas => DrawColumnEnds(canvas, at.Header, Client.Height, DarkParts.ColumnEnd, DarkParts.BesideColumn));
         }
         (int from, int to) = at.Between(at.Header, Client.Height);
+        TellSoon(from, to);
         for (int place = from; place < to; place++)
         {
             int i = at.At(place);

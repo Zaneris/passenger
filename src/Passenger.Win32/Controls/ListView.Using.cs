@@ -7,7 +7,7 @@ namespace Passenger.Win32;
 internal sealed unsafe partial class ListView
 {
     /// <summary>What it tells its holder of (LVN_, NM_).</summary>
-    private const int Changing = -100, HasChanged = -101, HeadPressed = -108, Dragging = -109, DraggingRight = -111, Opened = -114, RangeChanged = -115, KeyPressed = -155, Writes = -175, Wrote = -176, AsksItem = -177, AsksFind = -179, AsksTip = -158,
+    private const int ToldOfSoon = -113, Changing = -100, HasChanged = -101, HeadPressed = -108, Dragging = -109, DraggingRight = -111, Opened = -114, RangeChanged = -115, KeyPressed = -155, Writes = -175, Wrote = -176, AsksItem = -177, AsksFind = -179, AsksTip = -158,
         Pressed = -2, PressedTwice = -3, Entered = -4, PressedRight = -5, GotKeys = -7, LostKeys = -8;
 
     /// <summary>The timer after which a label pressed again is written in, by the number Windows Forms knows it by.</summary>
@@ -84,6 +84,24 @@ internal sealed unsafe partial class ListView
         public uint Flags;
     }
 
+    /// <summary>NMLVCACHEHINT.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Soon
+    {
+        public Notice Header;
+        public int From, To;
+    }
+
+    /// <summary>Tells a holder that has the items which are about to be asked for, as one that reads them from a database reads them at once.</summary>
+    private void TellSoon(int from, int to)
+    {
+        if (IsAsked && from < to)
+        {
+            Soon soon = new() { From = from, To = to - 1 };
+            Send(ToldOfSoon, ref soon.Header);
+        }
+    }
+
     /// <summary>How many items there are where its holder has them (LVS_OWNERDATA), which of them are chosen, all it keeps of them, and those asked for since it last changed.</summary>
     private int askedCount;
     private readonly Runs askedChosen = new();
@@ -100,7 +118,8 @@ internal sealed unsafe partial class ListView
     private LabelBox? writing;
     private int writes = -1;
 
-    private bool IsAsked => Window.Has(ListViewStyle.AsksForItems);
+    /// <summary>Whether the program has the items, and is asked for each that is needed.</summary>
+    public bool IsAsked => Window.Has(ListViewStyle.AsksForItems);
 
     private bool ChoosesOne => Window.Has(ListViewStyle.OneOnly);
 
@@ -128,7 +147,9 @@ internal sealed unsafe partial class ListView
         const int Room = 1024;
         Item made = new();
         char* text = stackalloc char[Room];
-        for (int cell = 0; cell < Math.Max(1, Columns.Count); cell++)
+        // Side by side they show their names alone, and a program's item may have no other cell.
+        int cells = Kind is ListViewStyle.Details or ListViewStyle.Tiles ? Math.Max(1, Columns.Count) : 1;
+        for (int cell = 0; cell < cells; cell++)
         {
             text[0] = '\0';
             Asking asks = new() { Item = new Given { Mask = HasText | (cell == 0 ? HasPicture | HasState | HasIndent : 0), Index = index, Cell = cell, StateMask = StateMask, Text = text, Room = Room, Picture = -1 } };
