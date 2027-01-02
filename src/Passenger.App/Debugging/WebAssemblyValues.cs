@@ -9,10 +9,50 @@ namespace Passenger.App.Debugging;
 /// <summary>A .NET frame of a stop in the browser, as .NET's debug proxy gives it: its id for the proxy, its method, its
 /// file and its place there (lines and columns from zero), the object its locals are read from, and the script id of its
 /// source, by which the proxy told its module (<see cref="WebAssemblyModules"/>).</summary>
-public sealed record WebAssemblyFrame(string Id, string Method, string? Path, int Line, int Column, string? Locals, string? Script)
+public sealed partial record WebAssemblyFrame(string Id, string Method, string? Path, int Line, int Column, string? Locals, string? Script)
 {
-    /// <summary>Its method by its type and name, without the namespace the proxy writes before them ("Counter.OnInitialized").</summary>
-    public string ShortMethod => Method.LastIndexOf('.') is > 0 and int name && Method.LastIndexOf('.', name - 1) is >= 0 and int type ? Method[(type + 1)..] : Method;
+    /// <summary>Its method by its type and name as .NET's debugger names one, without the namespace the proxy writes before them
+    /// ("Counter.OnInitialized", "Counter..ctor", "Grid&lt;int&gt;.Reload"): its type the longest of its module's
+    /// <paramref name="types"/> (<see cref="AssemblyFacts.TypesIn"/>) the whole begins with, as an explicit implementation's own
+    /// name has dots too ("Counter.IDisposable.Dispose"); where none is known, the one name before the method's.</summary>
+    public string ShortMethod(IReadOnlyDictionary<string, int>? types)
+    {
+        List<(int Start, int End)> parts = Parts(Method);
+        int shown = parts.Count > 1 ? parts[^2].Start : 0;
+        for (int last = parts.Count - 2; types is not null && last >= 0; last--)
+        {
+            if (types.TryGetValue(string.Join('.', parts.Take(last + 1).Select(Plain)), out int space))
+            {
+                shown = space > 0 ? space + 1 : 0;
+                break;
+            }
+        }
+        return string.Join('.', parts.Where(part => part.Start >= shown).Select(part => Plain(part) is { Length: > 0 } name && Method[(part.Start + name.Length)..part.End] is { Length: > 0 } arguments
+            ? $"{name}{FullNames().Replace(arguments, each => TypeNames.Keyword(each.Value) ?? TypeNames.Short(each.Value))}" : Method[part.Start..part.End]));
+
+        string Plain((int Start, int End) part) => Method.IndexOf('<', part.Start, part.End - part.Start) is var open && open > part.Start ? Method[part.Start..open] : Method[part.Start..part.End];
+    }
+
+    /// <summary>The names a whole method's is made of, cut at each dot but those within angle brackets and a constructor's own (.ctor).</summary>
+    private static List<(int Start, int End)> Parts(string method)
+    {
+        List<(int, int)> parts = [];
+        (int start, int depth) = (0, 0);
+        for (int at = 0; at < method.Length; at++)
+        {
+            depth += method[at] switch { '<' => 1, '>' => -1, _ => 0 };
+            if (method[at] == '.' && depth == 0 && at > start)
+            {
+                parts.Add((start, at));
+                start = at + 1;
+            }
+        }
+        parts.Add((start, method.Length));
+        return parts;
+    }
+
+    [GeneratedRegex(@"[\w.]+")]
+    private static partial Regex FullNames();
 }
 
 /// <summary>A member of an object as the proxy reads it, by its name and what the proxy says of it; or, where the proxy

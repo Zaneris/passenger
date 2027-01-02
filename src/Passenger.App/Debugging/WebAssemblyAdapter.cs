@@ -105,7 +105,8 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         this.profiles = profiles;
         this.name = name;
         this.terminate = terminate;
-        modules = new WebAssemblyModules(own, module => WebAssemblyModules.BuiltUnoptimized(debugging.Built, module));
+        modules = new WebAssemblyModules(own, module => WebAssemblyModules.BuiltUnoptimized(debugging.Built, module),
+            module => WebAssemblyModules.InBuilt(debugging.Built, module, AssemblyFacts.TypesIn));
         Register();
     }
 
@@ -389,7 +390,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         {
             Id = FrameId(level),
             Name = modules.ModuleOf(f) is { } module ? $"{module}!{f.Method}" : f.Method,
-            ShortName = Words.Verbatim(f.ShortMethod),
+            ShortName = Words.Verbatim(modules.NameOf(f)),
             Source = f.Path is { } path ? new DapSource { Path = path, Name = Path.GetFileName(path) } : null,
             Line = f.Line + 1,
             Column = f.Column + 1,

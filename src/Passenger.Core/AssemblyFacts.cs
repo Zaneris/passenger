@@ -101,6 +101,42 @@ public sealed record AssemblyFacts(
         }
     }
 
+    /// <summary>The types an assembly declares, each by its full name as C# writes it, without type parameters, with the length of its
+    /// namespace; null for one that does not read.</summary>
+    public static IReadOnlyDictionary<string, int>? TypesIn(string path)
+    {
+        try
+        {
+            using FileStream file = File.OpenRead(path);
+            using PEReader image = new(file);
+            if (!image.HasMetadata)
+            {
+                return null;
+            }
+            MetadataReader metadata = image.GetMetadataReader();
+            Dictionary<string, int> types = new(StringComparer.Ordinal);
+            foreach (TypeDefinitionHandle handle in metadata.TypeDefinitions)
+            {
+                TypeDefinition type = metadata.GetTypeDefinition(handle);
+                string name = Own(type);
+                while (type.GetDeclaringType() is { IsNil: false } declaring)
+                {
+                    type = metadata.GetTypeDefinition(declaring);
+                    name = $"{Own(type)}.{name}";
+                }
+                string space = metadata.GetString(type.Namespace);
+                types.TryAdd(space.Length > 0 ? $"{space}.{name}" : name, space.Length);
+            }
+            return types;
+
+            string Own(TypeDefinition type) => metadata.GetString(type.Name) is var own && own.IndexOf('`') is > 0 and int arity ? own[..arity] : own;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A Debuggable attribute's modes: one DebuggingModes (six bytes with the named arguments' count), or the older
     /// two bools (four), the second whether the JIT's optimizations are off.</summary>
     private static DebuggableAttribute.DebuggingModes Modes(ref BlobReader value)
