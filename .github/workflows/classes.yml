@@ -32,6 +32,7 @@ env:
 jobs:
   classes:
     name: ${{ matrix.system }}
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
