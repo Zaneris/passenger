@@ -320,11 +320,20 @@ public sealed class LiveTemplatesPane : ListPane
         ShowState(after);
     }
 
-    /// <summary>A template with new text: its variables follow it, those it still names keeping their macros.</summary>
-    private static LiveTemplate WithText(LiveTemplate template, string text)
+    /// <summary>Every variable a template's text named since the page opened, by its key, in order: a name half typed, or a '$' before it
+    /// that pairs the rest anew, is none of the text's for a moment.</summary>
+    private readonly Dictionary<string, TemplateVariable[]> everNamed = new(StringComparer.Ordinal);
+
+    /// <summary>A template with new text: its variables follow it, those it names keeping what they were set to, also where it named them
+    /// before.</summary>
+    private LiveTemplate WithText(LiveTemplate template, string text)
     {
+        TemplateVariable[] before = everNamed.GetValueOrDefault(template.Key) ?? [];
+        TemplateVariable[] known = [.. before.Select(b => template.Variables.FirstOrDefault(v => v.Name == b.Name) ?? b),
+            .. template.Variables.Where(v => before.All(b => b.Name != v.Name))];
+        everNamed[template.Key] = known;
         List<string> named = LiveTemplates.Names(text);
-        return template with { Text = text, Variables = [.. template.Variables.Where(v => named.Contains(v.Name))] };
+        return template with { Text = text, Variables = [.. known.Where(v => named.Contains(v.Name))] };
     }
 
     private void Changed() => changed(templates);

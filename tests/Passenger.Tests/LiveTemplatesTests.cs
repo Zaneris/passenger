@@ -154,6 +154,29 @@ public sealed class LiveTemplatesTests : IClassFixture<LiveTemplatesTests.Projec
         Assert.Equal([new TemplateVariable("TYPE", "typeName", string.Empty, Editable: false), new TemplateVariable("WHO", "constant", "world")],
             page.Chosen?.Variables ?? []);
 
+        // Its variables outlast a '$' before them, which pairs every later one anew until it has its own, and one taken away and put back (#4131).
+        string hello = page.TextBox.Text!;
+        TemplateVariable[] set = [.. page.Chosen!.Variables];
+        foreach ((int start, string keys) in ((int, string)[])[(0, "$$"), (hello.IndexOf("$WHO", StringComparison.Ordinal), "")])
+        {
+            page.TextBox.Focus();
+            page.TextBox.SelectionStart = page.TextBox.SelectionEnd = start + (keys.Length == 0 ? 1 : 0);
+            if (keys.Length == 0)
+            {
+                Ui.Press(dialog, "BACK_SPACE");
+                Assert.DoesNotContain("WHO", page.Chosen.VariablesInText().Select(v => v.Name));
+                dialog.KeyTextInput("$");
+            }
+            foreach (char key in keys)
+            {
+                dialog.KeyTextInput(key.ToString());
+            }
+            Ui.Settle();
+            Assert.Equal(set, page.Chosen.Variables);
+            Type(page.TextBox, hello);
+            Assert.Equal(set, page.Chosen.Variables);
+        }
+
         // XAML's Surround With templates are among them, offered around more elements as their availability says.
         Assert.True(page.Choose("Border"), "The Live Templates page does not list XAML's Border");
         Assert.True(page.AvailabilityText.Text == SettingsWords.PlaceXamlOneElement.Shown && page.SurroundButton.IsChecked == true, $"Border is offered in '{page.AvailabilityText.Text}'");
