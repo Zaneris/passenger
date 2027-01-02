@@ -146,6 +146,38 @@ public sealed partial class WinFormsAnswersTests
         }
     }
 
+    /// <summary>Each property of a form that changes its frame changes the title bar its design is drawn with, as it does where the form runs (#4320), and what has no frame has no bar.</summary>
+    [Fact]
+    public async Task A_designs_title_bar_shows_what_the_forms_own_has()
+    {
+        await using Designer designer = new();
+        string plain = await BarAsync(string.Empty);
+        List<string> unseen = [];
+        foreach (string set in (string[])
+        [
+            "ControlBox = false;", "MinimizeBox = false;", "MaximizeBox = false;", "Text = \"Invoices\";",
+            .. OperatingSystem.IsWindows() ? (string[])["ShowIcon = false;", "FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;", "MinimizeBox = false; MaximizeBox = false; HelpButton = true;", "RightToLeft = System.Windows.Forms.RightToLeft.Yes; RightToLeftLayout = true;"] : [],
+        ])
+        {
+            if (await BarAsync(set) == plain)
+            {
+                unseen.Add(set);
+            }
+        }
+        Assert.True(unseen.Count == 0, $"The design's title bar is the same with {string.Join(" and with ", unseen)}");
+        Assert.Equal("none", await BarAsync("FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;"));
+        Assert.Equal("none", await BarAsync("ControlBox = false; Text = \"\";"));
+
+        // The bar's pixels, and none where the form's own room begins at the top.
+        async Task<string> BarAsync(string set)
+        {
+            FormDesignReply drawn = await designer.AskAsync(Blank(RandomFormCode([new FormPart(string.Empty, "Form", null, ["ClientSize = new System.Drawing.Size(320, 60);", "Text = \"Orders\";", .. set.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(each => each.Trim() + ";")])])));
+            int bar = (int)(drawn.Components?.FirstOrDefault(c => c.Field.Length == 0)?.ClientY ?? throw new Xunit.Sdk.XunitException($"The form was not drawn: {drawn.Message?.English}"));
+            using SKBitmap picture = SKBitmap.Decode(drawn.Png);
+            return bar == 0 ? "none" : string.Concat(Enumerable.Range(0, bar).SelectMany(y => Enumerable.Range(0, picture.Width).Select(x => ((uint)picture.GetPixel(x, y)).ToString("X", CultureInfo.InvariantCulture))));
+        }
+    }
+
     /// <summary>A property as any machine lists it on any day: without the fonts installed and the cultures known there, a date of
     /// this year's as now, and a menu's shadow, which a menu takes from the desktop (Windows Server's has none), as on Windows 11's.</summary>
     private static DesignProperty Anywhere(DesignProperty property) => property with

@@ -48,7 +48,11 @@ internal static class Typefaces
     }
 
     /// <summary>Whether a font may be made of a family: one of the program's, the machine's or Windows' own.</summary>
-    public static bool IsKnown(string family) => Added.ContainsKey(family) || Installed.Value.Contains(family) || Windows.Contains(family);
+    public static bool IsKnown(string family) => Added.ContainsKey(family) || IsInstalled(family) || Windows.Contains(family);
+
+    /// <summary>Whether this machine has a family. A Mac's own, as the one its windows are written in (.AppleSystemUIFont), have a name with a dot before it and aren't in its list.</summary>
+    private static bool IsInstalled(string family) => Installed.Value.Contains(family)
+        || (OperatingSystem.IsMacOS() && family.StartsWith('.') && SKFontManager.Default.MatchFamily(family, SKFontStyle.Normal) is not null);
 
     /// <summary>A family's name as it writes it itself, however a program did.</summary>
     public static string NameOf(string family) => Added.Keys.FirstOrDefault(each => each.Equals(family, StringComparison.OrdinalIgnoreCase))
@@ -72,7 +76,7 @@ internal static class Typefaces
             }
         }
         SKFontStyle style = new(weight, (int)SKFontStyleWidth.Normal, italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
-        if (Installed.Value.Contains(family) && SKFontManager.Default.MatchFamily(family, style) is { } own)
+        if (IsInstalled(family) && SKFontManager.Default.MatchFamily(family, style) is { } own)
         {
             return own;
         }

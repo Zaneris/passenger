@@ -15,6 +15,9 @@
   <ItemGroup>
     <!-- A window drawn as the designer draws it. -->
     <Compile Include="../../src/Passenger.Inspector.WinForms/ControlDrawing.cs" Link="ControlDrawing.cs" />
+    <Compile Include="../../src/Passenger.WinFormsDesigner/FormTitle.cs" Link="FormTitle.cs" />
+    <Compile Include="../../src/Passenger.WinFormsDesigner/GnomeSettings.cs" Link="GnomeSettings.cs" />
+    <Compile Include="../../src/Passenger.WinFormsDesigner/TitleBar.cs" Link="TitleBar.cs" />
     <Compile Include="../../src/Passenger.Core/WindowLongs.cs" Link="WindowLongs.cs" />
   </ItemGroup>
 </Project>

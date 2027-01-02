@@ -88,6 +88,7 @@ internal static class Program
         ["group-folds"] = GroupFolds.Ask,
         ["group-hands"] = GroupFolds.AskByHand,
         ["time-patterns"] = TimePatterns.Ask,
+        ["titles"] = Titles.Ask,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,
@@ -246,6 +247,15 @@ internal static class Program
             {
                 Application.SetColorMode(only == "setups" ? SystemColorMode.Classic : SystemColorMode.Dark);
                 Setups.Pictures(args[1], dark: only == "dark-setups");
+            }
+            if (only is "titles-shown")
+            {
+                Titles.Show();
+            }
+            if (only is "titles" or "dark-titles")
+            {
+                Application.SetColorMode(only == "titles" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                Titles.Pictures(args[1], only == "titles" ? string.Empty : "dark-");
             }
             if (only is "" or "look")
             {

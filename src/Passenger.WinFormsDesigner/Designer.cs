@@ -221,7 +221,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
         LaidOutAsMade(root);
         Placed(resources, host, root, notes);
-        int bar = Bar(root);
+        TitleBar? title = TitleBar.Of(root);
+        int bar = title?.Height ?? 0;
         Point origin = root.PointToScreen(Point.Empty);
         origin.Offset(0, -bar);
         // A type as the form's code names it: CodeDOM's full name in a qualified file.
@@ -245,7 +246,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 Misread = request.ReadingResources ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(resources.Misread)] : null,
             });
         }
-        (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
+        (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, title, origin);
         Menus.Open opened = Menus.Opened(inspected, root, origin, request.TypeHere);
         (List<ToolboxEntry> items, List<ToolboxLack> lacks) = request.Toolbox ? Toolbox.Listed(project, based) : default;
         Blamed(root);
@@ -753,9 +754,6 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
     }
 
-    /// <summary>How tall a form's title bar is drawn over its client area: none for a form without one or another control.</summary>
-    private static int Bar(Control root) => root is Form { FormBorderStyle: not FormBorderStyle.None } ? SystemInformation.CaptionHeight : 0;
-
     /// <summary>The type drawn for a base type not found (the project not built yet): a form, said in a note.</summary>
     private static Type Missing(string written, List<DesignNote> notes)
     {
@@ -942,16 +940,14 @@ internal sealed class Designer(Assembly? project) : IDisposable
 
     /// <summary>The root drawn (a form's title bar over its client area) as a PNG, and each component's box in it, parents first,
     /// those in the tray last.</summary>
-    private static (byte[] Png, List<DesignedBox> Boxes) Drawn(IDesignerHost host, Control root, int bar, Point origin)
+    private static (byte[] Png, List<DesignedBox> Boxes) Drawn(IDesignerHost host, Control root, TitleBar? title, Point origin)
     {
+        int bar = title?.Height ?? 0;
         Size client = root.ClientSize + ControlDrawing.BarsOf(root);
         using Bitmap picture = new(Math.Max(1, client.Width), Math.Max(1, bar + client.Height), PixelFormat.Format32bppArgb);
         using (Graphics drawing = Graphics.FromImage(picture))
         {
-            if (bar > 0)
-            {
-                TitleBar(drawing, root.Text, client.Width, bar);
-            }
+            title?.Draw(drawing, client.Width);
             ControlDrawing.Client(drawing, root, new Point(0, bar));
         }
         return (AsDrawn(picture), Components.Boxes(host, root, origin, bar));
@@ -972,20 +968,6 @@ internal sealed class Designer(Assembly? project) : IDisposable
             FormsScreen.SavesFine = false;
         }
         return png.ToArray();
-    }
-
-    /// <summary>A title bar like the system's, drawn above the client area: it is no part of what the form holds. Its title is
-    /// drawn over the bar's own colour, which the letters' smoothed edges are blended into: told no colour, in a bitmap, GDI
-    /// draws them heavy and run together.</summary>
-    private static void TitleBar(Graphics drawing, string title, int width, int height)
-    {
-        Color bar = SystemColors.ControlLightLight;
-        using SolidBrush ground = new(bar);
-        drawing.FillRectangle(ground, 0, 0, width, height);
-        using Pen edge = new(SystemColors.ControlLight);
-        drawing.DrawLine(edge, 0, height - 1, width, height - 1);
-        TextRenderer.DrawText(drawing, title, SystemFonts.CaptionFont ?? Control.DefaultFont, new Rectangle(10, 0, Math.Max(0, width - 20), height), SystemColors.ControlText, bar,
-            TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
     }
 
     private void Close()
