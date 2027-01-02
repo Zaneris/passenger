@@ -2,9 +2,6 @@
 # The member as an app writes it, with " =" where only setting it is meant, | and Internet Explorer's own that it asks, by the class that would answer it
 # (WebBrowserFaceTests), the event Internet Explorer raises it by, which Browser.cs and PageEvents.cs don't, or an interface of its that no class here has.
 HtmlDocument.ContextMenuShowing | event oncontextmenu
-HtmlDocument.DefaultEncoding | Document.IHTMLDocument2.defaultCharset
-HtmlDocument.Domain = | Document.IHTMLDocument2.put_domain
-HtmlDocument.RightToLeft | Document.IHTMLDocument3.dir
 HtmlDocument.Stop | event onstop
 HtmlWindow.AttachEventHandler | none IHTMLWindow3
 HtmlWindow.Close | PageWindow.IHTMLWindow2.close
@@ -18,7 +15,6 @@ HtmlWindow.MoveTo | PageWindow.IHTMLWindow2.moveTo
 HtmlWindow.Navigate | PageWindow.IHTMLWindow2.navigate
 HtmlWindow.Open | PageWindow.IHTMLWindow2.open
 HtmlWindow.OpenNew | PageWindow.IHTMLWindow2.open
-HtmlWindow.Opener | PageWindow.IHTMLWindow2.opener
 HtmlWindow.Parent | PageWindow.IHTMLWindow2.parent
 HtmlWindow.Position | none IHTMLWindow3
 HtmlWindow.Prompt | PageWindow.IHTMLWindow2.prompt
@@ -27,7 +23,6 @@ HtmlWindow.Size = | PageWindow.IHTMLWindow2.resizeTo
 HtmlWindow.StatusBarText | PageWindow.IHTMLWindow2.status
 HtmlWindow.Unload | event onunload
 HtmlWindow.Url | PageWindow.IHTMLWindow2.location
-HtmlWindow.WindowFrameElement | PageWindow.IHTMLWindow4.frameElement
 WebBrowser.FileDownload | event FileDownload
 WebBrowser.Print | Browser.IWebBrowser2.ExecWB
 WebBrowser.ShowPageSetupDialog | Browser.IWebBrowser2.ExecWB

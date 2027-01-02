@@ -92,6 +92,17 @@ page-states | it made anew | the same
 page-states | its kind | a page is an HTML document, where Windows names it after the program it is opened with
 page-states | a folder | a folder is told as a page is: no file manager is shown in its place
 page-states | its document | the same
+page-least | made of '' | an element without a name is none to today's browsers
+page-least | made of 'TagName' | an element made by itself is the page's already, in capitals, where Internet Explorer's is in a page of its own
+page-least | made of 'h1' | the same
+page-least | made of '<b>' | the same
+page-least | made of '<input | the same
+page-least | made of 'two words' | a name with a blank in it is none to today's browsers
+page-least | empty: scrolled | an element with nothing in it has no height
+page-least | style | a style is written as today's browsers do
+page-least | written into it | no title is made up for a page that has none
+page-least | a moment later | a page written anew is complete at once and at no place of its own
+page-least | frames | the frames of a page are not told apart
 pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
 pages | back | the same
 pages | forward | the same

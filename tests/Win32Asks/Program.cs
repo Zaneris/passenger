@@ -65,6 +65,7 @@ internal static class Program
         ["hooks"] = Hooked.Ask,
         ["pages"] = Pages.Ask,
         ["page-states"] = Pages.AskStates,
+        ["page-least"] = Pages.AskLeast,
         ["elements"] = Pages.AskParts,
         ["addresses"] = Pages.AskAddresses,
         ["queries"] = Pages.AskQueries,

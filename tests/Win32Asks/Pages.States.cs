@@ -161,4 +161,98 @@ internal static partial class Pages
         Settle();
         return browser.Document!;
     }
+
+    /// <summary>The members of a page's document, elements and windows that apps ask least.</summary>
+    public static void AskLeast()
+    {
+        folder = Directory.CreateTempSubdirectory("least-").FullName;
+        using Form form = new() { ClientSize = new Size(400, 300) };
+        Begin(form);
+        form.Show();
+        Settle();
+        HtmlDocument page = Given("<html><body><p id='para1' name='called'>One</p><div id='empty'></div><div id='off' disabled='true'>Off</div><a id='link' href='#'>a</a><input id='box' tabindex='3'></body></html>");
+        foreach (string id in new[] { "para1", "PARA1", "called", "none", string.Empty })
+        {
+            Tell($"by '{id}'", () => page.GetElementById(id) is { } found ? found.Id : null);
+        }
+        foreach (string tag in new[] { string.Empty, "TagName", "h1", "<b>", "<input name='field' type='hidden'>", "two words" })
+        {
+            Tell($"made of '{tag}'", () => page.CreateElement(tag) is { } made ? $"{made.TagName} body {(made.Document is null ? "no document" : made.Document.Body is null ? "none" : "one")} parent {made.Parent?.TagName ?? "none"} {made.OuterHtml}" : null);
+        }
+        foreach (string id in new[] { "para1", "empty", "off", "link", "box" })
+        {
+            HtmlElement each = page.GetElementById(id)!;
+            Tell($"{id}: tab, enabled", () => $"{each.TabIndex} {each.Enabled}");
+            Tell($"{id}: scrolled", () => $"{each.ScrollRectangle.Width > 0} {each.ScrollRectangle.Height > 0} {each.ScrollLeft} {each.ScrollTop}");
+        }
+        foreach (Point at in new Point[] { new(0, 0), new(5, 20), new(200, 280), new(-5, -5), new(5000, 5000) })
+        {
+            Tell($"at {at.X},{at.Y}", () => page.GetElementFromPoint(at)?.TagName);
+        }
+        Tell("the default letters", () => page.DefaultEncoding.Length > 0);
+        Tell("the letters", () => page.Encoding);
+        foreach (string letters in new[] { "utf-8", "UTF-8", "windows-1252", "none" })
+        {
+            Tell($"letters {letters}", () =>
+            {
+                page.Encoding = letters;
+                return page.Encoding;
+            });
+        }
+        Tell("from the right", () => page.RightToLeft);
+        foreach (bool from in new[] { true, false })
+        {
+            Tell($"from the right {from}", () =>
+            {
+                page.RightToLeft = from;
+                return $"{page.RightToLeft} '{Root(page).GetAttribute("dir")}' '{page.Body!.GetAttribute("dir")}'";
+            });
+        }
+        foreach (string command in new[] { "SelectAll", "NoSuchCommand", string.Empty })
+        {
+            Tell($"command '{command}'", () =>
+            {
+                page.ExecCommand(command, false, null!);
+                return "done";
+            });
+        }
+        HtmlElement one = page.GetElementById("para1")!, box = page.GetElementById("box")!;
+        foreach ((string name, Action does) in new (string, Action)[]
+        {
+            ("an attribute without a name", () => one.GetAttribute(null!)), ("an attribute with an empty one", () => one.GetAttribute(string.Empty)), ("set without a name", () => one.SetAttribute(null!, "a")), ("set with an empty one", () => one.SetAttribute(string.Empty, "a")),
+            ("html in a box", () => box.InnerHtml = "a"), ("text in a box", () => box.InnerText = "a"), ("html of the root", () => Root(page).InnerHtml = "a"), ("text of the root", () => Root(page).InnerText = "a"),
+            ("the root's outer html", () => Root(page).OuterHtml = "a"), ("the root's outer text", () => Root(page).OuterText = "a"), ("tags without a name", () => page.GetElementsByTagName(null!)),
+            ("beside nowhere", () => one.InsertAdjacentElement((HtmlElementInsertionOrientation)9, page.CreateElement("b")!)), ("by no id", () => page.GetElementById(null!)), ("made of nothing", () => page.CreateElement(null!)), ("a domain", () => page.Domain = "example.org"),
+        })
+        {
+            Tell(name, () =>
+            {
+                does();
+                return "done";
+            });
+        }
+        foreach (string style in new[] { "name: value", "color:red;name:value", "COLOR: Red", "value" })
+        {
+            Tell($"style {style}", () =>
+            {
+                one.Style = style;
+                return one.Style;
+            });
+        }
+        HtmlWindow window = page.Window!;
+        Tell("who opened it", () => window.Opener is null ? "nobody" : "one");
+        Tell("whose frame it is", () => window.WindowFrameElement is null ? "nobody's" : "one's");
+        HtmlDocument opened = page.OpenNew(false)!;
+        Tell("opened anew", () => $"same {opened == page} all {opened.All.Count} body {(opened.Body is null ? "none" : "one")} at {opened.Url} there {browser.Document == page} {browser.Document == opened}");
+        Tell("the page after that", () => $"all {page.All.Count} body {page.Body?.InnerHtml ?? "none"} text {browser.DocumentText.Length > 0}");
+        opened.Write("<p id='w'>written</p>");
+        Tell("written into it", () => $"all {opened.All.Count} body {opened.Body?.InnerText ?? "none"} there {browser.Document!.Body?.InnerText ?? "none"} {browser.Document == page} {browser.Document == opened} {browser.ReadyState}");
+        Settle();
+        Tell("a moment later", () => $"body {opened.Body?.InnerText ?? "none"} there {browser.Document!.Body?.InnerText ?? "none"} found {browser.Document.GetElementById("w") is not null} {browser.Document == page} {browser.Document == opened} {browser.ReadyState} at {Of(browser.Url)}");
+        Given("<html><frameset rows='1,1'><frame id='1' name='1'><frame id='2' name='2'></frameset></html>");
+        Tell("frames", () => $"{browser.Document!.Window!.Frames!.Count} same {browser.Document.Window.Frames[0]!.Parent == browser.Document.Window} {browser.Document.Window.Frames[0] == browser.Document.Window.Frames[0]} "
+            + $"{browser.Document.Window.Frames[0]!.WindowFrameElement?.Id} {browser.Document.Window.Frames[0]!.Name}");
+        form.Close();
+        Directory.Delete(folder, recursive: true);
+    }
 }
