@@ -299,7 +299,7 @@ public sealed class MomentSteps
         List<Place> turn = InTurn();
         int until = found is { } goes && PlaceOf(goes) is { Call: not Live } ahead ? turnOf[ahead] : turn.Count;
         // The one stepped through now, then each begun after it.
-        foreach (int call in turn.Skip(turnOf[start]).Take(until - turnOf[start]).Select(place => place.Call).Prepend(start.Call).Distinct())
+        foreach (int call in turn.Skip(turnOf[start] + 1).Take(until - turnOf[start] - 1).Select(place => place.Call).Prepend(start.Call).Distinct())
         {
             if (call >= 0 && !lines.ContainsKey(call) && !alone[call] && moments[call].Place is { Source.Path: { } path } first
                 && (calls.PairOf(call) is int end and >= 0 ? moments[end].Place.Line : first.Line + MostLines) is int last
@@ -353,9 +353,10 @@ public sealed class MomentSteps
         return made;
     }
 
-    /// <summary>Every step in the order the program ran through them, made once; each step's place among them.</summary>
+    /// <summary>Every step in the order the program ran through them, made once.</summary>
     private List<Place>? inTurn;
 
+    /// <summary>Each step's place among them; one standing beside a known line, which is none of them, has that of the last before it.</summary>
     private readonly Dictionary<Place, int> turnOf = [];
 
     /// <summary>The steps in the order the program ran through them: a call's own steps, then the line that called it with
@@ -382,10 +383,6 @@ public sealed class MomentSteps
             open.Push((at.Call, at.Next + 1, at.Then));
             Step step = steps[at.Call][at.Next];
             Place here = new(at.Call, at.Next);
-            if (step is { Kind: StepKind.Site, Aside: true } && alone[step.At])
-            {
-                continue;
-            }
             if (step.Kind == StepKind.Enter)
             {
                 open.Push((step.At, 0, null));
@@ -399,8 +396,7 @@ public sealed class MomentSteps
             {
                 if (step.Kind == StepKind.Site && !alone[step.At])
                 {
-                    // Its line ran before it, a step of its own.
-                    open.Push((step.At, 0, step.Aside ? null : here));
+                    open.Push((step.At, 0, here));
                     continue;
                 }
                 Ran(here);
@@ -410,8 +406,12 @@ public sealed class MomentSteps
 
         void Ran(Place step)
         {
-            turnOf[step] = turn.Count;
-            turn.Add(step);
+            bool aside = StepAt(step).Aside;
+            turnOf[step] = aside ? turn.Count - 1 : turn.Count;
+            if (!aside)
+            {
+                turn.Add(step);
+            }
         }
     }
 

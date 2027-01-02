@@ -199,6 +199,15 @@ public class MomentStepsTests
             Assert.Equal(new MomentPlace(0, 0, 3), told.RunTo(new MomentPlace(0, 0), (_, line) => line == 4));
             Assert.Equal(1, told.UntoldAhead(new MomentPlace(0, 0), (_, line) => line == 11, null));
             Assert.Null(told.UntoldAhead(new MomentPlace(0, 0), (_, line) => line == 4, new MomentPlace(0, 0, 3)));
+        }),
+        ("run to cursor goes on from a caller's line that made a call, one of the person's code or of a library's", () =>
+        {
+            MomentSteps told = Told(gap: false);
+            Assert.Equal((new MomentPlace(0, 0, 3), 5), (told.RunTo(new MomentPlace(5, 1), (_, line) => line == 4), told.UntoldAhead(new MomentPlace(1, 1), (_, line) => line == 11, null)));
+            Assert.Null(told.RunTo(new MomentPlace(5, 1), (_, line) => line == 1));
+            MomentSteps turns = new([.. Turns.Select((moment, at) => moment with { Index = at + 1 })], 1);
+            turns.Take(0, new LinesResponse([.. new[] { 1, 3, 5, 9 }.Select(line => Place("Main", line))], [0, 1, 1, 2, 3], [], [new LineMoment(1, 3), new LineMoment(2, 5), new LineMoment(3, 7), new LineMoment(4, 7)]));
+            Assert.Equal((new MomentPlace(0, 0, 2), new MomentPlace(0, 0, 3)), (turns.RunTo(new MomentPlace(3, 1), (_, line) => line == 3), turns.RunTo(new MomentPlace(5, 1), (_, line) => line == 5)));
         }));
 
     /// <summary>The places each step in turn goes to, up to the live stop or where it goes nowhere.</summary>
