@@ -118,7 +118,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
         }
         foreach (List<string> group in Groups(look, [.. movable.Select(m => m.Model)]))
         {
-            Words? stays = Held(look, group, each, major);
+            Func<string, Words>? stays = Held(look, group, each, major);
             bool proposed = stays is null && group.All(p => !each[p].Notes.Any(n => n.Breaks));
             // Whichever of them it was decided on.
             string decided = group.FirstOrDefault(p => choices.Changes.ContainsKey((p, ModernChange))) ?? group[0];
@@ -126,7 +126,7 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
             foreach (string project in group)
             {
                 ProjectPlan plan = plans.GetValueOrDefault(project) ?? new ProjectPlan(project);
-                plans[project] = await PlanAsync(look, takes ? OnModern(plan) : staying.GetValueOrDefault(project).Stays ?? plan, each[project], group, each, takes, stays, major, choices, cancel).ConfigureAwait(false);
+                plans[project] = await PlanAsync(look, takes ? OnModern(plan) : staying.GetValueOrDefault(project).Stays ?? plan, each[project], group, each, takes, stays?.Invoke(project), major, choices, cancel).ConfigureAwait(false);
             }
         }
         return Of(major, offered);
@@ -258,21 +258,31 @@ public sealed class FrameworkUpgrade(bool olderAlone = false) : ISolutionStep
     private static bool References(SolutionLook look, string project, string other) =>
         look.All.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences.Any(r => PathNames.Same(r, other)) == true;
 
-    /// <summary>Why a group stays on .NET Framework whatever the person chooses: a project it uses, or that uses it, stays; or one of
-    /// it names its framework where only a person knows what to say instead.</summary>
-    private Words? Held(SolutionLook look, List<string> group, Dictionary<string, Found> each, int major)
+    /// <summary>Why each project of a group stays on .NET Framework whatever the person chooses: a project one of them uses, or that
+    /// uses one, stays (<see cref="StayingProject.Why"/>); or one of them names its framework where only a person knows what to
+    /// say instead.</summary>
+    private Func<string, Words>? Held(SolutionLook look, List<string> group, Dictionary<string, Found> each, int major)
     {
+        List<StayingProject> staying = [];
         foreach (ProjectModel other in look.All.Where(p => !group.Contains(p.Path, PathNames.Comparer) && p.TargetFrameworks.Count > 0))
         {
             // A library of an older .NET serves a newer, so one of those is held only by what uses it; between .NET Framework and .NET neither serves the other.
             bool isFramework = other.TargetFrameworks.All(FrameworkNames.IsNetFramework), isBefore = other.TargetFrameworks.Any(f => FrameworkNames.Major(f) < major);
-            if (group.Any(p => IsOlder(ModernProject.From(each[p].Text)!) ? isBefore && References(look, other.Path, p) : isFramework && (References(look, p, other.Path) || References(look, other.Path, p))))
+            foreach (string member in group)
             {
-                return ConversionWords.ModernHeldBy(other.Name);
+                bool older = IsOlder(ModernProject.From(each[member].Text)!), used = References(look, other.Path, member);
+                if (older ? isBefore && used : isFramework && (used || References(look, member, other.Path)))
+                {
+                    staying.Add(new StayingProject(other.Name, member, used));
+                }
             }
         }
+        if (staying.Count > 0)
+        {
+            return project => StayingProject.Why(project, staying, at => look.All.FirstOrDefault(p => PathNames.Same(p.Path, at))?.ProjectReferences ?? []);
+        }
         return group.Select(p => (Project: p, Line: each[p].NamedAgain)).FirstOrDefault(p => p.Line is not null) is { Line: { } line } named
-            ? ConversionWords.ModernNamedAgain(file: Path.GetFileName(named.Project), line: line) : null;
+            ? _ => ConversionWords.ModernNamedAgain(file: Path.GetFileName(named.Project), line: line) : null;
     }
 
     private async Task<Found> FindAsync(SolutionLook looked, ProjectModel model, string text, int major, string sdk, CodeContext solution, CancellationToken cancel)

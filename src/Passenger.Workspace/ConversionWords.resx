@@ -104,9 +104,25 @@
     <value>It stays on {from}: {why}</value>
     <comment>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</comment>
   </data>
-  <data name="ModernHeldBy" xml:space="preserve">
-    <value>{project}, which uses it or which it uses, isn''t moving</value>
+  <data name="ModernUsedBy" xml:space="preserve">
+    <value>{project} uses it, and {project} isn''t moving</value>
     <comment>Why a project can't move to modern .NET, after It stays on .NET Framework.</comment>
+  </data>
+  <data name="ModernUses" xml:space="preserve">
+    <value>it uses {project}, which isn''t moving</value>
+    <comment>Why a project can't move to modern .NET, after It stays on .NET Framework.</comment>
+  </data>
+  <data name="ModernShares" xml:space="preserve">
+    <value>{project} isn''t moving, and shares {library} with it</value>
+    <comment>Why a project can't move to modern .NET, after It stays on .NET Framework: both it and {project} use {library}.</comment>
+  </data>
+  <data name="ModernJoined" xml:space="preserve">
+    <value>it can only move together with {library}, which {project} uses, and {project} isn''t moving</value>
+    <comment>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</comment>
+  </data>
+  <data name="ModernJoinedUser" xml:space="preserve">
+    <value>it can only move together with {library}, which uses {project}, and {project} isn''t moving</value>
+    <comment>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</comment>
   </data>
   <data name="ModernNamedAgain" xml:space="preserve">
     <value>line {line, number} of {file} names the framework too, and only you know what it should say</value>

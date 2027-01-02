@@ -117,10 +117,30 @@
         <target state="translated" state-qualifier="leveraged-mt">它仍使用 {from}：{why}</target>
         <note>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</note>
       </trans-unit>
-      <trans-unit id="ModernHeldBy">
-        <source>{project}, which uses it or which it uses, isn''t moving</source>
-        <target state="translated" state-qualifier="leveraged-mt">使用它或被它使用的 {project} 不迁移</target>
+      <trans-unit id="ModernUsedBy">
+        <source>{project} uses it, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 使用了它，而 {project} 不迁移</target>
         <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernUses">
+        <source>it uses {project}, which isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">它使用了不迁移的 {project}</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernShares">
+        <source>{project} isn''t moving, and shares {library} with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 不迁移，并且与它共用 {library}</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: both it and {project} use {library}.</note>
+      </trans-unit>
+      <trans-unit id="ModernJoined">
+        <source>it can only move together with {library}, which {project} uses, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">它只能与 {project} 所使用的 {library} 一起迁移，而 {project} 不迁移</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</note>
+      </trans-unit>
+      <trans-unit id="ModernJoinedUser">
+        <source>it can only move together with {library}, which uses {project}, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">它只能与使用 {project} 的 {library} 一起迁移，而 {project} 不迁移</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</note>
       </trans-unit>
       <trans-unit id="ModernNamedAgain">
         <source>line {line, number} of {file} names the framework too, and only you know what it should say</source>

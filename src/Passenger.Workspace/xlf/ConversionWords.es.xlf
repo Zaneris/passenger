@@ -117,10 +117,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Se queda en {from}: {why}</target>
         <note>Something to look at in a project being upgraded: why it can't move to modern .NET. {why} is a clause or a sentence.</note>
       </trans-unit>
-      <trans-unit id="ModernHeldBy">
-        <source>{project}, which uses it or which it uses, isn''t moving</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project}, que lo usa o al que usa, no cambia</target>
+      <trans-unit id="ModernUsedBy">
+        <source>{project} uses it, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} lo usa y no se mueve</target>
         <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernUses">
+        <source>it uses {project}, which isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">usa {project}, que no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework.</note>
+      </trans-unit>
+      <trans-unit id="ModernShares">
+        <source>{project} isn''t moving, and shares {library} with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} no se mueve y comparte {library} con él</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: both it and {project} use {library}.</note>
+      </trans-unit>
+      <trans-unit id="ModernJoined">
+        <source>it can only move together with {library}, which {project} uses, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">solo puede moverse junto con {library}, que {project} usa, y {project} no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</note>
+      </trans-unit>
+      <trans-unit id="ModernJoinedUser">
+        <source>it can only move together with {library}, which uses {project}, and {project} isn''t moving</source>
+        <target state="translated" state-qualifier="leveraged-mt">solo puede moverse junto con {library}, que usa {project}, y {project} no se mueve</target>
+        <note>Why a project can't move to modern .NET, after It stays on .NET Framework: it is joined to {library} through other projects.</note>
       </trans-unit>
       <trans-unit id="ModernNamedAgain">
         <source>line {line, number} of {file} names the framework too, and only you know what it should say</source>
