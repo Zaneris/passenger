@@ -4530,9 +4530,27 @@ public sealed partial class DebugController : IDisposable
             ? DebuggingWords.ReturnedChip(InlineValues.Cut(first.Value))
             : null;
 
-    /// <summary>The chosen frame's variables, under its watches and the last result evaluated; nothing more is asked once the
-    /// program has gone on.</summary>
+    /// <summary>How often the chosen frame's variables were read, which numbers each reading.</summary>
+    private int readings;
+
+    private Task newestReading = Task.CompletedTask;
+
+    /// <summary>Shows the chosen frame's variables, under its watches and the last result evaluated; done once they stand as they now
+    /// are: a reading begun meanwhile, as for a watch added or removed, takes the place of this one.</summary>
     private async Task ShowVariables()
+    {
+        int reading = ++readings;
+        newestReading = ListVariablesAsync(reading);
+        await newestReading;
+        while (reading != readings)
+        {
+            reading = readings;
+            await newestReading;
+        }
+    }
+
+    /// <summary>Reads and lists them; nothing more is asked once the program has gone on, or a newer reading has begun.</summary>
+    private async Task ListVariablesAsync(int reading)
     {
         UiThread.Check();
         if (view.ShownSnapshot is { } snapshot && frame is { } past)
@@ -4545,6 +4563,7 @@ public sealed partial class DebugController : IDisposable
             return;
         }
         int stop = shown;
+        bool Gone() => stop != shown || reading != readings;
         List<VariableNode> rows = [];
         if (bindingStop is { } failed && Stop is { } stopped && stopped.Frames.Any(f => f.Id == current.Id))
         {
@@ -4555,15 +4574,15 @@ public sealed partial class DebugController : IDisposable
         foreach (string mark in session.Marks.ToList())
         {
             rows.Add(await Evaluated(session, current, mark, VariableRole.Value));
-            if (stop != shown)
+            if (Gone())
             {
                 return;
             }
         }
-        foreach (string watch in watches)
+        foreach (string watch in watches.ToList())
         {
             rows.Add(await Evaluated(session, current, watch, VariableRole.Watch));
-            if (stop != shown)
+            if (Gone())
             {
                 return;
             }
@@ -4579,7 +4598,7 @@ public sealed partial class DebugController : IDisposable
             IReadOnlyList<DapScope> scopes = await session.ScopesAsync(current);
             foreach (DapScope scope in scopes)
             {
-                if (stop != shown)
+                if (Gone())
                 {
                     return;
                 }
@@ -4603,7 +4622,7 @@ public sealed partial class DebugController : IDisposable
         {
             rows.Add(new VariableNode(DebuggerWords.ErrorRow.English, error.Reason, null, 0, 0, VariableRole.Error) { Failure = error.Why, NameWords = DebuggerWords.ErrorRow });
         }
-        if (frame == current && stop == shown)
+        if (frame == current && !Gone())
         {
             ListValues(rows);
             view.SayMoved(null);

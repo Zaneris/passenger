@@ -707,8 +707,8 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
     }
 
     /// <summary>Toggle Method Breakpoint at a method's declaration marks the line with a diamond and stops as each call of the
-    /// method begins, with its arguments, never listing the call before's while a slow watch holds its own back; at a
-    /// constructor's and at an overload's taking ref string?, it stops in that constructor and that overload alone, never the
+    /// method begins, with its arguments, never listing the call before's while slow watches hold its own back, more added as
+    /// those are read; at a constructor's and at an overload's taking ref string?, it stops in that constructor and that overload alone, never the
     /// overload beside it; the Breakpoints window lists each by its name, and the action again takes it away.</summary>
     private void A_method_breakpoint_set_at_its_declaration_stops_as_each_call_begins(MainWindow window)
     {
@@ -719,6 +719,11 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         int ctorDecl = LineIn(file, "public Tally(int start)");
         int refNoteDecl = LineIn(file, "public void Note(ref string? text)");
         int refNoteBody = LineIn(file, "text += \"!\";");
+        string[] slow = ["Slowly.Value()", "Slowly.Value() + 1", "Slowly.Value() + 2"];
+        // What the status bar says of a stop, without how much is recorded by then.
+        string Stopped() => window.Status?.Split(" · ")[0] ?? string.Empty;
+        void Listed(string[] watches) => Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Where(r => r.Role == VariableRole.Watch).Select(r => r.Name).SequenceEqual(watches),
+            () => $"the watches {string.Join(", ", watches)}, where {string.Join(", ", window.BottomPanel.Debug.Tree.Rows.Where(r => r.Role == VariableRole.Watch).Select(r => $"{r.Name} = {r.Value}"))} are listed");
         try
         {
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -735,6 +740,8 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
             Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run in Note's body: {Ui.Said(window)}");
             Assert.Equal([("Sum.Add(int, int)", addDecl), ("Tally..ctor(int)", ctorDecl), ("Tally.Note(ref string?)", refNoteDecl)], window.Debugger.Breakpoints.Methods.Select(m => (m.Name, m.Line)));
 
+            string chord = OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter";
+            int errors = IdeErrors.Errors.Count;
             StartDebugging(window);
             foreach (string a in new[] { "1", "3" })
             {
@@ -747,9 +754,26 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
                     // Read before the stop's values at every stop, so the next call's come well after its frames (#2492).
                     Ui.Run(window, AppActions.Evaluate);
                     window.KeyTextInput("Slowly.Value()");
-                    Ui.Press(window, OperatingSystem.IsMacOS() ? "meta shift Enter" : "control shift Enter");
+                    Ui.Press(window, chord);
                     Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Role == VariableRole.Watch && r.Value == "0"), "the slow watch read at the first call's stop");
+                    string paused = Stopped();
+
+                    // Two more added while the first is read again, and one while the next stop reads them all: each is listed (#4134).
+                    foreach (string more in slow[1..])
+                    {
+                        window.KeyTextInput(more);
+                        Ui.Press(window, chord, settle: false);
+                    }
+                    Listed(slow);
+                    Ui.Run(window, AppActions.Resume);
+                    Ui.Run(window, AppActions.Evaluate);
+                    window.KeyTextInput("a * 100");
+                    Ui.Press(window, chord, settle: false);
+                    Listed([.. slow, "a * 100"]);
+                    Ui.WaitFor(() => Stopped() == paused, () => $"the status bar to say the next stop as it said the one before, \"{paused}\", where it says \"{window.Status}\"");
+                    Assert.True(IdeErrors.Errors.Count == errors, $"A watch added while the watches were read was an error: {string.Join("; ", IdeErrors.Errors.Skip(errors))}");
                     editor.Focus();
+                    continue;
                 }
                 Ui.Run(window, AppActions.Resume);
             }
@@ -761,7 +785,7 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
                 "the method breakpoint's stop in Note");
             Assert.True(window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames[0].Line == refNoteDecl + 2 && Value(window, "text")?.Contains("kept", StringComparison.Ordinal) == true,
                 $"The program {window.Debugger.Session?.State} at line {window.BottomPanel.Debug.Frames.FirstOrDefault()?.Line} with text {Value(window, "text")}, where Note's overload taking ref string? stops as it begins, never the one taking string");
-            RemoveWatches(window, "Slowly.Value()");
+            RemoveWatches(window, [.. slow, "a * 100"]);
             Ui.Run(window, AppActions.Resume);
             WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end, Note's other overload passed");
 
@@ -774,7 +798,7 @@ public sealed class DebuggerBreakpointTests : DebuggerRig, IClassFixture<Debugge
         }
         finally
         {
-            RemoveWatches(window, "Slowly.Value()");
+            RemoveWatches(window, [.. slow, "a * 100"]);
         }
     }
 
