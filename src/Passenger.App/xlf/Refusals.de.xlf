@@ -457,6 +457,16 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">{branch} ist der Branch eines Remotes, den {fetch} auf den neuesten Stand bringt</target>
         <note>A remote's branch, which a fetch brings up to date where Update brings a local branch; {fetch} is where Fetch is in the menus (Git | Fetch).</note>
       </trans-unit>
+      <trans-unit id="DeletedNowhere">
+        <source>{branch} is of no remote, so there is nowhere to delete it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} gehört zu keinem Remote, daher gibt es keinen Ort, an dem er gelöscht werden könnte</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Delete would delete on its remote; {branch} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TrackedNowhere">
+        <source>{branch} is of no remote, so no local branch can track it: New Branch from it makes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} gehört zu keinem Remote, daher kann ihn kein lokaler Branch verfolgen: „Neuer Branch aus“ legt einen an</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Checkout would make a local branch of that tracks it; {branch} is its name. New Branch from is the item of its menu that makes a branch at it.</note>
+      </trans-unit>
       <trans-unit id="CheckedOut">
         <source>{branch} is checked out</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} ist ausgecheckt</target>

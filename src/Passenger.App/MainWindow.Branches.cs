@@ -100,7 +100,7 @@ public partial class MainWindow
                 || await ConfirmAsync(VcsWords.DeleteBranchTitle, VcsWords.DeleteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: false)
                 ? await DeleteBranchesAsync([branch]) : null;
         }
-        if (branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
+        if (!VcsController.IsOfNoRemote(branch) && branch.Kind == RefKind.Remote && !await ConfirmAsync(VcsWords.DeleteRemoteBranchTitle, VcsWords.DeleteRemoteBranchAsked(branch.Name), VcsWords.DeleteAnswer, null, lasting: true))
         {
             return null;
         }

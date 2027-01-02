@@ -362,9 +362,9 @@ public sealed class BranchesPanel : DockPanel
             Add(ActionTitles.Push, () => PushTagRequested?.Invoke(this, branch), vcs.WhyNotRemote);
             Separate();
         }
-        if (WhyNotDelete(branch) is null)
+        if (WhyNotDelete(branch) is var kept && (kept is null || branch.Kind == RefKind.Remote))
         {
-            Add(ToolWindowWords.DeleteBranch, () => DeleteRequested?.Invoke(this, branch));
+            Add(ToolWindowWords.DeleteBranch, () => DeleteRequested?.Invoke(this, branch), kept);
         }
         if (branch.Kind == RefKind.Tag)
         {
@@ -855,14 +855,14 @@ public sealed class BranchesPanel : DockPanel
         _ => Refusals.NoLocalBranchChosen,
     };
 
-    /// <summary>Why Delete can't act: git deletes no branch while it is checked out, and a remote's only where the remote
-    /// can be reached.</summary>
+    /// <summary>Why Delete can't act: git deletes no branch while it is checked out, and a remote's only where it has a remote
+    /// and that can be reached.</summary>
     private Words? WhyNotDelete(BranchInfo? branch) => branch switch
     {
         null => Refusals.NoRefChosen,
         { IsCurrent: true } => Refusals.CheckedOut(branch.Name),
         { CheckedOutElsewhere: { } worktree } => Refusals.InWorktree(branch.Name, worktree),
-        { Kind: RefKind.Remote } => vcs.WhyNotRemote,
+        { Kind: RefKind.Remote } => VcsController.IsOfNoRemote(branch) ? Refusals.DeletedNowhere(branch.Name) : vcs.WhyNotRemote,
         _ => null,
     };
 

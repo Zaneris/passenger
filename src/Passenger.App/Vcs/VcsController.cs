@@ -177,6 +177,10 @@ public sealed class VcsController : IDisposable
             return Refusals.InWorktree(branch.Name, worktree);
         }
         string? local = branch.Kind == RefKind.Local ? branch.Name : branch.Kind == RefKind.Remote ? LocalOf(branch, all) : null;
+        if (local is null && IsOfNoRemote(branch))
+        {
+            return Refusals.TrackedNowhere(branch.Name);
+        }
         return local is not null ? await repository.WhyNotCheckedOutAsync(local) : await repository.WhyNotSwitchedAsync(branch.Ref.FullName);
     }
 
@@ -2001,6 +2005,10 @@ public sealed class VcsController : IDisposable
         remotes.Where(r => branch.Name.StartsWith(r + "/", StringComparison.Ordinal)).MaxBy(r => r.Length)
         ?? branch.Name[..Math.Max(0, branch.Name.IndexOf('/', StringComparison.Ordinal))];
 
+    /// <summary>Whether a remote-tracking branch is of no remote, as git svn names one with no prefix (<see cref="RemoteOf"/>): there is
+    /// nowhere to delete it, and git makes no local branch that tracks it.</summary>
+    public static bool IsOfNoRemote(BranchInfo branch) => branch.Kind == RefKind.Remote && !branch.Name.Contains('/', StringComparison.Ordinal);
+
     /// <summary>The local branches, the one committed to last first; none outside a working tree.</summary>
     public async Task<IReadOnlyList<BranchInfo>> LocalBranchesAsync() => git is { } repository ? await repository.LocalBranchesAsync() : [];
 
@@ -2016,8 +2024,8 @@ public sealed class VcsController : IDisposable
         {
             return SwitchAsync(repository => repository.CheckoutRevisionAsync(branch.Ref.FullName), VcsWords.CheckedOut(Words.Verbatim(branch.Name)), VcsWords.GitCheckout);
         }
-        return LocalOf(branch, all) is { } local
-            ? CheckoutAsync(local)
+        return LocalOf(branch, all) is { } local ? CheckoutAsync(local)
+            : IsOfNoRemote(branch) ? Task.FromResult(Refuse(Refusals.TrackedNowhere(branch.Name)))
             : SwitchAsync(repository => repository.CheckoutTrackingAsync(branch.Name), VcsWords.CheckedOutNewBranch(Words.Verbatim(LocalNameOf(branch)), Words.Verbatim(branch.Name)), VcsWords.GitCheckout);
     }
 
@@ -2372,8 +2380,11 @@ public sealed class VcsController : IDisposable
                 return SwitchAsync(repository => repository.DeleteTagAsync(branch.Name),
                     VcsWords.DeletedTagHere(Words.Verbatim(branch.Name)), VcsWords.GitTag);
             default:
-                string remote = (remotes ?? []).Where(r => branch.Name.StartsWith(r + "/", StringComparison.Ordinal)).MaxBy(r => r.Length)
-                    ?? branch.Name[..Math.Max(0, branch.Name.IndexOf('/', StringComparison.Ordinal))];
+                if (IsOfNoRemote(branch))
+                {
+                    return Task.FromResult(Refuse(Refusals.DeletedNowhere(branch.Name)));
+                }
+                string remote = RemoteOf(branch, remotes ?? []);
                 return RemoteSwitchAsync(AppActions.Push, VcsWords.Deleting(Words.Verbatim(branch.Name)), VcsWords.DeleteStopped, (repository, stopping, asker) => repository.DeleteRemoteBranchAsync(remote, branch.Name[(remote.Length + 1)..], stopping, asker),
                     VcsWords.DeletedRemoteBranch(Words.Verbatim(branch.Name)), VcsWords.GitPush);
         }

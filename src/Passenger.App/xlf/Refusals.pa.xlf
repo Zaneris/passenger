@@ -457,6 +457,16 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{branch} ਕਿਸੇ ਰਿਮੋਟ ਦੀ ਬ੍ਰਾਂਚ ਹੈ, ਜਿਸ ਨੂੰ {fetch} ਅੱਪ ਟੂ ਡੇਟ ਲਿਆਉਂਦਾ ਹੈ</target>
         <note>A remote's branch, which a fetch brings up to date where Update brings a local branch; {fetch} is where Fetch is in the menus (Git | Fetch).</note>
       </trans-unit>
+      <trans-unit id="DeletedNowhere">
+        <source>{branch} is of no remote, so there is nowhere to delete it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ਕਿਸੇ ਰਿਮੋਟ ਦੀ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਸਨੂੰ ਕਿਤੋਂ ਹਟਾਇਆ ਨਹੀਂ ਜਾ ਸਕਦਾ</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Delete would delete on its remote; {branch} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TrackedNowhere">
+        <source>{branch} is of no remote, so no local branch can track it: New Branch from it makes one</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ਕਿਸੇ ਰਿਮੋਟ ਦੀ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਕੋਈ ਲੋਕਲ ਬ੍ਰਾਂਚ ਇਸਨੂੰ ਟ੍ਰੈਕ ਨਹੀਂ ਕਰ ਸਕਦੀ: ਇਸ ਤੋਂ ਨਵੀਂ ਬ੍ਰਾਂਚ ਬਣਾਓ</target>
+        <note>A remote-tracking branch no remote of the repository has (git svn's), which Checkout would make a local branch of that tracks it; {branch} is its name. New Branch from is the item of its menu that makes a branch at it.</note>
+      </trans-unit>
       <trans-unit id="CheckedOut">
         <source>{branch} is checked out</source>
         <target state="translated" state-qualifier="leveraged-mt">{branch} ਚੈੱਕ ਆਊਟ ਹੈ</target>

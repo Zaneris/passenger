@@ -746,6 +746,8 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
     /// log filtered to a branch lacking the head too; Mark/Unmark As Favorite on a branch. The menu and Delete key agree.</summary>
     private void Each_side_button_is_greyed_with_why_where_the_chosen_row_gives_it_nothing_to_act_on()
     {
+        // Of no remote, as git svn names one with no prefix.
+        Git("update-ref", "refs/remotes/git-svn", "main");
         MainWindow window = Open();
         BranchesPanel panel = window.GitBranches;
         ListBox rows = List(panel);
@@ -766,6 +768,7 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             ("remote", nothing),
             ("remote/origin", [nothing[0], nothing[1], all[2], nothing[3], nothing[4]]),
             ("refs/remotes/origin/main", [all[0], $"Update Selected: {Refusals.FetchedNotUpdated("origin/main").Shown}", all[2], all[3], all[4]]),
+            ("refs/remotes/git-svn", [all[0], $"Update Selected: {Refusals.FetchedNotUpdated("git-svn").Shown}", $"Delete: {Refusals.DeletedNowhere("git-svn").Shown}", all[3], all[4]]),
             ("tags", nothing),
             ("refs/tags/v1.0", [all[0], $"Update Selected: {Refusals.NoLocalBranchChosen.Shown}", all[2], $"Mark/Unmark As Favorite: {Refusals.NoBranchChosen.Shown}", all[4]])])
         {
@@ -780,7 +783,12 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
             // The row's menu offers what the buttons do where they do it, its Update greyed with the same why.
             MenuItem[] menu = Ui.MenuOf(rows);
             Assert.Equal(SideButton(panel, "New Branch…").IsEnabled, menu.Any(i => i.Header as string == $"New Branch from '{branch.Name}'…"));
-            Assert.Equal(SideButton(panel, "Delete").IsEnabled, menu.Any(i => i.Header as string == "Delete"));
+            Assert.Equal(SideButton(panel, "Delete").IsEnabled, menu.Any(i => i.Header as string == "Delete" && i.IsEnabled));
+            if (branch.Name == "git-svn")
+            {
+                MenuItem checkout = menu.Single(i => i.Header as string == "Checkout");
+                Ui.WaitFor(() => !checkout.IsEnabled && ToolTip.GetTip(checkout) as string == Refusals.TrackedNowhere("git-svn").Shown, () => $"Checkout of a branch of no remote greyed: {ToolTip.GetTip(checkout)}");
+            }
             if (menu.FirstOrDefault(i => i.Header as string == "Update") is { } update)
             {
                 Assert.Equal(SideButton(panel, "Update Selected").IsEnabled, update.IsEnabled);
@@ -806,8 +814,12 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Ui.Landed(() => log.Selected?.Hash == Git("rev-parse", "feature").Trim(), "feature's head chosen in the log once filtered to main");
         Assert.Null(log.BranchFilter);
 
-        // The Delete key leaves the branch checked out, as the greyed Delete does.
-        window.Confirm = (_, _, _) => throw new InvalidOperationException("Delete on the branch checked out asked to delete it");
+        // The Delete key leaves the branch checked out, as the greyed Delete does, and one of no remote, which an agent's checkout refuses too.
+        window.Confirm = (_, _, _) => throw new InvalidOperationException("Delete on a branch it can't delete asked to delete it");
+        BranchInfo nowhere = panel.Branches.Single(b => b.Name == "git-svn");
+        Assert.Equal(Refusals.DeletedNowhere("git-svn"), Ui.Await(window.DeleteBranchAsync(nowhere), "Delete of a branch of no remote")?.Problem);
+        Assert.Equal(Refusals.TrackedNowhere("git-svn"), Ui.Await(window.CheckoutAsync(nowhere, panel.Branches), "Checkout of a branch of no remote")?.Problem);
+        Assert.Equal(Refusals.TrackedNowhere("git-svn"), Ui.Await(window.Vcs.WhyNotCheckoutRefAsync(nowhere, panel.Branches), "why an agent's checkout can't either"));
         Assert.True(panel.Select("main"));
         panel.FocusRows();
         Ui.Press(window, "Delete");
