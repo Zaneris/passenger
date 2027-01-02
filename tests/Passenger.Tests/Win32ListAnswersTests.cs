@@ -18,6 +18,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("long-texts")]
     [InlineData("depths")]
     [InlineData("edit-rects")]
+    [InlineData("dpi-modes")]
     [InlineData("group-folds")]
     [InlineData("group-hands")]
     [InlineData("families")]

@@ -299,6 +299,11 @@ internal sealed class MessageQueue
     /// <summary>Whether the thread has made a window, as one does that has something to show.</summary>
     public bool HasMade { get; set; }
 
+    /// <summary>How its thread takes the screen's dots an inch (DPI_AWARENESS_CONTEXT), and whether its windows may have children that take them otherwise.</summary>
+    public nint Awareness { get; set; } = DpiCalls.Unaware;
+
+    public bool IsMixed { get; set; }
+
     /// <summary>Waits for a message to come or a timer to fall due, at most so long in milliseconds (forever for -1); whether one did.</summary>
     public bool Wait(int most)
     {

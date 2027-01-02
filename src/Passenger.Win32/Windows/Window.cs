@@ -138,6 +138,11 @@ internal sealed class Window
 
     public bool IsChild => (Style & Win32.Style.Child) != 0;
 
+    /// <summary>How it takes the screen's dots an inch (DPI_AWARENESS_CONTEXT), and whether its children may take them otherwise than it does: its thread's word as it was made.</summary>
+    public nint Awareness { get; init; } = DpiCalls.Unaware;
+
+    public bool IsMixed { get; init; }
+
     public bool IsVisible => (Style & Win32.Style.Visible) != 0;
 
     public bool IsEnabled => (Style & Win32.Style.Disabled) == 0;

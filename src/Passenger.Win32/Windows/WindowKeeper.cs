@@ -34,6 +34,7 @@ internal static unsafe class WindowKeeper
             Class = made, Procedure = made.Procedure, Style = style & ~Style.Visible, ExtendedStyle = Edged(style, asked.ExtendedStyle), Id = asked.Menu, Instance = asked.Instance, Thread = Desk.Mine.Thread,
             Parent = child ? holder : null, Owner = child ? 0 : holder?.Top.Handle ?? 0, Bounds = new Rect(asked.X, asked.Y, asked.X + asked.Width, asked.Y + asked.Height), Text = text,
             Unmarked = child ? holder?.Unmarked ?? 0 : 0,
+            Awareness = child && holder is { IsMixed: false } ? holder.Awareness : Desk.Mine.Awareness, IsMixed = Desk.Mine.IsMixed,
         };
         Interlocked.Increment(ref made.Windows);
         Desk.Mine.HasMade = true;

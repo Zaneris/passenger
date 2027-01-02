@@ -96,6 +96,7 @@ internal static class Program
         ["making"] = Making.Ask,
         ["edit-rects"] = EditRects.Ask,
         ["depths"] = Depths.Ask,
+        ["dpi-modes"] = DpiModes.Ask,
         ["long-texts"] = LongTexts.Ask,
         ["tips"] = Tips.Ask,
         ["shown-tips"] = ShownTips.Ask,
