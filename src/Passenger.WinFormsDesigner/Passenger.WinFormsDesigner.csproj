@@ -31,6 +31,8 @@
          shares, and the designer code's model and words, one definition for both ends. -->
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
+    <!-- Where the licences of a library's controls are put for it. -->
+    <Compile Include="../Passenger.Core/LicenceFiles.cs" Link="LicenceFiles.cs" />
     <!-- What of a XAML page the wire shows, which it names. -->
     <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
     <Compile Include="../Passenger.Core/ElementLook.cs" Link="ElementLook.cs" />

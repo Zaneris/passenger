@@ -189,6 +189,42 @@ public sealed class WinFormsFrameworkTests
         }
     }
 
+    /// <summary>A control of a library checked in beside its licence, which the project references by the library's file: the build copies the library
+    /// alone, and the control is drawn all the same.</summary>
+    [AvaloniaFact]
+    public void A_control_licensed_by_the_file_beside_its_library_is_drawn()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-licensed-")), made = PathNames.Canonical(TestFolders.Create("old-vendor-"));
+        string vendor = TestFolders.Write(made, "Vendor/Vendor.csproj", Project("Library", string.Empty));
+        TestFolders.Write(made, "Vendor/Gauge.cs", "using System.ComponentModel;\nusing System.Windows.Forms;\n\nnamespace Vendor\n{\n    [LicenseProvider(typeof(LicFileLicenseProvider))]\n    public class Gauge : Control\n    {\n"
+            + "        public Gauge()\n        {\n            LicenseManager.Validate(typeof(Gauge), this);\n        }\n    }\n}\n");
+        ChildResult library = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", vendor], made), limit: Restore.Limit), "the vendor's library");
+        Assert.True(library.Succeeded, library.Output);
+        TestFolders.Write(folder, "lib/Vendor.Gauge.lic", "Vendor.Gauge is a licensed component.\n");
+        File.Copy(Path.Combine(made, "Vendor", "bin", "Debug", "net48", "Vendor.dll"), Path.Combine(folder, "lib", "Vendor.dll"));
+        TestFolders.Write(folder, "App/App.csproj", Project("Library", "  <ItemGroup>\n    <Reference Include=\"Vendor\"><HintPath>..\\lib\\Vendor.dll</HintPath></Reference>\n  </ItemGroup>\n"));
+        string form = TestFolders.Write(folder, "App/Form1.cs", "namespace App\n{\n    public partial class Form1 : System.Windows.Forms.Form\n    {\n        public Form1()\n        {\n            InitializeComponent();\n        }\n    }\n}\n");
+        TestFolders.Write(folder, "App/Form1.Designer.cs", "namespace App\n{\n    partial class Form1\n    {\n        private void InitializeComponent()\n        {\n            this.gauge1 = new Vendor.Gauge();\n            this.SuspendLayout();\n"
+            + "            this.gauge1.Location = new System.Drawing.Point(12, 12);\n            this.gauge1.Name = \"gauge1\";\n            this.gauge1.Size = new System.Drawing.Size(80, 20);\n            this.ClientSize = new System.Drawing.Size(200, 100);\n"
+            + "            this.Controls.Add(this.gauge1);\n            this.Name = \"Form1\";\n            this.ResumeLayout(false);\n        }\n\n        private Vendor.Gauge gauge1;\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the form's build", TimeSpan.FromMinutes(4));
+            Assert.True(built.Succeeded, string.Join("\n", built.Output));
+            Assert.Empty(Directory.EnumerateFiles(Path.Combine(folder, "App", "bin"), "*.lic", SearchOption.AllDirectories));
+            window.OpenFile(form);
+            FormDesignPane pane = WinFormsDesignerTests.Drawn(window);
+            Ui.WaitFor(() => pane.Design.DrawnFrom is not null, () => $"the form drawn from what its build made, not \"{pane.Design.Status}\"", TimeSpan.FromMinutes(2));
+            Assert.Contains(pane.Design.Components, c => c.Field == "gauge1");
+            Assert.Empty(pane.Design.Components.Where(c => c.Stopped is not null).Select(c => $"{c.Field}: {c.Stopped!.English}"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static string Project(string kind, string more) => "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n"
         + $"    <OutputType>{kind}</OutputType>\n    <UseWindowsForms>true</UseWindowsForms>\n  </PropertyGroup>\n{more}</Project>\n";
 

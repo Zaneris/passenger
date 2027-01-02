@@ -51,7 +51,7 @@ public static class Program
         Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        LicenseManager.CurrentContext = new DesigntimeLicenseContext();
+        LicenseManager.CurrentContext = new DesignLicences();
         PreviewRequests<FormDesignRequest> requests = new();
         Thread reading = new(() => requests.Read(input)) { IsBackground = true, Name = "Passenger designer requests" };
         reading.Start();

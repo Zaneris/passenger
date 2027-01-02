@@ -893,7 +893,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             }
         }
 
-        public string? GetPathOfAssembly(AssemblyName name) => GetAssembly(name)?.Location;
+        public string? GetPathOfAssembly(AssemblyName name) => GetAssembly(name)?.Location is { } location ? DesignLicences.PathOf(name, location) ?? location : null;
 
         public Type? GetType(string name) => GetType(name, false, false);
 

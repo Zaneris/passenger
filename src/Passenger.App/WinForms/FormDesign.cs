@@ -334,12 +334,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         FormFiles files = Files;
         FormProject now = project();
-        (string? assembly, string? forms) = await BackgroundWork.Run(async () => (now.Built(files), await now.Forms(files)));
+        (string? assembly, string? forms, IReadOnlyList<string> licences) = await BackgroundWork.Run(async () => (now.Built(files), await now.Forms(files), now.LicensedFrom?.Invoke(files) ?? []));
         if (disposed || resting || start != starts)
         {
             return;
         }
-        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, forms, Say, Answered, Ended);
+        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, forms, licences, Say, Answered, Ended);
         if (disposed || resting || start != starts)
         {
             started?.Dispose();
@@ -2195,4 +2195,8 @@ public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles,
     /// <summary>The file that names the licensed controls a .NET Framework project's build takes licences of (licenses.licx), there or to be
     /// made; none for any other project, whose build takes none.</summary>
     public Func<FormFiles, string?>? Licences { get; init; }
+
+    /// <summary>The folders of the libraries its project references by their files that hold licence files (.lic), which the controls of
+    /// those libraries look for there as they are designed.</summary>
+    public Func<FormFiles, IReadOnlyList<string>>? LicensedFrom { get; init; }
 }

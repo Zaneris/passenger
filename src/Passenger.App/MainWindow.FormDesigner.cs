@@ -230,6 +230,8 @@ public partial class MainWindow
             {
                 Root = form => form.Language == DesignerLanguage.VisualBasic ? ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.RootNamespace) : null,
                 Licences = form => ProjectModel.Owning(projects, form.Designer) is { } licensed ? LicencesOf(licensed, form.Language) : null,
+                LicensedFrom = form => [.. (ProjectModel.Owning(projects, form.Designer)?.AssemblyReferences ?? []).Select(a => a.Path).OfType<string>().Where(FoundPaths.Askable)
+                    .Select(Path.GetDirectoryName).OfType<string>().Distinct(PathNames.Comparer).Where(f => Directory.Exists(f) && Directory.EnumerateFiles(f, "*.lic").Any())],
                 Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own, form.Language)) : null,
                 Parts = form => ProjectModel.Owning(projects, form.Designer) is { } whose ? SourceComponents.PartsOf(whose, form.Language, form.Class, GlobalUsingsOf(projects, form)) : [],
             };

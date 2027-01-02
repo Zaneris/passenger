@@ -38,10 +38,10 @@ internal sealed class FormDesignHost : IDisposable
 
     /// <summary>The designer of <paramref name="form"/> (its file's name, as the log names it) started on a copy of the
     /// project's build at <paramref name="built"/> (null for none), offering what the Windows Forms the project is compiled
-    /// against has, its reference assembly at <paramref name="forms"/> (null for one not known), answering through <paramref name="answered"/> and saying
+    /// against has, its reference assembly at <paramref name="forms"/> (null for one not known), with the licences in <paramref name="licences"/>, answering through <paramref name="answered"/> and saying
     /// how it ended through <paramref name="ended"/>; null, having said why through <paramref name="say"/>, where it could
     /// not start.</summary>
-    public static async Task<FormDesignHost?> StartAsync(string form, string? built, string? forms, Action<Words> say, Action<FormDesignReply> answered, Action<Words> ended)
+    public static async Task<FormDesignHost?> StartAsync(string form, string? built, string? forms, IReadOnlyList<string> licences, Action<Words> say, Action<FormDesignReply> answered, Action<Words> ended)
     {
         if (!File.Exists(Program))
         {
@@ -51,7 +51,7 @@ internal sealed class FormDesignHost : IDisposable
         FormDesignHost host = new(form, answered, ended);
         try
         {
-            if (await host.RunAsync(built, forms, say) is { } refused)
+            if (await host.RunAsync(built, forms, licences, say) is { } refused)
             {
                 host.Dispose();
                 say(FormWords.CouldNotStart(refused));
@@ -68,7 +68,7 @@ internal sealed class FormDesignHost : IDisposable
     }
 
     /// <summary>The designer started on a copy of the build, else on its own configuration; null once started, else why not.</summary>
-    private async Task<Words?> RunAsync(string? built, string? forms, Action<Words> say)
+    private async Task<Words?> RunAsync(string? built, string? forms, IReadOnlyList<string> licences, Action<Words> say)
     {
         string? assembly = null;
         if (built is not null && await ChildPreviewHost.CopyAsync(say, built) is { } copied)
@@ -76,6 +76,7 @@ internal sealed class FormDesignHost : IDisposable
             Build = copied.Build;
             shadow = copied.Shadow;
             assembly = Path.Combine(copied.Shadow, Path.GetFileName(built));
+            await BackgroundWork.Run(() => LicenceFiles.Bring(licences, copied.Shadow));
             if (OperatingSystem.IsWindows())
             {
                 await BackgroundWork.Run(() => X86Programs.TakePreferenceOff(copied.Shadow));
