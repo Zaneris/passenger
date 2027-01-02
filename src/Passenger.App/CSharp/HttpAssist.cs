@@ -28,9 +28,9 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
     /// <summary>The routes the request on a line (the editor's, from zero) of an .http file calls.</summary>
     public Func<string, int, IReadOnlyList<LspLocation>>? HttpRouteTargets { get; set; }
 
-    /// <summary>The .http requests that call the route a file declares at an offset, with the route's words; null where it
-    /// declares none.</summary>
-    public Func<string, int, (string Title, IReadOnlyList<LspLocation> Requests)?>? RouteCallers { get; set; }
+    /// <summary>The .http requests that call the route a file declares at an offset, found off the window's thread, with the
+    /// route's words; null where it declares none.</summary>
+    public Func<string, int, (string Title, Task<IReadOnlyList<LspLocation>> Requests)?>? RouteCallers { get; set; }
 
     /// <summary>The last exchange of each named request of an .http file the session sent, by name.</summary>
     public Func<string, IReadOnlyDictionary<string, SentExchange>>? SentOf { get; set; }
@@ -45,7 +45,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
 
     public override Task<Declared?> DeclaredAsync(OpenDocument document, int offset) => Task.FromResult(RoutesOf(document, offset));
 
-    public override Task<bool> UsagesAsync(int offset, bool inPopup) => Task.FromResult(RouteUsages(offset, inPopup));
+    public override Task<bool> UsagesAsync(int offset, bool inPopup) => RouteUsagesAsync(offset, inPopup);
 
     public override bool Typed(string text)
     {
@@ -215,19 +215,26 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
     }
 
     /// <summary>Find Usages on a route's declaration: the .http requests that call it.</summary>
-    private bool RouteUsages(int offset, bool inPopup)
+    private async Task<bool> RouteUsagesAsync(int offset, bool inPopup)
     {
         if (context.Editors.Active is not { } shown || RouteCallers?.Invoke(shown.Path, offset) is not { } callers)
         {
             return false;
         }
-        if (callers.Requests.Count == 0)
+        using AskedPlace asked = context.Asked(shown, offset);
+        IReadOnlyList<LspLocation> requests = await callers.Requests;
+        if (inPopup && context.Editors.Active != shown)
+        {
+            // Gone to another file meanwhile: its editor is no place for the popup.
+            return true;
+        }
+        if (requests.Count == 0)
         {
             context.Say(AssistWords.NoRequestCalls(Words.Verbatim(callers.Title)));
         }
         else
         {
-            context.ShowUsages(AssistWords.RequestsTo(Words.Verbatim(callers.Title)), callers.Requests, inPopup ? offset : null);
+            context.ShowUsages(AssistWords.RequestsTo(Words.Verbatim(callers.Title)), requests, inPopup ? asked.Offset : null);
         }
         return true;
     }

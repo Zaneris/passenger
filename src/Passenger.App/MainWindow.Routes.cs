@@ -369,8 +369,8 @@ public partial class MainWindow
         ShowToolWindow(ToolWindowIds.Endpoints);
         string folder = Path.GetDirectoryName(route.Project)!;
         // The open .http files' text as the editor has it, the rest read from disk off the UI thread.
-        Dictionary<string, string> open = Editors.Documents.Where(d => HttpFile.Is(d.Path) && PathNames.IsUnder(d.Path, folder))
-            .ToDictionary(d => d.Path, d => d.Text.Snapshot.ToString(), PathNames.Comparer);
+        Dictionary<string, TextSnapshot> open = Editors.Documents.Where(d => HttpFile.Is(d.Path) && PathNames.IsUnder(d.Path, folder))
+            .ToDictionary(d => d.Path, d => d.Text.Snapshot, PathNames.Comparer);
         IEnumerable<string> files = Projects.FirstOrDefault(p => PathNames.Same(p.Path, route.Project)) is { } project
             ? FolderWalk.ProjectFiles(project).Where(HttpFile.Is)
             : HttpFilesUnder(folder);
@@ -395,11 +395,11 @@ public partial class MainWindow
     }
 
     /// <summary>A project's own .http file as it reads now, with no request where there is none yet.</summary>
-    private static HttpFile OwnFile(string path, Dictionary<string, string> open)
+    private static HttpFile OwnFile(string path, Dictionary<string, TextSnapshot> open)
     {
         try
         {
-            return HttpFile.Parse(path, open.TryGetValue(path, out string? text) ? text : File.Exists(path) ? File.ReadAllText(path) : string.Empty);
+            return HttpFile.Parse(path, open.TryGetValue(path, out TextSnapshot? text) ? text.ToString() : File.Exists(path) ? File.ReadAllText(path) : string.Empty);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -494,23 +494,40 @@ public partial class MainWindow
     }
 
     /// <summary>The first request of a project's .http files that calls a route, with its file as it reads now.</summary>
-    private static (EndpointRequest Request, HttpFile File)? CallerIn(IEnumerable<string> files, Dictionary<string, string> open, WebRoute route)
+    private static (EndpointRequest Request, HttpFile File)? CallerIn(IEnumerable<string> files, Dictionary<string, TextSnapshot> open, WebRoute route)
     {
-        foreach (string path in files.Concat(open.Keys).Distinct(PathNames.Comparer).Order(StringComparer.OrdinalIgnoreCase))
+        foreach (HttpFile file in HttpFilesRead(files, open))
         {
-            try
+            if (file.Requests.FirstOrDefault(r => RouteRequests.Calls(r, route)) is { } request)
             {
-                HttpFile file = HttpFile.Parse(path, open.TryGetValue(path, out string? text) ? text : File.ReadAllText(path));
-                if (file.Requests.FirstOrDefault(r => RouteRequests.Calls(r, route)) is { } request)
-                {
-                    return (request, file);
-                }
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
+                return (request, file);
             }
         }
         return null;
+    }
+
+    /// <summary>Where each request of some .http files that calls one of the routes stands.</summary>
+    private static IReadOnlyList<LspLocation> CallersIn(IEnumerable<string> files, Dictionary<string, TextSnapshot> open, IReadOnlyList<WebRoute> routes) =>
+        [.. HttpFilesRead(files, open).SelectMany(file => file.Requests.Where(r => routes.Any(route => RouteRequests.Calls(r, route)))
+            .Select(r => new LspLocation(DocumentUris.FromPath(file.Path), new LspRange(new LspPosition(r.Line, 0), new LspPosition(r.Line, 0)))))];
+
+    /// <summary>Each of some .http files and of the open ones read in turn, by name, an open one's text as its editor has it; one that
+    /// can't be read passed over.</summary>
+    private static IEnumerable<HttpFile> HttpFilesRead(IEnumerable<string> files, Dictionary<string, TextSnapshot> open)
+    {
+        foreach (string path in files.Concat(open.Keys).Distinct(PathNames.Comparer).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            string text;
+            try
+            {
+                text = open.TryGetValue(path, out TextSnapshot? held) ? held.ToString() : File.ReadAllText(path);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+            yield return HttpFile.Parse(path, text);
+        }
     }
 
     /// <summary>The JSON body a request of a route sends, shaped from the body's type by the C# server's extension as it is
@@ -679,8 +696,9 @@ public partial class MainWindow
             .Distinct()];
     }
 
-    /// <summary>The .http requests that call the route an open file declares at an offset: null where it declares none.</summary>
-    private (string Title, IReadOnlyList<LspLocation> Requests)? RouteCallers(string path, int offset)
+    /// <summary>The .http requests of the open folder that call the route an open file declares at an offset, an open file's as its
+    /// editor has it: null where it declares none.</summary>
+    private (string Title, Task<IReadOnlyList<LspLocation>> Requests)? RouteCallers(string path, int offset)
     {
         if (Editors.Find(path) is not { } document)
         {
@@ -693,30 +711,9 @@ public partial class MainWindow
         {
             return null;
         }
-        List<LspLocation> callers = [];
-        string? folder = session.Folder;
-        if (folder is not null)
-        {
-            Dictionary<string, string> open = Editors.Documents.Where(d => HttpFile.Is(d.Path)).ToDictionary(d => d.Path, d => d.Text.Snapshot.ToString(), PathNames.Comparer);
-            foreach (string file in HttpFilesUnder(folder).Concat(open.Keys).Distinct(PathNames.Comparer).Order(StringComparer.OrdinalIgnoreCase))
-            {
-                string written;
-                try
-                {
-                    written = open.TryGetValue(file, out string? held) ? held : File.ReadAllText(file);
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-                {
-                    continue;
-                }
-                foreach (EndpointRequest request in HttpFile.Parse(file, written).Requests.Where(r => here.Any(route => RouteRequests.Calls(r, route))))
-                {
-                    LspPosition at = new(request.Line, 0);
-                    callers.Add(new LspLocation(DocumentUris.FromPath(file), new LspRange(at, at)));
-                }
-            }
-        }
-        return (string.Join(", ", here.Select(RouteRequests.Title).Distinct()), callers);
+        Dictionary<string, TextSnapshot> open = Editors.Documents.Where(d => HttpFile.Is(d.Path)).ToDictionary(d => d.Path, d => d.Text.Snapshot, PathNames.Comparer);
+        return (string.Join(", ", here.Select(RouteRequests.Title).Distinct()),
+            session.Folder is { } folder ? BackgroundWork.Run(() => CallersIn(HttpFilesUnder(folder), open, here)) : Task.FromResult<IReadOnlyList<LspLocation>>([]));
 
         static int Compare(TextPosition left, TextPosition right) => left.Line != right.Line ? left.Line.CompareTo(right.Line) : left.Column.CompareTo(right.Column);
     }

@@ -478,6 +478,22 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), "the route's requests in the Find window");
             Passenger.App.ToolWindows.Usage usage = Assert.Single(window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>());
             Assert.EndsWith("Shop.http", usage.Path, StringComparison.Ordinal);
+
+            // A request typed and not saved is one more, and the folder's files are read off the window's thread, this of 8 MB too (#4120).
+            TestFolders.Write(folder, "requests/large.http", string.Concat(Enumerable.Repeat($"# {new string('x', 1022)}\n", 8 * 1024)));
+            window.OpenFile(http);
+            Ui.Settle();
+            CodeEditor requests = window.EditorArea.CodeEditor;
+            requests.GoTo(requests.Document.Snapshot.GetPosition(requests.Document.Snapshot.Length));
+            window.KeyTextInput("\nGET {{Shop_HostAddress}}/api/todos/2\n");
+            window.OpenFile(Path.Combine(folder, "Program.cs"));
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "todos.Map");
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Ui.FindUsagesAtCaret(window);
+            Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) == 2, () => $"the request typed and the one saved in the Find window, where it has {window.Find.Rows.Count(r => r.Usage is not null)}");
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True(allocated < 8 * 1024 * 1024, $"Find Usages on a route allocated {allocated / 1024} KB on the window's thread: it reads the folder's .http files there");
         }
         finally
         {

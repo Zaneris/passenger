@@ -956,9 +956,9 @@ public sealed class CodeAssist
         set => context.Languages.Http.HttpRouteTargets = value;
     }
 
-    /// <summary>The .http requests that call the route a file declares at an offset, with the route's words; null where it
-    /// declares none.</summary>
-    public Func<string, int, (string Title, IReadOnlyList<LspLocation> Requests)?>? RouteCallers
+    /// <summary>The .http requests that call the route a file declares at an offset, found off the window's thread, with the
+    /// route's words; null where it declares none.</summary>
+    public Func<string, int, (string Title, Task<IReadOnlyList<LspLocation>> Requests)?>? RouteCallers
     {
         get => context.Languages.Http.RouteCallers;
         set => context.Languages.Http.RouteCallers = value;
