@@ -1,5 +1,7 @@
 # The tests that fail on Windows itself, run on a window station of their own: no fault of Passenger's.
+# That station has no screen: how many they are is no measure against what fails elsewhere, until they were run with one.
 # tests: 16772
+# failed on Windows: 249 of 16772
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterDisabled_Throws | in the run on Windows 11 for Arm, which has no person's screen: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.ArgumentException) Actual: typeof(System.IO.DirectoryNotFoundException) -
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterEnabled_Throws | in the run on Windows 11 for Arm, which has no person's screen: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.PlatformNotSupportedException) Actual: typeof(System.IO.DirectoryNotFound
 System.Windows.Forms.Tests.AccessibleObjects.ComboBox_ComboBoxAccessibleObjectTests.ComboBoxAccessibleObject_ExpandCollapse_Set_CollapsedState_IfControlIsCreated | in the run on Windows 11 for Arm, which has no person's screen: Assert.NotEqual() Failure: Values are equal Expected: Not Collapsed Actual: Collapsed

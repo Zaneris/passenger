@@ -44,6 +44,11 @@ internal static class UiThread
         async Task<RunSummary> CaseAsync()
         {
             IReadOnlyCollection<IXunitTest> tests = await aggregator.RunAsync(test.CreateTests, []);
+            if (aggregator.ToException() is { } unmade)
+            {
+                // The values it is given can't be made, which is a failure of its own: with no test to run it would be told of by nobody.
+                return XunitRunnerHelper.FailTestCases(bus, cancel, [test], unmade);
+            }
             return await XunitTestCaseRunner.Instance.Run(test, tests, bus, aggregator, cancel, test.TestCaseDisplayName, test.SkipReason, explicitOption, constructorArguments);
         }
     }

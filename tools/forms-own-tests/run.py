@@ -56,6 +56,8 @@ SILENT = 90
 # How many may fall silent one after another before the run is stopped.
 IN_A_ROW = 3
 ENDED = 5
+# What is said of a test the assembly has and no process gave a result of.
+LOST = "it gave no result, and no process says why"
 # How many tests of one process's classes may end it before they are given up.
 CRASHES = 60
 WINDOWS = os.name == "nt"
@@ -275,6 +277,15 @@ def by_system(path):
         return dict(line[len(FAILED):].rstrip("\n").split(": ", 1) for line in read if line.startswith(FAILED))
 
 
+def head(path):
+    """What a base says before its counts, kept as it is there."""
+    plain = ["# The tests that fail today, each with why: see run.py, which writes this with --write.\n"]
+    if not os.path.exists(path):
+        return plain
+    with open(path, encoding="utf-8") as read:
+        return [line for line in read if line.startswith("#") and not line.startswith((COUNTED, FAILED))] or plain
+
+
 def first_line(why):
     """What a test said, as far as it goes on a line of the base, without this machine's own folders."""
     said = re.sub(r"(?:[A-Za-z]:|(?<![\w.]))(?:[\\/]+[\w.@~+ -]+){2,}[\\/]+", "…/", why or "said nothing")
@@ -290,11 +301,12 @@ def write_base(path, every, failed, base, whole):
 
 def write_rows(path, rows, every, failed, whole):
     """The base with these lines, and the count of this system where all of its tests were run."""
-    (count, systems) = (counted(path), by_system(path))
+    (count, systems, said) = (counted(path), by_system(path), head(path))
     if whole:
         (count, systems[SYSTEM]) = (len(every), f"{len(failed)} of {len(every)}")
     with open(path, "w", encoding="utf-8", newline="\n") as to:
-        to.write(f"# The tests that fail today, each with why: see run.py, which writes this with --write.\n{COUNTED}{count}\n")
+        to.writelines(said)
+        to.write(f"{COUNTED}{count}\n")
         to.writelines(f"{FAILED}{system}: {systems[system]}\n" for system in sorted(systems))
         to.writelines(f"{name} | {rows[name]}\n" for name in sorted(rows))
 
@@ -328,6 +340,11 @@ def main():
         classes = sorted({line.strip() for line in named.stdout.splitlines() if re.fullmatch(r"\s*[A-Za-z_][\w.+`]*\.[\w.+`]+\s*", line)})
         if named.returncode != 0 or not classes:
             sys.exit(f"forms-own-tests: the tests can't be listed ({named.returncode}): {named.stdout[-2000:]}{named.stderr[-2000:]}")
+        declares = subprocess.run([*run, "--declared"], env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=LONGEST)
+        declared = {line.strip() for line in declares.stdout.splitlines() if re.fullmatch(r"[A-Za-z_][\w.+`]*\.\w+", line.strip())}
+        if declares.returncode != 0 or not declared:
+            sys.exit(f"forms-own-tests: the tests the assembly has can't be told ({declares.returncode}): {declares.stdout[-2000:]}{declares.stderr[-2000:]}")
+        classes = sorted({*classes, *(test.rsplit(".", 1)[0] for test in declared)})
         classes = [each for each in classes if not asked.classes or any(part in each for part in asked.classes)]
         if not WINDOWS:
             of_pages = [each for each in classes if any(each.rsplit(".", 1)[-1].startswith(part) for part in PAGES)]
@@ -343,6 +360,9 @@ def main():
             for (done, each) in enumerate(concurrent.futures.as_completed(begun), 1):
                 every.update(each.result())
                 print(f"{done} of {count} processes", flush=True)
+    for test in sorted(declared - every.keys()):
+        if test.rsplit(".", 1)[0] in classes:
+            every[test] = {"passed": 0, "failed": 1, "skipped": 0, "why": LOST, "at": ""}
     with open(os.path.join(kept, "results.json"), "w", encoding="utf-8") as to:
         json.dump(every, to, indent=1, sort_keys=True)
     counts = {each: sum(test[each] for test in every.values()) for each in ("passed", "failed", "skipped")}
