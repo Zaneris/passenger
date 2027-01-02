@@ -1583,6 +1583,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             () => $"the built project's tests listed as the folder opened again: {string.Join(", ", Shown(again))}", TimeSpan.FromSeconds(180));
         Assert.True(again.Tests.RunnerLooks == 0,
             $"The folder opened again asked the runner {again.Tests.RunnerLooks} times for tests kept with the build they came from, which has not changed");
+        // Listed from the session before, they run as any (#4201).
+        Ui.Launched(again, again.Tests.RunAsync(again.Folder!, [Method(again, "ShouldAdd")!]), "the run of a test listed as the folder opened", TimeSpan.FromSeconds(180));
+        Assert.True(Method(again, "ShouldAdd")?.State == TestState.Passed && Method(again, "ShouldSubtract")?.State != TestState.Running,
+            $"A test listed as the folder opened again, run, is {Method(again, "ShouldAdd")?.State}, the run saying {again.Tests.Summary.English}");
         again.Close();
 
         static void Built(MainWindow window)

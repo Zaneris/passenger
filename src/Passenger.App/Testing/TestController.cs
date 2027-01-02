@@ -40,6 +40,10 @@ public sealed class TestController : IAsyncDisposable
     /// be found: an assembly not built again since whose tests were found is not asked again.</summary>
     private readonly Dictionary<string, (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound)> discovered = new(StringComparer.Ordinal);
 
+    /// <summary>Those of them whose tests an earlier session's runner found: this one's, which runs only what it found itself, looks
+    /// through them as it first runs tests.</summary>
+    private readonly HashSet<string> unlooked = new(StringComparer.Ordinal);
+
     /// <summary>The tests a runner found in the assemblies of the projects it alone finds tests in, by assembly, as the
     /// folder's state keeps them (<see cref="RunnerFoundState"/>): listed at once while an assembly stands as built then.</summary>
     private IReadOnlyDictionary<string, RunnerFound> kept = new Dictionary<string, RunnerFound>(StringComparer.Ordinal);
@@ -240,6 +244,7 @@ public sealed class TestController : IAsyncDisposable
             if (alone.Contains(found.Project) && !discovered.ContainsKey(path) && FileStamp.Of(path) == found.Stamp)
             {
                 discovered[path] = (found.Stamp, found.Tests, null);
+                unlooked.Add(path);
                 taken.Add(found);
             }
         }
@@ -1107,6 +1112,7 @@ public sealed class TestController : IAsyncDisposable
         runner?.Dispose();
         runner = null;
         discovered.Clear();
+        unlooked.Clear();
         unfound = [];
         sources = new(StringComparer.Ordinal);
         resolved.Clear();
@@ -1136,6 +1142,7 @@ public sealed class TestController : IAsyncDisposable
         {
             runner = null;
             discovered.Clear();
+            unlooked.Clear();
             IdeErrors.Observe(BackgroundWork.Unheld(stuck.Dispose));
         }
     }
@@ -1209,7 +1216,7 @@ public sealed class TestController : IAsyncDisposable
         // Only what was built again since it was last looked through, or could not be, is looked through again.
         Dictionary<string, FileStamp?> stamps = built.ToDictionary(a => a.Path, a => FileStamp.Of(a.Path), StringComparer.Ordinal);
         List<TestAssembly> stale = [.. built.Where(a => !discovered.TryGetValue(a.Path, out (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known)
-            || known.Stamp != stamps[a.Path] || known.Unfound is not null)];
+            || known.Stamp != stamps[a.Path] || known.Unfound is not null || !quiet && unlooked.Contains(a.Path))];
         // A run takes the runner whatever it finds stale; a quiet look starts it only to look.
         if (stale.Count > 0 || !quiet)
         {
@@ -1232,6 +1239,7 @@ public sealed class TestController : IAsyncDisposable
             }
             foreach (TestAssembly assembly in stale)
             {
+                unlooked.Remove(assembly.Path);
                 discovered[assembly.Path] = (stamps[assembly.Path], byAssembly.GetValueOrDefault((assembly.Project.Path, assembly.Framework)) ?? [],
                     notFound.GetValueOrDefault(assembly.Path));
                 looks.Remove(assembly.Path);
