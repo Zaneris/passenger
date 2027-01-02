@@ -30,6 +30,10 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2027-01-02
 
+- `DebuggerBreakpointTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`, step 10,
+  "a stop in a file another program changed…", once on Linux (run 53294205548): "Waited 180 s for the program to stop in the closed file",
+  the session paused at its breakpoint and the Debug window with no rows. **Not explained**, and written here so that a second one finds it:
+  the stop was told and never shown. It passed in every run beside it.
 - `UiRulesTests`' `The_report_action_tips_buttons_fields_and_Settings_hold`, its step "Every action buttons tip…", at a landing on the
   Mac: a diff's Settings and a change's Roll back in Local History named in words of their own. **The IDE's**, and the test met it by
   chance: it looks at the tool windows as they stand, and Local History has a diff only where something had just changed a file of the
