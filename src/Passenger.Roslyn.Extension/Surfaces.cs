@@ -15,8 +15,9 @@ internal static class Surfaces
 {
     private static readonly ConditionalWeakTable<Project, AsyncLazy<Checksum>> Projects = new();
 
-    /// <summary>Each file's, kept by its state, which a change elsewhere in the solution leaves as it was.</summary>
-    private static readonly ConditionalWeakTable<TextDocumentState, AsyncLazy<Checksum>> Files = new();
+    /// <summary>Each file's, kept by its state, which a change elsewhere in the solution leaves as it was: the hash alone, as the
+    /// state outlives the solution it was read from, and whatever held that would hold its compilations.</summary>
+    private static readonly ConditionalWeakTable<TextDocumentState, StrongBox<Checksum>> Files = new();
 
     public static Task<Checksum> OfAsync(Project project, CancellationToken cancel) =>
         Projects.GetValue(project, static held => AsyncLazy.Create(static (held, cancel) => MadeOfAsync(held, cancel), held)).GetValueAsync(cancel);
@@ -28,7 +29,11 @@ internal static class Surfaces
         IEnumerable<Document> made = (await project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false)).OrderBy(d => d.Id.Id);
         foreach (Document document in project.Documents.Concat(made))
         {
-            parts.Add(await Files.GetValue(document.State, _ => AsyncLazy.Create(static (read, stop) => OfAsync(read, stop), document)).GetValueAsync(cancel).ConfigureAwait(false));
+            if (!Files.TryGetValue(document.State, out StrongBox<Checksum>? kept))
+            {
+                Files.AddOrUpdate(document.State, kept = new StrongBox<Checksum>(await OfAsync(document, cancel).ConfigureAwait(false)));
+            }
+            parts.Add(kept.Value);
         }
         foreach (ProjectReference reference in project.ProjectReferences.OrderBy(r => r.ProjectId.Id))
         {
