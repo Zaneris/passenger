@@ -908,6 +908,10 @@
     <value>{count, number} no language server reads</value>
     <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>
   </data>
+  <data name="PassedNotLaidOut" xml:space="preserve">
+    <value>{count, plural, one {# not laid out ({first})} other {# not laid out (the first {first})}}</value>
+    <comment>The files a run over many files could not lay out as their formatter refused them, in the list after passing over: {count} is how many, {first} the first of them with why (FileWhy: src/Main.xml: it isn't well formed).</comment>
+  </data>
   <data name="PassedUnsaved" xml:space="preserve">
     <value>{count, number} that could not be saved</value>
     <comment>The files a run over many files passed over, in the list after passing over: {count} is how many.</comment>

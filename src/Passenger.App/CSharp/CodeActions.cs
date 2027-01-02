@@ -1197,7 +1197,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// formatted already), and what to say of it, or why it was not applied.</summary>
     internal sealed record Reformatted(bool Applied, bool Changed, Words Said)
     {
-        /// <summary>Why a reformat refused was not applied, as <see cref="Refused"/> was told; null where it says so otherwise.</summary>
+        /// <summary>Why a file was not laid out, as <see cref="Refused"/> was told, or its usings alone were tidied; null where
+        /// it was, or where <see cref="Said"/> alone says why.</summary>
         public Words? Why { get; init; }
 
         /// <summary>A reformat not applied, saying why.</summary>
@@ -1453,7 +1454,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             if (laid is not { Applied: true })
             {
                 // The usings tidied stand, with why the rest does not.
-                return laid is null || done.Count == 0 ? laid : new Reformatted(true, true, Clauses.Then(CleanedUp(done), laid.Said));
+                return laid is null || done.Count == 0 ? laid : new Reformatted(true, true, Clauses.Then(CleanedUp(done), laid.Said)) { Why = laid.Why ?? laid.Said };
             }
             if (laid.Changed)
             {

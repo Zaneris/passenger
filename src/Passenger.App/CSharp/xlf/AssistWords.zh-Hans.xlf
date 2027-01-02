@@ -1122,6 +1122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, number} 个没有语言服务器读取的文件</target>
         <note>The files a run over many files passed over, in the list after passing over: {count} is how many.</note>
       </trans-unit>
+      <trans-unit id="PassedNotLaidOut">
+        <source>{count, plural, one {# not laid out ({first})} other {# not laid out (the first {first})}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个未排版的文件（第一个是 {first}）}}</target>
+        <note>The files a run over many files could not lay out as their formatter refused them, in the list after passing over: {count} is how many, {first} the first of them with why (FileWhy: src/Main.xml: it isn't well formed).</note>
+      </trans-unit>
       <trans-unit id="PassedUnsaved">
         <source>{count, number} that could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number} 个无法保存的文件</target>

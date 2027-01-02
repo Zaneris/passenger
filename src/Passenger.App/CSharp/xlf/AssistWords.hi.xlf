@@ -1122,6 +1122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, number} जिन्हें कोई लैंग्वेज सर्वर नहीं पढ़ता</target>
         <note>The files a run over many files passed over, in the list after passing over: {count} is how many.</note>
       </trans-unit>
+      <trans-unit id="PassedNotLaidOut">
+        <source>{count, plural, one {# not laid out ({first})} other {# not laid out (the first {first})}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# जिसे फ़ॉर्मैट नहीं किया गया ({first})} other {# जिन्हें फ़ॉर्मैट नहीं किया गया (पहली {first})}}</target>
+        <note>The files a run over many files could not lay out as their formatter refused them, in the list after passing over: {count} is how many, {first} the first of them with why (FileWhy: src/Main.xml: it isn't well formed).</note>
+      </trans-unit>
       <trans-unit id="PassedUnsaved">
         <source>{count, number} that could not be saved</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number} जो सहेजी नहीं जा सकीं</target>

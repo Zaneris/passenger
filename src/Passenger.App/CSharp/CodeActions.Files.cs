@@ -25,6 +25,7 @@ public enum PassedOver
     Generated,
     NotTakenIn,
     Unread,
+    NotLaidOut,
     Unsaved,
 }
 
@@ -32,7 +33,7 @@ public enum PassedOver
 /// it a run takes, walked off the window's thread, and why a run cannot take it (null where it can).</summary>
 public sealed record ChosenFiles(Words Of, Func<Tidying, IReadOnlyList<string>> Files, Func<Tidying, Words?> WhyNot);
 
-/// <summary>A file a run over many files passed over, with why in the words an agent is told it.</summary>
+/// <summary>A file a run over many files passed over, or that no formatter would lay out, with why in the words an agent is told it.</summary>
 public sealed record FileLeft(string Path, PassedOver Why, Words Said);
 
 /// <summary>A file a run over many files changed, with what it did there in the status bar's words.</summary>
@@ -55,6 +56,7 @@ public sealed record FilesTidied(int Files, IReadOnlyList<FileTidied> Changed, I
                 PassedOver.Generated => AssistWords.PassedGenerated(why.Count()),
                 PassedOver.NotTakenIn => AssistWords.PassedNotTakenIn(why.Count()),
                 PassedOver.Unread => AssistWords.PassedUnread(why.Count()),
+                PassedOver.NotLaidOut => AssistWords.PassedNotLaidOut(why.Count(), why.First().Said),
                 _ => AssistWords.PassedUnsaved(why.Count()),
             });
         }
@@ -238,7 +240,7 @@ internal sealed partial class CodeActions
             }
             // Its text's version says whether the run changed it, never the text made into a string twice.
             int before = document.Text.Version;
-            Words? done = await TidyOneAsync(kind, document, layOut, stop);
+            Reformatted? done = await TidyOneAsync(kind, document, layOut, stop);
             if (done is null)
             {
                 left.Add(new FileLeft(document.Path, PassedOver.Unread, AssistWords.FileWhy(Words.Verbatim(relative(document.Path)), AssistWords.ServerReadsNot)));
@@ -246,9 +248,14 @@ internal sealed partial class CodeActions
             }
             if (document.Text.Version != before)
             {
-                changed.Add(new FileTidied(document.Path, done));
+                changed.Add(new FileTidied(document.Path, done.Said));
             }
-            return true;
+            if (!done.Applied || done.Why is not null)
+            {
+                // Its usings may be tidied all the same.
+                left.Add(new FileLeft(document.Path, PassedOver.NotLaidOut, AssistWords.FileWhy(Words.Verbatim(relative(document.Path)), done.Why ?? done.Said)));
+            }
+            return done.Applied;
         }
     }
 
@@ -397,24 +404,23 @@ internal sealed partial class CodeActions
         open.Text.JoinUndoSince(since);
     }
 
-    /// <summary>One file of a run, as its own command makes it, in the status bar's words; null where no language server
-    /// reads a file that needs one.</summary>
-    private async Task<Words?> TidyOneAsync(Tidying kind, OpenDocument document, bool layOut, CancellationToken stop)
+    /// <summary>One file of a run, as its own command makes it; null where no language server reads a file that needs one.</summary>
+    private async Task<Reformatted?> TidyOneAsync(Tidying kind, OpenDocument document, bool layOut, CancellationToken stop)
     {
         if (kind == Tidying.Reformat)
         {
-            return (await ReformatAsync(document, null, () => ServedAsync(document, stop), stop))?.Said;
+            return await ReformatAsync(document, null, () => ServedAsync(document, stop), stop);
         }
         if (kind == Tidying.Cleanup)
         {
-            return (await CleanUpAsync(document, () => ServedAsync(document, stop), null, layOut, stop))?.Said;
+            return await CleanUpAsync(document, () => ServedAsync(document, stop), null, layOut, stop);
         }
         if (context.CSharp?.For(document)?.Lsp is not { } lsp)
         {
             return null;
         }
         (bool removed, bool sorted) = await TidyUsings(lsp, document);
-        return Optimized(removed, sorted);
+        return new Reformatted(true, removed || sorted, Optimized(removed, sorted));
     }
 
     /// <summary>How long a run waits for a web language's server to take a file it read without a tab.</summary>

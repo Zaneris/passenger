@@ -9,6 +9,7 @@ using Passenger.App.Settings;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
@@ -56,6 +57,47 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Flow.StepApart("each XAML editing tool makes its edit in one window on an Avalonia app's files", () => new XamlEditingTests(avalonia, wpf), t => t.Each_xaml_editing_tool_makes_its_edit_in_one_window_on_the_apps_files("Avalonia"));
         Flow.StepApart("each XAML editing tool makes its edit in one window on a WPF app's files", () => new XamlEditingTests(avalonia, wpf), t => t.Each_xaml_editing_tool_makes_its_edit_in_one_window_on_the_apps_files("WPF"));
         Flow.StepApart("a generated resource class's strings in XAML have their languages, and a missing one is added", () => new XamlEditingTests(avalonia, wpf), t => t.A_generated_resource_class_s_strings_in_xaml_have_their_languages_and_a_missing_one_is_added("Avalonia"));
+    }
+
+    /// <summary>Reformat Code over a folder from the Explorer, and an agent's Code Cleanup over the project, with a file that does not
+    /// parse among them: the others are laid out, and it is counted and named with why, never passed by as done (#4283).</summary>
+    [AvaloniaFact]
+    public void A_file_its_formatter_refuses_is_counted_and_named_with_why_by_a_run_over_many_files()
+    {
+        string folder = TestFolders.Create("tidied-many-");
+        TestFolders.Write(folder, "Pages.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n    <PropertyGroup>\n        <TargetFramework>net11.0</TargetFramework>\n    </PropertyGroup>\n</Project>\n");
+        const string Crooked = "<a>\n       <b />\n</a>\n";
+        string good = TestFolders.Write(folder, "Pages/Good.xml", Crooked);
+        const string Unclosed = "<a>\n  <b>\n</a>\n";
+        string broken = TestFolders.Write(folder, "Pages/Broken.xml", Unclosed);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Passenger.App.Explorer.ExplorerNode Row()
+            {
+                string pages = PathNames.Canonical(Path.Combine(folder, "Pages"));
+                window.ExplorerView.Reveal(pages);
+                Ui.Settle();
+                return window.ExplorerView.Tree.Rows.First(r => r.Path == pages);
+            }
+            Hearing told = ActionWork.Hear();
+            Ui.ChooseFromRowMenu(window, Row(), "Code", "Reformat Code");
+            Ui.WaitFor(() => told.Outcome is not null, () => $"the folder's reformat to end; the status says '{window.Status}'");
+            string said = told.Outcome!.Value.Said.Shown;
+            Assert.True(File.ReadAllText(good) != Crooked && File.ReadAllText(broken) == Unclosed, $"The run ({said}) left Good.xml as:\n{File.ReadAllText(good)}\nand Broken.xml as:\n{File.ReadAllText(broken)}");
+            Passenger.Xaml.Syntax.XmlProblem first = Passenger.Xaml.Syntax.XmlTree.Parse(Unclosed).Problems.OrderBy(p => p.Range.Start).First();
+            Words why = Passenger.Xaml.Features.XamlDiagnosticWords.FormatNotWellFormed(first.Message, $"{1 + Unclosed[..first.Range.Start].Count(c => c == '\n')}");
+            Words named = AssistWords.FileWhy(Words.Verbatim(Path.Combine("Pages", "Broken.xml")), why);
+            Assert.Contains(AssistWords.PassedNotLaidOut(1, named).Shown, said, StringComparison.Ordinal);
+            Assert.Equal(said, window.Status);
+
+            string answer = System.Text.Json.JsonSerializer.Serialize(Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Refactor("code_cleanup", "Pages.csproj"), "an agent's cleanup of the project"));
+            Assert.True(answer.Contains("Broken.xml", StringComparison.Ordinal), $"An agent's cleanup of a project with a file that does not parse is answered: {answer}");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Every tool in one window on the dialect's app, which its language server loads once, the main file put back
