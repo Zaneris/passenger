@@ -722,7 +722,7 @@ namespace Passenger.Unity
                     break;
                 case SerializedPropertyType.Enum:
                     // A number is the value, as a read gives one that is no single name: flags set together (#4130).
-                    if (value is JsonValue named && named.TryGetValue(out string _))
+                    if (value is JsonValue enumerator && enumerator.TryGetValue(out string _))
                     {
                         property.enumValueIndex = EnumIndex(property, TextOf(value, name));
                     }
