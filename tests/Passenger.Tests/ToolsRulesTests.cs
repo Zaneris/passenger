@@ -184,6 +184,20 @@ public sealed partial class ToolsRulesTests
             + "global.json's roll-forward allows: give its one setup-dotnet dotnet-version: ${{ steps.sdk.outputs.version }} first");
     }
 
+    /// <summary>Every test a workflow names in a filter is a test, so a step says what it checks and checks it: one renamed, or
+    /// made a step of another's flow, was passed over in silence beside a name that still matched (#4202).</summary>
+    [Fact]
+    public void Every_test_a_workflow_names_is_one()
+    {
+        string[] tests = [.. typeof(ToolsRulesTests).Assembly.GetTypes().SelectMany(type => type.GetMethods()
+            .Where(method => method.GetCustomAttributes(inherit: false).OfType<Xunit.v3.IFactAttribute>().Any()).Select(method => $"{type.FullName}.{method.Name}"))];
+        (string Workflow, string Test)[] named = [.. Directory.EnumerateFiles(Path.Combine(Debuggees.Root, ".github", "workflows"), "*.yml").Order(StringComparer.Ordinal)
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"FullyQualifiedName[~=]([\w.]+)").Select(match => (Path.GetFileName(file), match.Groups[1].Value)))];
+        Assert.True(named.Length >= 4, $"Only {named.Length} tests are named in the workflows' filters: the rule no longer reads them");
+        string[] none = [.. named.Where(each => !tests.Any(test => test.EndsWith($".{each.Test}", StringComparison.Ordinal))).Select(each => $"{each.Workflow}: {each.Test}")];
+        Assert.True(none.Length == 0, $"A workflow names what is no test, so its step passes without it:\n{string.Join('\n', none)}");
+    }
+
     /// <summary>Every Python script of the tools that is run by itself or writes sets its standard output and error to
     /// UTF-8 by the two lines all share, after its imports and before any function: piped on Windows each is the ANSI code
     /// page otherwise, so a word, a path or a name with a character outside it stops the script, or reaches standard error

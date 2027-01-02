@@ -232,7 +232,7 @@ jobs:
         run: dotnet build tests/Passenger.Tests
 
       - name: An agent debugs through the installed Passenger, whose helpers run on its own runtime
-        run: dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python -I tools/test-shards.py hang)
+        run: dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it" $(python -I tools/test-shards.py hang)
 
       # With Velopack's own Update.exe, which the installer's vpk left in the package cache: an update of an install of the
       # test's own, while a change notification holds the folder its hook put on the Path, as a program watching the Path's
@@ -363,7 +363,7 @@ jobs:
       - name: An agent debugs through the Passenger installed for one person, whose helpers run on its own runtime
         run: |
           export PASSENGER_EXECUTABLE=$HOME/.local/bin/passenger-ide
-          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python3 -I tools/test-shards.py hang)
+          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it" $(python3 -I tools/test-shards.py hang)
 
       - name: Uninstall for one person
         if: ${{ !cancelled() }}
@@ -395,7 +395,7 @@ jobs:
       - name: An agent debugs through the Passenger installed for everyone, whose helpers run on its own runtime
         run: |
           export PASSENGER_EXECUTABLE=/usr/local/bin/passenger-ide
-          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it|FullyQualifiedName~McpDebuggingTests.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on" $(python3 -I tools/test-shards.py hang)
+          dotnet test tests/Passenger.Tests --no-build --filter "FullyQualifiedName~McpDebuggingTests.An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it" $(python3 -I tools/test-shards.py hang)
 
       - name: Uninstall for everyone
         if: ${{ !cancelled() && steps.system.outcome != 'skipped' }}

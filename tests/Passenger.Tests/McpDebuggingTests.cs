@@ -57,6 +57,29 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Call(client, McpTools.RunStop);
     }
 
+    /// <summary>Passenger's own helpers, Roslyn's server, the project host and the debug adapter, run on the very runtime
+    /// Passenger runs on, whatever runtimes the machine has: a published Passenger's carried one (its own folder), so
+    /// nothing of Passenger's needs the machine's .NET. Run against an installed Passenger too (McpRig.ExecutableVariable).</summary>
+    private void HelpersRunOnPassengersOwnRuntime()
+    {
+        Process passenger = LastPassenger();
+        string? own = DotnetProcesses.RuntimeFolder(passenger.Id);
+        Assert.True(own is not null, $"Passenger's own runtime (process {passenger.Id}) could not be read.{Said()}");
+        // As the system lists what it started, whatever a debugger could attach to.
+        IReadOnlyList<DotnetProcess> under = [.. Processes.Descendants(passenger.Id).Select(DotnetProcesses.Describe).OfType<DotnetProcess>()];
+        foreach ((string helper, string assembly) in new[]
+        {
+            ("Roslyn's server", RoslynServerFolder.Assembly), ("The project host", "Passenger.Host.dll"), ("The debug adapter", "Passenger.DebugAdapter.dll"),
+        })
+        {
+            DotnetProcess[] found = [.. under.Where(p => p.CommandLine.Contains(assembly, StringComparison.OrdinalIgnoreCase))];
+            Assert.True(found.Length == 1, $"{helper} is not among the .NET processes Passenger started: {string.Join(" | ", under.Select(p => p.CommandLine))}");
+            string? runtime = DotnetProcesses.RuntimeFolder(found[0].Id);
+            Assert.True(runtime is not null && PathNames.Same(runtime, own),
+                $"{helper} (process {found[0].Id}, {found[0].CommandLine}) runs on the runtime in {runtime}, not the one Passenger runs on in {own}");
+        }
+    }
+
     [Fact]
     public async Task An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it()
     {
@@ -131,6 +154,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.StartsWith("Program.cs:4:", stop.GetProperty("location").GetString(), StringComparison.Ordinal);
         Assert.Equal("1", Local(stop, "i"));
         Assert.Equal("0", Local(stop, "total"));
+        HelpersRunOnPassengersOwnRuntime();
         Assert.Equal("42", (await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "Helper.Twice(i) + 40" })).GetProperty("value").GetString());
         JsonElement ran = await Call(client, McpTools.DebugEvaluate, new() { ["expression"] = "System.GC.Collect()" });
         Assert.True((ran.GetProperty("value").GetString(), ran.GetProperty("type").GetString()) == (DebuggerWords.RanWithNoValue.English, "void"),
@@ -740,25 +764,18 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's debug sessions as one flow, sharing warm sessions where steps use the same project:
-    /// Passenger's helpers on its own runtime, a stop ending a session still starting, a running configuration ended
-    /// first, output answering the program debugged, a web app answered once it serves, snapshot points, failed runtime
+    /// a stop ending a session still starting, a running configuration ended first, output answering the program debugged, a web app answered once it serves, snapshot points, failed runtime
     /// debugging, long-call progress, and a launch never reaching its breakpoint.</summary>
     [Fact]
-    public async Task An_agents_debug_sessions_start_end_and_say_what_they_wait_for_on_Passengers_own_runtime()
+    public async Task An_agents_debug_sessions_start_end_and_say_what_they_wait_for()
     {
-        restored.Expect(5);
+        restored.Expect(4);
         await Flow.ApartAllAsync(3, () => new McpDebuggingTests(restored),
             ("an agents attach answers in its time whatever became of the one before it", async t =>
             {
                 await t.TakeFolderAsync();
                 await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
                 await t.An_agents_attach_answers_in_its_time_whatever_became_of_the_one_before_it(client);
-            }),
-            ("passengers own helpers run on the runtime Passenger runs on", async t =>
-            {
-                await t.TakeFolderAsync();
-                await using McpClient client = await t.Start(["--mcp", t.Folder]);
-                await t.Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on(client);
             }),
             ("an agents stop ends a debug session whose program is still starting",
                 t => t.An_agents_stop_ends_a_debug_session_whose_program_is_still_starting()),
@@ -868,33 +885,6 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             await cut.CancelAsync();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => attach);
         }
-    }
-
-    /// <summary>Passenger's own helpers, Roslyn's server, the project host and the debug adapter, run on the very runtime
-    /// Passenger runs on, whatever runtimes the machine has: a published Passenger's carried one (its own folder), so
-    /// nothing of Passenger's needs the machine's .NET. Run against an installed Passenger too (McpRig.ExecutableVariable).</summary>
-    private async Task Passengers_own_helpers_run_on_the_runtime_Passenger_runs_on(McpClient client)
-    {
-        Assert.Contains((await Call(client, McpTools.CodeProblems, new() { ["path"] = "Helper.cs" })).EnumerateArray(), d => d.GetProperty("code").GetString() == "CS0219");
-        await Call(client, McpTools.DebugBreakpoint, new() { ["path"] = "Program.cs", ["line"] = 4 });
-        Assert.Equal("paused", (await Call(client, McpTools.DebugStart)).GetProperty("state").GetString());
-        Process passenger = LastPassenger();
-        string? own = DotnetProcesses.RuntimeFolder(passenger.Id);
-        Assert.True(own is not null, $"Passenger's own runtime (process {passenger.Id}) could not be read.{Said()}");
-        // As the system lists what it started, whatever a debugger could attach to.
-        IReadOnlyList<DotnetProcess> under = [.. Processes.Descendants(passenger.Id).Select(DotnetProcesses.Describe).OfType<DotnetProcess>()];
-        foreach ((string helper, string assembly) in new[]
-        {
-            ("Roslyn's server", RoslynServerFolder.Assembly), ("The project host", "Passenger.Host.dll"), ("The debug adapter", "Passenger.DebugAdapter.dll"),
-        })
-        {
-            DotnetProcess[] found = [.. under.Where(p => p.CommandLine.Contains(assembly, StringComparison.OrdinalIgnoreCase))];
-            Assert.True(found.Length == 1, $"{helper} is not among the .NET processes Passenger started: {string.Join(" | ", under.Select(p => p.CommandLine))}");
-            string? runtime = DotnetProcesses.RuntimeFolder(found[0].Id);
-            Assert.True(runtime is not null && PathNames.Same(runtime, own),
-                $"{helper} (process {found[0].Id}, {found[0].CommandLine}) runs on the runtime in {runtime}, not the one Passenger runs on in {own}");
-        }
-        await Call(client, McpTools.RunStop);
     }
 
     /// <summary>A local a million characters long is shown to an agent as its first few thousand, saying its length and the
