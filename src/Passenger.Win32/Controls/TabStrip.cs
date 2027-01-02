@@ -165,8 +165,9 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
         switch (message)
         {
             case Wm.Create:
-                // A themed one's tabs light up under the pointer, asked or not.
-                Window.Style |= TabStyle.FollowsMouse;
+                // A themed one's tabs light up under the pointer, asked or not; and it makes itself visible here, so nobody is told that it is shown then.
+                WindowKeeper.Restyle(Window, extended: false, Window.Style | TabStyle.FollowsMouse | (((Creating*)l)->Style & Style.Visible));
+                Repaint();
                 return 0;
             case Wm.Size:
                 LayOut();

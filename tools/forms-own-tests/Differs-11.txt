@@ -1,9 +1,9 @@
 # The tests that fail today, each with why: see run.py, which writes this with --write.
 # Windows fails 15 of its own where these were run with a screen (Windows-11.txt), 11 of them among these, where that is said.
 # tests: 16250
-# failed on Linux: 191 of 16250
+# failed on Linux: 184 of 16250
 # failed on Linux, of web pages: 22 of 522
-# failed on macOS: 191 of 16250
+# failed on macOS: 184 of 16250
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterDisabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.ArgumentException) Actual: typeof(System.IO.DirectoryNotFoundException) -
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterEnabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.PlatformNotSupportedException) Actual: typeof(System.IO.DirectoryNotFound
 System.Windows.Forms.Tests.AccessibleObjects.AccessibleObjectTests.AccessibleObject_IAccessibleGet_accRole_InvokeDefaultSelfNotAClientObject_ReturnsExpected | what a screen reader is told; not looked into: Assert.Equal() Failure: Values differ Expected: 9 Actual: null
@@ -179,13 +179,6 @@ System.Windows.Forms.Tests.ScrollableControlTests.ScrollableControl_OnPaintBackg
 System.Windows.Forms.Tests.StatusStripTests.StatusStrip_RendersBorderCorrectly | metafiles, which are drawn by nothing here; not looked into: System.ComponentModel.Win32Exception : Could not create metafile
 System.Windows.Forms.Tests.SystemVisualSettingsTests.SystemVisualSettingsTracker_MultipleUiThreads_DeduplicatesApplicationAndDeliversToEveryTree | COM and ActiveX, which .NET has on Windows alone; not looked into: System.PlatformNotSupportedException : COM Interop is not supported on this platform.
 System.Windows.Forms.Tests.SystemVisualSettingsTests.SystemVisualSettingsTracker_ProcessTopLevelTree_DeliversOnItsOwningUiThread | COM and ActiveX, which .NET has on Windows alone; not looked into: System.PlatformNotSupportedException : COM Interop is not supported on this platform.
-System.Windows.Forms.Tests.TabControlControlCollectionTests.TabControlControlCollection_Add_InvokeValueWithHandleOwnerWithHandle_Success | tabs; not looked into: Assert.Equal() Failure: Values differ Expected: 2 Actual: 3
-System.Windows.Forms.Tests.TabControlControlCollectionTests.TabControlControlCollection_Add_InvokeValueWithoutHandleOwnerWithHandle_Success | tabs; not looked into: Assert.False() Failure Expected: False Actual: True
-System.Windows.Forms.Tests.TabControlTabPageCollectionTests.TabPageCollection_Add_InvokeValueWithHandleOwnerWithHandle_Success | tabs; not looked into: Assert.Equal() Failure: Values differ Expected: 2 Actual: 3
-System.Windows.Forms.Tests.TabControlTabPageCollectionTests.TabPageCollection_Add_InvokeValueWithoutHandleOwnerWithHandle_Success | tabs; not looked into: Assert.False() Failure Expected: False Actual: True
-System.Windows.Forms.Tests.TabControlTabPageCollectionTests.TabPageCollection_Insert_InvokeValueWithHandleOwnerWithHandle_Success | tabs; not looked into: Assert.Equal() Failure: Values differ Expected: 2 Actual: 3
-System.Windows.Forms.Tests.TabControlTabPageCollectionTests.TabPageCollection_Insert_InvokeValueWithoutHandleOwnerWithHandle_Success | tabs; not looked into: Assert.False() Failure Expected: False Actual: True
-System.Windows.Forms.Tests.TabControlTests.TabControl_CreateHandle_Invoke_Success | tabs; not looked into: Assert.False() Failure Expected: False Actual: True
 System.Windows.Forms.Tests.TextBoxBaseTests+ClipboardTests.TextBoxBase_Paste_InvokeNotEmpty_Success | the clipboard and data objects; not looked into: Expected string to be \"a\" with a length of 1, but \"abc\" has a length of 3, differs near \"bc\" (index 1).
 System.Windows.Forms.Tests.TextBoxBaseTests.TextBoxBase_ScrollToCaret_InvokeWithHandleCustomGetOleInterfaceTextBox_Success | the values it is given can't be made: a call of .NET's own COM in the tests, which refuses off Windows
 System.Windows.Forms.Tests.TextBoxBaseTests.TextBoxBase_ScrollToCaret_InvokeWithHandleInvalidGetOleInterfaceTextBox_DoesNotThrow | COM and ActiveX, which .NET has on Windows alone; not looked into: System.PlatformNotSupportedException : COM Interop is not supported on this platform.

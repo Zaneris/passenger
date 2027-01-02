@@ -489,3 +489,7 @@ combo-heights | simple, Segoe UI 11: rows of 30 | the same
 combo-heights | simple, Segoe UI 11: in a larger font | the same
 combo-heights | simple, Segoe UI 14: a field of | the same
 combo-heights | simple, Segoe UI 14: rows of 30 | the same
+making | a list box alone | it is laid out once before it has its font as well
+making | a list box added | the same
+making | a progress bar alone | it changes its style to what it has already
+making | a progress bar added | the same

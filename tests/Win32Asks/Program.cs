@@ -92,6 +92,7 @@ internal static class Program
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["combo-heights"] = ComboHeights.Ask,
+        ["making"] = Making.Ask,
         ["tips"] = Tips.Ask,
         ["shown-tips"] = ShownTips.Ask,
         ["completes"] = Completes.Ask,

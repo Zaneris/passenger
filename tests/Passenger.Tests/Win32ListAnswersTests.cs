@@ -14,6 +14,7 @@ public sealed class Win32ListAnswersTests
     [InlineData("placed")]
     [InlineData("cell-places")]
     [InlineData("combo-heights")]
+    [InlineData("making")]
     [InlineData("group-folds")]
     [InlineData("group-hands")]
     [InlineData("families")]
