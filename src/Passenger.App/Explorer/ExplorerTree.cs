@@ -415,13 +415,13 @@ public sealed class ExplorerTree
         if (Containers.ContainerConfigurations.IsComposeProject(project.Path))
         {
             // Never evaluated: what it holds is read again from its text and its folder each time, as cheap as reading a folder.
-            return new ProjectFiles(project.Folder, Containers.ContainerConfigurations.ItemsOf(project.Path), onlyItems: true);
+            return AsRead(project, () => new ProjectFiles(project.Folder, Containers.ContainerConfigurations.ItemsOf(project.Path), onlyItems: true));
         }
         if (SharedProjects.Is(project.Path) || SharedProjects.IsItemsFile(project.Path))
         {
             // Never evaluated either: its items file's, read again each time; a folder made in its own shows as one empty.
             string items = SharedProjects.Is(project.Path) ? SharedProjects.ItemsFileOf(project.Path) : project.Path;
-            return new ProjectFiles(project.Folder, SharedProjects.ItemsOf(items), onlyItems: false, shared: items);
+            return AsRead(project, () => new ProjectFiles(project.Folder, SharedProjects.ItemsOf(items), onlyItems: false, shared: items));
         }
         if (!project.IsEvaluated && !project.IsScriptGame)
         {
@@ -432,6 +432,22 @@ public sealed class ExplorerTree
             files[project.Path] = held = new ProjectFiles(project);
         }
         return held;
+    }
+
+    /// <summary>The files read so far of the projects never evaluated while the rows are narrowed, by their paths; null outside
+    /// that.</summary>
+    private Dictionary<string, ProjectFiles>? narrowing;
+
+    /// <summary>A project never evaluated as read now, or for all the rows a filter asks about, once.</summary>
+    private ProjectFiles AsRead(ProjectModel project, Func<ProjectFiles> read)
+    {
+        if (narrowing?.TryGetValue(project.Path, out ProjectFiles? held) == true)
+        {
+            return held;
+        }
+        ProjectFiles now = read();
+        narrowing?.Add(project.Path, now);
+        return now;
     }
 
     /// <summary>Projects evaluated again: their rows read them anew, every row still there kept as it was (open, chosen,
@@ -904,15 +920,23 @@ public sealed class ExplorerTree
         }
         HashSet<ExplorerNode> through = new(ReferenceEqualityComparer.Instance);
         passing = new(ReferenceEqualityComparer.Instance) { Root };
-        foreach (string file in canonical)
+        narrowing = new(StringComparer.Ordinal);
+        try
         {
-            List<ExplorerNode> above = [];
-            if (Find(file, above.Add) is { IsFile: true } found)
+            foreach (string file in canonical)
             {
-                passing.Add(found);
-                passing.UnionWith(above);
-                through.UnionWith(above);
+                List<ExplorerNode> above = [];
+                if (Find(file, above.Add) is { IsFile: true } found)
+                {
+                    passing.Add(found);
+                    passing.UnionWith(above);
+                    through.UnionWith(above);
+                }
             }
+        }
+        finally
+        {
+            narrowing = null;
         }
         openings.Filter(Loaded(Root, n => n.Opens), through.Where(n => n.HasChildren));
         ShowAll();

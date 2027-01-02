@@ -43,6 +43,7 @@ public sealed class ExplorerFilterTests : IDisposable
         Flow.StepApart<ExplorerFilterTests>("a filter shows the files named with their folders opens one and escape gives back the tree as it was", t => t.A_filter_shows_the_files_named_with_their_folders_opens_one_and_escape_gives_back_the_tree_as_it_was());
         Flow.StepApart<ExplorerFilterTests>("the files view is filtered too and a filter naming no file says so", t => t.The_files_view_is_filtered_too_and_a_filter_naming_no_file_says_so());
         Flow.StepApart<ExplorerFilterTests>("a file linked in from outside the folder and a packages file are matched where the solution view shows them", t => t.A_file_linked_in_from_outside_the_folder_and_a_packages_file_are_matched_where_the_solution_view_shows_them());
+        Flow.StepApart<ExplorerFilterTests>("a filter over a solution of a shared project reads that project once, however many files beside it match", t => t.A_filter_over_a_solution_of_a_shared_project_reads_that_project_once_however_many_files_beside_it_match());
         Flow.StepApart<ExplorerFilterTests>("a one letter filter over twenty thousand files shows the first of them and costs the window what it shows", t => t.A_one_letter_filter_over_twenty_thousand_files_shows_the_first_of_them_and_costs_the_window_what_it_shows());
     }
 
@@ -164,6 +165,38 @@ public sealed class ExplorerFilterTests : IDisposable
         }
     }
 
+    /// <summary>A shared project, which is never evaluated, is read once as the filter asks where the files that lie in no project
+    /// show: 300 of them cost the window no more reads of its items file, 256 KB here, than 10 do (#4123).</summary>
+    private void A_filter_over_a_solution_of_a_shared_project_reads_that_project_once_however_many_files_beside_it_match()
+    {
+        long few = 0;
+        MainWindow window = new() { Width = 1000, Height = 700, StartsLanguageServer = false };
+        window.Show();
+        foreach (int notes in (int[])[10, 300])
+        {
+            string root = PathNames.Canonical(TestFolders.Create("explorer-filter-shared-"));
+            try
+            {
+                ShprojTests.Write(root);
+                string items = Path.Combine(root, "Shop.Shared", "Shop.Shared.projitems");
+                File.WriteAllText(items, File.ReadAllText(items).Replace("</Project>", $"  <!-- {new string('x', 256 * 1024)} -->\n</Project>", StringComparison.Ordinal));
+                for (int i = 0; i < notes; i++)
+                {
+                    TestFolders.Write(root, $"docs/note{i}.md", "# Note\n");
+                }
+                (long bytes, _, _) = OneLetter(window, root, notes, "n");
+                Assert.True(few == 0 || bytes - few < 8 * 1024 * 1024,
+                    $"A filter {notes} files beside the projects match allocated {bytes / 1024} KB on the UI thread, against {few / 1024} KB for 10: the shared project is read again for each");
+                few = bytes;
+            }
+            finally
+            {
+                TestFolders.Delete(root);
+            }
+        }
+        window.Close();
+    }
+
     /// <summary>What a letter typed in the filter costs the window doesn't go by the number of files: over 20,000 it
     /// allocates as much as over 2,000, whether the rest lie in other folders or beside those shown, within 2 bytes for each
     /// file more, a quarter of what one list of them takes. The folders are alike in all that shows, so the same rows leave
@@ -198,7 +231,7 @@ public sealed class ExplorerFilterTests : IDisposable
 
     /// <summary>The least a one-letter filter every file matches allocates on the UI thread of three tries, from Find's
     /// keys to its rows drawn, each emptied after; and the files it shows and what it says of the rest.</summary>
-    private static (long Bytes, int Shown, string? More) OneLetter(MainWindow window, string root, int files)
+    private static (long Bytes, int Shown, string? More) OneLetter(MainWindow window, string root, int files, string letter = "x")
     {
         window.OpenFolder(root);
         Ui.WaitFor(() => window.FileIndex.Count >= files && !window.FileIndex.IsWalking && window.ExplorerView.Tree.Root is not null,
@@ -211,7 +244,7 @@ public sealed class ExplorerFilterTests : IDisposable
             Ui.Click(Filter(window));
             Ui.Settle();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            window.KeyTextInput("x");
+            window.KeyTextInput(letter);
             Ui.Settle();
             least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
             shown = window.ExplorerView.Tree.Rows.Count(r => r.IsFile);
