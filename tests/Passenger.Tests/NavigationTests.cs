@@ -394,6 +394,15 @@ public sealed class NavigationTests : IDisposable
         File.WriteAllText(going, "class Going { }");
         Ui.WaitFor(() => window.Session.Recent.Paths.Any(p => Path.GetFileName(p) == "Going.cs"), "the file put back to be recent again");
         Assert.All(Lists(), listed => Assert.Equal(["Kept.cs", "Going.cs"], listed.Names));
+
+        // Replaced by another recent file under its name, it is listed once, where the later of the two stood.
+        string kept = Path.Combine(folder, "Kept.cs");
+        File.Delete(kept);
+        Ui.WaitFor(() => !window.Session.Recent.Paths.Any(p => Path.GetFileName(p) == "Kept.cs"), "the file deleted to leave the recent files");
+        window.EditorArea.MoveFile(going, kept);
+        Ui.WaitFor(() => window.Session.Recent.Paths.Any(p => Path.GetFileName(p) == "Kept.cs"), "the file moved to be recent under its new name");
+        Ui.Settle();
+        Assert.All(Lists(), listed => Assert.True(listed.Names is ["Kept.cs"], $"{listed.List} lists [{string.Join(", ", listed.Names)}] once one recent file took another's name"));
         window.Close();
 
         (string List, string[] Names)[] Lists()

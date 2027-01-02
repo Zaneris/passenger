@@ -32,13 +32,14 @@ public sealed class RecentFiles
         }
     }
 
-    /// <summary>A file or folder moved, whose files stay recent where they are now.</summary>
+    /// <summary>A file or folder moved, whose files stay recent where they are now: one that took the place of another recent file,
+    /// gone since, is there once, where the later of the two stood.</summary>
     public void Moved(string from, string to)
     {
-        for (int i = 0; i < paths.Count; i++)
-        {
-            paths[i] = PathNames.Moved(paths[i], from, to);
-        }
+        gone.RemoveWhere(path => paths.Any(p => !gone.Contains(p) && PathNames.Within(p, from) && PathNames.Same(PathNames.Moved(p, from, to), path)));
+        string[] now = [.. paths.Select(path => PathNames.Moved(path, from, to)).Distinct(PathNames.Comparer)];
+        paths.Clear();
+        paths.AddRange(now);
     }
 
     /// <summary>Files came or went on disk: each one listed, or of <paramref name="edited"/>, is gone while no file stands there. Asked
