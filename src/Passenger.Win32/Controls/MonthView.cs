@@ -192,8 +192,12 @@ internal sealed unsafe partial class MonthView(Window window) : SystemControl(wi
                 return before;
             case Common.MonthGetStep:
                 return StepBy;
+            case Common.MonthGetCount:
+                return MonthsShown;
+            case Common.MonthGetBorder:
+                return Side;
             case Common.MonthGetGridInfo:
-                return 0;
+                return Tell((Grid*)l);
             default:
                 return Used(message, w, l);
         }

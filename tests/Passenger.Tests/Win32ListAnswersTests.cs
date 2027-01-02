@@ -7,6 +7,7 @@ public sealed class Win32ListAnswersTests
     [Theory]
     [InlineData("getters")]
     [InlineData("asked-rows")]
+    [InlineData("month-grids")]
     [InlineData("families")]
     [InlineData("lists")]
     [InlineData("views")]

@@ -74,6 +74,7 @@ internal static class Program
         ["clips"] = Typing.AskClips,
         ["copies"] = Copies.Ask,
         ["asked-rows"] = AskedRows.Ask,
+        ["month-grids"] = MonthGrids.Ask,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,
