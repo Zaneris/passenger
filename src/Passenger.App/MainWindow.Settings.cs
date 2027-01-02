@@ -206,7 +206,7 @@ public partial class MainWindow
         }
         session.CSharp?.Hints = (next.ParameterHints, next.TypeHints);
         session.CSharp?.Interceptors = next.InterceptorHints;
-        signposts?.Follow(next);
+        signposts?.Follow(SignpostsSettings);
         session.Debug.ShowsElapsed = next.ShowElapsedAtStops;
         session.Debug.GreysAhead = next.GreyCodeAhead;
         visualSettings = next;
@@ -240,6 +240,9 @@ public partial class MainWindow
 
     /// <summary>What the status bar last said of the themes.</summary>
     private Core.Words? themesSaid;
+
+    /// <summary>What the signposts show by: the look Settings previews, and over it the thresholds the repository sets.</summary>
+    private AppSettings SignpostsSettings => repository?.Over(settingsStore.Effective) ?? settingsStore.Effective;
 
     /// <summary>The window's share of settings come into force: each editor's, the terminal's, the consoles', the menus'
     /// shortcuts and the rest that is this window's.</summary>
@@ -292,6 +295,7 @@ public partial class MainWindow
         {
             FollowTerminalSettings(panel, next, before);
         }
+        signposts?.Follow(SignpostsSettings);
         ApplyAnalysis();
         if (!next.AnalyzeForAot)
         {

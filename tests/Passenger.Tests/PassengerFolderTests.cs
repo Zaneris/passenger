@@ -82,6 +82,7 @@ public sealed class PassengerFolderTests : IDisposable
             t => t.A_value_of_the_repositorys_that_does_not_read_leaves_the_persons_own_of_exactly_that_member_or_entry());
         Flow.StepApart<PassengerFolderTests>("this repository in Settings shows the persons settings as the dialog has them now where the repository sets none",
             t => t.This_repository_in_Settings_shows_the_persons_settings_as_the_dialog_has_them_now_where_the_repository_sets_none());
+        Flow.StepApart<PassengerFolderTests>("the signposts show by the repositorys thresholds as its file is read and after any other setting changes", t => t.The_signposts_show_by_the_repositorys_thresholds_as_its_file_is_read_and_after_any_other_setting_changes());
         Flow.StepApart<PassengerFolderTests>("a setting the repository gives is changed by nothing in the window which says why", t => t.A_setting_the_repository_gives_is_changed_by_nothing_in_the_window_which_says_why());
         Flow.StepApart<PassengerFolderTests>("every change of a setting a repository may set is an action that says so", t => t.Every_change_of_a_setting_a_repository_may_set_is_an_action_that_says_so());
     }
@@ -360,6 +361,35 @@ public sealed class PassengerFolderTests : IDisposable
         {
             window.Close();
         }
+    }
+
+    private void The_signposts_show_by_the_repositorys_thresholds_as_its_file_is_read_and_after_any_other_setting_changes()
+    {
+        TestGit.Init(folder);
+        // Three methods of complexity 0, 1 and 3, of which the person's own least shows the last alone.
+        string code = Path.Combine(folder, "One.cs");
+        File.WriteAllText(code, "class One\n{\n    void M() { }\n\n    void N(bool a) { if (a) { } }\n\n    void O(bool a) { if (a) { if (a) { } } }\n}\n");
+        string file = TestFolders.Write(Kept, RepositorySettings.FileName, Least(1));
+        MainWindow window = Keeping(folder);
+        try
+        {
+            window.ApplySettings(window.Settings with { SignpostUsages = false, SignpostInheriting = false, SignpostAuthors = false });
+            window.OpenFile(code);
+            Shows(2, "as the file opens");
+            window.ApplySettings(window.Settings with { RainbowBraces = !window.Settings.RainbowBraces });
+            Ui.Settle();
+            Shows(2, "once another setting changed");
+            File.WriteAllText(file, Least(0));
+            Shows(3, "once the repository's file changed");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Shows(int scores, string when) =>
+            Ui.WaitFor(() => window.EditorArea.CodeEditor.RowsAbove.Count == scores, () => $"{scores} complexity scores {when}, by the repository's least, not {window.EditorArea.CodeEditor.RowsAbove.Count}");
+        static string Least(int score) => new JsonObject { ["version"] = 1, ["signpostComplexityMinimum"] = score }.ToJsonString();
     }
 
     private void A_setting_the_repository_gives_is_changed_by_nothing_in_the_window_which_says_why()
