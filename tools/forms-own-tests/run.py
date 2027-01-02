@@ -13,6 +13,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -127,6 +128,10 @@ def surroundings(run, home, pages=False):
     if not WINDOWS:
         env.update(HOME=home, CFFIXED_USER_HOME=home, XDG_DATA_HOME=os.path.join(home, "data"), XDG_CONFIG_HOME=os.path.join(home, "config"),
                    PASSENGER_FORMS_DATABASES=os.path.join(home, "databases"), CUPS_SERVER=os.path.join(home, "no-printers"))
+        if sys.platform == "linux":
+            # Skia's library lies beside an app's windows there, and the host alone, which these tests run in, has none.
+            machine = {"aarch64": "arm64", "x86_64": "x64"}.get(platform.machine(), platform.machine())
+            env["LD_LIBRARY_PATH"] = os.path.join(ROOT, "artifacts", "bin", "Passenger.FormsWindows", "debug", "runtimes", f"linux-{machine}", "native")
         env.pop("WAYLAND_DISPLAY", None)
         if not pages:
             env.pop("DISPLAY", None)
