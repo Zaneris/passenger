@@ -59,7 +59,16 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     /// <summary>Whether the program changed the page since it is there, so what it was given as is no longer what it is.</summary>
     public bool IsChanged { get; private set; }
 
-    public void Changed() => (Given, IsChanged, Changes) = (null, true, Changes + 1);
+    public void Changed() => (IsChanged, Changes) = (true, Changes + 1);
+
+    /// <summary>The page is begun anew, so neither the text it was given as nor the file it came from is what it is any more.</summary>
+    public void Anew()
+    {
+        (Given, isWritten) = (null, true);
+        Changed();
+    }
+
+    private bool isWritten;
 
     /// <summary>How often the program changed the page.</summary>
     public int Changes { get; private set; }
@@ -231,16 +240,23 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     private static bool IsGiven(VARIANT* value) => value != null && value->vt is not (VARENUM.VT_EMPTY or VARENUM.VT_NULL or VARENUM.VT_ERROR);
 
-    /// <summary>Goes there once the program next looks for a message, the newest place wins.</summary>
+    /// <summary>Whether the program ever had it go anywhere, from when on it has a document, if one with nothing in it yet.</summary>
+    private bool hasGone;
+
+    /// <summary>Goes there once the program next looks for a message, the newest place wins; the first time at once, as Internet Explorer does.</summary>
     private void Go(Uri to, bool isNew, string? script = null)
     {
         if (state == READYSTATE.READYSTATE_COMPLETE)
         {
             state = READYSTATE.READYSTATE_LOADING;
         }
-        bool isFirst = wanted is null;
-        wanted = (to, isNew, script);
-        if (isFirst)
+        bool isFirst = wanted is null, isAtOnce = !hasGone && shows is not null && !isNew && script is null;
+        (wanted, hasGone) = ((to, isNew, script), true);
+        if (isAtOnce)
+        {
+            Leave();
+        }
+        else if (isFirst)
         {
             shows?.Later(Leave);
         }
@@ -253,7 +269,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
             return;
         }
         wanted = null;
-        if (script is not null ? !RunsIn(script) : isNew ? !AsksNew() : !Asks(to))
+        if (script is not null ? !RunsIn(script) : isNew ? !AsksNew() : !Leaves(to))
         {
             // The page that is there stays, as whole as it was.
             state = address is null ? READYSTATE.READYSTATE_UNINITIALIZED : READYSTATE.READYSTATE_COMPLETE;
@@ -269,8 +285,8 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         Page?.Begin(Beginning());
         if (Page is null)
         {
-            // Nobody shows it: it is there at once, with nothing in it.
-            Landed(new PageLanded(to, string.Empty, HasBack: false, HasForward: false));
+            // Nobody shows it: it is there by the program's next message, with nothing in it.
+            shows?.Later(() => Landed(new PageLanded(to, string.Empty, HasBack: false, HasForward: false)));
         }
         else if (to == BlankPage)
         {
@@ -432,6 +448,26 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     /// <summary>Where the page is, as an address; nothing before there was any.</summary>
     public string Place => address is null ? string.Empty : Addresses.Whole(address);
 
+    /// <summary>What is in the file the page is; null for a page that is none, or one that can't be read any more.</summary>
+    public byte[]? Written
+    {
+        get
+        {
+            if (isWritten || (address ?? onItsWay) is not { IsFile: true } at || !File.Exists(at.LocalPath))
+            {
+                return null;
+            }
+            try
+            {
+                return File.ReadAllBytes(at.LocalPath);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+    }
+
     private bool Asks(Uri to) => Asks(Addresses.Shown(to));
 
     private bool Asks(string address)
@@ -441,6 +477,73 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         bool cancel = false;
         events?.BeforeNavigate2(self, ref url, ref none, ref frame, ref post, ref headers, ref cancel);
         return !cancel;
+    }
+
+    /// <summary>Whether the program agrees to a place, which it is told then that the browser is on its way to.</summary>
+    private bool Leaves(Uri to)
+    {
+        if (!Asks(to))
+        {
+            return false;
+        }
+        onItsWay = to;
+        state = READYSTATE.READYSTATE_LOADING;
+        events?.DownloadBegin();
+        if (to != BlankPage)
+        {
+            events?.ProgressChange(0, Whole);
+        }
+        if (address is null)
+        {
+            Starts(to);
+        }
+        else
+        {
+            Waits(to);
+        }
+        return true;
+    }
+
+    /// <summary>Where the program was told that the browser is on its way to; null once a page is there.</summary>
+    private Uri? onItsWay;
+
+    /// <summary>How much the whole of a page is, of which the program is told how much is there; the empty one has none.</summary>
+    private const int Whole = 10000;
+
+    private static int WholeOf(Uri at) => at == BlankPage ? 0 : Whole;
+
+    /// <summary>What is told of the first page before it is waited for.</summary>
+    private void Starts(Uri to)
+    {
+        events?.StatusTextChange(string.Empty);
+        Locks(to);
+        events?.StatusTextChange(string.Empty);
+    }
+
+    private void Waits(Uri to) => events?.StatusTextChange(BoxWords.With(BoxWords.PageAwaited, Addresses.Whole(to)));
+
+    private void Done() => events?.StatusTextChange(BoxWords.Of(BoxWords.PageThere));
+
+    /// <summary>Says how safely the page came, as Windows Forms numbers it: the system's web view takes no weaker key than one of 128 bits.</summary>
+    private void Locks(Uri at)
+    {
+        const int Open = 0, Strong = 6;
+        events?.SetSecureLockIcon(at.Scheme == Uri.UriSchemeHttps ? Strong : Open);
+    }
+
+    /// <summary>Says that all of a page is there, with its title.</summary>
+    private void Ends(Uri at)
+    {
+        const int Over = -1;
+        int whole = WholeOf(at);
+        Done();
+        if (whole > 0)
+        {
+            events?.ProgressChange(whole, whole);
+        }
+        events?.ProgressChange(Over, whole);
+        events?.TitleChange(Title);
+        events?.ProgressChange(whole, whole);
     }
 
     private bool AsksNew()
@@ -453,6 +556,18 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
             Failures.Tell("a page that asks for a window of its own gets none: the program is asked, and nothing opened");
         }
         return false;
+    }
+
+    /// <summary>To the page the person begins with, and to the one they search by: no system but Windows has either, so both are the empty one.</summary>
+    public override HRESULT GoHome() => Begins();
+
+    public override HRESULT GoSearch() => Begins();
+
+    private HRESULT Begins()
+    {
+        Failures.Tell("the person's own page to begin with, and the one to search by, are Internet Explorer's: a web page goes to the empty one in their place");
+        Go(BlankPage, isNew: false);
+        return HRESULT.S_OK;
     }
 
     public override HRESULT GoBack() => Step(hasBack, Page is { } shown ? shown.Back : null);
@@ -474,15 +589,33 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         if (address is null || address == BlankPage)
         {
             // The control gives such a page its text anew by itself.
-            events?.DownloadBegin();
-            events?.TitleChange(string.Empty);
+            shows?.Later(() =>
+            {
+                Freshens(BlankPage);
+                events?.DownloadBegin();
+                Ends(BlankPage);
+            });
             return HRESULT.S_OK;
         }
+        Uri there = address;
+        shows?.Later(() => Freshens(there));
         // Not asked about, as it goes nowhere.
         (isAgain, gate.Allowed) = (Page is not null, address);
         Page?.Begin(Beginning());
         Page?.Again();
         return HRESULT.S_OK;
+    }
+
+    /// <summary>Says that the page that is there is fetched anew.</summary>
+    private void Freshens(Uri at)
+    {
+        events?.StatusTextChange(string.Empty);
+        Locks(at);
+        if (at != BlankPage)
+        {
+            events?.ProgressChange(0, Whole);
+        }
+        Waits(at);
     }
 
     public override HRESULT Refresh2(VARIANT* level) => Refresh();
@@ -502,7 +635,8 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     public override HRESULT get_Busy(VARIANT_BOOL* into)
     {
-        *into = isBusy;
+        // Until the first page is there it says that it is idle, as Internet Explorer does.
+        *into = isBusy && address is not null;
         return HRESULT.S_OK;
     }
 
@@ -520,7 +654,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     public override HRESULT get_Document(IDispatch** into)
     {
-        *into = address is null ? null : (IDispatch*)ComHelpers.GetComPointer<global::Windows.Win32.Web.MsHtml.IHTMLDocument2>(document);
+        *into = address is null && !hasGone ? null : (IDispatch*)ComHelpers.GetComPointer<global::Windows.Win32.Web.MsHtml.IHTMLDocument2>(document);
         return HRESULT.S_OK;
     }
 
@@ -557,7 +691,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     // What the web view tells, on its own thread.
 
-    public bool MayGo(Uri to, bool isNew, bool isFrame) => gate.MayGo(to, isNew, () => Window != 0 && (isNew ? AsksNew() : Asks(to)), () => Page?.Go(to));
+    public bool MayGo(Uri to, bool isNew, bool isFrame) => gate.MayGo(to, isNew, () => Window != 0 && (isNew ? AsksNew() : Leaves(to)), () => Page?.Go(to));
 
     Task<string>? IPageHeard.Asked(string text, PageSpeaker by) => external.Asked(text, by);
 
@@ -580,15 +714,27 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     {
         // A page gone to since by a link is no longer the text the program gave.
         Given = isGiven || isAgain ? Given : null;
-        isGiven = false;
+        (isGiven, isWritten) = (false, false);
         bool isText = Given is not null;
         scripts.Landed();
         heard.Landed();
+        bool isFirst = address is null;
+        if (isText)
+        {
+            Done();
+        }
+        else if (onItsWay is null && !isAgain)
+        {
+            events?.DownloadBegin();
+        }
+        onItsWay = null;
         events?.DownloadBegin();
         if (isAgain)
         {
             (isAgain, Title) = (false, landed.Title);
-            events?.TitleChange(Title);
+            Locks(landed.Address);
+            Ends(landed.Address);
+            Rests(landed.Address);
             return;
         }
         object self = this;
@@ -605,15 +751,45 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
             events?.CommandStateChange(CommandStateChangeConstants.CSC_NAVIGATEFORWARD, hasForward);
         }
         (Title, IsChanged) = (landed.Title, false);
+        if (isFirst)
+        {
+            Locks(landed.Address);
+        }
+        events?.StatusTextChange(string.Empty);
+        if (isFirst)
+        {
+            Waits(landed.Address);
+        }
+        if (isText || isFirst)
+        {
+            Locks(landed.Address);
+        }
         if (!isText)
         {
-            events?.DownloadBegin();
             events?.TitleChange(Title);
         }
         events?.NavigateComplete2(self, ref url);
-        events?.TitleChange(Title);
+        if (!isText)
+        {
+            Locks(landed.Address);
+            if (!isFirst)
+            {
+                events?.StatusTextChange(string.Empty);
+            }
+        }
+        Ends(landed.Address);
         (state, isBusy) = (READYSTATE.READYSTATE_COMPLETE, false);
         events?.DocumentComplete(self, ref url);
+        Rests(landed.Address);
+    }
+
+    /// <summary>Says that nothing is on its way any more.</summary>
+    private void Rests(Uri at)
+    {
+        if (at != BlankPage)
+        {
+            events?.ProgressChange(0, 0);
+        }
     }
 
     /// <summary>There is no web view: each page is there at once with nothing in it, so the program goes on, and the window says why in its place.</summary>

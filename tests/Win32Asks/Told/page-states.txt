@@ -1,0 +1,58 @@
+a text given to one that nothing holds: text = String <HTML></HTML>
+a text given to one that nothing holds: address = String none
+a text given to one that nothing holds: state = String Loading False
+a text given to one that nothing holds: title = String 
+a text given to one that nothing holds: document = String body none
+and another: text = String <HTML></HTML>
+and another: address = String none
+and another: state = String Loading False
+and another: title = String 
+and another: document = String body none
+no text given to one that nothing holds: text = String <HTML></HTML>
+no text given to one that nothing holds: address = String none
+no text given to one that nothing holds: state = String Loading False
+no text given to one that nothing holds: title = String 
+no text given to one that nothing holds: document = String body none
+the first place a file = navigating first.html; download; progress 0 of 10000; status ''; encryption Insecure; status ''; and then <html><head><title>Words</title></head><body>Hello</body></html> none Loading; |; download; encryption Insecure; status ''; status 'Waiting for FOLDER/first.html...'; encryption Insecure; title; navigated first.html; encryption Insecure; status 'Done'; progress 10000 of 10000; progress -1 of 10000; title; progress 10000 of 10000; completed first.html; navigating first.html; download; progress 10000 of 10000; status 'Waiting for FOLDER/first.html...'; download; status ''; title; navigated first.html; encryption Insecure; status ''; status 'Done'; progress -1 of 10000; title; progress 10000 of 10000; completed first.html; progress 0 of 0 => first.html Complete idle back False forward False
+shown =  => none Uninitialized idle back False forward False
+a text = navigating about:blank; download; status ''; encryption Insecure; status ''; |; download; encryption Insecure; status ''; status 'Waiting for about:blank...'; encryption Insecure; title; navigated about:blank; encryption Insecure; status 'Done'; progress -1 of 0; title; progress 0 of 0; status 'Done'; download; status ''; encryption Insecure; navigated about:blank; status 'Done'; progress -1 of 0; title; progress 0 of 0; completed about:blank => about:blank Complete idle back False forward False
+once it is there: text = String <html><head><title>Words</title></head><body>Hello</body></html>
+once it is there: address = String about:blank
+once it is there: state = String Complete False
+once it is there: title = String Words
+once it is there: document = String body Hello
+another in the next line: text = String <html><head><title>Words</title></head><body>Hello</body></html>
+another in the next line: address = String about:blank
+another in the next line: state = String Loading False
+another in the next line: title = String Words
+another in the next line: document = String body Hello
+nothing = |; navigating about:blank; download; status 'Waiting for about:blank...'; download; status ''; title; navigated about:blank; encryption Insecure; status ''; status 'Done'; progress -1 of 0; title; progress 0 of 0; status 'Done'; download; status ''; encryption Insecure; navigated about:blank; status 'Done'; progress -1 of 0; title; progress 0 of 0; completed about:blank => about:blank Complete idle back False forward False
+once nothing is there: text = String 
+once nothing is there: address = String about:blank
+once nothing is there: state = String Complete False
+once nothing is there: title = String 
+once nothing is there: document = String body empty
+the text again = |; navigating about:blank; download; status 'Waiting for about:blank...'; download; status ''; title; navigated about:blank; encryption Insecure; status ''; status 'Done'; progress -1 of 0; title; progress 0 of 0; status 'Done'; download; status ''; encryption Insecure; navigated about:blank; status 'Done'; progress -1 of 0; title; progress 0 of 0; completed about:blank => about:blank Complete idle back False forward False
+made anew = |; status ''; encryption Insecure; status 'Waiting for about:blank...'; download; status 'Done'; progress -1 of 0; title; progress 0 of 0; navigating about:blank; download; status 'Waiting for about:blank...'; download; status ''; title; navigated about:blank; encryption Insecure; status ''; status 'Done'; progress -1 of 0; title; progress 0 of 0; status 'Done'; download; status ''; encryption Insecure; navigated about:blank; status 'Done'; progress -1 of 0; title; progress 0 of 0; completed about:blank => about:blank Complete idle back False forward False
+once made anew: text = String <html><head><title>Words</title></head><body>Hello</body></html>
+once made anew: address = String about:blank
+once made anew: state = String Complete False
+once made anew: title = String Words
+once made anew: document = String body Hello
+made anew wholly = |; status ''; encryption Insecure; status 'Waiting for about:blank...'; download; status 'Done'; progress -1 of 0; title; progress 0 of 0; navigating about:blank; download; status 'Waiting for about:blank...'; download; status ''; title; navigated about:blank; encryption Insecure; status ''; status 'Done'; progress -1 of 0; title; progress 0 of 0; status 'Done'; download; status ''; encryption Insecure; navigated about:blank; status 'Done'; progress -1 of 0; title; progress 0 of 0; completed about:blank => about:blank Complete idle back False forward False
+the text once it was changed = String <html><head><title>Words</title></head><body>Hello</body></html>
+made anew once changed = |; status ''; encryption Insecure; status 'Waiting for about:blank...'; download; status 'Done'; progress -1 of 0; title; progress 0 of 0; navigating about:blank; download; status 'Waiting for about:blank...'; download; status ''; title; navigated about:blank; encryption Insecure; status ''; status 'Done'; progress -1 of 0; title; progress 0 of 0; status 'Done'; download; status ''; encryption Insecure; navigated about:blank; status 'Done'; progress -1 of 0; title; progress 0 of 0; completed about:blank => about:blank Complete idle back False forward False
+the text then = String <html><head><title>Words</title></head><body>Hello</body></html>
+a text edited in its design = Boolean False
+a file edited in its design = Boolean False
+a file = |; navigating file.html; download; progress 0 of 10000; status 'Waiting for FOLDER/file.html...'; download; status ''; title; navigated file.html; encryption Insecure; status ''; status 'Done'; progress 10000 of 10000; progress -1 of 10000; title; progress 10000 of 10000; completed file.html; progress 0 of 0 => file.html Complete idle back False forward False
+its bytes = String 3C68746D6C3E3C686561643E0D0A3C7469746C653E46696C653C2F7469746C653E0A3C2F686561643E3C2F68746D6C3E
+it made anew = |; status ''; encryption Insecure; progress 0 of 10000; status 'Waiting for FOLDER/file.html...'; download; encryption Insecure; status 'Done'; progress 10000 of 10000; progress -1 of 10000; title; progress 10000 of 10000; progress 0 of 0 => file.html Complete idle back False forward False
+one with a mark = |; navigating marked.html; download; progress 0 of 10000; status 'Waiting for FOLDER/marked.html...'; download; status ''; title; navigated marked.html; encryption Insecure; status ''; status 'Done'; progress 10000 of 10000; progress -1 of 10000; title; progress 10000 of 10000; completed marked.html; progress 0 of 0 => marked.html Complete idle back True forward False
+its own bytes = String EFBBBF3C21646F63747970652068746D6C3E3C7469746C653EC3A93C2F7469746C653E
+its kind = String Microsoft Edge HTML Document
+its bytes once it was changed = String EFBBBF3C21646F63747970652068746D6C3E3C7469746C653EC3A93C2F7469746C653E
+a folder = |; navigating held; download; status ''; title; navigated held; encryption Unknown; completed held => held Uninitialized idle back True forward False
+its document = String none
+gone home = asked True, threw nothing
+gone to search = asked True, threw nothing

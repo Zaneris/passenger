@@ -86,6 +86,12 @@ queries | title at file:///FOLDER/none.html?topic | the web view shows nothing f
 queries | FOLDER\a #b\page.html?topic | the page in a folder with a # in its name is there, where Internet Explorer finds none once more stands behind its address
 queries | title at FOLDER\a #b\page.html?topic | the same
 queries | url at FOLDER\a #b\page.html?topic | the same
+page-states | the first place a file | a second place asked for before the first is there takes its place, where Internet Explorer comes to both
+page-states | a file | a page gone from is gone back to, as in the area of pages
+page-states | it made anew | the same
+page-states | its kind | a page is an HTML document, where Windows names it after the program it is opened with
+page-states | a folder | a folder is told as a page is: no file manager is shown in its place
+page-states | its document | the same
 pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
 pages | back | the same
 pages | forward | the same

@@ -120,6 +120,18 @@
     <value>Message from webpage</value>
     <comment>The title of a box by which a web page a program shows says something to the person, or asks them, in words of its own.</comment>
   </data>
+  <data name="PageAwaited" xml:space="preserve">
+    <value>Waiting for {name}...</value>
+    <comment>What a web browser in a program says while it waits for a page, for the program to show at the bottom of its window. {name} is the page’s address.</comment>
+  </data>
+  <data name="PageThere" xml:space="preserve">
+    <value>Done</value>
+    <comment>What a web browser in a program says once all of a page is there, for the program to show at the bottom of its window: that it is done loading.</comment>
+  </data>
+  <data name="PageKind" xml:space="preserve">
+    <value>HTML Document</value>
+    <comment>What kind of file a web page is, as the system’s file manager names one, for a program to show.</comment>
+  </data>
   <data name="Color" xml:space="preserve">
     <value>Color</value>
     <comment>A dialog's title, in which a person picks a color, and the word under the color picked.</comment>

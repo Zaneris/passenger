@@ -64,6 +64,7 @@ internal static class Program
         ["onebyte"] = OneByte.Ask,
         ["hooks"] = Hooked.Ask,
         ["pages"] = Pages.Ask,
+        ["page-states"] = Pages.AskStates,
         ["elements"] = Pages.AskParts,
         ["addresses"] = Pages.AskAddresses,
         ["queries"] = Pages.AskQueries,

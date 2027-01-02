@@ -43,7 +43,8 @@ internal static class WebShown
         Form form = new() { Text = "Web", ClientSize = new Size(400, 300), StartPosition = FormStartPosition.Manual, Location = new Point(200, 150) };
         WebBrowser browser = Last = new() { Location = new Point(20, 30), Size = new Size(300, 200), ScriptErrorsSuppressed = true };
         Button text = new() { Text = "Text", Location = new Point(20, 250) };
-        text.Click += (_, _) => Program.Say($"text of {browser.DocumentText.Length > 0} letters");
+        // What only the page itself can answer: the app waits for it meanwhile.
+        text.Click += (_, _) => Program.Say($"the page is of '{browser.Document!.Domain}'");
         browser.Navigating += (_, e) =>
         {
             e.Cancel = !(e.Url!.IsFile || e.Url.Scheme == "about");

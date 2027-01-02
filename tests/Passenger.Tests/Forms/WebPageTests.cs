@@ -67,9 +67,9 @@ public sealed class WebPageTests
         await Hands(app).ButtonAsync("Left", down: false, x, y);
         List<string> before = [];
         await app.SaysAsync("leaving for https://example.org/, refused", before);
-        // Answered only once its own question had run out of time, the page's text would come first.
+        // Answered only once its own question had run out of time, what the page said would come first.
         Assert.Empty(before);
-        await app.SaysAsync("text of True");
+        await app.SaysAsync("the page is of ");
     }
 
     /// <summary>A page waits for what it calls. A method that looks into that same page before it returns is answered too, by a page that waits for it.</summary>

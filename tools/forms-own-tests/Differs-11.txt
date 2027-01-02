@@ -2,7 +2,7 @@
 # Windows fails 15 of its own where these were run with a screen (Windows-11.txt), 11 of them among these, where that is said.
 # tests: 16250
 # failed on Linux: 199 of 16250
-# failed on Linux, of web pages: 86 of 522
+# failed on Linux, of web pages: 66 of 522
 # failed on macOS: 199 of 16250
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterDisabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.ArgumentException) Actual: typeof(System.IO.DirectoryNotFoundException) -
 System.Resources.Tests.ResXResourceReaderTests.ResXResourceReader_Deserialize_AxHost_FormatterEnabled_Throws | Windows fails it too where these were run: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.PlatformNotSupportedException) Actual: typeof(System.IO.DirectoryNotFound
@@ -137,16 +137,11 @@ System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_DomDocument_Get_Return
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Domain_Set_ThrowsCOMException | web pages; not looked into: Assert.Throws() Failure: Exception type was not an exact match Expected: typeof(System.Runtime.InteropServices.COMException) Actual: typeof(System.NotImplemente
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Encoding_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"utf-8\" Actual: \"UTF-8\" ↑ (pos 0)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Encoding_Set_GetReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"utf-8\" Actual: \"UTF-8\" ↑ (pos 0)
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_Equals_Invoke_ReturnsExpected | web pages; not looked into: Assert.False() Failure Expected: False Actual: True
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_ExecCommand_InvalidCommand_ThrowsCOMException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.Runtime.InteropServices.COMException)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_GetElementById_Invoke_ReturnsExpected | web pages; not looked into: System.NullReferenceException : Object reference not set to an instance of an object.
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_GetElementById_NullId_ThrowsArgumentException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.ArgumentException)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_GetElementFromPoint_Invoke_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"BODY\" Actual: \"HTML\" ↑ (pos 0)
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_GetElementsByTagName_NullTagName_ThrowsArgumentException | web pages; not looked into: Assert.Throws() Failure: No exception was thrown Expected: typeof(System.ArgumentException)
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_GetHashCode_Invoke_ReturnsExpected | web pages; not looked into: Assert.NotEqual() Failure: Values are equal Expected: Not -701450914 Actual: -701450914
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_OpenNew_Invoke_Success | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"about:blank\" Actual: \"fil…/"··· ↑ (pos 0)
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_OperatorEquals_Invoke_ReturnsExpected | web pages; not looked into: Assert.False() Failure Expected: False Actual: True
-System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_OperatorNotEquals_Invoke_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_RightToLeft_GetCustomValueOnHtml_ReturnsExpected | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_RightToLeft_GetCustomValueSet_ReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.HtmlDocumentTests.HtmlDocument_RightToLeft_Get_ReturnsExpected | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
@@ -272,20 +267,5 @@ System.Windows.Forms.Tests.ToolStripTests.ToolStrip_RendersBackgroundCorrectly |
 System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_AttachInterfaces_InvokeWithInstance_Success | web pages; not looked into: System.ArgumentNullException : Value cannot be null. (Parameter 'type')
 System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_AttachInterfaces_Invoke_Success | web pages; not looked into: System.ArgumentNullException : Value cannot be null. (Parameter 'type')
 System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Ctor_Default | web pages; not looked into: System.IO.FileNotFoundException : …/mshtml.dll
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_DocumentStream_GetWithDocument_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 46) Expected: ···\"tle>NewDocument</title></head></html>\" Actual: ···\"tle>NewDocument</title></head><body></body
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_DocumentText_SetValidHtml_GetReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_DocumentText_SetWithInstance_GetReturnsExpected | web pages; not looked into: Assert.NotEmpty() Failure: Collection was empty
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_DocumentText_Set_GetReturnsExpected | web pages; not looked into: Assert.NotEmpty() Failure: Collection was empty
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_DocumentType_GetWithDocument_ReturnsExpected | web pages; not looked into: System.ArgumentNullException : Value cannot be null. (Parameter 'collection')
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_GoHome_InvokeCantGoHomeWithInstance_Nop | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_GoHome_InvokeCantGoHome_Nop | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_GoSearch_InvokeCantGoSearchWithInstance_Nop | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_GoSearch_InvokeCantGoSearch_Nop | web pages; not looked into: System.NotImplementedException : The method or operation is not implemented.
 System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_NavigateToFileFolder | web pages; not looked into: Expected string to be \"file:///C:/\", but found <null>.
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Navigate_InvokeString_CallsMethods | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Navigate_InvokeUri_CallsMethods | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Refresh_InvokeWebBrowserRefreshOptionWithDocumentText_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 0 Actual: 1
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Refresh_InvokeWithDocumentText_Success | web pages; not looked into: Assert.Equal() Failure: Values differ Expected: 0 Actual: 1
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_StatusText_GetWithDocument_ReturnsExpected | web pages; not looked into: Assert.Equal() Failure: Strings differ ↓ (pos 0) Expected: \"Done\" Actual: \"\"
-System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Url_Set_GetReturnsExpected | web pages; not looked into: Assert.True() Failure Expected: True Actual: False
 System.Windows.Forms.Tests.WebBrowserTests.WebBrowser_Version_GetWithInstance_ReturnsExpected | web pages; not looked into: System.IO.FileNotFoundException : …/mshtml.dll

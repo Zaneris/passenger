@@ -28,18 +28,10 @@ HtmlWindow.StatusBarText | PageWindow.IHTMLWindow2.status
 HtmlWindow.Unload | event onunload
 HtmlWindow.Url | PageWindow.IHTMLWindow2.location
 HtmlWindow.WindowFrameElement | PageWindow.IHTMLWindow4.frameElement
-WebBrowser.DocumentType | Document.IHTMLDocument2.mimeType
-WebBrowser.EncryptionLevel | event SetSecureLockIcon
-WebBrowser.EncryptionLevelChanged | event SetSecureLockIcon
 WebBrowser.FileDownload | event FileDownload
-WebBrowser.GoHome | Browser.IWebBrowser.GoHome
-WebBrowser.GoSearch | Browser.IWebBrowser.GoSearch
 WebBrowser.Print | Browser.IWebBrowser2.ExecWB
-WebBrowser.ProgressChanged | event ProgressChange
 WebBrowser.ShowPageSetupDialog | Browser.IWebBrowser2.ExecWB
 WebBrowser.ShowPrintDialog | Browser.IWebBrowser2.ExecWB
 WebBrowser.ShowPrintPreviewDialog | Browser.IWebBrowser2.ExecWB
 WebBrowser.ShowPropertiesDialog | Browser.IWebBrowser2.ExecWB
 WebBrowser.ShowSaveAsDialog | Browser.IWebBrowser2.ExecWB
-WebBrowser.StatusText | event StatusTextChange
-WebBrowser.StatusTextChanged | event StatusTextChange

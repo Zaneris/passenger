@@ -137,6 +137,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Message de la page web</target>
         <note>The title of a box by which a web page a program shows says something to the person, or asks them, in words of its own.</note>
       </trans-unit>
+      <trans-unit id="PageAwaited">
+        <source>Waiting for {name}...</source>
+        <target state="translated" state-qualifier="leveraged-mt">En attente de {name}...</target>
+        <note>What a web browser in a program says while it waits for a page, for the program to show at the bottom of its window. {name} is the page’s address.</note>
+      </trans-unit>
+      <trans-unit id="PageThere">
+        <source>Done</source>
+        <target state="translated" state-qualifier="leveraged-mt">Terminé</target>
+        <note>What a web browser in a program says once all of a page is there, for the program to show at the bottom of its window: that it is done loading.</note>
+      </trans-unit>
+      <trans-unit id="PageKind">
+        <source>HTML Document</source>
+        <target state="translated" state-qualifier="leveraged-mt">Document HTML</target>
+        <note>What kind of file a web page is, as the system’s file manager names one, for a program to show.</note>
+      </trans-unit>
       <trans-unit id="Color">
         <source>Color</source>
         <target state="translated" state-qualifier="leveraged-mt">Couleur</target>

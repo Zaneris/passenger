@@ -6,16 +6,43 @@ namespace Passenger.FormsBrowser;
 /// <param name="thread">The program's thread, which is asked.</param>
 internal sealed class PageGate(int thread)
 {
-    private Uri? allowed;
+    /// <summary>The pages the program was asked about already, by where they go: the web view asks of each once more as it starts, and of one the next took the place of it may never ask.</summary>
+    private readonly Queue<Uri> allowed = new();
 
-    /// <summary>A page the program was asked about already, by where it goes: the web view asks of each once more as it starts.</summary>
-    public Uri? Allowed { set => allowed = value; }
+    public Uri Allowed
+    {
+        set
+        {
+            const int Most = 2;
+            lock (allowed)
+            {
+                while (allowed.Count >= Most)
+                {
+                    allowed.Dequeue();
+                }
+                allowed.Enqueue(value);
+            }
+        }
+    }
+
+    /// <summary>Whether it is one of them, which it is for this once; those before it are asked about no more.</summary>
+    private bool IsAllowed(Uri to)
+    {
+        lock (allowed)
+        {
+            bool isOne = allowed.Contains(to);
+            while (isOne && allowed.Dequeue() != to)
+            {
+            }
+            return isOne;
+        }
+    }
 
     /// <param name="asks">Asks the program, on its thread.</param>
     /// <param name="goes">Sends the page there after all, for a program whose yes came when nobody waited for it any more.</param>
     public bool MayGo(Uri to, bool isNew, Func<bool> asks, Action goes)
     {
-        if (!isNew && Interlocked.Exchange(ref allowed, null) is { } own && own == to)
+        if (!isNew && IsAllowed(to))
         {
             return true;
         }
@@ -35,7 +62,7 @@ internal sealed class PageGate(int thread)
             else if (does)
             {
                 // The web view was kept from it meanwhile: it goes there now, by its address.
-                allowed = to;
+                Allowed = to;
                 goes();
             }
         });

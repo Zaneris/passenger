@@ -21,6 +21,9 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     private readonly Attached attached = new(events, "document");
 
+    /// <summary>Whether the program began the page anew with it, which is nowhere then.</summary>
+    private bool isOpened;
+
     public override HRESULT attachEvent(BSTR name, IDispatch* told, VARIANT_BOOL* into) => attached.Add(name, told, into);
 
     public override HRESULT detachEvent(BSTR name, IDispatch* told) => attached.Remove(told);
@@ -46,7 +49,8 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
         return HRESULT.S_OK;
     }
 
-    public override HRESULT get_body(IHTMLElement** into) => Found(into, "document.body");
+    /// <summary>Its body, which it has none of until a page is there.</summary>
+    public override HRESULT get_body(IHTMLElement** into) => Found(into, browser.Place.Length == 0 ? "null" : "document.body");
 
     public override HRESULT get_activeElement(IHTMLElement** into) => Found(into, "document.activeElement");
 
@@ -117,6 +121,7 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
     /// <summary>Writes at the page's end, or a page anew once it was opened for that.</summary>
     public override HRESULT write(SAFEARRAY* given)
     {
+        browser.Anew();
         VARIANT* all = (VARIANT*)given->pvData;
         for (int i = 0; i < given->rgsabound[0].cElements; i++)
         {
@@ -127,8 +132,10 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     public override HRESULT open(BSTR kind, VARIANT name, VARIANT how, VARIANT replaces, IDispatch** into)
     {
+        browser.Anew();
         asks.Do("document.open()");
-        *into = Element.Given<IDispatch>(this);
+        // The same page, and another object to who compares the two.
+        *into = Element.Given<IDispatch>(new Document(browser, asks, events) { isOpened = true });
         return HRESULT.S_OK;
     }
 
@@ -146,7 +153,7 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 
     public override HRESULT get_location(IHTMLLocation** into)
     {
-        *into = ComHelpers.GetComPointer<IHTMLLocation>(new Location(browser));
+        *into = ComHelpers.GetComPointer<IHTMLLocation>(new Location(isOpened || browser.Place.Length == 0 ? "about:blank" : browser.Place));
         return HRESULT.S_OK;
     }
 
@@ -204,6 +211,13 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
         return HRESULT.S_OK;
     }
 
+    /// <summary>What kind of file the page is, as the system names it to the person.</summary>
+    public override HRESULT get_mimeType(BSTR* into)
+    {
+        *into = new BSTR(BoxWords.Of(BoxWords.PageKind));
+        return HRESULT.S_OK;
+    }
+
     public override HRESULT IsDirty() => HRESULT.S_FALSE;
 
     public override HRESULT InitNew() => HRESULT.S_OK;
@@ -225,12 +239,11 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
         return HRESULT.S_OK;
     }
 
-    /// <summary>The page's text: the program's own as it gave it, else what the page is made of now.</summary>
+    /// <summary>The page's text: the program's own as it gave it, a file's as it is there, else what the page is made of now. Before any page is there it has the one Internet Explorer begins with.</summary>
     public override HRESULT Save(IStream* stream, BOOL clears)
     {
         const string Whole = "(document.doctype ? '<!DOCTYPE ' + document.doctype.name + '>' : '') + document.documentElement.outerHTML";
-        string text = browser.Given ?? PageText.Of(browser.Ask(Whole)) ?? string.Empty;
-        byte[] bytes = Encoding.UTF8.GetBytes(text);
+        byte[] bytes = browser.Written ?? Encoding.UTF8.GetBytes(browser.Place.Length == 0 ? "<HTML></HTML>" : browser.Given ?? PageText.Of(browser.Ask(Whole)) ?? string.Empty);
         uint written;
         fixed (byte* from = bytes)
         {
@@ -240,11 +253,11 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
 }
 
 /// <summary>Where a page is (window.location).</summary>
-internal sealed unsafe class Location(Browser browser) : LocationFaces
+internal sealed unsafe class Location(string place) : LocationFaces
 {
     public override HRESULT get_href(BSTR* into)
     {
-        *into = new BSTR(browser.Place);
+        *into = new BSTR(place);
         return HRESULT.S_OK;
     }
 }

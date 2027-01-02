@@ -4,7 +4,7 @@ namespace Win32Asks;
 
 /// <summary>What Windows Forms' WebBrowser tells as it shows pages of the app's own, by text and by file: its events in their order with what its properties say at each,
 /// what stops it, what the page's elements and scripts answer, and what a page may call of the app.</summary>
-internal static class Pages
+internal static partial class Pages
 {
     private static readonly List<string> Log = [];
     private static WebBrowser browser = null!;
@@ -12,7 +12,7 @@ internal static class Pages
 
     /// <summary>What the control and the page's own objects throw.</summary>
     private static bool IsTold(Exception e) => e is ExternalException or InvalidOperationException or ArgumentException or FormatException or System.Reflection.TargetInvocationException or NullReferenceException or NotSupportedException
-        or UnauthorizedAccessException or InvalidCastException or IOException or MissingMemberException;
+        or UnauthorizedAccessException or InvalidCastException or IOException or MissingMemberException or NotImplementedException;
 
     internal static void Heard(string what) => Log.Add(what);
 
