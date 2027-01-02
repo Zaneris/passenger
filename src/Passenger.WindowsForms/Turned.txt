@@ -1,0 +1,123 @@
+# What of Microsoft's Windows Forms assemblies is otherwise where an app runs on macOS or Linux, as tools/Passenger.WinFormsPatch writes them: what it is, and why. FormsAssembliesTests holds the
+# assemblies to it, and it to them. A call is by what it was of and what it goes to, whoever makes it.
+call | Microsoft.VisualBasic.FileIO.FileSystem.CombinePath | Passenger.WindowsForms.VisualBasicFiles.CombinePath | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.CopyDirectory | Passenger.WindowsForms.VisualBasicDialogs.CopyDirectory | the system's own questions are asked as files are copied, moved and deleted
+call | Microsoft.VisualBasic.FileIO.FileSystem.CopyDirectory | Passenger.WindowsForms.VisualBasicFiles.CopyDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.CopyFile | Passenger.WindowsForms.VisualBasicDialogs.CopyFile | the system's own questions are asked as files are copied, moved and deleted
+call | Microsoft.VisualBasic.FileIO.FileSystem.CopyFile | Passenger.WindowsForms.VisualBasicFiles.CopyFile | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.CreateDirectory | Passenger.WindowsForms.VisualBasicFiles.CreateDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory | Passenger.WindowsForms.VisualBasicDialogs.DeleteDirectory | the system's own questions are asked as files are copied, moved and deleted
+call | Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory | Passenger.WindowsForms.VisualBasicFiles.DeleteDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile | Passenger.WindowsForms.VisualBasicDialogs.DeleteFile | the system's own questions are asked as files are copied, moved and deleted
+call | Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile | Passenger.WindowsForms.VisualBasicFiles.DeleteFile | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.DirectoryExists | Passenger.WindowsForms.VisualBasicFiles.DirectoryExists | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.FileExists | Passenger.WindowsForms.VisualBasicFiles.FileExists | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.FindInFiles | Passenger.WindowsForms.VisualBasicFiles.FindInFiles | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.GetDirectories | Passenger.WindowsForms.VisualBasicFiles.GetDirectories | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.GetDirectoryInfo | Passenger.WindowsForms.VisualBasicFiles.GetDirectoryInfo | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.GetFileInfo | Passenger.WindowsForms.VisualBasicFiles.GetFileInfo | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.GetFiles | Passenger.WindowsForms.VisualBasicFiles.GetFiles | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.GetName | Passenger.WindowsForms.VisualBasicFiles.GetName | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.GetParentPath | Passenger.WindowsForms.VisualBasicFiles.GetParentPath | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.MoveDirectory | Passenger.WindowsForms.VisualBasicDialogs.MoveDirectory | the system's own questions are asked as files are copied, moved and deleted
+call | Microsoft.VisualBasic.FileIO.FileSystem.MoveDirectory | Passenger.WindowsForms.VisualBasicFiles.MoveDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.MoveFile | Passenger.WindowsForms.VisualBasicDialogs.MoveFile | the system's own questions are asked as files are copied, moved and deleted
+call | Microsoft.VisualBasic.FileIO.FileSystem.MoveFile | Passenger.WindowsForms.VisualBasicFiles.MoveFile | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.OpenTextFieldParser | Passenger.WindowsForms.VisualBasicFiles.OpenTextFieldParser | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.OpenTextFileReader | Passenger.WindowsForms.VisualBasicFiles.OpenTextFileReader | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.OpenTextFileWriter | Passenger.WindowsForms.VisualBasicFiles.OpenTextFileWriter | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.ReadAllBytes | Passenger.WindowsForms.VisualBasicFiles.ReadAllBytes | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.ReadAllText | Passenger.WindowsForms.VisualBasicFiles.ReadAllText | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.RenameDirectory | Passenger.WindowsForms.VisualBasicFiles.RenameDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.RenameFile | Passenger.WindowsForms.VisualBasicFiles.RenameFile | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.WriteAllBytes | Passenger.WindowsForms.VisualBasicFiles.WriteAllBytes | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.WriteAllText | Passenger.WindowsForms.VisualBasicFiles.WriteAllText | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.get_CurrentDirectory | Passenger.WindowsForms.VisualBasicFiles.CurrentDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.FileSystem.set_CurrentDirectory | Passenger.WindowsForms.VisualBasicFiles.SetCurrentDirectory | a path written for Windows is found where it is here
+call | Microsoft.VisualBasic.FileIO.SpecialDirectories.get_Desktop | Passenger.WindowsForms.PersonFolders.Desktop | a person's folder is told where it is to be, though none has made it yet
+call | Microsoft.VisualBasic.FileIO.SpecialDirectories.get_MyDocuments | Passenger.WindowsForms.PersonFolders.MyDocuments | a person's folder is told where it is to be, though none has made it yet
+call | Microsoft.VisualBasic.FileIO.SpecialDirectories.get_MyMusic | Passenger.WindowsForms.PersonFolders.MyMusic | a person's folder is told where it is to be, though none has made it yet
+call | Microsoft.VisualBasic.FileIO.SpecialDirectories.get_MyPictures | Passenger.WindowsForms.PersonFolders.MyPictures | a person's folder is told where it is to be, though none has made it yet
+call | System.Activator.CreateInstance | Passenger.WindowsForms.ComClasses.CreateInstance | a class that isn't registered is said to be missing by name, as on a Windows without that program
+call | System.ComponentModel.TypeConverter.ConvertToString | Passenger.WindowsForms.Shortcuts.Shown | a Mac's menus write a shortcut by its signs
+call | System.Diagnostics.FileVersionInfo.GetVersionInfo | Passenger.WindowsForms.Documents.GetVersionInfo | a path written for Windows is found where it is here
+call | System.Diagnostics.Process.Start | Passenger.WindowsForms.Programs.Start | a program, page or folder is opened by what opens it here
+call | System.Diagnostics.ProcessModule.get_FileName | Passenger.WindowsForms.OwnFolder.FileName | an app that may not write beside itself has a folder of the person's in its place
+call | System.Environment.GetCommandLineArgs | Passenger.WindowsForms.OwnFolder.GetCommandLineArgs | an app that may not write beside itself has a folder of the person's in its place
+call | System.Environment.GetFolderPath | Passenger.WindowsForms.PersonFolders.GetFolderPath | a person's folder is told where it is to be, though none has made it yet
+call | System.Environment.get_CurrentDirectory | Passenger.WindowsForms.Paths.GetCurrentDirectory | a path with a backslash or a drive in it is read as Windows reads it
+call | System.Environment.get_NewLine | Passenger.WindowsForms.LineEnds.NewLine | a line ends as on Windows, as what an app splits or saves does
+call | System.Environment.get_StackTrace | Passenger.WindowsForms.LineEnds.StackTrace | a line ends as on Windows, as what an app splits or saves does
+call | System.Exception.get_StackTrace | Passenger.WindowsForms.LineEnds.StackTrace | a line ends as on Windows, as what an app splits or saves does
+call | System.IO.Directory.CreateDirectory | Passenger.WindowsForms.Folders.CreateDirectory | a path written for Windows is found where it is here
+call | System.IO.Directory.Delete | Passenger.WindowsForms.Folders.Delete | a path written for Windows is found where it is here
+call | System.IO.Directory.Exists | Passenger.WindowsForms.Folders.Exists | a path written for Windows is found where it is here
+call | System.IO.Directory.GetParent | Passenger.WindowsForms.Folders.GetParent | a path written for Windows is found where it is here
+call | System.IO.DirectoryInfo..ctor | Passenger.WindowsForms.Folders.NewDirectoryInfo | a path written for Windows is found where it is here
+call | System.IO.DirectoryInfo.GetDirectories | Passenger.WindowsForms.Folders.GetDirectories | a path written for Windows is found where it is here
+call | System.IO.DirectoryInfo.GetFiles | Passenger.WindowsForms.Folders.GetFiles | a path written for Windows is found where it is here
+call | System.IO.File.Create | Passenger.WindowsForms.Files.Create | a path written for Windows is found where it is here
+call | System.IO.File.Delete | Passenger.WindowsForms.Files.Delete | a path written for Windows is found where it is here
+call | System.IO.File.Exists | Passenger.WindowsForms.Files.Exists | a path written for Windows is found where it is here
+call | System.IO.File.GetAttributes | Passenger.WindowsForms.Files.GetAttributes | a path written for Windows is found where it is here
+call | System.IO.File.GetCreationTimeUtc | Passenger.WindowsForms.Files.GetCreationTimeUtc | a path written for Windows is found where it is here
+call | System.IO.File.Move | Passenger.WindowsForms.Files.Move | a path written for Windows is found where it is here
+call | System.IO.File.OpenRead | Passenger.WindowsForms.Files.OpenRead | a path written for Windows is found where it is here
+call | System.IO.File.OpenWrite | Passenger.WindowsForms.Files.OpenWrite | a path written for Windows is found where it is here
+call | System.IO.File.ReadAllBytes | Passenger.WindowsForms.Files.ReadAllBytes | a path written for Windows is found where it is here
+call | System.IO.File.Replace | Passenger.WindowsForms.Files.Replace | a path written for Windows is found where it is here
+call | System.IO.File.SetAttributes | Passenger.WindowsForms.Files.SetAttributes | a path written for Windows is found where it is here
+call | System.IO.File.SetCreationTimeUtc | Passenger.WindowsForms.Files.SetCreationTimeUtc | a path written for Windows is found where it is here
+call | System.IO.FileInfo..ctor | Passenger.WindowsForms.Streams.NewFileInfo | a path written for Windows is found where it is here
+call | System.IO.FileStream..ctor | Passenger.WindowsForms.Streams.NewFileStream | a path written for Windows is found where it is here
+call | System.IO.FileStream.get_Name | Passenger.WindowsForms.Paths.Name | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.FileSystemInfo.get_FullName | Passenger.WindowsForms.Paths.FullName | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.ChangeExtension | Passenger.WindowsForms.Paths.ChangeExtension | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.Combine | Passenger.WindowsForms.Paths.Combine | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.EndsInDirectorySeparator | Passenger.WindowsForms.Paths.EndsInDirectorySeparator | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetDirectoryName | Passenger.WindowsForms.Paths.GetDirectoryName | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetExtension | Passenger.WindowsForms.Paths.GetExtension | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetFileName | Passenger.WindowsForms.Paths.GetFileName | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetFileNameWithoutExtension | Passenger.WindowsForms.Paths.GetFileNameWithoutExtension | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetFullPath | Passenger.WindowsForms.Paths.GetFullPath | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetInvalidFileNameChars | Passenger.WindowsForms.Paths.GetInvalidFileNameChars | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetInvalidPathChars | Passenger.WindowsForms.Paths.GetInvalidPathChars | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.GetPathRoot | Passenger.WindowsForms.Paths.GetPathRoot | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.HasExtension | Passenger.WindowsForms.Paths.HasExtension | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.IsPathFullyQualified | Passenger.WindowsForms.Paths.IsPathFullyQualified | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.IsPathRooted | Passenger.WindowsForms.Paths.IsPathRooted | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.Path.Join | Passenger.WindowsForms.Paths.Join | a path with a backslash or a drive in it is read as Windows reads it
+call | System.IO.StreamReader..ctor | Passenger.WindowsForms.Streams.NewStreamReader | a path written for Windows is found where it is here
+call | System.IO.StreamWriter..ctor | Passenger.WindowsForms.Streams.NewStreamWriter | a path written for Windows is found where it is here
+call | System.IO.StringWriter..ctor | Passenger.WindowsForms.LineEnds.NewStringWriter | a line ends as on Windows, as what an app splits or saves does
+call | System.Net.WebClient.DownloadFile | Passenger.WindowsForms.Documents.DownloadFile | a path written for Windows is found where it is here
+call | System.Net.WebClient.DownloadFileAsync | Passenger.WindowsForms.Documents.DownloadFileAsync | a path written for Windows is found where it is here
+call | System.Net.WebClient.UploadFile | Passenger.WindowsForms.Documents.UploadFile | a path written for Windows is found where it is here
+call | System.Net.WebClient.UploadFileAsync | Passenger.WindowsForms.Documents.UploadFileAsync | a path written for Windows is found where it is here
+call | System.Reflection.Assembly.LoadFile | Passenger.WindowsForms.Documents.LoadFile | a path written for Windows is found where it is here
+call | System.Reflection.Assembly.LoadFrom | Passenger.WindowsForms.Documents.LoadFromAssembly | a path written for Windows is found where it is here
+call | System.Reflection.Assembly.get_Location | Passenger.WindowsForms.OwnFolder.Location | an app that may not write beside itself has a folder of the person's in its place
+call | System.Reflection.AssemblyName.GetAssemblyName | Passenger.WindowsForms.Documents.GetAssemblyNameAssemblyName | a path written for Windows is found where it is here
+call | System.Runtime.InteropServices.Marshal.FinalReleaseComObject | Passenger.WindowsForms.ComObjects.FinalReleaseComObject | an object of .NET's is handed over as one of COM's and let go of, which .NET does on Windows alone
+call | System.Runtime.InteropServices.Marshal.GetIUnknownForObject | Passenger.WindowsForms.ComObjects.GetIUnknownForObject | an object of .NET's is handed over as one of COM's and let go of, which .NET does on Windows alone
+call | System.Runtime.InteropServices.Marshal.GetNativeVariantForObject | Passenger.WindowsForms.ComObjects.GetNativeVariantForObject | an object of .NET's is handed over as one of COM's and let go of, which .NET does on Windows alone
+call | System.Runtime.InteropServices.Marshal.IsTypeVisibleFromCom | Passenger.WindowsForms.ComObjects.IsTypeVisibleFromCom | an object of .NET's is handed over as one of COM's and let go of, which .NET does on Windows alone
+call | System.Runtime.InteropServices.Marshal.PtrToStringAnsi | Passenger.WindowsForms.Letters.PtrToStringAnsi | letters of one byte are of the page Windows' functions give them in
+call | System.Runtime.InteropServices.Marshal.PtrToStringAuto | Passenger.WindowsForms.Letters.PtrToStringAuto | letters of one byte are of the page Windows' functions give them in
+call | System.Runtime.InteropServices.Marshal.ReleaseComObject | Passenger.WindowsForms.ComObjects.ReleaseComObject | an object of .NET's is handed over as one of COM's and let go of, which .NET does on Windows alone
+call | System.String.Replace | Passenger.WindowsForms.LineEnds.Replace | a line ends as on Windows, as what an app splits or saves does
+call | System.Text.StringBuilder.AppendLine | Passenger.WindowsForms.LineEnds.AppendLine | a line ends as on Windows, as what an app splits or saves does
+call | System.Threading.Thread.GetApartmentState | Passenger.WindowsForms.Threads.GetApartmentState | a thread is of the apartment it was asked to be of, which .NET refuses off Windows
+call | System.Threading.Thread.SetApartmentState | Passenger.WindowsForms.Threads.SetApartmentState | a thread is of the apartment it was asked to be of, which .NET refuses off Windows
+call | System.Threading.Thread.Start | Passenger.WindowsForms.Threads.Start | a thread is of the apartment it was asked to be of, which .NET refuses off Windows
+call | System.Type.GetTypeFromCLSID | Passenger.WindowsForms.ComClasses.GetTypeFromCLSID | a class that isn't registered is said to be missing by name, as on a Windows without that program
+call | System.Xml.Serialization.XmlSerializer.Serialize | Passenger.WindowsForms.XmlLines.Serialize | a line ends as on Windows, as what an app splits or saves does
+call | System.Xml.XmlDocument.Load | Passenger.WindowsForms.Documents.Load | a path written for Windows is found where it is here
+call | System.Xml.XmlTextReader..ctor | Passenger.WindowsForms.Documents.NewXmlTextReader | a path written for Windows is found where it is here
+call | System.Xml.XmlTextWriter..ctor | Passenger.WindowsForms.Documents.NewXmlTextWriter | a path written for Windows is found where it is here
+call | System.Xml.XmlTextWriter..ctor | Passenger.WindowsForms.XmlLines.NewXmlTextWriter | a line ends as on Windows, as what an app splits or saves does
+call | System.Xml.XmlWriter.Create | Passenger.WindowsForms.XmlLines.CreateXmlWriter | a line ends as on Windows, as what an app splits or saves does
+code | System.Boolean System.Private.Windows.OsVersion::IsWindows8OrGreater() | what was given to who reads the screen is taken back once its control is gone
+code | System.Void Windows.Win32.PInvokeGdiPlus::.cctor() | GDI+ is called without asking for Windows first
+code | Windows.Win32.Graphics.Gdi.HBITMAP System.Drawing.BufferedGraphicsContext::CreateCompatibleDIB(Windows.Win32.Graphics.Gdi.HDC,Windows.Win32.Graphics.Gdi.HPALETTE,System.Int32,System.Int32) | a double buffer may be drawn at the screen's own scale
+mark gone | System.Runtime.InteropServices.SuppressGCTransitionAttribute | a call reaches managed code here, which the garbage collector may not wait for

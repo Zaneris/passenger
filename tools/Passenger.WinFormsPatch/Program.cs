@@ -4,7 +4,7 @@ namespace Passenger.WinFormsPatch;
 
 /// <summary>What the build of Passenger's forms host (src/Passenger.FormsHost) needs of Windows Forms and of Passenger's Win32:
 /// <c>assemblies INTO HELPERS FILE...</c> writes Microsoft's assemblies again to run where there is no Windows (<see cref="Assemblies"/>);
-/// <c>entries ANSWERS FILE ASSEMBLY...</c> writes the names of the functions answered, for the native library that exports them
+/// <c>changes ORIGINAL WRITTEN</c> lists what one of them has otherwise than Microsoft's (<see cref="Changes"/>); <c>entries ANSWERS FILE ASSEMBLY...</c> writes the names of the functions answered, for the native library that exports them
 /// (<see cref="EntryNames"/>), once each is found to take what the assemblies give it (<see cref="Signatures"/>); <c>calls ANSWERS ASSEMBLY...</c> holds
 /// another release's assemblies to the same answers and names; <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names the assemblies written in the host's .deps.json
 /// (<see cref="Dependencies"/>).</summary>
@@ -19,6 +19,12 @@ public static class Program
                 case ["assemblies", { } into, { } helpers, .. { Length: > 0 } files]:
                     Assemblies.Write(into, helpers, files);
                     return 0;
+                case ["changes", { } original, { } written]:
+                    foreach (string line in Changes.Of(original, written))
+                    {
+                        Console.WriteLine(line);
+                    }
+                    return 0;
                 case ["entries", { } answers, { } file, .. { Length: > 0 } callers]:
                     Signatures.Check(answers, callers);
                     EntryNames.Write(answers, file, callers);
@@ -31,7 +37,7 @@ public static class Program
                     Dependencies.Write(deps, folder, packages);
                     return 0;
                 default:
-                    Console.Error.WriteLine("Passenger.WinFormsPatch : error PWP0001: takes assemblies INTO HELPERS FILE..., entries ANSWERS FILE ASSEMBLY..., calls ANSWERS ASSEMBLY..., or dependencies DEPS FOLDER (ID/VERSION FILE...)...");
+                    Console.Error.WriteLine("Passenger.WinFormsPatch : error PWP0001: takes assemblies INTO HELPERS FILE..., changes ORIGINAL WRITTEN, entries ANSWERS FILE ASSEMBLY..., calls ANSWERS ASSEMBLY..., or dependencies DEPS FOLDER (ID/VERSION FILE...)...");
                     return 1;
             }
         }

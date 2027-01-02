@@ -5,14 +5,14 @@ using Passenger.WindowsForms.Build;
 namespace Passenger.WinFormsPatch;
 
 /// <summary>Writes Microsoft's Windows Forms assemblies (MIT), and the two of .NET's own that its Windows build alone has, again as
-/// IL alone for any processor, changed in five places: GDI+'s calls, which refuse to be made off Windows, take the check for
+/// IL alone for any processor, changed in six places: GDI+'s calls, which refuse to be made off Windows, take the check for
 /// Windows as passed; a call marked to keep the garbage collector from running meanwhile is no longer, as it reaches managed
 /// code here; and a double buffer asks for no pointer to its pixels, which nothing reads, so it may be drawn at the screen's
-/// own scale; a menu's keys are written by Passenger.WindowsForms' Shortcuts, as a Mac writes them there; and the calls an app's own build has go through Passenger.WindowsForms (<see cref="AppEdit"/>) do so here, so a
+/// own scale; what was given to who reads the screen is let go of once its control is, which is asked of Windows 8 and later; a menu's keys are written by Passenger.WindowsForms' Shortcuts, as a Mac writes them there; and the calls an app's own build has go through Passenger.WindowsForms (<see cref="AppEdit"/>) do so here, so a
 /// path written for Windows is found by a picture, a dialog or My.Computer too. A change that finds nothing to change fails the build, as the assembly is then no longer what it was made for.</summary>
 public static class Assemblies
 {
-    private const string GdiPlus = "System.Private.Windows.GdiPlus.dll", Drawing = "System.Drawing.Common.dll", Forms = "System.Windows.Forms.dll";
+    private const string GdiPlus = "System.Private.Windows.GdiPlus.dll", Drawing = "System.Drawing.Common.dll", Forms = "System.Windows.Forms.dll", Core = "System.Private.Windows.Core.dll";
 
     public static void Write(string into, string helpers, IReadOnlyList<string> files)
     {
@@ -37,6 +37,9 @@ public static class Assemblies
                     break;
                 case Drawing:
                     AskNoPixels(module, file);
+                    break;
+                case Core:
+                    LetGo(module, file);
                     break;
                 case Forms:
                     ShowKeys(module, helpers, file);
@@ -79,6 +82,21 @@ public static class Assemblies
             throw new PatchException($"{file}'s PInvokeGdiPlus asks whether this is Windows {checks.Length} times as it starts, not once");
         }
         (checks[0].OpCode, checks[0].Operand) = (OpCodes.Ldc_I4_1, null);
+    }
+
+    /// <summary>OsVersion.IsWindows8OrGreater is asked in one matter alone: whether the objects that stand for a control's parts to a screen reader can be taken back (UiaDisconnectProvider), which is answered.</summary>
+    private static void LetGo(ModuleDefinition module, string file)
+    {
+        const string Type = "OsVersion", Method = "IsWindows8OrGreater";
+        MethodDefinition[] asked = [.. module.GetTypes().Where(type => type.Name == Type).SelectMany(type => type.Methods).Where(method => method.Name == Method)];
+        if (asked is not [{ HasBody: true } one])
+        {
+            throw new PatchException($"{file} has {asked.Length} of {Type}.{Method}, not one");
+        }
+        one.Body = new MethodBody(one);
+        ILProcessor written = one.Body.GetILProcessor();
+        written.Emit(OpCodes.Ldc_I4_1);
+        written.Emit(OpCodes.Ret);
     }
 
     /// <summary>ToolStripMenuItem.ShortcutToText, by which a menu's keys are measured, drawn and told a reader, asks the converter of Keys for them in two places: both ask Shortcuts.Shown instead,
