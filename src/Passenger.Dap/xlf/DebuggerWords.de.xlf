@@ -687,6 +687,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Hier wurde {was} zurückgegeben und beim nächsten Mal {now}</target>
         <note>When Did This Change?'s answer for what a call returned, asked at the first recorded return of that value and shown with the one before it: {was} what the method returned there, {now} what it returned the next time.</note>
       </trans-unit>
+      <trans-unit id="YieldedAnother">
+        <source>It yielded {now} from here on, and {was} the time before</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ab hier wurde {now} geliefert und beim Mal davor {was}</target>
+        <note>When Did This Change?'s answer for what an iterator yielded, shown with the first recorded yield of that value: {now} what the iterator yielded there, {was} what it yielded the time before.</note>
+      </trans-unit>
+      <trans-unit id="YieldedBefore">
+        <source>It yielded {was} here, and {now} the next time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier wurde {was} geliefert und beim nächsten Mal {now}</target>
+        <note>When Did This Change?'s answer for what an iterator yielded, asked at the first recorded yield of that value and shown with the one before it: {was} what the iterator yielded there, {now} what it yielded the next time.</note>
+      </trans-unit>
       <trans-unit id="ChangesSinceLetGo">
         <source>{said}. Calls since were let go to make room, so a later change may be missing</source>
         <target state="translated" state-qualifier="leveraged-mt">{said}. Seitdem wurden Aufrufe verworfen, um Platz zu schaffen, daher kann eine spätere Änderung fehlen</target>

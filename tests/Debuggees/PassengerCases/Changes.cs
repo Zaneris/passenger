@@ -59,8 +59,19 @@ sealed class Changes
 		return now; // collected
 	}
 
+	private static IEnumerable<int> Counted(int first)
+	{
+		yield return first;
+		yield return first + 5;
+		yield return first + 5;
+	}
+
 	public static void Run()
 	{
+		foreach (int each in Counted(4))
+		{
+			Console.WriteLine($"counted {each}");
+		}
 		Changes till = new();
 		till.TakeBack();
 		till.Add(3, "tea");

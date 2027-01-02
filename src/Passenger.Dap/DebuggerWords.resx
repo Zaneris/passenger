@@ -560,6 +560,14 @@
     <value>It returned {was} here, and {now} the next time</value>
     <comment>When Did This Change?'s answer for what a call returned, asked at the first recorded return of that value and shown with the one before it: {was} what the method returned there, {now} what it returned the next time.</comment>
   </data>
+  <data name="YieldedAnother" xml:space="preserve">
+    <value>It yielded {now} from here on, and {was} the time before</value>
+    <comment>When Did This Change?'s answer for what an iterator yielded, shown with the first recorded yield of that value: {now} what the iterator yielded there, {was} what it yielded the time before.</comment>
+  </data>
+  <data name="YieldedBefore" xml:space="preserve">
+    <value>It yielded {was} here, and {now} the next time</value>
+    <comment>When Did This Change?'s answer for what an iterator yielded, asked at the first recorded yield of that value and shown with the one before it: {was} what the iterator yielded there, {now} what it yielded the next time.</comment>
+  </data>
   <data name="ChangesSinceLetGo" xml:space="preserve">
     <value>{said}. Calls since were let go to make room, so a later change may be missing</value>
     <comment>When Did This Change?'s answer, {said}, where the recording let calls made after the one it goes to go; {said} ends without a full stop.</comment>

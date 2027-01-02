@@ -72,6 +72,14 @@ public sealed class WhenChangedTests(ITestOutputHelper output)
             $"The second return of 30 goes to {became.Moment?.Said.Format} {became.Moment?.Index} ({became.Said.Key}), where 30 was first returned before it, at {looked.Index}");
         WhenChangedResponse before = await AskAsync(host, new("$ReturnValue", Moment: became.Moment!.Index));
         Assert.True(before is { Moment.Said.Format: "Look() returned 15", Said.Key: nameof(DebuggerWords.ReturnedBefore) }, $"The first return of 30 goes to {before.Moment?.Said.Format} ({before.Said.Key}), where 15 was returned before");
+
+        // What an iterator yielded, 4, 9 and 9 (#4033): the last goes to where 9 was first yielded, that one to the 4 before it, past which there is none.
+        List<DapMoment> yields = [.. timeline.Moments.Where(moment => moment.Said.Key == nameof(DebuggerWords.MomentYieldedValue))];
+        Assert.Equal(3, yields.Count);
+        WhenChangedResponse[] told = [await AskAsync(host, new("$ReturnValue", Moment: yields[2].Index)), await AskAsync(host, new("$ReturnValue", Moment: yields[1].Index)),
+            await AskAsync(host, new("$ReturnValue", Moment: yields[0].Index))];
+        Assert.Equal([(yields[1].Index, nameof(DebuggerWords.YieldedAnother)), (yields[0].Index, nameof(DebuggerWords.YieldedBefore)), (null, nameof(DebuggerWords.NoOtherValue))],
+            told.Select(answer => (answer.Moment?.Index, answer.Said.Key)));
     }
 
     /// <summary>Each till says what its total was as each call of it since the last collection began; before one, which call was

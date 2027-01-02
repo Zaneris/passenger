@@ -122,11 +122,12 @@ public partial class ManagedDebugger
         // Asked where it became what it is already, it goes on to the one before, which had another.
         if (asked.Given && since is not null && since.Moment.Index != asked.At)
         {
-            return new ChangeFound(since.Moment, since.Moment.Kind == MomentKind.Return ? DebuggerWords.ReturnedAnother(became, then) : DebuggerWords.GivenAnother(value, became, then));
+            return new ChangeFound(since.Moment, since.Moment.Kind != MomentKind.Return ? DebuggerWords.GivenAnother(value, became, then)
+                : since.Yielded ? DebuggerWords.YieldedAnother(became, then) : DebuggerWords.ReturnedAnother(became, then));
         }
         if (asked.Named is not null)
         {
-            return new ChangeFound(last.Moment, DebuggerWords.ReturnedBefore(then, became));
+            return new ChangeFound(last.Moment, last.Yielded ? DebuggerWords.YieldedBefore(then, became) : DebuggerWords.ReturnedBefore(then, became));
         }
         Words between = since is null ? DebuggerWords.ChangedBeforeStop(value, then, last.Moment.Said, became) : DebuggerWords.ChangedBetween(value, then, last.Moment.Said, became, since.Moment.Said);
         // Numbers are given in turn, so a gap among them since is moments let go.
@@ -160,7 +161,7 @@ public partial class ManagedDebugger
         {
             // The newest return of its method on the thread is the one the step just listed.
             string? label = _returnedThread == thread.Id && _returned.ElementAtOrDefault(index == 0 ? _returned.Count - 1 : index - 1) is { } given ? given.Method : null;
-            KeptMoment? newest = _moments.FindLast(kept => kept.Moment.Kind == MomentKind.Return && kept.Moment.ThreadId == thread.Id && kept.Copied?.Method.Label.English == label);
+            KeptMoment? newest = _moments.FindLast(kept => kept is { Moment.Kind: MomentKind.Return, Yielded: false } && kept.Moment.ThreadId == thread.Id && kept.Copied?.Method.Label.English == label);
             return newest is null ? (null, DebuggerWords.ChangeNeverSeen(Words.Verbatim(expression))) : (ReturnedIn(newest, null), null);
         }
         if (LastChange.PathOf(expression) is not { } names)
@@ -338,12 +339,12 @@ public partial class ManagedDebugger
             ? WholeOf(row, kept.Copied!.Value.Values.ElementAtOrDefault(at), kept.Copied!.Value.Collections) : null;
     }
 
-    /// <summary>What a recorded return gave, sought in its method's returns.</summary>
+    /// <summary>What a recorded return or yield gave, sought in its method's returns or yields.</summary>
     private static AskedValue? ReturnedIn(KeptMoment returned, int? at)
     {
         RecordedMethod method = returned.Copied!.Value.Method;
         return Read(returned) is ({ } now, { } shown)
-            ? new AskedValue(now, shown, kept => kept.Moment.Kind == MomentKind.Return && kept.Copied?.Method == method ? Read(kept) : null, returned.Moment.Index, at, Given: true) { Named = method.Label } : null;
+            ? new AskedValue(now, shown, kept => kept.Moment.Kind == MomentKind.Return && kept.Yielded == returned.Yielded && kept.Copied?.Method == method ? Read(kept) : null, returned.Moment.Index, at, Given: true) { Named = method.Label } : null;
 
         static (SeenValue, string)? Read(KeptMoment kept) => kept.TopRows is [var row, ..] ? WholeOf(row, kept.Copied!.Value.Values.FirstOrDefault(), kept.Copied!.Value.Collections) : null;
     }

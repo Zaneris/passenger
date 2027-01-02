@@ -167,6 +167,9 @@ public partial class ManagedDebugger
         /// value returned), of which method, and how many collections had begun; none for an event.</summary>
         public (RecordedMethod Method, IReadOnlyList<RingValue> Values, uint Collections)? Copied { get; init; }
 
+        /// <summary>Whether it is an iterator's yield rather than its method's return, its value among its rows alone.</summary>
+        public bool Yielded { get; init; }
+
         /// <summary>Where in the ring its record lies, or for an event how far the ring was written.</summary>
         public ulong? Position { get; init; }
 
