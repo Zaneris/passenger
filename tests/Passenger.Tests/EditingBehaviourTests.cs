@@ -875,8 +875,21 @@ public sealed class EditingBehaviourTests
         rig.Press("meta shift 8");
         rig.Press("shift DOWN");
         rig.Press("shift RIGHT");
-        Assert.True(rig.Editor.Selections.Items.Select(s => rig.Text.Substring(s.Start, s.Length)).SequenceEqual(["I", "h"]),
-            $"Shift+Down and Shift+Right in Column Selection Mode chose [{string.Join(", ", rig.Editor.Selections.Items.Select(s => rig.Text.Substring(s.Start, s.Length)))}], where they choose a column");
+        Chosen("Shift+Down and Shift+Right", "I", "h");
+
+        // Each line to its own end, then back a character at a time from where the corner's line ends (#4109).
+        rig.PlaceCaret(0);
+        rig.Press("shift DOWN");
+        rig.Press("shift DOWN");
+        rig.Press("shift END");
+        Chosen("Shift+End", "FIRST! second", "third fourth", "fifth sixth");
+        rig.Press("shift LEFT");
+        Chosen("Shift+Left after it", "FIRST! sec", "third four", "fifth sixt");
+        rig.Press("shift LEFT");
+        Chosen("Shift+Left again", "FIRST! se", "third fou", "fifth six");
+
+        void Chosen(string keys, params string[] column) => Assert.True(rig.Editor.Selections.Items.Select(s => rig.Text.Substring(s.Start, s.Length)).SequenceEqual(column),
+            $"{keys} in Column Selection Mode chose [{string.Join(", ", rig.Editor.Selections.Items.Select(s => rig.Text.Substring(s.Start, s.Length)))}], not [{string.Join(", ", column)}]");
     }
 
     /// <summary>A C# file opened in the window, with no project: its colours are the window's own, read from its

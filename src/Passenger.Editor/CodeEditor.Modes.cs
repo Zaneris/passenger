@@ -47,6 +47,9 @@ public sealed partial class CodeEditor
         }
     }
 
+    /// <summary>A column's x past every row's end, so each row's selection reaches its own.</summary>
+    private const double PastEveryEnd = double.MaxValue / 4;
+
     /// <summary>A move with Shift in column selection: the column's far corner moved as the move moves a caret (by rows, by a
     /// character's width across, to the rows' starts or ends), a selection on every row between its corners; false for a move
     /// it leaves to the editor's own way (a word's, the text's ends).</summary>
@@ -70,6 +73,8 @@ public sealed partial class CodeEditor
                 row += PageRows(down: true, kept: 1);
                 break;
             case EditorActions.Left:
+                // From every row's end, back from where the corner's own row ends.
+                x = x == PastEveryEnd ? EndOf(row) : x;
                 x = Math.Max(0, x - metrics.CharWidth);
                 break;
             case EditorActions.Right:
@@ -79,12 +84,18 @@ public sealed partial class CodeEditor
                 x = 0;
                 break;
             case EditorActions.LineEnd:
-                // Past every row's end, so each row's selection reaches its own.
-                x = double.MaxValue / 4;
+                x = PastEveryEnd;
                 break;
             default:
                 return false;
         }
+
+        double EndOf(int of)
+        {
+            int end = OffsetAtRow(text, of, PastEveryEnd, out bool leansBack);
+            return Place(text, end, leansBack).X;
+        }
+
         document.BreakUndoGroup();
         row = Math.Clamp(row, 0, Math.Max(0, RowCount - 1));
         List<Selection> rows = [];
