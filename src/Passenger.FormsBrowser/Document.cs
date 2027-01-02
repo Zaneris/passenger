@@ -156,6 +156,41 @@ internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEve
         return HRESULT.S_OK;
     }
 
+    /// <summary>The colors a page has in Internet Explorer that says none itself.</summary>
+    private const int White = 0xFFFFFF, Black = 0, Blue = 0x0000FF, Purple = 0x800080;
+
+    private HRESULT Color(VARIANT* into, string of, int otherwise)
+    {
+        *into = VARIANT.FromObject(PageColors.Read(asks.TextOf($"document.{of}"), otherwise));
+        return HRESULT.S_OK;
+    }
+
+    private HRESULT PutColor(string of, VARIANT value)
+    {
+        asks.Do($"document.{of}={PageScripts.Written(PageColors.Given(value.ToObject()))}");
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT get_bgColor(VARIANT* into) => Color(into, "bgColor", White);
+
+    public override HRESULT put_bgColor(VARIANT value) => PutColor("bgColor", value);
+
+    public override HRESULT get_fgColor(VARIANT* into) => Color(into, "fgColor", Black);
+
+    public override HRESULT put_fgColor(VARIANT value) => PutColor("fgColor", value);
+
+    public override HRESULT get_linkColor(VARIANT* into) => Color(into, "linkColor", Blue);
+
+    public override HRESULT put_linkColor(VARIANT value) => PutColor("linkColor", value);
+
+    public override HRESULT get_alinkColor(VARIANT* into) => Color(into, "alinkColor", Blue);
+
+    public override HRESULT put_alinkColor(VARIANT value) => PutColor("alinkColor", value);
+
+    public override HRESULT get_vlinkColor(VARIANT* into) => Color(into, "vlinkColor", Purple);
+
+    public override HRESULT put_vlinkColor(VARIANT value) => PutColor("vlinkColor", value);
+
     /// <summary>Which letters the page is read in: a text is the web view's as it is.</summary>
     public override HRESULT put_charset(BSTR named)
     {
