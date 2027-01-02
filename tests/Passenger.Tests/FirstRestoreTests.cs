@@ -321,7 +321,7 @@ public sealed class FirstRestoreTests
         taken.Stop();
         (string folder, _) = Written(string.Empty,
             $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"away\" value=\"http://127.0.0.1:{port}/v3/index.json\" allowInsecureConnections=\"true\" />\n  </packageSources>\n</configuration>\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        MainWindow window = Kept();
         try
         {
             Ready(window);
@@ -333,7 +333,7 @@ public sealed class FirstRestoreTests
             window.Close();
         }
         // Opened again, nothing of it is to be restored, and the feed still away: said all the same.
-        window = Ui.OpenFolder(folder, languageServer: true);
+        window = Kept();
         try
         {
             Ready(window);
@@ -351,6 +351,15 @@ public sealed class FirstRestoreTests
         finally
         {
             window.Close();
+        }
+
+        MainWindow Kept()
+        {
+            MainWindow opened = new() { Width = 1200, Height = 800 };
+            opened.KeepState();
+            opened.Show();
+            opened.OpenFolder(folder);
+            return opened;
         }
 
         static int Unchecked(MainWindow window) => window.BottomPanel.Problems.ToolsetProblems.Count(p => p.Code == "NU1900");
