@@ -2817,6 +2817,18 @@ What you changed since in {edited} is put back to how it was before the {operati
     <value>The diff could not be read: {why}</value>
     <comment>In a diff's place where the versions it compares could not be read; {why} git's own words, or why it did not run.</comment>
   </data>
+  <data name="BinaryFilesDiffer" xml:space="preserve">
+    <value>Binary files differ: {left} is {leftSize}, {right} is {rightSize}</value>
+    <comment>In a diff's place where Compare Files compares two files of which one or both are binary, which have no lines to compare; {left} and {right} are the files, {leftSize} and {rightSize} their sizes (12 KB).</comment>
+  </data>
+  <data name="BinaryFilesSame" xml:space="preserve">
+    <value>{left} and {right} are binary, and the same byte for byte</value>
+    <comment>In a diff's place where Compare Files compares two binary files with the same bytes; {left} and {right} are the files.</comment>
+  </data>
+  <data name="ComparedUnread" xml:space="preserve">
+    <value>{file} could not be read: {why}</value>
+    <comment>In a diff's place where Compare Files could not read one of its two files; {file} is the file, {why} the system's reason.</comment>
+  </data>
   <data name="FilesCompared" xml:space="preserve">
     <value>{left} vs {right}</value>
     <comment>The title of a diff of two files.</comment>

@@ -26,11 +26,52 @@ public partial class MainWindow
 
     /// <summary>Two files side by side in a diff, each change tinted and joined as Show Diff's are, the left's
     /// text as the editor shows it when it is open. The right side is the file's own text, open in a tab or not
-    /// (<see cref="WorkingFile"/>), so an edit there is the file's.</summary>
+    /// (<see cref="WorkingFile"/>), so an edit there is the file's. In their place it is said how binary ones differ, which have
+    /// no lines, or why one could not be read.</summary>
     public async Task<IDiffHost> CompareFilesAsync(string left, string right)
     {
+        if (await WithoutLinesAsync(left, right) is { } said)
+        {
+            return ShowDiff(DiffContent.Waiting(VcsWords.FilesCompared(Path.GetFileName(left), Path.GetFileName(right)), DiffKey(InFolder(left), left, right), right,
+                async () => await CompareFilesAsync(left, right)).Saying(said));
+        }
         string before = Editors.TextOf(left)?.ToString() ?? string.Empty;
         return await CompareTextAsync(before, InFolder(left), right, left, async () => await CompareFilesAsync(left, right), FilePlace(left));
+    }
+
+    /// <summary>What two files are to each other where either is binary, its bytes compared, or why one could not be read; null where
+    /// both are text, as an open file's is as the editor has it.</summary>
+    private async Task<Words?> WithoutLinesAsync(string left, string right)
+    {
+        (string, TextSnapshot?)[] sides = [.. ((string[])[left, right]).Select(path => (path, Editors.Find(path) is { HoldsText: true } open ? open.Text.Snapshot : null))];
+        (Words first, Words second) = (Words.Verbatim(InFolder(left)), Words.Verbatim(InFolder(right)));
+        return await BackgroundWork.Run(async () =>
+        {
+            string reading = left;
+            try
+            {
+                List<Stream> read = [];
+                try
+                {
+                    foreach ((string path, TextSnapshot? held) in sides)
+                    {
+                        reading = path;
+                        read.Add(held is null ? FileText.OpenRead(path) : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(held.ToString())));
+                    }
+                    return await StoredRead.CompareAsync(read[0], read[1]) is not { } binary ? null
+                        : binary.Same ? VcsWords.BinaryFilesSame(left: first, right: second)
+                        : VcsWords.BinaryFilesDiffer(left: first, leftSize: Sizes.Words(binary.Before ?? 0), right: second, rightSize: Sizes.Words(binary.After ?? 0));
+                }
+                finally
+                {
+                    read.ForEach(stream => stream.Dispose());
+                }
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                return VcsWords.ComparedUnread(reading == left ? first : second, SystemFailures.Of(unread));
+            }
+        });
     }
 
     /// <summary>A text a file had before, named by <paramref name="version"/>, beside the file as it is now, where an edit is

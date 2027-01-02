@@ -1179,6 +1179,29 @@ public sealed class SolutionViewTests : IDisposable
         diff.Close();
         Ui.Settle();
 
+        // Binary files have no lines: whether their bytes are the same is said, and why where one can't be read, never that they don't differ.
+        string[] named = [.. ((string[])["one.png", "two.png", "same.png", "gone.png"]).Select(name => Path.Combine(folder, "Shop.App", "Notes", name))];
+        File.WriteAllBytes(named[0], [0x89, 0, 1, 2]);
+        File.WriteAllBytes(named[1], [0x89, 0, 1, 2, 3]);
+        File.WriteAllBytes(named[2], [0x89, 0, 1, 2]);
+        string Shown(string path) => PathNames.Shown(path, window.Folder);
+        foreach ((string left, string right, Words? said) in ((string, string, Words?)[])
+        [
+            (named[0], named[1], VcsWords.BinaryFilesDiffer(left: Words.Verbatim(Shown(named[0])), leftSize: Sizes.Words(4), right: Words.Verbatim(Shown(named[1])), rightSize: Sizes.Words(5))),
+            (named[0], named[2], VcsWords.BinaryFilesSame(left: Words.Verbatim(Shown(named[0])), right: Words.Verbatim(Shown(named[2])))),
+            (named[0], a, VcsWords.BinaryFilesDiffer(left: Words.Verbatim(Shown(named[0])), leftSize: Sizes.Words(4), right: Words.Verbatim(Shown(a)), rightSize: Sizes.Words(new FileInfo(a).Length))),
+            (a, named[3], null),
+        ])
+        {
+            IDiffHost compared = Ui.Await(window.CompareFilesAsync(left, right), $"Compare Files on {Path.GetFileName(left)} and {Path.GetFileName(right)}");
+            Ui.Settle();
+            Words? told = OpenDiffs.NoticeOf(window, compared)?.Said;
+            Assert.True(told is not null && (said is null ? told.Shown.Contains(Shown(named[3]), StringComparison.Ordinal) : told == said),
+                $"Compare Files on {Path.GetFileName(left)} and {Path.GetFileName(right)} says '{told?.Shown}'");
+            compared.Close();
+            Ui.Settle();
+        }
+
         if (!OperatingSystem.IsWindows())
         {
             string catalog = Path.Combine(folder, "Shop.Core", "Catalog");

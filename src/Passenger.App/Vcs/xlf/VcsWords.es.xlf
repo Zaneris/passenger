@@ -3521,6 +3521,21 @@ Lo que cambió desde entonces en {edited} vuelve a como estaba antes {operation,
         <target state="translated" state-qualifier="leveraged-mt">No se pudieron leer las diferencias: {why}</target>
         <note>In a diff's place where the versions it compares could not be read; {why} git's own words, or why it did not run.</note>
       </trans-unit>
+      <trans-unit id="BinaryFilesDiffer">
+        <source>Binary files differ: {left} is {leftSize}, {right} is {rightSize}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los archivos binarios son distintos: {left} ocupa {leftSize} y {right}, {rightSize}</target>
+        <note>In a diff's place where Compare Files compares two files of which one or both are binary, which have no lines to compare; {left} and {right} are the files, {leftSize} and {rightSize} their sizes (12 KB).</note>
+      </trans-unit>
+      <trans-unit id="BinaryFilesSame">
+        <source>{left} and {right} are binary, and the same byte for byte</source>
+        <target state="translated" state-qualifier="leveraged-mt">{left} y {right} son binarios e idénticos byte a byte</target>
+        <note>In a diff's place where Compare Files compares two binary files with the same bytes; {left} and {right} are the files.</note>
+      </trans-unit>
+      <trans-unit id="ComparedUnread">
+        <source>{file} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} no se pudo leer: {why}</target>
+        <note>In a diff's place where Compare Files could not read one of its two files; {file} is the file, {why} the system's reason.</note>
+      </trans-unit>
       <trans-unit id="FilesCompared">
         <source>{left} vs {right}</source>
         <target state="translated" state-qualifier="leveraged-mt">{left} y {right}</target>
