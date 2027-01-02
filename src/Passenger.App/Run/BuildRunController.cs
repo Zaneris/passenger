@@ -84,9 +84,9 @@ public sealed record BuildRunParts(
     public Action<string, TextPosition>? Navigate { get; init; }
 
     /// <summary>Asks the person whether a container run may replace containers of its Compose project Passenger did not make
-    /// for its folder (true), given the configuration, the project and those containers' names; closed unanswered (false)
-    /// once the start is stopped.</summary>
-    public Func<string, string, IReadOnlyList<string>, CancellationToken, Task<bool>>? AskReplace { get; init; }
+    /// for its folder (true), by a question of <see cref="Containers.ReplaceContainersQuestion"/>'s; closed unanswered (false) once the
+    /// start is stopped.</summary>
+    public Func<ConfirmDialog, CancellationToken, Task<bool>>? AskReplace { get; init; }
 
     /// <summary>Asks the person for the password of the certificate file (its path) that signs a project (its name), as it is
     /// published (true) or built: the password, or null with why where nobody is asked; closed unanswered once that is stopped.</summary>

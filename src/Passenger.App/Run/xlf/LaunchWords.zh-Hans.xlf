@@ -337,6 +337,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：它将替换 {project} 中并非由 Passenger 为此文件夹创建的 {containers}，而 {why}；请先移除它们，或从窗口中运行</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：无法查看 {project} 中是否有你自己的容器（{unseen}），而 {why}；请重新运行，或从窗口中运行</target>
+        <note>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
+      </trans-unit>
+      <trans-unit id="LeftUnseen">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：无法查看 {project} 中是否有你自己的容器（{unseen}）</target>
+        <note>The same, where the person chose not to run it.</note>
+      </trans-unit>
       <trans-unit id="LeftAsTheyAre">
         <source>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 未运行：{project} 中并非由 Passenger 为此文件夹创建的 {containers} 保持原样</target>

@@ -322,6 +322,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} Compose ਪ੍ਰੋਜੈਕਟ {project} ਦੇ {containers} ਨੂੰ ਬਦਲ ਦੇਵੇਗੀ: Compose ਇਸ ਨੂੰ ਇਸ ਰਨ ਲਈ Passenger ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਾਲ ਦੁਬਾਰਾ ਬਣਾਉਂਦਾ ਹੈ।} other {{configuration} Compose ਪ੍ਰੋਜੈਕਟ {project} ਦੇ {containers} ਨੂੰ ਬਦਲ ਦੇਵੇਗੀ: Compose ਇਨ੍ਹਾਂ ਨੂੰ ਇਸ ਰਨ ਲਈ Passenger ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਾਲ ਦੁਬਾਰਾ ਬਣਾਉਂਦਾ ਹੈ।}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="NotSeenTitle">
+        <source>Some of the containers may be your own</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਕੰਟੇਨਰ ਤੁਹਾਡੇ ਆਪਣੇ ਹੋ ਸਕਦੇ ਹਨ</target>
+        <note>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</note>
+      </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} Compose ਪ੍ਰੋਜੈਕਟ {project} ਦੇ ਕੰਟੇਨਰ ਇਸ ਰਨ ਲਈ Passenger ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਾਲ ਦੁਬਾਰਾ ਬਣਾਉਂਦੀ ਹੈ। ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਤੁਹਾਡਾ ਆਪਣਾ ਹੈ ਜਾਂ ਨਹੀਂ, ਇਹ ਦੇਖਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ: {why}</target>
+        <note>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSame">
+        <source>Run All the Same</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫਿਰ ਵੀ ਚਲਾਓ</target>
+        <note>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSameThen">
+        <source>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“ਫਿਰ ਵੀ ਚਲਾਓ” ਇਸ ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਫਿਰ ਇਸ ਦੇ ਕੰਟੇਨਰ ਇਸ ਰਨ ਦੇ ਹੁੰਦੇ ਹਨ: ਰੋਕੋ ਉਨ੍ਹਾਂ ਨੂੰ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਰੱਦ ਕਰੋ ਕੁਝ ਨਹੀਂ ਚਲਾਉਂਦਾ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਜਿਵੇਂ ਹਨ ਉਵੇਂ ਛੱਡ ਦਿੰਦਾ ਹੈ।</target>
+        <note>The question's second paragraph, on what each answer does.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਨ੍ਹਾਂ ਨੂੰ ਬਦਲੋ</target>

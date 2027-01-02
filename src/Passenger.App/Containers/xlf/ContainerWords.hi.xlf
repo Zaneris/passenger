@@ -322,6 +322,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} Compose प्रोजेक्ट {project} के {containers} को बदल देगी: Compose इसे इस रन के लिए Passenger की सेटिंग्स के साथ फिर से बनाता है।} other {{configuration} Compose प्रोजेक्ट {project} के {containers} को बदल देगी: Compose इन्हें इस रन के लिए Passenger की सेटिंग्स के साथ फिर से बनाता है।}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="NotSeenTitle">
+        <source>Some of the containers may be your own</source>
+        <target state="translated" state-qualifier="leveraged-mt">कुछ कंटेनर आपके अपने हो सकते हैं</target>
+        <note>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</note>
+      </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} Compose प्रोजेक्ट {project} के कंटेनर इस रन के लिए Passenger की सेटिंग्स के साथ फिर से बनाती है। इनमें से कोई आपका अपना है या नहीं, यह देखा नहीं जा सका: {why}</target>
+        <note>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSame">
+        <source>Run All the Same</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर भी चलाएँ</target>
+        <note>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSameThen">
+        <source>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“फिर भी चलाएँ” इसे चलाता है, और फिर इसके कंटेनर इस रन के होते हैं: रोकें उन्हें निकाल देता है। रद्द करें कुछ नहीं चलाता और उन्हें जैसे हैं वैसे छोड़ देता है।</target>
+        <note>The question's second paragraph, on what each answer does.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
         <target state="translated" state-qualifier="leveraged-mt">इन्हें बदलें</target>

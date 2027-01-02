@@ -337,6 +337,16 @@
         <target state="translated" state-qualifier="leveraged-mt">A execução de {name} não foi iniciada: ela substituiria {containers} de {project}, que o Passenger não criou para esta pasta, e {why}; remova-os primeiro ou execute pela janela</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</source>
+        <target state="translated" state-qualifier="leveraged-mt">A execução de {name} não foi iniciada: não foi possível ver se há contêineres de {project} que sejam seus ({unseen}), e {why}; execute de novo ou pela janela</target>
+        <note>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
+      </trans-unit>
+      <trans-unit id="LeftUnseen">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</source>
+        <target state="translated" state-qualifier="leveraged-mt">A execução de {name} não foi iniciada: não foi possível ver se há contêineres de {project} que sejam seus ({unseen})</target>
+        <note>The same, where the person chose not to run it.</note>
+      </trans-unit>
       <trans-unit id="LeftAsTheyAre">
         <source>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</source>
         <target state="translated" state-qualifier="leveraged-mt">A execução de {name} não foi iniciada: {containers} de {project}, que o Passenger não criou para esta pasta, foram deixados como estão</target>

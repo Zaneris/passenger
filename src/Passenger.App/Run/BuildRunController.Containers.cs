@@ -446,17 +446,20 @@ public sealed partial class BuildRunController
     {
         ChildResult listed;
         ChildResult ours;
+        Words? unseen;
         try
         {
             listed = await BackgroundWork.Run(() => engine.RunAsync(["ps", "-a", "--filter", $"label={ComposeLabels.Project}={plan.ProjectName}", "--format",
                 $"{{{{.Names}}}}\t{{{{.Label \"{ComposeLabels.Service}\"}}}}"], ContainerEngine.AskLimit, work.Stopping));
             ours = await BackgroundWork.Run(() => engine.RunAsync(["ps", "-a", .. ContainerLabels.Ours(plan.ProjectName, session.Folder), "--format", "{{.Names}}"],
                 ContainerEngine.AskLimit, work.Stopping));
+            unseen = ((ChildResult[])[listed, ours]).FirstOrDefault(look => !look.Succeeded) is { } failed ? ContainerEngine.Worded(failed, plan.Folder) : null;
         }
         catch (Exception unasked) when (ChildFailures.Of(unasked))
         {
-            // An engine that does not list them now refuses up's own commands next, which says why.
-            return null;
+            // An engine that fails the look may run up a moment later: what couldn't be seen is asked about too (#4271).
+            listed = ours = new ChildResult(1, string.Empty, string.Empty);
+            unseen = RefusedException.Of(unasked);
         }
         HashSet<string> own = new(ours.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), StringComparer.Ordinal);
         // Not trimmed: a container of no service ends its line in an empty column.
@@ -464,14 +467,14 @@ public sealed partial class BuildRunController
             .Select(line => line.TrimEnd('\r').Split('\t'))
             .Where(row => row.Length == 2 && plan.Touched.Contains(row[1]) && !own.Contains(row[0]))
             .Select(row => row[0])];
-        if (!listed.Succeeded || !ours.Succeeded || others.Length == 0)
+        if (unseen is null && others.Length == 0)
         {
             return null;
         }
         string named = string.Join(", ", others);
         if (NoOneToAsk() is { } why)
         {
-            return LaunchWords.WouldReplace(starting, named, plan.ProjectName, why);
+            return unseen is null ? LaunchWords.WouldReplace(starting, named, plan.ProjectName, why) : LaunchWords.MightReplace(starting, plan.ProjectName, unseen, why);
         }
         bool replace = false;
         if (parts.AskReplace is { } ask)
@@ -480,7 +483,8 @@ public sealed partial class BuildRunController
             BackgroundWork.End();
             try
             {
-                replace = await ask(starting, plan.ProjectName, others, work.Stopping);
+                replace = await ask(unseen is null ? ReplaceContainersQuestion.Of(starting, plan.ProjectName, others)
+                    : ReplaceContainersQuestion.OfUnseen(starting, plan.ProjectName, unseen), work.Stopping);
             }
             finally
             {
@@ -488,7 +492,7 @@ public sealed partial class BuildRunController
             }
         }
         work.Stopping.ThrowIfCancellationRequested();
-        return replace ? null : LaunchWords.LeftAsTheyAre(starting, named, plan.ProjectName);
+        return replace ? null : unseen is null ? LaunchWords.LeftAsTheyAre(starting, named, plan.ProjectName) : LaunchWords.LeftUnseen(starting, plan.ProjectName, unseen);
     }
 
     /// <summary>The container run whose log ended by itself while it is asked whether its containers still run, which keeps

@@ -280,6 +280,14 @@
     <value>{name} was not run: it would replace {containers} of {project}, which Passenger did not make for this folder, and {why}; remove them first, or run it from the window</value>
     <comment>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</comment>
   </data>
+  <data name="MightReplace" xml:space="preserve">
+    <value>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</value>
+    <comment>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</comment>
+  </data>
+  <data name="LeftUnseen" xml:space="preserve">
+    <value>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</value>
+    <comment>The same, where the person chose not to run it.</comment>
+  </data>
   <data name="LeftAsTheyAre" xml:space="preserve">
     <value>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</value>
     <comment>A container run the person chose not to run rather than replace containers of its Compose project ({project}) Passenger did not make.</comment>

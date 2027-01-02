@@ -17,10 +17,9 @@ public partial class MainWindow
     public ConfirmDialog? ReplaceQuestion { get; private set; }
 
     /// <summary>Asks whether a container run may replace containers of its Compose project Passenger did not make for its
-    /// folder; a start stopped meanwhile closes the question, answered Cancel.</summary>
-    private async Task<bool> AskReplaceAsync(string configuration, string project, IReadOnlyList<string> containers, CancellationToken stop)
+    /// folder (<see cref="ReplaceContainersQuestion"/>); a start stopped meanwhile closes the question, answered Cancel.</summary>
+    private async Task<bool> AskReplaceAsync(ConfirmDialog question, CancellationToken stop)
     {
-        ConfirmDialog question = ReplaceContainersQuestion.Of(configuration, project, containers);
         ReplaceQuestion = question;
         try
         {

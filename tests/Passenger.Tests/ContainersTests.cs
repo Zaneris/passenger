@@ -588,6 +588,9 @@ public sealed class ContainersTests
                 Flow.Step("a Docker Compose projects own project name is its runs from reading its files to its take down",
                     () => A_Docker_Compose_projects_own_project_name_is_its_runs_from_reading_its_files_to_its_take_down(composeWindow, calls));
                 File.WriteAllText(calls, string.Empty);
+                Flow.Step("an engine that fails to say whose a projects containers are has the run ask before it makes them again",
+                    () => An_engine_that_fails_to_say_whose_a_projects_containers_are_has_the_run_ask_before_it_makes_them_again(composeWindow, engineFolder));
+                File.WriteAllText(calls, string.Empty);
                 Flow.Step("a runs Compose part comes up before the part after it starts in the Run windows console and Stop takes it down",
                     () => A_runs_Compose_part_comes_up_before_the_part_after_it_starts_in_the_Run_windows_console_and_Stop_takes_it_down(composeWindow, calls));
             }
@@ -1653,6 +1656,49 @@ public sealed class ContainersTests
             "Stop to take down the containers carrying the .dcproj's project name");
     }
 
+    /// <summary>The engine fails the look at the project's containers and would run <c>up</c> all the same: the run asks first, saying
+    /// what the engine said, and brings nothing up where the person answers Cancel, or an agent ran it; told to, it runs (#4271).</summary>
+    private static void An_engine_that_fails_to_say_whose_a_projects_containers_are_has_the_run_ask_before_it_makes_them_again(MainWindow window, string engine)
+    {
+        string calls = Path.Combine(engine, "calls");
+        string fails = Path.Combine(engine, "ps-fails");
+        string folder = ComposeProject("ctr-unseen-window-", "<DockerComposeProjectName>my-shop</DockerComposeProjectName>");
+        SwitchProject(window, Path.Combine(folder, "Shop.slnx"), "the .dcproj solution to open");
+        Assert.True(window.SelectConfiguration("docker-compose"), $"No configuration of the .dcproj: [{string.Join(", ", window.Configurations.Select(c => c.Name))}]");
+        File.WriteAllText(fails, string.Empty);
+        try
+        {
+            Task<Words?> running = window.RunAsync();
+            ConfirmDialog asked = Asked(running);
+            Assert.Contains("the engine is busy", string.Join('\n', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
+            Ui.Press(asked, "ENTER");
+            Assert.NotNull(Ui.Await(running, "Run to end once Enter answered", TimeSpan.FromMinutes(1)));
+            Assert.False(Up(), "The run answered Cancel brought its services up");
+
+            running = window.RunAsync();
+            Asked(running);
+            File.Delete(fails);
+            Ui.ClickButton(window.ReplaceQuestion!, ContainerWords.RunAllTheSame.Shown);
+            Ui.Launched(window, running, "the run told to go on to come up");
+            Assert.True(Up(), "The run told to go on brought nothing up");
+        }
+        finally
+        {
+            File.Delete(fails);
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "the run to stop");
+        }
+
+        bool Up() => File.ReadAllLines(calls).Any(c => c.Contains(" up ", StringComparison.Ordinal));
+
+        ConfirmDialog Asked(Task<Words?> running)
+        {
+            Ui.PumpUntil(() => window.ReplaceQuestion is not null || running.IsCompleted, "the run to ask about containers it couldn't see", TimeSpan.FromMinutes(1));
+            Assert.True(window.ReplaceQuestion is not null, $"The run went on with the engine failing to say whose the containers are: {(running.IsCompleted ? running.Result : null)}");
+            return DialogButtonsTests.Check(window.ReplaceQuestion!);
+        }
+    }
+
     /// <summary>A run of several parts in the folder's passenger-runs.json whose Compose part names the project's compose file:
     /// Run brings its services up as the folder's container run (its .dcproj's project name kept) before the command after it
     /// starts, the Compose part's tab the Run window's own console with its log followed, and Stop takes its containers down
@@ -2008,6 +2054,9 @@ public sealed class ContainersTests
             $"  context) echo '[{{\"Name\":\"remote\",\"Endpoints\":{{\"docker\":{{\"Host\":\"{host}\"}}}}}}]'; exit 0 ;;",
             "  info) echo '{\"SecurityOptions\":[\"name=seccomp,profile=builtin\"]}'; exit 0 ;;",
             $"  events) {Wait} ;;",
+            "  ps) if [ -f \"$here/ps-fails\" ]; then echo 'the engine is busy' >&2; exit 1; fi ;;",
+            "esac",
+            "case \"$1\" in",
             "  ps|network) if [ -f \"$here/up\" ]; then case \" $* \" in *\" -q \"*|*\" -aq \"*) if [ \"$1\" = ps ]; then echo c0ffee000001; else echo beef00000001; fi ;; esac; fi; exit 0 ;;",
             "  compose) ;;",
             "  *) exit 0 ;;",

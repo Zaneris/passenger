@@ -99,6 +99,10 @@ public sealed class DialogButtonsTests : IDisposable
             Task<bool> replaced = replace.ShowDialog<bool>(window);
             Ui.Press(Check(Keyed(replace)), "ENTER");
             Assert.False(Ui.Await(replaced, "the replace question answered by Enter"), "Enter on the question before replacing containers Passenger did not make replaced them");
+            ConfirmDialog unseen = Passenger.App.Containers.ReplaceContainersQuestion.OfUnseen("Compose: compose.yaml", "shop", Passenger.Core.Words.Verbatim("the engine is busy"));
+            replaced = unseen.ShowDialog<bool>(window);
+            Ui.Press(Check(Keyed(unseen)), "ENTER");
+            Assert.False(Ui.Await(replaced, "the question of containers not seen answered by Enter"), "Enter on the question of containers the engine didn't tell of ran on");
 
             // A question with no default on purpose (a host key to trust) opens on what does not agree, lasting or not.
             foreach (bool lasting in new[] { true, false })

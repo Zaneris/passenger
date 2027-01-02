@@ -322,6 +322,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{configuration} substituiria {containers} do projeto do Compose {project}: o Compose o cria de novo com as configurações do Passenger para esta execução.} many {{configuration} substituiria {containers} do projeto do Compose {project}: o Compose os cria de novo com as configurações do Passenger para esta execução.} other {{configuration} substituiria {containers} do projeto do Compose {project}: o Compose os cria de novo com as configurações do Passenger para esta execução.}}</target>
         <note>The question's first paragraph: {containers} lists the containers, {count} how many.</note>
       </trans-unit>
+      <trans-unit id="NotSeenTitle">
+        <source>Some of the containers may be your own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alguns dos contêineres podem ser seus</target>
+        <note>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</note>
+      </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} cria de novo os contêineres do projeto do Compose {project} com as configurações do Passenger para esta execução. Não foi possível ver se algum deles é seu: {why}</target>
+        <note>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSame">
+        <source>Run All the Same</source>
+        <target state="translated" state-qualifier="leveraged-mt">Executar mesmo assim</target>
+        <note>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</note>
+      </trans-unit>
+      <trans-unit id="RunAllTheSameThen">
+        <source>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“Executar mesmo assim” executa a configuração, e os contêineres dela passam a ser da execução: “Parar” os remove. “Cancelar” não executa nada e os deixa como estão.</target>
+        <note>The question's second paragraph, on what each answer does.</note>
+      </trans-unit>
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
         <target state="translated" state-qualifier="leveraged-mt">Substituir</target>

@@ -268,6 +268,22 @@
     <value>{count, plural, one {{configuration} would replace {containers} of the Compose project {project}: Compose makes it again with Passenger's settings for this run.} other {{configuration} would replace {containers} of the Compose project {project}: Compose makes them again with Passenger's settings for this run.}}</value>
     <comment>The question's first paragraph: {containers} lists the containers, {count} how many.</comment>
   </data>
+  <data name="NotSeenTitle" xml:space="preserve">
+    <value>Some of the containers may be your own</value>
+    <comment>The title of the question before a run whose Compose project may have containers of the person's own, where the engine didn't say.</comment>
+  </data>
+  <data name="MightReplace" xml:space="preserve">
+    <value>{configuration} makes the containers of the Compose project {project} again with Passenger's settings for this run. Whether any of them are yours couldn't be seen: {why}</value>
+    <comment>The question's first paragraph where the engine didn't say whose the containers are; {why} the engine's own words.</comment>
+  </data>
+  <data name="RunAllTheSame" xml:space="preserve">
+    <value>Run All the Same</value>
+    <comment>The button that agrees to that question (Cancel is its default); RunAllTheSameThen names it.</comment>
+  </data>
+  <data name="RunAllTheSameThen" xml:space="preserve">
+    <value>Run All the Same runs it, and its containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.</value>
+    <comment>The question's second paragraph, on what each answer does.</comment>
+  </data>
   <data name="ReplaceThem" xml:space="preserve">
     <value>Replace Them</value>
     <comment>The button that agrees to the question asked where a container run would replace containers Passenger did not make for the folder (Cancel is its default); ReplaceThenRun names it.</comment>

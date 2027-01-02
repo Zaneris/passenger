@@ -337,6 +337,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Запуск «{name}» отменён. Он заменил бы контейнеры проекта {project} ({containers}), которые Passenger не создавал для этой папки. Нельзя запросить подтверждение, поскольку {why}. Сначала удалите эти контейнеры или запустите конфигурацию из окна Passenger.</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
+      <trans-unit id="MightReplace">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen}), and {why}; run it again, or from the window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск «{name}» отменён: не удалось узнать, есть ли среди контейнеров проекта {project} ваши ({unseen}). Нельзя запросить подтверждение, поскольку {why}. Запустите конфигурацию ещё раз или из окна Passenger.</target>
+        <note>A container run whose engine didn't say whose its Compose project's containers are ({unseen}: the engine's words), where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
+      </trans-unit>
+      <trans-unit id="LeftUnseen">
+        <source>{name} was not run: whether containers of {project} are your own couldn't be seen ({unseen})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск «{name}» отменён: не удалось узнать, есть ли среди контейнеров проекта {project} ваши ({unseen})</target>
+        <note>The same, where the person chose not to run it.</note>
+      </trans-unit>
       <trans-unit id="LeftAsTheyAre">
         <source>{name} was not run: {containers} of {project}, which Passenger did not make for this folder, were left as they are</source>
         <target state="translated" state-qualifier="leveraged-mt">Запуск «{name}» отменён. Контейнеры проекта {project} ({containers}), которые Passenger не создавал для этой папки, остались без изменений.</target>
