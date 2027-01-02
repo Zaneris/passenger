@@ -404,13 +404,19 @@ public static class FeedSignIns
     /// <summary>Who the person's own account is among those a feed is sent; no user name holds a NUL.</summary>
     internal const string OwnAccount = "\0own";
 
+    /// <summary>What stands for the credentials a provider gave anew, once a feed refused those too: none is asked for again until
+    /// the person refreshes.</summary>
+    internal const string GivenAnew = "\0anew";
+
     private static readonly ConcurrentDictionary<string, bool> Refusals = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, bool> Taken = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Turns = new(StringComparer.Ordinal);
 
-    /// <summary>Forgets what every feed refused and took, so each tries its credentials again: the person's Refresh.</summary>
+    /// <summary>Forgets what every feed refused and took, and what credential providers gave, so each tries its credentials again:
+    /// the person's Refresh.</summary>
     public static void Forget()
     {
+        CredentialProviders.Default.Forget();
         Refusals.Clear();
         Taken.Clear();
     }
@@ -569,56 +575,76 @@ public sealed class FeedClient
 
     /// <summary>The feed's answer once what it has not refused this session signs in, in the feed's turn: the credentials
     /// held (a nuget.config's, or a provider's given before), else the person's own account where the folder is trusted, else
-    /// a credential provider's. Each the feed refuses is remembered (<see cref="FeedSignIns"/>), and its refusal thrown.</summary>
+    /// a credential provider's, asked anew once where the feed refuses what it gave. Each the feed refuses is remembered
+    /// (<see cref="FeedSignIns"/>), and its refusal thrown.</summary>
     private async Task<HttpResponseMessage> SignInTurnAsync(Uri url, FeedCredentials? asked, string[] ways, CancellationToken cancel)
     {
-        FeedCredentials? retry = Volatile.Read(ref credentials);
-        if (retry is not null && FeedSignIns.Refused(Index, retry.Who))
+        FeedCredentials? held = Volatile.Read(ref credentials);
+        bool refused = held is not null && FeedSignIns.Refused(Index, held.Who);
+        if (refused && configured)
         {
-            // Refused before: nothing more is tried with them, nor a provider asked again, until the person refreshes.
-            throw new FeedUnanswered(configured ? NuGetWords.ConfiguredRefused(Words.Verbatim(Name)) : NuGetWords.GivenRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
+            // Refused before: nothing more is tried with them until the person refreshes.
+            throw Refused();
         }
-        if (retry is null || retry == asked)
+        FeedCredentials? sent = held;
+        if (held is null || held == asked || refused)
         {
-            NetworkCredential? account = retry is not null ? retry.Account()
-                : TakesAccount && !FeedSignIns.Refused(Index, FeedSignIns.OwnAccount) ? CredentialCache.DefaultNetworkCredentials : null;
-            string[] tried = [.. ways.Where(w => retry?.For(w) != false)];
-            if (await SignInAsync(url, account, tried, retry, cancel) is { } signing)
+            if (!refused)
             {
-                return signing;
+                NetworkCredential? account = held is not null ? held.Account()
+                    : TakesAccount && !FeedSignIns.Refused(Index, FeedSignIns.OwnAccount) ? CredentialCache.DefaultNetworkCredentials : null;
+                string[] tried = [.. ways.Where(w => held?.For(w) != false)];
+                if (await SignInAsync(url, account, tried, held, cancel) is { } signing)
+                {
+                    return signing;
+                }
+                if (held is not null || account is not null && tried.Length > 0)
+                {
+                    FeedSignIns.Refuse(Index, held?.Who ?? FeedSignIns.OwnAccount);
+                }
+                if (configured)
+                {
+                    throw Refused();
+                }
             }
-            if (retry is not null || account is not null && tried.Length > 0)
-            {
-                FeedSignIns.Refuse(Index, retry?.Who ?? FeedSignIns.OwnAccount);
-            }
-            if (configured)
-            {
-                throw new FeedUnanswered(NuGetWords.ConfiguredRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
-            }
-            retry = await Providers.GetAsync(Index, isRetry: retry is not null, cancel)
+            sent = await Providers.GetAsync(Index, isRetry: false, cancel)
                 ?? throw new FeedUnanswered(NuGetWords.NeedsCredentials(Words.Verbatim(Name), Withheld ?? (ways.Length == 0 || AccountFor is null ? NuGetWords.NoneInConfig
                     : TakesAccount ? NuGetWords.AccountRefused : NuGetWords.AccountUntrusted)), HttpStatusCode.Unauthorized);
-            Volatile.Write(ref credentials, retry);
-            if (FeedSignIns.Refused(Index, retry.Who))
+            Volatile.Write(ref credentials, sent);
+        }
+        // What a provider gave before may have run out since: refused, it is asked once more, past that.
+        bool anew = false;
+        while (true)
+        {
+            if (!FeedSignIns.Refused(Index, sent!.Who))
             {
-                throw new FeedUnanswered(NuGetWords.GivenRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
+                HttpResponseMessage response = await SendAsync(http, url, sent, cancel);
+                if (response.StatusCode != HttpStatusCode.Unauthorized)
+                {
+                    Took(sent);
+                    return response;
+                }
+                ways = Ways(response);
+                response.Dispose();
+                if (await SignInAsync(url, sent.Account(), [.. ways.Where(sent.For)], sent, cancel) is { } signed)
+                {
+                    return signed;
+                }
+                FeedSignIns.Refuse(Index, sent.Who);
             }
+            if (configured || anew || FeedSignIns.Refused(Index, FeedSignIns.GivenAnew)
+                || await Providers.GetAsync(Index, isRetry: true, cancel) is not { } given || FeedSignIns.Refused(Index, given.Who))
+            {
+                FeedSignIns.Refuse(Index, FeedSignIns.GivenAnew);
+                throw Refused();
+            }
+            anew = true;
+            sent = given;
+            Volatile.Write(ref credentials, sent);
         }
-        HttpResponseMessage response = await SendAsync(http, url, retry, cancel);
-        if (response.StatusCode != HttpStatusCode.Unauthorized)
-        {
-            Took(retry);
-            return response;
-        }
-        ways = Ways(response);
-        response.Dispose();
-        if (await SignInAsync(url, retry.Account(), [.. ways.Where(retry.For)], retry, cancel) is { } signed)
-        {
-            return signed;
-        }
-        FeedSignIns.Refuse(Index, retry.Who);
-        throw new FeedUnanswered(NuGetWords.GivenRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
     }
+
+    private FeedUnanswered Refused() => new(configured ? NuGetWords.ConfiguredRefused(Words.Verbatim(Name)) : NuGetWords.GivenRefused(Words.Verbatim(Name)), HttpStatusCode.Unauthorized);
 
     /// <summary>The feed's answer through the client an account signed in with; null where none has (or the person's own
     /// account no longer may), or where its handler signed in again and was refused, the account then not tried again.</summary>

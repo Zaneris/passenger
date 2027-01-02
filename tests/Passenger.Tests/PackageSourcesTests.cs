@@ -454,6 +454,11 @@ public sealed class CredentialProviderTests : NuGetFeedsFolder
             t.A_feed_without_credentials_in_its_nuget_config_gets_them_from_a_credential_provider();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<CredentialProviderTests>("a token that ran out has its credential provider asked anew once and again on Refresh", t =>
+        {
+            t.A_token_that_ran_out_has_its_credential_provider_asked_anew_once_and_again_on_refresh();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<CredentialProviderTests>("a credential provider writing what is no message fails what is asked after it saying so", t =>
         {
             t.A_credential_provider_writing_what_is_no_message_fails_what_is_asked_after_it_saying_so();
@@ -486,6 +491,55 @@ public sealed class CredentialProviderTests : NuGetFeedsFolder
         finally
         {
             Environment.SetEnvironmentVariable("PATH", was);
+        }
+    }
+
+    /// <summary>A window opened once the token the provider gave has run out has the provider asked for another, past what it gave,
+    /// and finds the feed's packages; where that one is refused too the provider is asked no more until the person's Refresh,
+    /// which asks it as at first.</summary>
+    private void A_token_that_ran_out_has_its_credential_provider_asked_anew_once_and_again_on_refresh()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The stand-in credential provider is a shell script, and Windows runs no shell script as a program");
+            return;
+        }
+        File.WriteAllText(config, Config(withCredentials: false));
+        feed.Accept("provided", "token-one");
+        string? was = OnPath(Provider("provided", "token-one", anew: "token-two"));
+        try
+        {
+            Finds("with the first token");
+            feed.Accept("provided", "token-two");
+            Finds("once the first token had run out");
+
+            feed.Accept("provided", "token-three");
+            MainWindow window = Open();
+            NuGetView nuget = window.NuGet;
+            nuget.ChosenFeed = "private";
+            nuget.Query = "passenger";
+            Ui.Await(nuget.RefreshAsync(), "the private feed searched with both tokens run out");
+            Assert.True(nuget.Rows.Count == 0, $"With both tokens run out the private feed found [{string.Join(", ", Ids(nuget))}]");
+            File.Delete(Path.Combine(folder, "plugins", "nuget-plugin-passenger-tests"));
+            OnPath(Provider("provided", "token-three"));
+            Ui.Await(nuget.RefreshAsync(), "the private feed searched again");
+            Assert.True(nuget.Rows.Count == 0, "A feed that refused the token given anew had its provider asked a third time, which may cost the person their account");
+            Ui.Await(nuget.RefreshAskedAsync(), "Refresh");
+            Ui.WaitFor(() => Ids(nuget).SequenceEqual(["Passenger.Private"]), () => $"Refresh to have the provider asked as at first: [{string.Join(", ", Ids(nuget))}]; {nuget.Status}");
+            window.Close();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PATH", was);
+        }
+
+        void Finds(string when)
+        {
+            MainWindow window = Open();
+            window.NuGet.ChosenFeed = "private";
+            Search(window.NuGet, "passenger");
+            Assert.True(Ids(window.NuGet).SequenceEqual(["Passenger.Private"]), $"The private feed {when} found [{string.Join(", ", Ids(window.NuGet))}]; {window.NuGet.Status}");
+            window.Close();
         }
     }
 
@@ -539,8 +593,9 @@ public sealed class CredentialProviderTests : NuGetFeedsFolder
 
     /// <summary>A credential provider as NuGet's plugin protocol has one, its own handshake included: a JSON message a line
     /// on its input, each request answered by its id; it says it authenticates and gives the feed's user and
-    /// password. A line <paramref name="afterHandshake"/> gives is written after its handshake's answer.</summary>
-    private static string Provider(string user, string password, string? afterHandshake = null) => $$$"""
+    /// password, or <paramref name="anew"/> where it is asked past what it gave. A line <paramref name="afterHandshake"/> gives is
+    /// written after its handshake's answer.</summary>
+    private static string Provider(string user, string password, string? afterHandshake = null, string? anew = null) => $$$"""
         #!/bin/sh
         while IFS= read -r line; do
           id=$(printf '%s' "$line" | sed -n 's/.*"RequestId":"\([^"]*\)".*/\1/p')
@@ -550,7 +605,9 @@ public sealed class CredentialProviderTests : NuGetFeedsFolder
           case "$method" in
             Handshake) payload='{"ResponseCode":"Success","ProtocolVersion":"2.0.0"}' ;;
             GetOperationClaims) payload='{"Claims":["Authentication"]}' ;;
-            GetAuthenticationCredentials) payload='{"ResponseCode":"Success","Username":"{{{user}}}","Password":"{{{password}}}","AuthenticationTypes":["Basic"]}' ;;
+            GetAuthenticationCredentials)
+              case "$line" in *'"IsRetry":true'*) password='{{{anew ?? password}}}' ;; *) password='{{{password}}}' ;; esac
+              payload='{"ResponseCode":"Success","Username":"{{{user}}}","Password":"'"$password"'","AuthenticationTypes":["Basic"]}' ;;
             Close) exit 0 ;;
             *) payload='{"ResponseCode":"Success"}' ;;
           esac

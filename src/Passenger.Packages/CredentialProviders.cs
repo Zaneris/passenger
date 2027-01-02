@@ -18,6 +18,9 @@ public sealed class CredentialProviders
 
     public static CredentialProviders Default { get; } = new();
 
+    /// <summary>Lets go of what the providers gave, so each is asked again.</summary>
+    public void Forget() => given.Clear();
+
     /// <summary>Credentials for a feed from the first provider that gives any; a retry asks again, past what was given.</summary>
     public async Task<FeedCredentials?> GetAsync(Uri feed, bool isRetry, CancellationToken cancel)
     {
