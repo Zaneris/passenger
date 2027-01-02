@@ -43,6 +43,8 @@ public sealed class ContainerOverrideTests : IDisposable
     {
         const string Calls = "{ \"runtimeOptions\": { \"tfm\": \"net10.0\" } }";
         const string CallsNone = "{ \"runtimeOptions\": { \"tfm\": \"net10.0\", \"configProperties\": { \"System.StartupHookProvider.IsSupported\": false } } }";
+        // The hook is built for .NET 8: an older runtime that were given it would end at its start.
+        Assert.Equal([8, 9, 10, 11], Enumerable.Range(5, 7).Where(major => Passenger.App.Debugging.UpdateHandlerHook.Loads($"net{major}.0")));
         EngineState docker = Engine(podman: false, rootless: false);
         foreach ((string name, string? config, EngineState engine, ContainerMode mode, bool hooked) in ((string, string?, EngineState, ContainerMode, bool)[])[
             ("a build that calls startup hooks", Calls, docker, ContainerMode.Fast, true),
