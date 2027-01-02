@@ -153,6 +153,9 @@ public sealed class TerminalRun : INamedRun
         ended.TrySetResult(-1);
     }
 
+    /// <summary>Its tab was closed before the program started, which it then didn't.</summary>
+    public void NeverStarted() => ended.TrySetResult(-1);
+
     /// <summary>The program has ended, its last output on the screen: its tab says so with its exit code, below what it
     /// wrote.</summary>
     public void OnExited(int code)

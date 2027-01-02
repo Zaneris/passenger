@@ -191,7 +191,8 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     {
         UiThread.Check();
         bool agents = AgentAsks.Beside;
-        TerminalTab? held = agents && view.IsFocused ? ActiveTab : null;
+        bool keysStay = agents && view.IsFocused;
+        TerminalTab? held = keysStay ? ActiveTab : null;
         int at = tabs.Count;
         if (tabs.FirstOrDefault(t => t.HasEnded && t.Name == name && t != held) is { } ended)
         {
@@ -203,11 +204,11 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         Run.TerminalRun run = new(name, session, start);
         TerminalTab tab = new(session, name, run, title);
         tabs.Insert(at, tab);
-        if (held is null)
+        if (!keysStay)
         {
             Show(tab, focus: !agents);
         }
-        if (held is null && view.Bounds.Width <= 0)
+        if (!keysStay && view.Bounds.Width <= 0)
         {
             // The window just shown: the view is laid out, and the screen takes its size, before the program draws.
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => view.Session = session, Avalonia.Threading.DispatcherPriority.Loaded);
@@ -228,7 +229,14 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
             run.Failed(problem);
             throw new Run.LaunchException(problem);
         }
-        run.Started(session.ProcessId ?? 0);
+        if (session.ProcessId is int process)
+        {
+            run.Started(process);
+        }
+        else
+        {
+            run.NeverStarted();
+        }
         return run;
     }
 
@@ -434,6 +442,8 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     [VerbatimWords("the name the tab is known by, its title said in the person's language")]
     public const string AgentShellName = "Agent Shell";
 
+    private static bool IsAgentShell(TerminalTab tab) => tab.Run is null && tab.Name == AgentShellName;
+
     /// <summary>How long the agents' shell is given to prompt as it starts.</summary>
     private static readonly TimeSpan AgentPromptLimit = TimeSpan.FromSeconds(20);
 
@@ -446,27 +456,29 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
 
     /// <summary>The shell agents' commands run in, at its first prompt, in the window's one tab of it: the one running or
     /// starting, else one started in the open folder, in place of one that could not start; shown with the keys only where
-    /// <paramref name="show"/> says (an agent's own IDE), else shown only while no tab is, the keys left where they are. Its
+    /// <paramref name="show"/> says (an agent's own IDE), else shown only while no tab is and the person hasn't the keys here, the keys left where they are. Its
     /// problem is why it could not start, or ended before it prompted, else null.</summary>
     public Task<(TerminalSession Shell, string? Problem)> AgentShellAsync(bool show)
     {
         UiThread.Check();
-        int at = tabs.Count;
-        if (agents is { } own && tabs.IndexOf(own.Tab) is int index and >= 0)
+        if (agents is { } own && tabs.Contains(own.Tab) && (!own.Ready.IsCompleted || own.Tab.Session.IsRunning))
         {
-            if (!own.Ready.IsCompleted || own.Tab.Session.IsRunning)
-            {
-                return own.Ready;
-            }
-            // One that could not start keeps its tab, saying why, until the next start takes its place.
-            at = index;
+            return own.Ready;
+        }
+        int at = tabs.Count;
+        bool keysStay = !show && view.IsFocused;
+        TerminalTab? held = keysStay ? ActiveTab : null;
+        // One that ended, or could not start and says why, keeps its tab until the next start takes its place: never one the person has the keys in.
+        if (tabs.FirstOrDefault(t => IsAgentShell(t) && t != held) is { } ended)
+        {
+            at = tabs.IndexOf(ended);
             tabs.RemoveAt(at);
-            IdeErrors.Observe(own.Tab.Session.DisposeAsync().AsTask());
+            IdeErrors.Observe(ended.Session.DisposeAsync().AsTask());
         }
         TerminalSession session = new(view.Session?.Screen.Columns ?? 120, view.Session?.Screen.Rows ?? 30);
         TerminalTab tab = new(session, AgentShellName, title: ToolWindowWords.AgentShell);
         tabs.Insert(at, tab);
-        if (show || ActiveTab is null)
+        if (show || ActiveTab is null && !keysStay)
         {
             Show(tab, focus: show);
         }
@@ -636,7 +648,8 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         if (tab.IsActive)
         {
-            Show(tabs[Math.Min(index, tabs.Count - 1)], keys);
+            // The agents' shell only where nothing else is left: what the person types on would go to it.
+            Show(tabs.Skip(index).Concat(tabs.Take(index).Reverse()).OrderBy(IsAgentShell).First(), keys);
         }
     }
 

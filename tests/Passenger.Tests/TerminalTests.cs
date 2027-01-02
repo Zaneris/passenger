@@ -50,7 +50,74 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("a log three times the scrollback costs the window no more for each line than one just past it", t => t.A_log_three_times_the_scrollback_costs_the_window_no_more_for_each_line_than_one_just_past_it());
         Flow.StepApart<TerminalTests>("a log in colour streaming up the screen costs a frame what one changed row does", t => t.A_log_in_colour_streaming_up_the_screen_costs_a_frame_what_one_changed_row_does());
         Flow.StepApart<TerminalTests>("copy on selection copies a finished drag only when enabled", t => t.Copy_on_selection_copies_a_finished_drag_only_when_enabled());
+        Flow.StepApart<TerminalTests>("the keys a person has in the terminal never go to an agent's shell", t => t.The_keys_a_person_has_in_the_terminal_never_go_to_an_agents_shell());
+        Flow.StepApart<TerminalTests>("a tab closed before its shell has started leaves none running", t => t.A_tab_closed_before_its_shell_has_started_leaves_none_running());
         Flow.StepApart<TerminalTests>("the terminal draws the configured cursor shape", t => t.The_terminal_draws_the_configured_cursor_shape(CursorShape.Bar, false, true, false));
+    }
+
+    /// <summary>The Agent Shell ends with the person's keys in it: the agents' next one comes behind its ended tab, which keeps
+    /// them, and takes its place once they are elsewhere; and a person's shell that ends leaves the keys to another of
+    /// theirs, past an Agent Shell beside it (#4174).</summary>
+    private void The_keys_a_person_has_in_the_terminal_never_go_to_an_agents_shell()
+    {
+        InFolder(folder =>
+        {
+            (MainWindow window, TerminalSession persons) = Open(folder);
+            TerminalPanel panel = window.TerminalPanel;
+            TerminalSession first = AgentShell();
+            TerminalTab ended = panel.Tabs.Single(t => t.Session == first);
+            Choose(ended);
+            first.Write("exit\r");
+            Ui.WaitFor(() => ended.HasEnded, "the Agent Shell to end under the person's keys");
+
+            TerminalSession second = AgentShell();
+            window.KeyTextInput("persons-words");
+            second.Write("echo agents-words\r");
+            WaitForScreen(window, second, _ => Screen(second).Contains("agents-words", StringComparison.Ordinal), "the agent's own command in its new shell");
+            Assert.True(panel.ActiveTab == ended && !Screen(second).Contains("persons-words", StringComparison.Ordinal),
+                $"What the person typed went to the agent's new shell, {panel.ActiveTab?.Name} shown:\n{Screen(second)}");
+
+            Choose(panel.Tabs.Single(t => t.Session == persons));
+            second.Write("exit\r");
+            Ui.WaitFor(() => panel.AgentShell is null, "the Agent Shell to end behind the person's tab");
+            TerminalSession third = AgentShell();
+            Assert.Equal(third, Assert.Single(panel.Tabs, t => t.Name == TerminalPanel.AgentShellName).Session);
+
+            TerminalSession other = Ui.Await(panel.NewSessionAsync(), "another shell of the person's", TimeSpan.FromMinutes(1));
+            Choose(panel.Tabs.Single(t => t.Session == persons));
+            persons.Write("exit\r");
+            Ui.WaitFor(() => panel.Tabs.All(t => t.Session != persons), "the person's shell to end");
+            Assert.True(panel.Active == other, $"The keys of a person's shell that ended went to {panel.ActiveTab?.Name}, not to their other shell");
+            window.Close();
+
+            TerminalSession AgentShell()
+            {
+                (TerminalSession shell, string? problem) = Ui.Await(panel.AgentShellAsync(show: false), "the Agent Shell to start", TimeSpan.FromMinutes(1));
+                Assert.Null(problem);
+                return shell;
+            }
+
+            void Choose(TerminalTab tab)
+            {
+                Ui.Click(window.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext == tab));
+                Ui.WaitFor(() => panel.ActiveTab == tab && panel.View.IsFocused, $"the keys to go to {tab.Name}");
+            }
+        });
+    }
+
+    /// <summary>A new tab closed at once, its shell yet to start, leaves no shell running (#4174).</summary>
+    private void A_tab_closed_before_its_shell_has_started_leaves_none_running()
+    {
+        InFolder(folder =>
+        {
+            (MainWindow window, TerminalSession persons) = Open(folder);
+            Task<TerminalSession> coming = window.TerminalPanel.NewSessionAsync();
+            Assert.True(window.TerminalPanel.CloseTab(), "The new tab did not close");
+            TerminalSession closed = Ui.Await(coming, "the closed tab's start to end", TimeSpan.FromMinutes(1));
+            Assert.True(closed is { ProcessId: null, IsRunning: false }, $"The shell of a tab closed before it started runs, as process {closed.ProcessId}");
+            Assert.True(persons.IsRunning && window.TerminalPanel.Active == persons, "The close of the new tab took the person's shell");
+            window.Close();
+        });
     }
 
     private void The_terminal_draws_the_configured_cursor_shape(CursorShape style, bool centre, bool left, bool bottom)
