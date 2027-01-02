@@ -153,6 +153,23 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element is { Type: "Button", Name: "Added" }), "the Live Visual Tree to show the button added");
             Shows(app, shell);
 
+            // Lines typed above a control and not applied, then applied: choosing it goes to where it is now, both times.
+            window.ApplySettings(window.Settings with { XamlWorkspace = true });
+            Ui.Settle();
+            int button = DeleteLine(window);
+            window.EditorArea.CodeEditor.GoTo(new TextPosition(button - 1, window.EditorArea.CodeEditor.Document.Snapshot.GetLine(button - 1).Length));
+            Ui.Press(window, "Enter");
+            Ui.Press(window, "Enter");
+            Assert.Equal(button + 2, DeleteLine(window));
+            ChosenGoesToItsXaml(window, "typed above it and not applied");
+            before = window.Debugger.LastApplied;
+            Ui.Run(window, AppActions.SaveAll);
+            HotReloadOutcome moved = Said(window, before);
+            Assert.True(moved.Result == HotReloadResult.Applied, $"The lines added above Delete did not apply: {moved.Said}");
+            ChosenGoesToItsXaml(window, "added above it and applied");
+            window.ApplySettings(window.Settings with { XamlWorkspace = false });
+            Ui.Settle();
+
             Typing.Replace(window, Pin, $"<TextBlok Text=\"typo\" />\n{Pin}");
             before = window.Debugger.LastApplied;
             Ui.Run(window, AppActions.SaveAll);
@@ -179,6 +196,33 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
         {
             End(window);
         }
+    }
+
+    /// <summary>The line of the window's Delete button in the editor's text, from zero.</summary>
+    private static int DeleteLine(MainWindow window)
+    {
+        TextSnapshot text = window.EditorArea.CodeEditor.Document.Snapshot;
+        return text.GetPosition(text.ToString().IndexOf("<Button x:Name=\"Delete\"", StringComparison.Ordinal)).Line;
+    }
+
+    /// <summary>Delete chosen in the Live Visual Tree puts the caret on its element, and its source link goes there, with lines
+    /// <paramref name="added"/> (#4277).</summary>
+    private static void ChosenGoesToItsXaml(MainWindow window, string added)
+    {
+        LiveTreeView tree = window.LiveTree;
+        foreach (string name in (string[])["Greeting", "Delete"])
+        {
+            // The caret's own element, chosen once it has rested, comes before the person's choice.
+            Ui.Settle();
+            tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == name);
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == name, () => $"{name}'s details, lines {added} (shown: {window.LiveDetails.Details?.Name}; chosen: {(tree.Tree.SelectedItem as LiveTreeRow)?.Element.Name})");
+        }
+        Ui.Settle();
+        int line = DeleteLine(window);
+        Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line, $"With lines {added}, Delete chosen put the caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not {line + 1}");
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(0, 0));
+        Ui.Click(window.LiveDetails.GoToSource!);
+        Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line, $"With lines {added}, Delete's source link went to line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not {line + 1}");
     }
 
     /// <summary>Under Run, with no debugger, a save of the window's XAML puts the edits into the running window, said in the

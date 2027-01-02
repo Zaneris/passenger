@@ -339,7 +339,7 @@ public sealed partial class LiveTreeController
         }
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
         List<Words> failed = [.. live.Bindings.Where(failure => failure.Place is { } place && Path.GetFileName(place.File) == Path.GetFileName(source.File)
-            && AppPlaces.InEditor(place, texts) is { } at && at.Line == source.Line && PathNames.Same(at.File, source.File)).Select(BindingErrors.Stopped)];
+            && AppPlaces.InEditor(live.Xaml?.InTextNow(place) ?? place, texts) is { } at && at.Line == source.Line && PathNames.Same(at.File, source.File)).Select(BindingErrors.Stopped)];
         if (reloadProblems.Count > 0 && TagLines(source, texts) is (int first, int last))
         {
             failed.AddRange(reloadProblems.Where(p => PathNames.Same(p.Path!, source.File) && p.Position.Line >= first && p.Position.Line <= last)
@@ -1338,7 +1338,7 @@ public sealed partial class LiveTreeController
             ElementDetails details = await live.DetailsAsync(id);
             if (ask == detailAsks && app == live)
             {
-                ShowDetails(AppPlaces.InEditor(details, parts.Editors), null);
+                ShowDetails(AppPlaces.InEditor(details, parts.Editors, live as LiveApp), null);
                 detailsView?.ShowRead((live as Godot.GodotGame)?.RanByReading(id));
                 watchedShown = WatchedNow();
                 ShowKeepAll();

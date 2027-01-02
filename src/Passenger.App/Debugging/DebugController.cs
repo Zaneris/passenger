@@ -4081,7 +4081,7 @@ public sealed partial class DebugController : IDisposable
                 if ((await session.StackTraceAsync(thread)).FirstOrDefault() is { } changed
                     && ChangeSaid(await session.EvaluateAsync("said", changed, EvaluateContexts.Watch)) is { } said)
                 {
-                    propertyChange = AppPlaces.At(said.Said, SetAt(await session.EvaluateAsync("setAt", changed, EvaluateContexts.Watch)), CSharp.ServerPlaces.Texts(editors));
+                    propertyChange = AppPlaces.At(said.Said, InTextNow(session, SetAt(await session.EvaluateAsync("setAt", changed, EvaluateContexts.Watch))), CSharp.ServerPlaces.Texts(editors));
                 }
             }
             catch (DapException)
@@ -4192,6 +4192,7 @@ public sealed partial class DebugController : IDisposable
         {
             return null;
         }
+        failure = failure with { Place = InTextNow(session, failure.Place) };
         BindingErrors.FailureFile? file = failure.Place is { } at ? await BindingErrors.FileAsync(at.File, editors.Documents) : null;
         SourcePlace? element = failure.Place is { } place ? AppPlaces.InEditor(place, _ => file?.Text) : null;
         return new BindingStop(BindingErrors.Problem(failure, file), error.Result, error.Type, error.VariablesReference)
@@ -4199,6 +4200,10 @@ public sealed partial class DebugController : IDisposable
             Xaml = element is null ? null : string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(element.File)}:{element.Line}:{element.Column}"),
         };
     }
+
+    /// <summary>A place a session's app tells of its XAML, as it is in the file's text now.</summary>
+    private SourcePlace? InTextNow(DebugSession session, SourcePlace? place) =>
+        place is not null && view.Sessions.FirstOrDefault(t => t.Session == session)?.App?.Xaml is { } xaml ? xaml.InTextNow(place) : place;
 
     /// <summary>The members behind a reference: those of <c>$bindingError</c> with its Xaml, which the app wrote at its XAML
     /// compiler's line, at the editor's (<see cref="BindingStop.Xaml"/>).</summary>
@@ -5364,10 +5369,6 @@ public sealed partial class DebugController : IDisposable
             view.ShowPlacesAgain();
         }
     }
-
-    /// <summary>Where a built line (from zero) of a file is now, while a session runs: what the program's records of its build
-    /// (an app's XAML places) are read against.</summary>
-    public int CurrentLine(string path, int line) => Current(path, line);
 
     /// <summary>The built place (line and column from zero, as the compiler counted them) a place in a file now has: through
     /// the edits since the build while a session runs, else in the file's text as it is.</summary>

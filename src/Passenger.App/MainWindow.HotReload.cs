@@ -104,7 +104,7 @@ public partial class MainWindow
                 {
                     foreach (InspectedApp inspected in session.Inspecting)
                     {
-                        inspected.App.Xaml?.Edited(document.Path, change.Before);
+                        inspected.App.Xaml?.Edited(document.Path, change);
                     }
                     FollowXamlWaiting();
                 }

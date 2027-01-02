@@ -1,4 +1,6 @@
 using Passenger.App.CSharp;
+using Passenger.Core;
+using Passenger.Inspector;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -188,6 +190,23 @@ public sealed class BuiltLines
     {
         TextPosition built = Compiled(path) is { } lines ? lines.Text.GetPosition(lines.OffsetOf(line, column)) : new TextPosition(line, column);
         return files.TryGetValue(path, out Lines? edited) ? built with { Line = edited.ToCurrent(built.Line) } : built;
+    }
+
+    /// <summary>A place an app reports of its XAML (line and column from one, as its compiler counts them) as its compiler
+    /// would count it in the file's text now: what the app reports is then read in that text as if made from it.</summary>
+    public SourcePlace InTextNow(SourcePlace place)
+    {
+        if (place.Line <= 0 || files.Count == 0 || !ServerPlaces.CountedAsXml(place.File))
+        {
+            return place;
+        }
+        string path = FoundPaths.Canonical(place.File);
+        if (!files.ContainsKey(path))
+        {
+            return place;
+        }
+        LspPosition now = ServerPlaces.CompiledPositionOf(path, texts(path), ToCurrent(path, place.Line - 1, Math.Max(0, place.Column - 1)));
+        return place with { Line = now.Line + 1, Column = now.Character + 1 };
     }
 
     /// <summary>The built line (from zero, the compiler's) a line of a file was; for one written since, the built line its

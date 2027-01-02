@@ -368,12 +368,13 @@ public partial class MainWindow
         return found.FirstOrDefault(d => d.Severity == XamlSeverity.Error && d.Range.Start < attribute.End && d.Range.End > attribute.NameStart)?.Message;
     }
 
-    /// <summary>Where the app's build recorded an element: its name's line and column as the build counted them, from one,
+    /// <summary>Where the app recorded an element: its name's line and column as its compiler counted them in the text it holds, from one,
     /// and a root's x:Class, which the app finds a root by.</summary>
     private XamlSpot SpotOf(OpenDocument document, TextSnapshot text, XmlTree tree, XmlElement element)
     {
         int line = text.GetLineFromOffset(element.NameStart);
-        TextPosition built = session.Debug.BuiltPlace(document.Path, line, element.NameStart - text.GetLineStart(line));
+        int column = element.NameStart - text.GetLineStart(line);
+        TextPosition built = LiveApp?.Xaml?.InApp(document.Path, line, column) ?? session.Debug.BuiltPlace(document.Path, line, column);
         string? root = element == tree.Root ? XamlFile.ClassAttribute(tree)?.Value : null;
         return new XamlSpot(built.Line + 1, built.Column + 1, root, []);
     }

@@ -4055,7 +4055,7 @@ public sealed partial class BuildRunController
             // Another placing may have placed it while its file was found.
             if (!placed.TryGetValue((app, failure.Id), out problem))
             {
-                problem = placed[(app, failure.Id)] = BindingErrors.Problem(failure, file).Problem;
+                problem = placed[(app, failure.Id)] = BindingErrors.Problem(failure.Place is { } told && app.Xaml is { } xaml ? failure with { Place = xaml.InTextNow(told) } : failure, file).Problem;
             }
         }
         return new BindingProblem(failure, problem);

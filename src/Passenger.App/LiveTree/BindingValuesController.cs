@@ -315,10 +315,19 @@ public sealed class BindingValuesController
         return shown;
     }
 
-    /// <summary>Where a binding's element was in the build the app runs, as Avalonia records it (from one, an XML reader's
+    /// <summary>Where a binding's element was in the text the app holds (the build's, or the one last applied), as Avalonia records it (from one, an XML reader's
     /// lines); none for an element on a line written since.</summary>
     private (int Line, int Column)? Spot(OpenDocument document, XamlBinding binding)
     {
+        if (app?.Xaml is { } xaml)
+        {
+            if (!xaml.HoldsLine(document.Path, binding.Line))
+            {
+                return null;
+            }
+            TextPosition told = xaml.InApp(document.Path, binding.Line, binding.Column);
+            return (told.Line + 1, told.Column + 1);
+        }
         DebugController? debug = Undebugged ? null : session?.Debug;
         if (debug is not null && !debug.IsBuiltLine(document.Path, binding.Line))
         {

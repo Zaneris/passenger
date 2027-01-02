@@ -266,7 +266,7 @@ public sealed partial class PassengerTools
         LiveApp live = await InspectedAsync(app, cancel);
         (List<AppNode> nodes, AppNode chosenWindow) = await TreeOf(live, window, cancel);
         AppNode element = AppQuery.One(Within(nodes, window is null ? null : chosenWindow), control);
-        ElementDetails details = AppPlaces.InEditor(await live.DetailsAsync(element.Element.Id), Editors);
+        ElementDetails details = AppPlaces.InEditor(await live.DetailsAsync(element.Element.Id), Editors, live);
         string typed = properties?.Trim() ?? string.Empty;
         BreakpointStore breakpoints = Session.Debug.Breakpoints;
         DebugSession? debugged = Session.Debug.SessionOf(live);
