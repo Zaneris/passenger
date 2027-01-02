@@ -157,39 +157,21 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     private IReadOnlyDictionary<string, string> restoredWith = new Dictionary<string, string>();
 
     /// <summary>What a load restores: the projects of the solution open restored with the solution, whose restore leaves
-    /// its MSBuild nodes with the server, those it passes over together (<see cref="RestoredTogether"/>), and the rest on their
+    /// its MSBuild nodes with the server, those it passes over as Passenger says (<see cref="RestoreTurn"/>), and the rest on their
     /// own; each under the folder's build configuration, given the dotnet restore the server starts through its environment
     /// (<see cref="RestoreEnvironment"/>), and begun once nothing of Passenger's restores them too.</summary>
     public override async ValueTask<ImmutableArray<string>> GetPathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, CancellationToken cancellationToken)
     {
         // The restore is the last a batch of loads does, so its end is the batch's, however it went.
         Task batch = _projectsToReload._updateTask;
-        ServerRestore restore = new(Interlocked.Increment(ref restores));
+        ServerRestore restore = new(Interlocked.Increment(ref restores), projectsThatNeedRestore);
         RestoreTurn turn = await client.SendRequestAsync<ServerRestore, RestoreTurn>(ProjectMethods.Restore, restore, cancellationToken).ConfigureAwait(false);
         // It fails only where Passenger is gone, which lets go of the turn itself.
         UnawaitedWork.Dismiss(TellEndedAsync(batch, restore));
         HashSet<string> leftOut = new(turn.LeftOut, global::Roslyn.Utilities.PathUtilities.Comparer);
-        ImmutableArray<string> apart = [.. projectsThatNeedRestore.Where(leftOut.Contains).Order(StringComparer.Ordinal)];
-        ImmutableArray<string> paths = await PathsToRestoreAsync(projectsThatNeedRestore, leftOut, cancellationToken).ConfigureAwait(false);
-        if (apart.Length == 0 || _workspaceFactory.HostProjectFactory.SolutionPath is not { } solution)
-        {
-            return [.. paths, .. apart];
-        }
-        try
-        {
-            return [.. paths, RestoredTogether.PathOf(solution, apart, Path.GetTempPath(), Write)];
-        }
-        catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(unwritten, "The {Count} project(s) the solution's restore passes over are restored one by one", apart.Length);
-            return [.. paths, .. apart];
-        }
-    }
-
-    private static void Write(string file, string text)
-    {
-        using StreamWriter written = new(new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.Read));
-        written.Write(text);
+        ImmutableArray<string> apart = [.. projectsThatNeedRestore.Where(leftOut.Contains)];
+        ImmutableArray<string> paths = await PathsToRestoreAsync(projectsThatNeedRestore, leftOut, turn.Solution, cancellationToken).ConfigureAwait(false);
+        return apart.Length == 0 ? paths : turn.Together is { } together ? [.. paths, together] : [.. paths, .. apart];
     }
 
     /// <summary>How many restores the server has asked for.</summary>
@@ -201,8 +183,9 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         await client.SendNotificationAsync(ProjectMethods.RestoreEnded, restore, CancellationToken.None).ConfigureAwait(false);
     }
 
-    /// <summary>What restores the projects but those <paramref name="leftOut"/> of the solution's build.</summary>
-    private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, CancellationToken cancellationToken)
+    /// <summary>What restores the projects but those <paramref name="leftOut"/> of the solution's build, <paramref name="standIn"/> in the
+    /// solution's place where there is one.</summary>
+    private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, string? standIn, CancellationToken cancellationToken)
     {
         RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
         foreach (string project in projectsThatNeedRestore.Where(packagesGone.ContainsKey))
@@ -229,7 +212,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         }
         ImmutableArray<string> outside = [.. projectsThatNeedRestore.Where(p => !inSolution.Contains(p))];
         return outside.Length == projectsThatNeedRestore.Length ? projectsThatNeedRestore
-            : [GoneProjects.Filter(solution, Path.GetTempPath(), Write)?.Path ?? solution, .. outside];
+            : [standIn ?? solution, .. outside];
     }
 
     /// <summary>Whether a solution lists a web site of no project file, by which .NET's own MSBuild refuses the solution whole (MSB4249).</summary>

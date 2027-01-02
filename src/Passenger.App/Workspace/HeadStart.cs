@@ -27,6 +27,10 @@ public sealed class HeadStart
     private readonly CancellationTokenSource stop = new();
 
     private (Task<RoslynSession?> Started, IReadOnlyDictionary<string, object> Options)? server;
+
+    /// <summary>The cache of the state this Passenger keeps, where what restores the solution's projects is written; a person's, only read, is left alone.</summary>
+    private string cache = Path.GetTempPath();
+
     private Task<ProjectHost?> hosting = Task.FromResult<ProjectHost?>(null);
     private bool ended;
 
@@ -106,6 +110,7 @@ public sealed class HeadStart
         // Not held: nothing drawn waits for these, and the session that takes one up waits for it as its own.
         if (keptIn is not null)
         {
+            cache = ours ? State.StateStore.CacheIn(keptIn) : cache;
             kept = BackgroundWork.Unheld(() => State.ProjectState.CachesOf(keptIn, Folder, ours));
             keptChoice = BackgroundWork.Unheld(() => State.ProjectState.ChoiceOf(keptIn, Folder));
         }
@@ -414,8 +419,8 @@ public sealed class HeadStart
         public IReadOnlyDictionary<string, string>? Restored => head is { Choice: { IsCompletedSuccessfully: true } chosen, Read: { IsCompletedSuccessfully: true } read }
             ? (read.Result with { Build = chosen.Result }).RestoredWith : null;
 
-        public async Task<IReadOnlyList<string>> LeftOutAsync() => await head.hosting is not { } host ? []
-            : await ProjectBuilds.LeftOutAsync(() => Task.FromResult(host), await head.Read, await head.Choice);
+        public async Task<RestoreTurn> RestoredByAsync(IReadOnlyList<string> due) => await head.hosting is not { } host ? new RestoreTurn(null, [], null)
+            : await SolutionRestores.TurnAsync(due, () => Task.FromResult(host), await head.Read, await head.Choice, head.cache);
 
         public async Task<FedProjects?> ProjectsAsync(CancellationToken cancel)
         {

@@ -2356,10 +2356,10 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             if (Owner is not { } owner)
             {
-                return new Roslyn.Extension.RestoreTurn([]);
+                return new Roslyn.Extension.RestoreTurn(null, [], null);
             }
             await owner.RestoreAsync(asked.Number).ConfigureAwait(false);
-            return new Roslyn.Extension.RestoreTurn(owner.Feed is { } feed ? await feed.LeftOutAsync().ConfigureAwait(false) : []);
+            return owner.Feed is { } feed ? await feed.RestoredByAsync(asked.Due ?? []).ConfigureAwait(false) : new Roslyn.Extension.RestoreTurn(null, [], null);
         }
 
         [JsonRpcMethod(Roslyn.Extension.ProjectMethods.RestoreEnded)]

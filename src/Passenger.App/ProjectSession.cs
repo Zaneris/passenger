@@ -334,6 +334,7 @@ public sealed class ProjectSession : IAsyncDisposable
         DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn)
         {
             Restores = restores,
+            Cache = Passenger.App.State.StateStore.CacheIn(setup.StateFolder),
             Checks = Models.Checks,
         };
         Models.MadeBy = project => madeTaken.GetValueOrDefault(project) ?? [];

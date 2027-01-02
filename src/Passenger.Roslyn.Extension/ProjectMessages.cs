@@ -63,12 +63,14 @@ public sealed record LoadProjectsParams(
     [property: JsonPropertyName("solution")] string? Solution,
     [property: JsonPropertyName("restore")] IReadOnlyDictionary<string, string>? Restore = null);
 
-/// <summary>A restore of the server's own, by the number it gives each.</summary>
-public sealed record ServerRestore([property: JsonPropertyName("number")] int Number);
+/// <summary>A restore of the server's own, by the number it gives each, and the projects due; none as it says one has ended.</summary>
+public sealed record ServerRestore([property: JsonPropertyName("number")] int Number, [property: JsonPropertyName("due")] IReadOnlyList<string>? Due = null);
 
-/// <summary>Passenger's answer to it: the solution's projects that its configuration doesn't build, as MSBuild reads it, which a
-/// restore of the solution passes over.</summary>
-public sealed record RestoreTurn([property: JsonPropertyName("leftOut")] IReadOnlyList<string> LeftOut);
+/// <summary>Passenger's answer to it: what stands for the solution in its restore, null for the solution itself; the solution's projects
+/// that its configuration doesn't build, as MSBuild reads it, which that restore passes over; and what restores those of them
+/// due, null where each is restored alone.</summary>
+public sealed record RestoreTurn([property: JsonPropertyName("solution")] string? Solution, [property: JsonPropertyName("leftOut")] IReadOnlyList<string> LeftOut,
+    [property: JsonPropertyName("together")] string? Together);
 
 /// <summary>The projects the server is to hold no longer; one it does not hold is nothing to do.</summary>
 public sealed record UnloadProjectsParams([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);

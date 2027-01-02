@@ -26,9 +26,9 @@ public interface IProjectFeed
     /// restore has ended, or the server has. Null where the client restores nothing meanwhile. Asked on any thread.</summary>
     Task<IDisposable?> RestoresAsync(CancellationToken cancel) => Task.FromResult<IDisposable?>(null);
 
-    /// <summary>The solution's projects that its configuration doesn't build, as MSBuild reads it, which a restore of the solution
-    /// passes over: asked before each restore of the server's, on any thread.</summary>
-    Task<IReadOnlyList<string>> LeftOutAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+    /// <summary>What the server restores the projects <paramref name="due"/> by, asked before each restore of its own, on any thread: by the
+    /// solution and each project alone, unless the client knows better.</summary>
+    Task<RestoreTurn> RestoredByAsync(IReadOnlyList<string> due) => Task.FromResult(new RestoreTurn(null, [], null));
 
     /// <summary>Whether a file is compiled with code that isn't known here (a part of a web site that ASP.NET writes some of), so that a name not
     /// found in it is no mistake to be told of. Asked on any thread.</summary>

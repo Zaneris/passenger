@@ -21,10 +21,10 @@ public static class RestoredTogether
         string text = new XElement("Project",
             new XElement("PropertyGroup", new XElement("RestoreGraphProjectInput", string.Join(';', projects.Select(Escaped)))),
             new XElement("Import", new XAttribute("Project", "$(MSBuildToolsPath)/NuGet.targets"))).ToString();
-        string beside = Path.Combine(folder, Folder, FileNames.Hash(solution, 16)), path = Path.Combine(beside, FileNames.Hash(text, 16) + ".proj");
+        string beside = Path.Combine(folder, Folder, FileNames.Hash(solution, 16)), path = Path.Combine(beside, "projects.proj");
         Directory.CreateDirectory(beside);
         GlobalJsonBeside.Bring(Path.GetDirectoryName(solution)!, beside, write);
-        if (!File.Exists(path))
+        if (!File.Exists(path) || File.ReadAllText(path) != text)
         {
             write(path, text);
         }

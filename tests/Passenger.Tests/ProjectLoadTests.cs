@@ -316,6 +316,7 @@ public sealed class ProjectLoadTests : IDisposable
             Assert.True(said is { Severity: ProblemSeverity.Error, Code: "NU1100" or "NU1101" } && said.Path == broken, $"What can't be restored is not said at its project: {said}");
             Assert.False(said.Shown.Contains(".proj", StringComparison.Ordinal), $"The row names a file of Passenger's own: {said.Shown}");
             Assert.True(File.Exists(Path.Combine(folder, "Checks", "obj", "project.assets.json")), "A project the solution doesn't build was not restored");
+            Assert.True(Directory.Exists(Passenger.App.State.StateStore.CacheIn(window.StateFolder, "restored-together")), "What restores the projects left out is not in the state's cache, where it goes with the state");
             Passenger.App.Mcp.PassengerTools agent = new(window);
             foreach (string file in (string[])[check, held])
             {

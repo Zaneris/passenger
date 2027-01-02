@@ -40,11 +40,6 @@
     <Compile Include="../Passenger.Core/DeepText.cs" Link="DeepText.cs" />
     <Compile Include="../Passenger.Core/Brackets.Code.cs" Link="Brackets.Code.cs" />
     <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
-    <!-- What a restore is given in place of a solution that lists a project whose file is gone. -->
-    <Compile Include="../Passenger.Core/GoneProjects.cs" Link="GoneProjects.cs" />
-    <!-- What restores the projects a solution's own restore passes over. -->
-    <Compile Include="../Passenger.Core/RestoredTogether.cs" Link="RestoredTogether.cs" />
-    <Compile Include="../Passenger.Core/GlobalJsonBeside.cs" Link="GlobalJsonBeside.cs" />
     <Compile Include="../Passenger.Core/FileNames.cs" Link="FileNames.cs" />
     <!-- A type's name as a person reads it, written as the rest of Passenger writes it. -->
     <Compile Include="../Passenger.Core/TypeNames.cs" Link="TypeNames.cs" />
