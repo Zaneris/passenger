@@ -1,3 +1,4 @@
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
@@ -40,7 +41,34 @@ public class JsFunctionsTests
             A_function_declaration_is_found_by_its_name_and_its_calls_and_comments_are_not),
         (nameof(An_arrow_function_assigned_a_class_and_a_method_are_each_found), An_arrow_function_assigned_a_class_and_a_method_are_each_found),
         (nameof(A_component_and_its_code_behind_share_one_collocated_script_and_a_minified_copy_is_no_script_to_read),
-            A_component_and_its_code_behind_share_one_collocated_script_and_a_minified_copy_is_no_script_to_read));
+            A_component_and_its_code_behind_share_one_collocated_script_and_a_minified_copy_is_no_script_to_read),
+        (nameof(A_modules_path_follows_its_script_as_its_page_is_served_it), A_modules_path_follows_its_script_as_its_page_is_served_it));
+
+    private void A_modules_path_follows_its_script_as_its_page_is_served_it()
+    {
+        ScriptProject app = new(In("App", "App.csproj"), In("App", "App.csproj"));
+        ScriptProject library = new(In("Lib", "Lib.csproj"), In("Lib", "Lib.csproj"));
+        Dictionary<string, string> moved = new()
+        {
+            [In("App", "Pages", "Map.razor.js")] = In("App", "Maps", "Map.razor.js"),
+            [In("App", "wwwroot", "js", "site.js")] = In("App", "wwwroot", "scripts", "site.js"),
+            [In("Lib", "Dial.razor.js")] = In("Lib", "Dials", "Dial.razor.js"),
+            [In("App", "Gone.razor.js")] = In("Lib", "Gone.razor.js"),
+            [In("App", "both.js")] = In("App", "moved.js"),
+        };
+        foreach ((string given, string expected, bool left) in ((string, string, bool)[])
+            [("./Pages/Map.razor.js", "./Maps/Map.razor.js", false), ("Pages/Map.razor.js?v=1", "Maps/Map.razor.js?v=1", false), ("/js/site.js", "/scripts/site.js", false),
+                ("./_content/Lib/Dial.razor.js", "./_content/Lib/Dials/Dial.razor.js", false), ("./Gone.razor.js", "./Gone.razor.js", true), ("./Other/Map.razor.js", "./Other/Map.razor.js", false),
+                ("https://example.com/Pages/Map.razor.js", "https://example.com/Pages/Map.razor.js", false), ("//Pages/Map.razor.js", "//Pages/Map.razor.js", false), ("./both.js", "./both.js", false)])
+        {
+            string text = $"await JS.InvokeAsync<IJSObjectReference>(\"import\", \"{given}\");";
+            (IReadOnlyList<TextEdit> edits, IReadOnlyList<string> named) = JsModuleMoves.Followed(text, moved, [app, library], [app, library], f => f == In("App", "wwwroot", "both.js"));
+            string now = edits.Aggregate(text, (at, e) => at[..e.Start] + e.Text + at[(e.Start + e.Length)..]);
+            Assert.True(now.Contains($"\"{expected}\"", StringComparison.Ordinal) && named.Count == (left ? 1 : 0), $"{given} became {now}, left: {string.Join(", ", named)}");
+        }
+
+        static string In(params string[] parts) => Path.Combine([Path.GetTempPath(), "scripts", .. parts]);
+    }
 
     private void A_function_declaration_is_found_by_its_name_and_its_calls_and_comments_are_not()
     {

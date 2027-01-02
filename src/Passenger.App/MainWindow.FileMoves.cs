@@ -282,6 +282,8 @@ public partial class MainWindow
             refused.AddRange(told.Said);
             WarnOfMoved(told.Warned);
         }
+        // After what follows components, which takes each file as it was before the move.
+        unfollowed ??= copy ? null : await FollowScriptsAsync(moved, recording, kept);
         // A folder a project kept empty lets its item go once something came into it, as does one moved out of its project.
         unfollowed ??= put.Count > 0 ? KeepFolders([], put, [.. moved.Select(m => m.From)], recording) : null;
         if (unfollowed is not null)
@@ -551,6 +553,11 @@ public partial class MainWindow
     /// not; what Passenger cannot rewrite said into <paramref name="left"/>.</summary>
     private async Task<Words?> FollowEnginesAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left) =>
         await assist.Languages.CSharp.MovesFollowAsync(moved, recording, left);
+
+    /// <summary>The C# and Razor that gives a script moved by its path following it, within the command
+    /// (<see cref="CSharp.CSharpAssist.ScriptsFollowAsync"/>).</summary>
+    private async Task<Words?> FollowScriptsAsync(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording recording, List<string> left) =>
+        await assist.Languages.CSharp.ScriptsFollowAsync(moved, recording, left);
 
     private static Words? Taken(string into, string name) =>
         File.Exists(Path.Combine(into, name)) || Directory.Exists(Path.Combine(into, name)) ? WindowWords.AlreadyThere(name) : null;

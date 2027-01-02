@@ -14,9 +14,6 @@ namespace Passenger.App.CSharp;
 /// where Passenger's find nothing.</summary>
 internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups, CodeCompletion completion, CodeNavigation navigation, CodeActions actions) : LanguageAssist
 {
-    /// <summary>The solution's projects, which a Dockerfile's project is found among.</summary>
-    public Func<IReadOnlyList<ProjectModel>>? Projects { get; set; }
-
     /// <summary>A compose file's names listed ahead of the YAML server's items.</summary>
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
@@ -44,7 +41,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
             return null;
         }
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(context.Editors);
-        ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, texts, Projects?.Invoke() ?? []);
+        ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, texts, context.Projects());
         return answer.Page is { } page ? new Declared([], answer.Said) { Page = page }
             : answer.Places.Count == 0 && answer.Said == Refusals.NoDeclaration ? null
             : new Declared(Declared.Served(answer.Places.Select(p => (p.Path, p.Position)), texts), answer.Said) { Names = [.. answer.Places.Select(p => (Words?)Words.Verbatim(p.Name))] };
@@ -73,7 +70,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     {
         try
         {
-            ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, ServerPlaces.Texts(context.Editors), Projects?.Invoke() ?? []);
+            ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, ServerPlaces.Texts(context.Editors), context.Projects());
             if (answer.Page is { } page)
             {
                 return () =>

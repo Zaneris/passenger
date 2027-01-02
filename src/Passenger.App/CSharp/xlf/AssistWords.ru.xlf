@@ -810,7 +810,7 @@
       <trans-unit id="XamlSourceLeft">
         <source>{file} still says {sources}, which is in another project now</source>
         <target state="translated" state-qualifier="leveraged-mt">В {file} по-прежнему указано {sources}, хотя теперь это в другом проекте</target>
-        <note>Said after a file is moved to another project: a XAML file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</note>
+        <note>Said after a file is moved to another project: a XAML, C# or Razor file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</note>
       </trans-unit>
       <trans-unit id="BoundNameShared">
         <source>''{name}'' stays at {places}, shared with {models}</source>

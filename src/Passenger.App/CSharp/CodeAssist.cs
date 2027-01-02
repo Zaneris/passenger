@@ -862,6 +862,13 @@ public sealed class CodeAssist
         set => context.CompanionsOf = value;
     }
 
+    /// <summary>The open folder's projects (<see cref="AssistContext.Projects"/>).</summary>
+    public Func<IReadOnlyList<ProjectModel>> Projects
+    {
+        get => context.Projects;
+        set => context.Projects = value;
+    }
+
     /// <summary>The session's reading of each open AppHost of another language than C#, which its code help answers from.</summary>
     internal Func<Aspire.AppHostChecks?>? AppHostChecks
     {
@@ -884,13 +891,6 @@ public sealed class CodeAssist
     {
         get => context.Languages.Pages.Checks;
         set => context.Languages.Pages.Checks = value;
-    }
-
-    /// <summary>The solution's projects, which a Dockerfile's project is found among.</summary>
-    public Func<IReadOnlyList<ProjectModel>>? Projects
-    {
-        get => context.Languages.Compose.Projects;
-        set => context.Languages.Compose.Projects = value;
     }
 
     /// <summary>The projects a settings file or a secrets.json configures (the session's <see cref="ProjectSession.ConfiguredBy"/>).</summary>

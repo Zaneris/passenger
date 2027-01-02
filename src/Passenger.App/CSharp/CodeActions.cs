@@ -1028,12 +1028,16 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
 
     /// <summary>The game engines' projects following the files a change moved or deleted within its command: those its edit
     /// renamed and those a type's rename took along, their companions with them (<see cref="CSharpAssist.MovesFollowAsync"/>),
-    /// and the companions of those its edit deleted (<see cref="CSharpAssist.DeletesFollow"/>). Null once they follow, else
+    /// the code that names a script moved (<see cref="CSharpAssist.ScriptsFollowAsync"/>), and the companions of those its edit deleted (<see cref="CSharpAssist.DeletesFollow"/>). Null once they follow, else
     /// why one could not.</summary>
-    private async Task<Words?> EnginesFollowAsync(System.Text.Json.JsonElement edit, TypeRename.Applied applied, CommandHistory.Recording recording, List<string> left) =>
-        context.Languages.CSharp.DeletesFollow([.. WorkspaceEdits.Deletes(edit).Where(d => !Path.Exists(d))], recording)
-            ?? await context.Languages.CSharp.MovesFollowAsync([.. WorkspaceEdits.Renames(edit).Where(r => Path.Exists(r.To) && (!Path.Exists(r.From) || PathNames.Same(r.From, r.To)))
-                .Concat(applied.Moved).Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left);
+    private async Task<Words?> EnginesFollowAsync(System.Text.Json.JsonElement edit, TypeRename.Applied applied, CommandHistory.Recording recording, List<string> left)
+    {
+        CSharpAssist csharp = context.Languages.CSharp;
+        List<(string From, string To)> moved = [.. WorkspaceEdits.Renames(edit).Where(r => Path.Exists(r.To) && (!Path.Exists(r.From) || PathNames.Same(r.From, r.To)))
+            .Concat(applied.Moved).Select(m => (m.From, PathNames.Canonical(m.To)))];
+        return csharp.DeletesFollow([.. WorkspaceEdits.Deletes(edit).Where(d => !Path.Exists(d))], recording)
+            ?? await csharp.MovesFollowAsync(moved, recording, left) ?? await csharp.ScriptsFollowAsync(moved, recording, left);
+    }
 
     /// <summary>A GDScript's member renamed from where its script declares it, as Rename there renames it: the script lent
     /// with no tab where none shows it, renamed by Passenger's reading, else once Godot's server reads it, within

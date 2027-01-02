@@ -48,6 +48,9 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>The project of a game engine keeping companions beside its files that a path is of; null for none.</summary>
     public Func<string, Passenger.Workspace.CompanionProject?> CompanionsOf { get; set; } = _ => null;
 
+    /// <summary>The open folder's projects, whether or not a language server has loaded them.</summary>
+    public Func<IReadOnlyList<Passenger.Workspace.ProjectModel>> Projects { get; set; } = () => [];
+
     /// <summary>The text-serialized assets of the window's Unity project.</summary>
     public Func<Unity.UnityAssetIndex?>? UnityAssets { get; set; }
 

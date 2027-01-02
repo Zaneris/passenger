@@ -85,8 +85,8 @@ public static class JsFunctions
 
     /// <summary>The files a module's path ("./Components/Pages/Map.razor.js", "/js/app.js", "_content/Lib/lib.js") may name,
     /// by the projects that serve it (their project files, the caller's first): each project's web root and its own folder (a
-    /// collocated script's place), and under <c>_content/Name/</c> the web root of the project of that name. A path to another
-    /// host names none.</summary>
+    /// collocated script's place), and under <c>_content/Name/</c> those of the project of that name. A path to another host
+    /// names none.</summary>
     public static IReadOnlyList<string> ModuleFiles(string module, IReadOnlyList<string> projects)
     {
         string path = module.Split('?', '#')[0].Replace('\\', '/');
@@ -99,19 +99,16 @@ public static class JsFunctions
             path = path[2..];
         }
         path = path.TrimStart('/');
-        List<string> files = [];
+        IEnumerable<string> serving = projects;
         const string Content = "_content/";
         if (path.StartsWith(Content, StringComparison.Ordinal) && path.IndexOf('/', Content.Length) is int slash and > 0)
         {
             string name = path[Content.Length..slash];
-            string rest = path[(slash + 1)..];
-            foreach (string project in projects.Where(p => Path.GetFileNameWithoutExtension(p).Equals(name, StringComparison.OrdinalIgnoreCase)))
-            {
-                files.Add(Path.Combine(Path.GetDirectoryName(project)!, "wwwroot", Local(rest)));
-            }
-            return files;
+            path = path[(slash + 1)..];
+            serving = projects.Where(p => Path.GetFileNameWithoutExtension(p).Equals(name, StringComparison.OrdinalIgnoreCase));
         }
-        foreach (string project in projects)
+        List<string> files = [];
+        foreach (string project in serving)
         {
             string folder = Path.GetDirectoryName(project)!;
             files.Add(Path.Combine(folder, "wwwroot", Local(path)));

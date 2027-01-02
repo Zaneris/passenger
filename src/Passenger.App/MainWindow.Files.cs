@@ -443,7 +443,8 @@ public partial class MainWindow
                     (moving, moved) => FollowMoved([.. moved.Select(m => (m.From, PathNames.Canonical(m.To)))], moving)));
             int files = applied?.Files ?? 0;
             List<string> left = [];
-            Words? enginesUnfollowed = applied is { Moved.Count: > 0 } done ? await FollowEnginesAsync([.. done.Moved.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) : null;
+            List<(string From, string To)> went = [.. (applied?.Moved ?? []).Select(m => (m.From, PathNames.Canonical(m.To)))];
+            Words? enginesUnfollowed = went.Count > 0 ? await FollowEnginesAsync(went, recording, left) ?? await FollowScriptsAsync(went, recording, left) : null;
             Explorer.Reveal(PathNames.Canonical(applied?.Moved.Any(m => PathNames.Same(m.From, path)) == true ? target : path));
             await WorkspaceEdits.LandedAsync(recording, waiting => status.Text = waiting);
             Words? unfollowed = enginesUnfollowed ?? Joined(Words.Names(left));
@@ -543,19 +544,21 @@ public partial class MainWindow
             return unmoved is not null && await HeldByAsync(unmoved) is { } holders ? WindowWords.WhyHeld(failed, holders) : failed;
         }
         List<string> left = [];
-        if (await FollowEnginesAsync([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) is { } enginesUnfollowed)
+        List<(string From, string To)> moved = [.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))];
+        if (await FollowEnginesAsync(moved, recording, left) is { } enginesUnfollowed)
         {
             status.Text = enginesUnfollowed;
         }
-        else if (components is not null)
+        else
         {
-            CSharp.ComponentsFollowed told = await assist.Languages.CSharp.ComponentsFollowAsync(components, [.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording);
-            status.Text = Joined([.. told.Said, .. Words.Names(left)]) ?? string.Empty;
-            WarnOfMoved(told.Warned);
-        }
-        else if (left.Count > 0)
-        {
-            status.Text = Joined(Words.Names(left));
+            CSharp.ComponentsFollowed? told = components is null ? null : await assist.Languages.CSharp.ComponentsFollowAsync(components, moved, recording);
+            // After what follows components, which takes each file as it was before the move.
+            Words? unscripted = await FollowScriptsAsync(moved, recording, left);
+            if (told is not null || unscripted is not null || left.Count > 0)
+            {
+                status.Text = Joined([.. told?.Said ?? [], .. unscripted is null ? Array.Empty<Words>() : [unscripted], .. Words.Names(left)]) ?? string.Empty;
+                WarnOfMoved(told?.Warned ?? []);
+            }
         }
         Explorer.Reveal(PathNames.Canonical(target));
         if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unfollowed, Exception refused), ..])

@@ -38,7 +38,8 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         [Stores + "/_Imports.razor"] = "@using Orchard.Components.Shelf.Deep\n@using Pot = Orchard.Components.Shelf.Jar\n",
         [Stores + "/Attic.razor"] = "@page \"/attic\"\n\n<Flask />\n<p>@typeof(Pot).Name</p>\n",
         [Shelf + "/Jar.razor.cs"] = "using Microsoft.AspNetCore.Components;\n\nnamespace Orchard.Components.Shelf;\n\npublic partial class Jar\n{\n    [Parameter]\n    public int Size { get; set; }\n\n"
-            + "    private Type Cover => typeof(Lid);\n\n    private Ledger? Kept { get; set; }\n}\n",
+            + "    private const string Script = \"./Components/Shelf/Jar.razor.js\";\n\n    private Type Cover => typeof(Lid);\n\n    private Ledger? Kept { get; set; }\n}\n",
+        [Shelf + "/Jar.razor.js"] = "export function shake() { }\n",
         ["Orchard/Clock.cs"] = "namespace Orchard;\n\npublic sealed class Clock\n{\n    public string Now => \"now\";\n}\n",
         [Admin + "/_Imports.razor"] = "@using Microsoft.AspNetCore.Authorization\n@layout Orchard.Components.Layout.MainLayout\n" + Guarded + "\n@attribute [StreamRendering(true)]\n@inject Orchard.Clock Clock\n@inject Orchard.Ledger Ledger\n",
         [Admin + "/Keys.razor"] = "@page \"/keys\"\n\n<h1>@Clock.Now</h1>\n",
@@ -108,15 +109,96 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Flow.Step(nameof(What_a_page_may_have_lost_is_warned_of_where_CSharp_cannot_be_read), What_a_page_may_have_lost_is_warned_of_where_CSharp_cannot_be_read);
     }
 
+    /// <summary>What imports a component's script goes on naming it as the component is renamed and moved (#4261), with no language server: its
+    /// own code, a constant, a page's tag and the app's use of a library's, a name that is no script's left alone, all of it one Undo.</summary>
+    [AvaloniaFact]
+    public void A_component_renamed_or_moved_is_followed_by_what_imports_its_script()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("component-scripts-"));
+        Dictionary<string, string> texts = new()
+        {
+            ["Shop/Shop.csproj"] = $"<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n"
+                + "    <ProjectReference Include=\"../Parts/Parts.csproj\" />\n  </ItemGroup>\n</Project>\n",
+            ["Parts/Parts.csproj"] = $"<Project Sdk=\"Microsoft.NET.Sdk.Razor\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n",
+            ["Shop/Components/Pages/Map.razor"] = "@inject IJSRuntime JS\n\n@code {\n    private Task Load() => JS.InvokeVoidAsync(\"import\", \"./Components/Pages/Map.razor.js\").AsTask();\n}\n",
+            ["Shop/Components/Pages/Map.razor.js"] = "export function draw() { }\n",
+            ["Shop/Scripts.cs"] = "public static class Scripts\n{\n    public const string Map = \"/Components/Pages/Map.razor.js?v=2\";\n\n    public const string Other = \"./Components/Map.razor.js\";\n\n"
+                + "    public const string Dial = \"./_content/Parts/Dial.razor.js\";\n}\n",
+            ["Parts/Dial.razor"] = "<p>dial</p>\n",
+            ["Parts/Dial.razor.js"] = "export function turn() { }\n",
+        };
+        foreach ((string file, string text) in texts)
+        {
+            TestFolders.Write(folder, file, text);
+        }
+        Directory.CreateDirectory(Path.Combine(folder, "Shop", "Maps"));
+        Directory.CreateDirectory(Path.Combine(folder, "Parts", "Dials"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Workspace?.Projects.Any(p => p.ProjectReferences.Count == 1) == true, () => $"the app's reference to the library to be read: {window.Status}");
+            window.OpenFile(At("Shop/Components/Pages/Map.razor"));
+            Ui.Settle();
+            Assert.Null(Ui.Await(window.RenameAsync(At("Shop/Components/Pages/Map.razor"), "Chart.razor"), "the component's rename")?.Shown);
+            Ui.Settle();
+            Assert.Equal(texts["Shop/Components/Pages/Map.razor"].Replace("Map.razor.js", "Chart.razor.js", StringComparison.Ordinal), Text("Shop/Components/Pages/Chart.razor"));
+            Assert.Equal(texts["Shop/Scripts.cs"].Replace("Pages/Map.razor.js", "Pages/Chart.razor.js", StringComparison.Ordinal), Text("Shop/Scripts.cs"));
+            // Undo takes it back with its tab closed since, too.
+            Ui.Run(window, AppActions.SaveAll);
+            Ui.Settle();
+            window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Find(At("Shop/Components/Pages/Chart.razor"))!);
+            Ui.Settle();
+            UndoneHere();
+
+            Assert.Equal(2, Ui.Await(window.PutAsync([At("Shop/Components/Pages/Map.razor")], At("Shop/Maps"), copy: false), "the component's move").Count);
+            Ui.Settle();
+            Assert.Contains("\"./Maps/Map.razor.js\"", Text("Shop/Maps/Map.razor"), StringComparison.Ordinal);
+            Assert.Contains("\"/Maps/Map.razor.js?v=2\"", Text("Shop/Scripts.cs"), StringComparison.Ordinal);
+            UndoneHere();
+
+            Ui.Await(window.PutAsync([At("Parts/Dial.razor")], At("Parts/Dials"), copy: false), "the library's component's move");
+            Ui.Settle();
+            Assert.Contains("\"./_content/Parts/Dials/Dial.razor.js\"", Text("Shop/Scripts.cs"), StringComparison.Ordinal);
+            UndoneHere();
+
+            // Served by another project now, at an address of its own: left, and said.
+            Ui.Await(window.PutAsync([At("Shop/Components/Pages/Map.razor")], At("Parts"), copy: false), "the component's move to the library");
+            Ui.Settle();
+            Assert.Equal(texts["Shop/Scripts.cs"], Text("Shop/Scripts.cs"));
+            Words left = AssistWords.XamlSourceLeft(file: Words.Verbatim("Scripts.cs"), sources: Plural.Listed(Words.Names(["/Components/Pages/Map.razor.js"])));
+            Assert.True(window.Status?.Contains(left.Shown, StringComparison.Ordinal) == true, $"The import that still names the old place is said, where the status bar reads: {window.Status}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        string At(string file) => Path.Combine(folder, Path.Combine(file.Split('/')));
+
+        string Text(string file) => (window.EditorArea.Find(At(file))?.Text.Snapshot.ToString() ?? File.ReadAllText(At(file))).ReplaceLineEndings("\n");
+
+        void UndoneHere()
+        {
+            window.ExplorerView.Reveal(At("Shop/Scripts.cs"));
+            Ui.Settle();
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == At("Shop/Scripts.cs")));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => texts.All(t => File.Exists(At(t.Key)) && Text(t.Key) == t.Value),
+                () => $"one Undo to put every file back, where these differ: {string.Join(", ", texts.Where(t => !File.Exists(At(t.Key)) || Text(t.Key) != t.Value).Select(t => t.Key))} ({window.Status})");
+        }
+    }
+
     private void A_component_dragged_to_a_folder_keeps_every_file_compiling(MainWindow window)
     {
         Compiles(window, "before anything moved");
-        Assert.Equal(2, Ui.Await(window.PutAsync([app.PathOf(Shelf + "/Jar.razor")], app.PathOf("Orchard/Components/Kitchen"), copy: false), "the component's move").Count);
+        Assert.Equal(3, Ui.Await(window.PutAsync([app.PathOf(Shelf + "/Jar.razor")], app.PathOf("Orchard/Components/Kitchen"), copy: false), "the component's move").Count);
         Ui.Settle();
         Assert.Equal(Files["Orchard/Components/Pages/Pantry.razor"].Replace("Shelf\n", "Shelf\n@using Orchard.Components.Kitchen\n", StringComparison.Ordinal), Read(window, "Orchard/Components/Pages/Pantry.razor"));
         Assert.Equal(Files["Orchard/Components/Pages/Cellar.razor"].Replace("Shelf", "Kitchen", StringComparison.Ordinal), Read(window, "Orchard/Components/Pages/Cellar.razor"));
         Assert.Equal(["@using Orchard.Components.Shelf", "@using System.Globalization", "@using Numbers = System.Globalization.CultureInfo"], Read(window, "Orchard/Components/Kitchen/Jar.razor").Split('\n').Where(l => l.StartsWith("@using", StringComparison.Ordinal)));
         Assert.Contains("namespace Orchard.Components.Kitchen;", Read(window, "Orchard/Components/Kitchen/Jar.razor.cs"), StringComparison.Ordinal);
+        Assert.Contains("\"./Components/Kitchen/Jar.razor.js\"", Read(window, "Orchard/Components/Kitchen/Jar.razor.cs"), StringComparison.Ordinal);
         Assert.Equal(Files[Stores + "/_Imports.razor"].Replace("Shelf.Jar", "Kitchen.Jar", StringComparison.Ordinal), Read(window, Stores + "/_Imports.razor"));
         string counting = Read(window, "Orchard/Jars.cs");
         Assert.Contains("typeof(Jar)", counting, StringComparison.Ordinal);
@@ -370,7 +452,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
     /// <summary>Every file that names a jar or is one has no error, wherever it is now, once the projects loaded with it there.</summary>
     private void Compiles(MainWindow window, string when)
     {
-        foreach (string name in Files.Keys.Where(f => !Path.GetFileName(f).StartsWith('_')).Select(f => Path.GetFileName(f)!))
+        foreach (string name in Files.Keys.Where(f => !Path.GetFileName(f).StartsWith('_') && !f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetFileName(f)!))
         {
             string path = Directory.EnumerateFiles(app.Folder, name, SearchOption.AllDirectories).Single(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
             window.OpenFile(path);

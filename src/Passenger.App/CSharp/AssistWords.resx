@@ -658,7 +658,7 @@
   </data>
   <data name="XamlSourceLeft" xml:space="preserve">
     <value>{file} still says {sources}, which is in another project now</value>
-    <comment>Said after a file is moved to another project: a XAML file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</comment>
+    <comment>Said after a file is moved to another project: a XAML, C# or Razor file ({file}, App.axaml) names it by its path ({sources}, /Styles/Colors.axaml; several may be listed), which Passenger left as written.</comment>
   </data>
   <data name="BoundNameShared" xml:space="preserve">
     <value>''{name}'' stays at {places}, shared with {models}</value>
