@@ -21,14 +21,22 @@ internal static class Frames
         return new Rect(side + edge, top + edge, side + edge, side + edge);
     }
 
+    /// <summary>Which of the scroll bars its style gives it a window has room for: one down the side where it is as wide, and one across where it is higher.</summary>
+    private static (bool Down, bool Across) BarsOf(Rect outer, uint style, uint extended)
+    {
+        Rect around = Around(style, extended);
+        return ((style & Style.VerticalScroll) != 0 && outer.Width - around.Left - around.Right >= ScrollBar, (style & Style.HorizontalScroll) != 0 && outer.Height - around.Top - around.Bottom > ScrollBar);
+    }
+
     /// <summary>The client area within a window's whole, its scroll bars' room taken.</summary>
     public static Rect Inner(Rect outer, uint style, uint extended)
     {
         Rect around = Around(style, extended);
-        (int beside, bool atLeft) = ((style & Style.VerticalScroll) != 0 ? ScrollBar : 0, (extended & ExtendedStyle.BarAtLeft) != 0);
+        (bool down, bool across) = BarsOf(outer, style, extended);
+        (int beside, bool atLeft) = (down ? ScrollBar : 0, (extended & ExtendedStyle.BarAtLeft) != 0);
         (int left, int top) = (outer.Left + around.Left + (atLeft ? beside : 0), outer.Top + around.Top);
         int right = outer.Right - around.Right - (atLeft ? 0 : beside);
-        int bottom = outer.Bottom - around.Bottom - ((style & Style.HorizontalScroll) != 0 ? ScrollBar : 0);
+        int bottom = outer.Bottom - around.Bottom - (across ? ScrollBar : 0);
         return new Rect(left, top, Math.Max(left, right), Math.Max(top, bottom));
     }
 
@@ -191,7 +199,8 @@ internal static class Frames
     /// <summary>The scroll bars its style gives it, each thumb at its place.</summary>
     private static void DrawBars(SKCanvas canvas, Window window)
     {
-        (Rect client, bool down, bool across) = (window.Client, window.Has(Style.VerticalScroll), window.Has(Style.HorizontalScroll));
+        Rect client = window.Client;
+        (bool down, bool across) = BarsOf(window.Bounds, window.Style, window.ExtendedStyle);
         if (down)
         {
             SKRect bar = new(DownBar(window), client.Top, DownBar(window) + ScrollBar, client.Bottom);

@@ -128,6 +128,8 @@ internal static unsafe class Windows
         Placed(top, one, two, three, popup);
         Painted(top, one, two);
         Messages(top, one);
+        GivenAway(top);
+        Narrow(top);
         DestroyWindow(top);
         Program.Tell("destroy top", Taken());
         Program.Tell("popup after its owner", IsWindow(popup));
@@ -135,6 +137,46 @@ internal static unsafe class Windows
         Program.Tell("UnregisterClass again", Unregister());
         DestroyWindow(popup);
         Frames();
+    }
+
+    /// <summary>What a child's parent is once it is none by its style, was given to the desktop, or both, as Windows Forms makes a control a window of its own and back.</summary>
+    private static void GivenAway(nint top)
+    {
+        const int StyleAt = -16;
+        nint given = Make("given", Child, 0, 5, 5, 20, 20, top, 14);
+        string Parents() => $"{Said(GetParent(given))} {Said(GetAncestor(given, 1))} {Said(GetWindow(given, 4))} {IsChild(top, given)}";
+        string Said(nint window) => window == GetDesktopWindow() ? "desktop" : window == top ? "top" : window == 0 ? "none" : "another";
+        Program.Tell("a child's parents", Parents());
+        SetWindowLongPtrW(given, StyleAt, 0);
+        Program.Tell("one no child by its style", Parents());
+        Program.Tell("given to the desktop", $"{Said(SetParent(given, 0))}: {Parents()}");
+        SetWindowLongPtrW(given, StyleAt, unchecked((int)Child));
+        Program.Tell("a child by its style again", Parents());
+        Program.Tell("given to the desktop again", $"{Said(SetParent(given, 0))}: {Parents()}");
+        SetWindowLongPtrW(given, StyleAt, unchecked((int)Popup));
+        Program.Tell("a popup by its style", Parents());
+        SetWindowLongPtrW(given, StyleAt, unchecked((int)Child));
+        Program.Tell("given back", $"{Said(SetParent(given, top))}: {Parents()}");
+        DestroyWindow(given);
+        Taken();
+    }
+
+    /// <summary>How much room a window's scroll bars take where there is hardly any.</summary>
+    private static void Narrow(nint top)
+    {
+        const uint Down = 0x200000, Across = 0x100000, ClientEdge = 0x200;
+        foreach ((string bars, uint style, uint extended) in new[] { ("down", Down, 0u), ("across", Across, 0u), ("both", Down | Across, 0u), ("down in an edge", Down, ClientEdge), ("both in an edge", Down | Across, ClientEdge) })
+        {
+            foreach ((int wide, int high) in new[] { (0, 0), (10, 20), (20, 10), (16, 50), (17, 50), (18, 50), (20, 50), (21, 50), (22, 50), (50, 16), (50, 17), (50, 18), (50, 21), (50, 22), (17, 17), (18, 18), (50, 50) })
+            {
+                nint narrow = Make("narrow", Child | style, extended, 5, 5, wide, high, top, 15);
+                RECT client;
+                GetClientRect(narrow, &client);
+                Program.Tell($"bars {bars} at {wide},{high}", client);
+                DestroyWindow(narrow);
+            }
+        }
+        Taken();
     }
 
     private static void Asked(nint top, nint one, nint two, nint three, nint popup)

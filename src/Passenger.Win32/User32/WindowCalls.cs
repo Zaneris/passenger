@@ -180,8 +180,8 @@ internal static unsafe class WindowCalls
 
     public static int IsIconic(nint handle) => Desk.Of(handle)?.Has(Style.Minimize) == true ? 1 : 0;
 
-    /// <summary>The window a child stands in, or a popup's owner; none for any other.</summary>
-    public static nint GetParent(nint handle) => Desk.Of(handle) is not { } window ? 0 : window.IsChild ? window.Parent?.Handle ?? 0 : (window.Style & Style.Popup) != 0 ? window.Owner : 0;
+    /// <summary>The window a child stands in, the desktop for one given to that, or a popup's owner; none for any other.</summary>
+    public static nint GetParent(nint handle) => Desk.Of(handle) is not { } window ? 0 : window.IsChild ? window.Parent?.Handle ?? Desk.Desktop.Handle : (window.Style & Style.Popup) != 0 ? window.Owner : 0;
 
     public static nint GetDesktopWindow() => Desk.Desktop.Handle;
 
@@ -600,7 +600,18 @@ internal static unsafe class WindowCalls
 
     public static nint GetDlgItem(nint handle, int id) => Desk.Of(handle)?.Children.FirstOrDefault(child => child.Id == id)?.Handle ?? 0;
 
-    public static int IsChild(nint parent, nint handle) => Desk.Of(parent) is { } holder && Desk.Of(handle)?.IsUnder(holder) == true ? 1 : 0;
+    /// <summary>Whether a window stands in another, if in one that does: a child by its style at each step.</summary>
+    public static int IsChild(nint parent, nint handle)
+    {
+        for (Window? window = Desk.Of(handle); window is { IsChild: true, Parent: { } holder }; window = holder)
+        {
+            if (holder.Handle == parent)
+            {
+                return 1;
+            }
+        }
+        return 0;
+    }
 
     /// <summary>The region a window is cut to, its own from then on: the program's handle to it is the system's now.</summary>
     public static int SetWindowRgn(nint handle, nint region, int redraw)
