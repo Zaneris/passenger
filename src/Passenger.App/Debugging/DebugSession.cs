@@ -928,7 +928,7 @@ public sealed class DebugSession
     {
         try
         {
-            if (!(await connection.RequestAsync<TerminateResponse>(DapCommands.Terminate, new TerminateArguments(AskedByClient: askedHere ? true : null))).Asked)
+            if (!(await connection.RequestAtEndAsync<TerminateResponse>(DapCommands.Terminate, new TerminateArguments(AskedByClient: askedHere ? true : null))).Asked)
             {
                 return false;
             }
@@ -1157,7 +1157,7 @@ public sealed class DebugSession
     {
         try
         {
-            await connection.RequestAsync(DapCommands.Disconnect, new DisconnectArguments(TerminateDebuggee: terminate,
+            await connection.RequestAtEndAsync(DapCommands.Disconnect, new DisconnectArguments(TerminateDebuggee: terminate,
                 LetGoWithin: letGoWithin is { } within ? (int)within.TotalMilliseconds : null));
         }
         catch (DapException)

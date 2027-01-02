@@ -119,6 +119,23 @@ public sealed class DapConnection : IAsyncDisposable
     public Task RequestAsync(string command, object? arguments, CancellationToken cancellation = default) =>
         Ask(new Asked(command, static _ => null), arguments, cancellation);
 
+    /// <summary>A request that ends a session, as <see cref="RequestAsync{TResponse}"/>: the window that asks may go before the answer, and
+    /// with it the loop its asker goes on by, so a failure is heard here too, or the finalizer would report it as nobody's.</summary>
+    public Task<TResponse> RequestAtEndAsync<TResponse>(string command, object? arguments)
+    {
+        Task<TResponse> asked = RequestAsync<TResponse>(command, arguments);
+        UnawaitedWork.Dismiss(asked);
+        return asked;
+    }
+
+    /// <inheritdoc cref="RequestAtEndAsync{TResponse}"/>
+    public Task RequestAtEndAsync(string command, object? arguments)
+    {
+        Task asked = RequestAsync(command, arguments);
+        UnawaitedWork.Dismiss(asked);
+        return asked;
+    }
+
     private Task<object?> Ask(Asked asked, object? arguments, CancellationToken cancellation)
     {
         string command = asked.Command;
