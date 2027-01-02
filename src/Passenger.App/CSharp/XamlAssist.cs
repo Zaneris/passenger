@@ -1052,6 +1052,11 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             held.Remove();
         }
+        if (context.Editors.Active != xaml.Document || Editor.Selections.Primary.Caret != caret)
+        {
+            return;
+        }
+        LatestAsk.Ask ask = actions.AskAtCaret();
         // Read against the C# as it stands: a rename a moment before may have written it.
         if (context.Xaml?.Invoke() is { } service)
         {
@@ -1059,14 +1064,14 @@ internal sealed partial class XamlAssist : LanguageAssist
         }
         if (await ExpressionRenamedAsync(xaml, caret) is ({ } read, var declared))
         {
-            actions.AskRename(xaml.Document, AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), read, async (_, name, patience) => declared is not null
+            Ask(AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), read, async (_, name, patience) => declared is not null
                 ? await actions.RenameDeclaredAsync(declared, read, name, actions.RenameSettings.RenameFiles, patience)
                 : await XamlRenameAsync(xaml.Document.Path, read, name, patience) ?? RefactorOutcome.Refused(Unread(xaml.Document.Path)));
             return;
         }
         if (await CodeRenamedAsync(xaml, caret) is ({ } coded, var declaring))
         {
-            actions.AskRename(xaml.Document, AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), coded, async (at, name, patience) => declaring is not null
+            Ask(AssistContext.WordStart(xaml.Document.Text.Snapshot, caret), coded, async (at, name, patience) => declaring is not null
                 ? await actions.RenameDeclaredAsync(declaring, coded, name, actions.RenameSettings.RenameFiles, patience)
                 : await CodeRenameAsync(xaml, at.Offset, coded, name));
             return;
@@ -1078,7 +1083,7 @@ internal sealed partial class XamlAssist : LanguageAssist
         if (found.Symbol.Named is { } named)
         {
             string old = named.Value;
-            actions.AskRename(xaml.Document, named.ValueStart, old, async (_, name, patience) =>
+            Ask(named.ValueStart, old, async (_, name, patience) =>
                 await XamlRenameAsync(xaml.Document.Path, old, name, patience) ?? RefactorOutcome.Refused(Unread(xaml.Document.Path)));
             return;
         }
@@ -1087,8 +1092,16 @@ internal sealed partial class XamlAssist : LanguageAssist
             context.Say(XamlRenamesWhat);
             return;
         }
-        actions.AskRename(xaml.Document, found.Symbol.Range.Start, found.Symbol.Name, async (_, name, patience) =>
+        Ask(found.Symbol.Range.Start, found.Symbol.Name, async (_, name, patience) =>
             await DeclaredRenameAsync(found.Symbol, name, actions.RenameSettings.RenameFiles, patience) ?? RefactorOutcome.Refused(XamlRenamesWhat));
+
+        void Ask(int at, string old, Func<Anchor, string, Patience, Task<RefactorOutcome>> rename)
+        {
+            if (ask.Open())
+            {
+                actions.AskRename(xaml.Document, at, old, rename);
+            }
+        }
     }
 
     /// <summary>Why an element of a XAML file was not renamed where the project's XAML is not read.</summary>

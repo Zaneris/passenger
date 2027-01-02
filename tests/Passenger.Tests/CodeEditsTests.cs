@@ -261,6 +261,28 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Ui.Run(window, EditorActions.Undo);
         Assert.True(Text() == scale, $"One Undo did not take the field back:\n{Text()}");
 
+        // Another file shown before the server answered: its choices open nothing there (#4114).
+        string asked = window.EditorArea.Active!.Path;
+        Choose(editor, "1024", skip: 0);
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.CodeAction,
+            asks => asks is Passenger.Lsp.CodeActionParams { Range: var range } && range.Start != range.End, answered.Task);
+        try
+        {
+            Assert.Null(window.Actions.Run(AppActions.IntroduceParameter)?.Shown);
+            Ui.PumpUntil(() => held.IsCompleted, "the server's choices of a parameter, held");
+            window.OpenFile(project.PathOf("Counter.cs"));
+            Ui.PumpUntil(() => window.EditorArea.Active?.Name == "Counter.cs", "the other file shown");
+        }
+        finally
+        {
+            answered.SetResult();
+        }
+        Ui.Settle();
+        Assert.True(window.Assist.Offered.Count == 0, $"Introduce Parameter opened [{string.Join(", ", window.Assist.Offered)}] over {window.EditorArea.Active?.Name}");
+        window.OpenFile(asked);
+        Ui.Settle();
+
         Choose(editor, "1024", skip: 0);
         Ui.Run(window, AppActions.IntroduceParameter);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Introduce Parameter's choices");

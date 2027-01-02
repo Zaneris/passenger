@@ -103,7 +103,7 @@ public sealed class RefactoringDialogsTests
         File.WriteAllText(PathOf("Shop.csproj"), TestProjects.Library("<Nullable>enable</Nullable>"));
         (string Name, string Text)[] files = [("Calc.cs", Calc), ("Till.cs", Till), ("Order.cs", Order), ("OrderBook.cs", OrderBook),
             ("Report.cs", Report), ("Shapes.cs", Shapes), ("Animal.cs", Animal), ("Dog.cs", Dog), ("Cat.cs", Cat), ("Coins.cs", Coins), ("Purse.cs", Purse),
-            ("Ledger.cs", Ledger), ("Tally.cs", Tally), ("Pets.cs", Pets), ("Aliases.cs", Aliases)];
+            ("Ledger.cs", Ledger), ("Tally.cs", Tally), ("Pets.cs", Pets), ("Aliases.cs", Aliases), ("Tiny.cs", "\n")];
         foreach ((string name, string text) in files)
         {
             File.WriteAllText(PathOf(name), text);
@@ -385,6 +385,43 @@ public sealed class RefactoringDialogsTests
     private void MoveToAnotherFile(MainWindow window, List<(string Title, string Text)> asked)
     {
         asked.Clear();
+        // Another file shown, one shorter than the place, or the text typed in before the server answered: no list opens there (#4114).
+        foreach (bool typed in (bool[])[false, true])
+        {
+            window.OpenFile(PathOf("Shapes.cs"));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Circ");
+            window.EditorArea.CodeEditor.Focus();
+            int errors = IdeErrors.Errors.Count;
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage,
+                asks => asks is Passenger.Lsp.RoslynExtension.DispatchExtensionMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.DescribeType }, answered.Task);
+            try
+            {
+                Assert.Null(window.Actions.Run(AppActions.Move)?.Shown);
+                Ui.PumpUntil(() => held.IsCompleted, "the server's answer of the type Move is asked on, held");
+                if (typed)
+                {
+                    window.KeyTextInput(" ");
+                }
+                else
+                {
+                    window.OpenFile(PathOf("Tiny.cs"));
+                    Ui.PumpUntil(() => window.EditorArea.Active?.Name == "Tiny.cs", "the other file shown");
+                }
+            }
+            finally
+            {
+                answered.SetResult();
+            }
+            Ui.Settle();
+            Assert.True(window.Assist.Offered.Count == 0 && IdeErrors.Errors.Count == errors, $"Move, its place {(typed ? "typed in" : "left for another file")} before the answer, "
+                + $"opened [{string.Join(", ", window.Assist.Offered)}] over {window.EditorArea.Active?.Name}: {string.Join("; ", IdeErrors.Errors.Skip(errors))}");
+            if (typed)
+            {
+                Ui.Run(window, EditorActions.Undo);
+            }
+        }
+
         window.OpenFile(PathOf("Shapes.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Circ");
         Ui.Run(window, AppActions.Move);

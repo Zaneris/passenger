@@ -48,8 +48,14 @@ internal sealed partial class CodeActions
     public async Task Move()
     {
         Words name = ActionTitles.Move.TrimmedEnd('…');
+        LatestAsk.Ask ask = AskAtCaret();
         if (await DescribeAsync<TypeSource>(name, Handlers.DescribeType) is not ({ } type, { } document, { } caret))
         {
+            return;
+        }
+        if (!ask.Open())
+        {
+            caret.Dispose();
             return;
         }
         if (type.Problem is { } problem)

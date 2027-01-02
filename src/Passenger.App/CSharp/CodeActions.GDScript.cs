@@ -68,9 +68,14 @@ internal sealed partial class CodeActions
                 popups.WhenClosed(opened.Dispose);
                 return;
             case GDScriptRefactoring.Move:
+                LatestAsk.Ask ask = AskAtCaret();
                 if (await GDScriptsAsync(document) is not ({ } scripts, { } own, _) || GDScriptRefactorings.MemberAt(scripts, own, selection.Start) is not { Node: GDScriptFunction } moving)
                 {
                     context.Say(AssistWords.NotAvailableHereBecause(title, AssistWords.CaretOnFunction));
+                    return;
+                }
+                if (!ask.Open())
+                {
                     return;
                 }
                 popups.ShowModal(new ChoicePopup(AssistWords.MoveTo(Words.Verbatim(moving.Named)), [.. scripts.Where(s => s.Script != moving.Script).OrderBy(s => s.Script, StringComparer.Ordinal)

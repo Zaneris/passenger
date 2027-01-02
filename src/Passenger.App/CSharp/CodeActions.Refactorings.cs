@@ -76,6 +76,7 @@ internal sealed partial class CodeActions
         try
         {
             Selection primary = Editor.Selections.Primary;
+            LatestAsk.Ask ask = AskAtCaret();
             using Asked asked = WorkspaceEdits.Track(context.Editors);
             IReadOnlyList<CodeAction> offered = await OfferedAsync(lsp, primary.Range, refactoring);
             if (offered.Count == 0)
@@ -86,7 +87,11 @@ internal sealed partial class CodeActions
             Action done = () => context.Say(AssistWords.Done(name));
             if (offered.Count == 1)
             {
-                await Carry(document, offered[0], primary.Caret, name, id, asked, done, refactoring.Keep);
+                await Carry(document, offered[0], primary.Caret, name, id, asked, done, refactoring.Keep, ask);
+                return;
+            }
+            if (!ask.Open())
+            {
                 return;
             }
             popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(ServerTitles.Shown(a.Title), string.Empty, a))]), primary.Caret, name,

@@ -209,8 +209,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>A code action chosen, carried out: one that offers choices (a fix-all's scopes, the actions nested under
     /// it) offers them as a list at <paramref name="at"/> and applies the one chosen there, or the one choice
     /// <paramref name="keep"/> leaves; any other is applied at once, as the work of the action <paramref name="id"/>.
-    /// <paramref name="applied"/> runs once its change is made.</summary>
-    private async Task Carry(OpenDocument document, CodeAction action, int at, Words what, string id, Asked? listed, Action? applied = null, Func<ActionChoice, bool>? keep = null)
+    /// <paramref name="applied"/> runs once its change is made; its list opens only while <paramref name="ask"/>, what asked for
+    /// it, stands.</summary>
+    private async Task Carry(OpenDocument document, CodeAction action, int at, Words what, string id, Asked? listed, Action? applied = null, Func<ActionChoice, bool>? keep = null,
+        LatestAsk.Ask? ask = null)
     {
         IReadOnlyList<ActionChoice> offered = ClientCommands.Choices(action);
         IReadOnlyList<ActionChoice> choices = keep is null ? offered : [.. offered.Where(keep)];
@@ -226,6 +228,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             {
                 applied?.Invoke();
             }
+            return;
+        }
+        if (ask?.Open() == false)
+        {
             return;
         }
         // The server's own words for the action and its choices.
@@ -696,11 +702,16 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>Rename's box for such a name in the file shown; <paramref name="none"/> said where the place names nothing of the folder's C#.</summary>
     internal async Task AskNamedRenameAsync(INamesCode names, OpenDocument shown, int caret, Words none)
     {
+        LatestAsk.Ask ask = AskAtCaret();
         (string Name, int Start)? at = await context.Languages.Views.ActionNamedAsync(shown, caret) is ({ } action, int link) ? (action.Name, link)
             : await names.NamedAtAsync(shown, caret) is (string named, int begins, _) ? (named, begins) : null;
         if (at is not (string old, int start))
         {
             context.Say(none);
+            return;
+        }
+        if (!ask.Open())
+        {
             return;
         }
         RenameBox box = new(old);

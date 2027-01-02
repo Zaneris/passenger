@@ -136,14 +136,23 @@ internal sealed partial class CodeActions
             return waited;
         }
         // A list asked at another place lets the one still waiting go: it stands only while its place does.
-        LatestAsk.Ask ask = lists.Begin(() => context.Editors.Active is { } shown && shown == asked.File && Editor.Selections.Primary == asked.At
-            && ReferenceEquals(shown.Text.Snapshot, asked.Text));
+        LatestAsk.Ask ask = AskAtCaret();
         Task listed = ShownAsync(asked, ask, only, title, refactorings, none);
         if (!listed.IsCompleted)
         {
             listAsked = (asked, listed);
         }
         return listed;
+    }
+
+    /// <summary>A list, or Rename's box, asked for at the caret, whose answer is waited for: it opens (<see cref="LatestAsk.Ask.Open"/>)
+    /// only while the same file is shown, its text and the caret as they are now, and no other was asked for since (#4114).</summary>
+    internal LatestAsk.Ask AskAtCaret()
+    {
+        OpenDocument? file = context.Editors.Active;
+        Selection at = file is null ? default : Editor.Selections.Primary;
+        TextSnapshot? text = file?.Text.Snapshot;
+        return lists.Begin(() => context.Editors.Active is { } shown && shown == file && Editor.Selections.Primary == at && ReferenceEquals(shown.Text.Snapshot, text));
     }
 
     /// <summary>What asks for a list: an action, at a selection of a file's text as it stood.</summary>
