@@ -23,6 +23,7 @@ internal sealed class HeldSampler : IAsyncDisposable
     /// <summary>The host it runs by where the program is of another processor than Passenger; null for Passenger's own.</summary>
     private readonly string? host;
     private readonly Task<string> errors;
+    private readonly AskedInTurn asking = new();
     private Process? sampled;
     private int disposed;
 
@@ -103,17 +104,14 @@ internal sealed class HeldSampler : IAsyncDisposable
     public void Stop() => ChildProcesses.CloseInput(process);
 
     /// <summary>Has the program's heap written to <paramref name="dump"/>, of a copy of the program taken between two looks at its
-    /// threads: a <see cref="ProfilerFailure"/> says why there is none, the sampler's end among it. One at a time; never
-    /// given up midway, as what it writes is deleted only once it has ended.</summary>
-    public async Task DumpAsync(string dump)
+    /// threads: a <see cref="ProfilerFailure"/> says why there is none, the sampler's end among it. Never given up midway, as what
+    /// it writes is deleted only once it has ended; <paramref name="cancel"/> gives up one not begun, another's still being written.</summary>
+    public async Task DumpAsync(string dump, CancellationToken cancel)
     {
         string? answer;
         try
         {
-            StreamWriter input = ChildProcesses.Input(process);
-            await input.WriteLineAsync($"{HeldTraceWords.Dump}\t{dump}");
-            await input.FlushAsync();
-            answer = await ChildProcesses.Output(process).ReadLineAsync();
+            answer = await asking.AskAsync(ChildProcesses.Input(process), ChildProcesses.Output(process), $"{HeldTraceWords.Dump}\t{dump}", cancel);
         }
         catch (Exception gone) when (gone is IOException or ObjectDisposedException or InvalidOperationException)
         {

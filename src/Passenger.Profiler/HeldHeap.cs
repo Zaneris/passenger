@@ -26,11 +26,12 @@ internal sealed class HeldHeap(HeldSampler sampler, int processId)
             for (int attempt = 1; ; attempt++)
             {
                 string dump = DumpTool.Named(processId);
+                using CancellationTokenSource giving = CancellationTokenSource.CreateLinkedTokenSource(cancel);
                 Task? writing = null;
                 Task<HeapGraph>? reading = null;
                 try
                 {
-                    writing = sampler.DumpAsync(dump);
+                    writing = sampler.DumpAsync(dump, giving.Token);
                     await WrittenAsync(writing, cancel);
                     TimeSpan dumped = clock.Elapsed;
                     HeapGraph graph = await (reading = sampler.ReadAsync(dump, cancel));
@@ -43,6 +44,8 @@ internal sealed class HeldHeap(HeldSampler sampler, int processId)
                 }
                 finally
                 {
+                    // One waiting still for an earlier one to be written is never begun.
+                    await giving.CancelAsync();
                     UnawaitedWork.Observe(DumpTool.DeleteAfterAsync(dump, writing, reading));
                 }
             }

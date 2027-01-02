@@ -711,6 +711,14 @@ public sealed class NetFrameworkTests
             Ui.Settle();
             Assert.Equal((summed, compared), (memory.Summary, memory.Comparison));
             Assert.All(Enumerable.Range(3, 5).Select(column => memory.DeltasGrid.Table!.Cell(0, column)), cell => Assert.DoesNotContain(cell, char.IsAsciiDigit));
+            // One stopped as its dump is written leaves the next its own answer (#3990).
+            using CancellationTokenSource giving = new();
+            Task<MemorySnapshot?> given = window.MemorySnapshotAsync(giving.Token);
+            Ui.PumpUntil(() => Directory.EnumerateFiles(ProfilingSession.DumpFolder, "*", SearchOption.AllDirectories).Any(file => Path.GetFileName(file).Contains($"{Environment.ProcessId}-", StringComparison.Ordinal)),
+                "the dump of a third snapshot to be begun", TimeSpan.FromMinutes(1));
+            giving.Cancel();
+            Ui.Await(given, "the snapshot stopped", TimeSpan.FromMinutes(1));
+            Taken(memory.Snapshots.Count + 1);
             Ui.Hold(TimeSpan.FromMilliseconds(500), "the program being sampled after its memory was taken");
             Ui.TypeToRun(window, "end");
             Ui.WaitFor(() => window.ProfilerView.Snapshot is { } shown && shown.TracePath.Contains(name, StringComparison.Ordinal), () => $"{name}'s own snapshot at its end: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
@@ -718,7 +726,7 @@ public sealed class NetFrameworkTests
             Assert.Null(whole.CutShort);
             string[][] told = [.. File.ReadLines(whole.TracePath).Select(l => l.Split('\t'))];
             (double From, double To)[] looks = Spans("pass"), clones = Spans("cloned");
-            Assert.Equal(2, clones.Length);
+            Assert.Equal(4, clones.Length);
             Assert.All(clones, clone =>
             {
                 Assert.DoesNotContain(looks, look => look.From < clone.To && clone.From < look.To);
