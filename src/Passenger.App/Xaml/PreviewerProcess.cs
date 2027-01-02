@@ -13,7 +13,7 @@ namespace Passenger.App.Xaml;
 /// are in. Ended, unheard, by its host.</summary>
 internal sealed class PreviewerProcess<TReply> where TReply : class
 {
-    private readonly Channel<Func<Task<string>>> outgoing = Channel.CreateUnbounded<Func<Task<string>>>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<(Func<Task<string>> Line, Action? Unsent)> outgoing = Channel.CreateUnbounded<(Func<Task<string>> Line, Action? Unsent)>(new UnboundedChannelOptions { SingleReader = true });
     private bool ended;
 
     private PreviewerProcess(Process process) => Process = process;
@@ -51,12 +51,13 @@ internal sealed class PreviewerProcess<TReply> where TReply : class
         return peer;
     }
 
-    /// <summary>A request sent, its line made off the window's thread as it is written, after each sent before it.</summary>
-    public void Send(Func<Task<string>> line)
+    /// <summary>A request sent, its line made off the window's thread as it is written, after each sent before it; where a file
+    /// the line is made of can't be read then, it alone is left out, which <paramref name="unsent"/> is told off that thread.</summary>
+    public void Send(Func<Task<string>> line, Action? unsent = null)
     {
         if (!ended)
         {
-            outgoing.Writer.TryWrite(line);
+            outgoing.Writer.TryWrite((line, unsent));
         }
     }
 
@@ -76,9 +77,20 @@ internal sealed class PreviewerProcess<TReply> where TReply : class
     {
         try
         {
-            await foreach (Func<Task<string>> line in outgoing.Reader.ReadAllAsync())
+            await foreach ((Func<Task<string>> line, Action? unsent) in outgoing.Reader.ReadAllAsync())
             {
-                await Process.StandardInput.WriteLineAsync(await line());
+                string made;
+                try
+                {
+                    made = await line();
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    IdeLog.Write(IdeLog.Ide, $"Preview: a request left out, as a file it takes couldn't be read: {error.Message}");
+                    unsent?.Invoke();
+                    continue;
+                }
+                await Process.StandardInput.WriteLineAsync(made);
                 await Process.StandardInput.FlushAsync();
             }
         }

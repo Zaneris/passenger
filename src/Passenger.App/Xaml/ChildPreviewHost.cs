@@ -222,7 +222,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             return;
         }
-        sequence++;
+        int sent = ++sequence;
         Preview.Answered = null;
         TextSnapshot text = Preview.Document.Document.Text.Snapshot;
         unanswered[sequence] = text;
@@ -234,7 +234,14 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             string? xaml = application is null ? null : open ?? (File.Exists(application) ? await File.ReadAllTextAsync(application) : null);
             return line(xaml is null ? null : (application!, xaml));
-        });
+        }, unsent: () => UiThread.Post(() =>
+        {
+            // The last picture stands until the next edit, or the file's own change, asks again: nothing is waited for.
+            if (!disposed && sent == sequence)
+            {
+                Preview.Let();
+            }
+        }));
     }
 
     /// <summary>The window's scale changed: the file drawn again at it.</summary>

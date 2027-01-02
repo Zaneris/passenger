@@ -305,6 +305,16 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         window.KeyTextInput(" Background=\"#E2A33F\"");
         Ui.WaitFor(() => At(below) == orange, "the preview drawing the panel's new background once typing paused", TimeSpan.FromSeconds(30));
 
+        // App.xaml held by another program as the edit is drawn costs that picture alone: the next edit draws again (#4136).
+        using (new FileStream(app.PathOf("App.xaml"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Replace(editor, "#E2A33F", "#3FA3E2");
+            Ui.Settle();
+            Assert.Equal(orange, At(below));
+        }
+        Replace(editor, "#3FA3E2", "#A33FE2");
+        Ui.WaitFor(() => At(below) == Color.Parse("#A33FE2"), "the preview drawing the next edit once App.xaml can be read again", TimeSpan.FromSeconds(30));
+
         // XAML that does not load: the previewer's XML reader ends a line at the lone '\r' the editor reads inside its line.
         Replace(editor, "Title=\"Gallery\" Height", "Title=\"Gallery\"\r Height");
         Replace(editor, "</StackPanel>", "</StackPane>");

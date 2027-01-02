@@ -30,7 +30,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
     public static async Task<WpfPreviewHost?> StartAsync(XamlPreview preview, XamlProjectBuilder builder)
     {
         ProjectInputs inputs = builder.Current.Inputs;
-        if (XamlPreview.Output(inputs, configured: false) is not { } built)
+        if (await BackgroundWork.Run(() => XamlPreview.Output(inputs, configured: false)) is not { } built)
         {
             preview.SayUnbuilt(inputs);
             return null;
