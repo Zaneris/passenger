@@ -120,7 +120,7 @@ public partial class MainWindow : IdeWindow
             AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddConsoleCopies, AddContainers, AddRunMarks,
             AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddCodeQuality, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
-            AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddUnsaved, AddMovedPages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
+            AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddUnsaved, AddMovedPages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddNetworkComingBack, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
             AddUpdates, AddCustomTools, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
             AddFormDesigner, AddPageDesigners, AddPropertiesWindow, AddStaleAnalyzers, AddExceptionCard, AddShares, AddFirstShown
         ])

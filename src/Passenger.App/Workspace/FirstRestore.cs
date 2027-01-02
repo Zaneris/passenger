@@ -36,7 +36,7 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
 
     private int heard;
     private bool unanswered;
-    private bool away;
+    private FeedsReached? reached;
 
     /// <summary>A feed was found away: what was begun without knowing it ends, and begins again as <see cref="RestoreTurn.Unreached"/> says.</summary>
     private readonly CancellationTokenSource found = new();
@@ -44,7 +44,7 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
 
     /// <summary>Whether a project of them has a lock file. Told to keep to it, NuGet restores the others anew too, as what it was told is
     /// part of what it compares.</summary>
-    private static bool Locks(IReadOnlyList<EvaluatedProject> projects) => projects.Any(p => File.Exists(ProjectModel.From(p.Path, p).LockFile));
+    internal static bool Locks(IReadOnlyList<EvaluatedProject> projects) => projects.Any(p => File.Exists(ProjectModel.From(p.Path, p).LockFile));
 
     private bool locked;
 
@@ -108,7 +108,7 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
         Task tried = BackgroundWork.Unheld(() => TryFeedsAsync(cancel));
         IdeErrors.Observe(tried);
         Deadline last = Deadline.In(Waits.Of(Longest)), listed = Deadline.In(Waits.Of(Silence * 3));
-        while (!restored.IsCompleted && !last.Passed && (!Volatile.Read(ref unanswered) || Volatile.Read(ref away)))
+        while (!restored.IsCompleted && !last.Passed && (!Volatile.Read(ref unanswered) || Volatile.Read(ref reached) is not null))
         {
             int before = Volatile.Read(ref heard);
             long since = Stopwatch.GetTimestamp();
@@ -122,7 +122,7 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
                 break;
             }
         }
-        bool left = !restored.IsCompleted && Volatile.Read(ref away);
+        bool left = !restored.IsCompleted && Volatile.Read(ref reached) is not null;
         if (left)
         {
             // The server's restore, which waits for this one, tries the same again.
@@ -132,7 +132,7 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
         if (lists && !brought.IsCompleted)
         {
             await Task.WhenAny(brought, tried).ConfigureAwait(false);
-            await Task.WhenAny(brought, Task.Delay(Volatile.Read(ref away) ? Waits.Of(Silence) : listed.Left, cancel)).ConfigureAwait(false);
+            await Task.WhenAny(brought, Task.Delay(Volatile.Read(ref reached) is not null ? Waits.Of(Silence) : listed.Left, cancel)).ConfigureAwait(false);
         }
         IdeErrors.Write($"{(left ? "Gave up restoring" : restored.IsCompleted ? "Restored" : "Began to restore")} {Numbers.Said(due.Length)} projects of {folder} before their first builds at design time{(lists ? brought.IsCompleted
             ? ", packages.config's brought" : ", packages.config's still to come" : string.Empty)}, {Durations.Said(Stopwatch.GetElapsedTime(began))} waited");
@@ -140,9 +140,9 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
 
     private async Task TryFeedsAsync(CancellationToken cancel)
     {
-        if (await FeedReach.AnyAwayAsync(read.RestoreRoot, cancel).ConfigureAwait(false))
+        if (await FeedReach.OfAsync(read.RestoreRoot, cancel).ConfigureAwait(false) is { Away: true } now)
         {
-            Volatile.Write(ref away, true);
+            Volatile.Write(ref reached, now);
             await found.CancelAsync().ConfigureAwait(false);
         }
     }
@@ -150,7 +150,7 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
     private async Task RestoreAsync(string[] due, CancellationToken cancel)
     {
         using IDisposable turn = await turns.TakeAsync(null, cancel).ConfigureAwait(false);
-        foreach (string path in await PathsAsync(due).ConfigureAwait(false))
+        foreach (string path in await SolutionRestores.PathsAsync(due, hosting, read, cache).ConfigureAwait(false))
         {
             if (!letGo.IsCancellationRequested)
             {
@@ -159,61 +159,16 @@ public sealed class FirstRestore(WorkspaceModel read, string folder, string cach
         }
     }
 
-    /// <summary>What restores them all, as the server would be told (<see cref="SolutionRestores"/>).</summary>
-    private async Task<IReadOnlyList<string>> PathsAsync(string[] due)
-    {
-        // .NET's MSBuild refuses a solution with a web site of no project file whole.
-        if (read.Solution is not { } solution || solution.WebSites.Any())
-        {
-            return due;
-        }
-        RestoreTurn by = await SolutionRestores.TurnAsync(due, hosting, read, read.Build, cache).ConfigureAwait(false);
-        HashSet<string> leftOut = new(by.LeftOut, PathNames.Comparer), listed = new(solution.Projects.Select(p => p.Path), PathNames.Comparer);
-        string[] apart = [.. due.Where(leftOut.Contains)];
-        return
-        [
-            .. due.Any(p => listed.Contains(p) && !leftOut.Contains(p)) ? [by.Solution ?? solution.Path] : Array.Empty<string>(),
-            .. apart.Length == 0 ? [] : by.Together is { } together ? [together] : apart,
-            .. due.Where(p => !listed.Contains(p)),
-        ];
-    }
-
     private async Task RestoreAsync(string path, CancellationToken cancel)
     {
-        bool knowing = Volatile.Read(ref away);
-        Process process;
-        try
+        FeedsReached? knowing = Volatile.Read(ref reached);
+        using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancel, knowing is null ? found.Token : letGo.Token);
+        if (knowing?.Unchecked is { } feed)
         {
-            ProcessStartInfo start = ChildProcesses.DotnetCommand(["restore", path, "--nologo", "-nodeReuse:false", "-v:n"], folder);
-            foreach ((string name, string value) in read.RestoredWith)
-            {
-                start.Environment[name] = value;
-            }
-            foreach ((string name, string value) in knowing ? RestoreTurn.Unreached : new Dictionary<string, string>())
-            {
-                start.Environment[name] = value;
-            }
-            if (locked)
-            {
-                // A lock file is kept to, never written: what it refuses, the server's restore says.
-                start.Environment[CarriedProperties.RestoreLockedMode] = "true";
-            }
-            start.RedirectStandardOutput = true;
-            start.RedirectStandardError = true;
-            process = await ChildProcesses.StartAsync(start).ConfigureAwait(false);
+            turns.Unchecked = feed;
         }
-        catch (Exception unstarted) when (unstarted is FileNotFoundException || ChildFailures.Of(unstarted))
-        {
-            IdeErrors.Write($"The restore before the first builds of {folder} did not start: {unstarted.Message}");
-            return;
-        }
-        using (process)
-        {
-            ChildProcesses.HoldFamily(process);
-            using CancellationTokenRegistration stopping = cancel.Register(() => ChildProcesses.Kill(process)), leaving = (knowing ? letGo : found).Token.Register(() => ChildProcesses.Kill(process));
-            await ChildProcesses.Hear(process, Heard, Heard, longest: 2000).ConfigureAwait(false);
-        }
-        if (!knowing && found.IsCancellationRequested && !letGo.IsCancellationRequested && !cancel.IsCancellationRequested)
+        await SolutionRestores.RunAsync(path, folder, read, locked, knowing is null ? null : RestoreTurn.Unreached(knowing.Unchecked is not null), Heard, ending.Token).ConfigureAwait(false);
+        if (knowing is null && found.IsCancellationRequested && !letGo.IsCancellationRequested && !cancel.IsCancellationRequested)
         {
             await RestoreAsync(path, cancel).ConfigureAwait(false);
         }

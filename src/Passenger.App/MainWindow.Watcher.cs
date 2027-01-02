@@ -150,6 +150,7 @@ public partial class MainWindow
         session.StaleAnalyzers.LookAgain();
         session.MissingAotTools.Back();
         session.LookAtPackagesAgain();
+        session.UncheckedPackages.LookAgain();
         await Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }

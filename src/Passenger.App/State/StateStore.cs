@@ -476,6 +476,7 @@ public sealed class ProjectState : IDisposable
         UnitTests = arranged.Of<Testing.UnitTestsState>(UnitTestsFile);
         UnitTestResults = documents.Of<Testing.TestResultsState>("unitTestResults.json");
         RunnerFound = documents.Of<Testing.RunnerFoundState>("runnerFound.json");
+        UncheckedPackages = documents.Of<Packages.UncheckedPackagesState>("uncheckedPackages.json");
         TestReach = documents.Of<Testing.TestReachState>("testReach.json");
         FirstTimeAnswers = arranged.Of<Settings.FirstTimeAnswersState>(FirstTimeAnswersFile);
         GitBranches = arranged.Of<ToolWindows.GitBranchesState>(GitBranchesFile);
@@ -611,6 +612,9 @@ public sealed class ProjectState : IDisposable
     /// <summary>The tests a runner found by convention in each built test assembly, with the build they came from.</summary>
     public StateDocument<Testing.RunnerFoundState> RunnerFound { get; }
 
+    /// <summary>The feed a restore's look for known vulnerabilities is still to be made up for, as it couldn't be reached.</summary>
+    public StateDocument<Packages.UncheckedPackagesState> UncheckedPackages { get; }
+
     /// <summary>Which tests run which lines, as continuous testing last mapped them.</summary>
     public StateDocument<Testing.TestReachState> TestReach { get; }
 
@@ -694,7 +698,7 @@ public sealed class ProjectState : IDisposable
     /// <summary>Reads, off the UI thread and at once, the documents a folder's open restores, so the restore takes them in
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
-        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), FindApart.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(),
+        RunConfigurations.ValueAsync(), (Task?)RunSecrets?.ValueAsync() ?? Task.CompletedTask, Find.ValueAsync(), FindApart.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(), UncheckedPackages.ValueAsync(),
         TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(), Godot.ValueAsync(), Endpoints.ValueAsync(), EndpointDocuments.ValueAsync(), Database.ValueAsync(),
         DatabaseApart.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync(), ShareFiles.ValueAsync());
 

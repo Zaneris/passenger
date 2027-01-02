@@ -504,6 +504,10 @@
     <value>Remove Unreferenced Packages</value>
     <comment>The title of the question that removes the packages nothing references from Directory.Packages.props.</comment>
   </data>
+  <data name="VulnerabilitiesUnchecked" xml:space="preserve">
+    <value>The packages were not checked for known vulnerabilities, as {feed} can't be reached; they are checked once it answers again</value>
+    <comment>A warning in Problems, where packages were restored while the feed that knows which are vulnerable could not be reached (no network, a VPN that is off); {feed} is the feed's name, or several with commas.</comment>
+  </data>
   <data name="RestoringPackagesConfig" xml:space="preserve">
     <value>Restoring the packages in packages.config…</value>
     <comment>What the status bar says while a build waits for the packages an older .NET Framework project lists.</comment>

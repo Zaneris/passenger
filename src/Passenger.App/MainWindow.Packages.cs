@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using Avalonia.Controls;
 using Passenger.App.Packages;
 using Passenger.App.Run;
@@ -278,7 +279,26 @@ public partial class MainWindow
         nuget?.ShowUnstated();
     });
 
-    private void BindPackagesFolders(ProjectSession next) => next.PackagesFolders.Changed += (_, _) => WhileBound(next, ShowProjectProblems);
+    private void BindPackagesFolders(ProjectSession next)
+    {
+        next.PackagesFolders.Changed += (_, _) => WhileBound(next, ShowProjectProblems);
+        next.UncheckedPackages.Changed += (_, _) => WhileBound(next, ShowProjectProblems);
+    }
+
+    /// <summary>A network come back (a VPN's) may reach the feed a look for known vulnerabilities is still to be made up for.</summary>
+    private void AddNetworkComingBack()
+    {
+        NetworkAddressChangedEventHandler changed = (_, _) => UiThread.Post(() => session.UncheckedPackages.LookAgain());
+        NetworkChange.NetworkAddressChanged += changed;
+        Closed += (_, _) => NetworkChange.NetworkAddressChanged -= changed;
+    }
+
+    /// <summary>Problems' Toolset row where packages were restored without the look for known vulnerabilities: none said reads as none found.</summary>
+    private IEnumerable<Problem> UncheckedPackageProblems() => session.UncheckedPackages.Now.Select(feed => (Feed: feed, Said: PackagesWords.VulnerabilitiesUnchecked(feed: feed)))
+        .Select(left => new Problem(ProblemSeverity.Warning, left.Said.English, "NU1900", session.Solution?.Path ?? session.Folder, new Text.TextPosition(0, 0), null)
+        {
+            Worded = left.Said, Unplaced = true,
+        });
 
     /// <summary>Problems' Toolset rows of packages.config: what its restore couldn't bring, and a script nothing here runs.</summary>
     private IEnumerable<Problem> PackagesFolderProblems() => session.PackagesFolders.Now.Select(said => new Problem(said.Failed ? ProblemSeverity.Error : ProblemSeverity.Message, said.Said.English, null,

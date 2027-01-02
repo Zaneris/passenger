@@ -11,13 +11,13 @@ internal static class RestoreEnvironment
     /// <summary>The variables given here last, by name.</summary>
     private static readonly HashSet<string> Given = new(StringComparer.Ordinal);
 
-    /// <summary>Gives these properties from now on, taking away those given before that these leave out; where a feed is
-    /// <paramref name="away"/>, what a restore takes then too.</summary>
-    public static void Give(IReadOnlyDictionary<string, string> properties, bool away)
+    /// <summary>Gives these properties from now on, taking away those given before that these leave out; where a feed can't be
+    /// reached, what a restore takes then too.</summary>
+    public static void Give(IReadOnlyDictionary<string, string> properties, RestoreTurn turn)
     {
-        if (away)
+        if (turn.Away)
         {
-            properties = new Dictionary<string, string>(properties.Concat(RestoreTurn.Unreached));
+            properties = new Dictionary<string, string>(properties.Concat(RestoreTurn.Unreached(turn.Unchecked)));
         }
         lock (Gate)
         {

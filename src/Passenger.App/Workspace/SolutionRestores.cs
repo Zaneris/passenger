@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using Passenger.Core;
 using Passenger.Host;
@@ -51,5 +52,59 @@ internal static class SolutionRestores
             IdeErrors.Write($"Which projects of {solution.Path} its configuration leaves out was not read: {unread.Message}");
             return [];
         }
+    }
+
+    /// <summary>What restores the projects due, as the server would be told (<see cref="TurnAsync"/>).</summary>
+    public static async Task<IReadOnlyList<string>> PathsAsync(string[] due, Func<Task<ProjectHost>> hosting, WorkspaceModel read, string cache)
+    {
+        // .NET's MSBuild refuses a solution with a web site of no project file whole.
+        if (read.Solution is not { } solution || solution.WebSites.Any())
+        {
+            return due;
+        }
+        RestoreTurn by = await TurnAsync(due, hosting, read, read.Build, cache).ConfigureAwait(false);
+        HashSet<string> leftOut = new(by.LeftOut, PathNames.Comparer), listed = new(solution.Projects.Select(p => p.Path), PathNames.Comparer);
+        string[] apart = [.. due.Where(leftOut.Contains)];
+        return
+        [
+            .. due.Any(p => listed.Contains(p) && !leftOut.Contains(p)) ? [by.Solution ?? solution.Path] : Array.Empty<string>(),
+            .. apart.Length == 0 ? [] : by.Together is { } together ? [together] : apart,
+            .. due.Where(p => !listed.Contains(p)),
+        ];
+    }
+
+    /// <summary>A restore of Passenger's own by the .NET SDK, each line it writes <paramref name="heard"/>, ended with all it started as
+    /// <paramref name="ending"/> is canceled; <paramref name="locked"/>: a lock file is kept to, never written, what it refuses said by the
+    /// server's restore; <paramref name="more"/>: what its environment holds beside. Whether it ran to its end, whatever it came to.</summary>
+    public static async Task<bool> RunAsync(string path, string folder, WorkspaceModel read, bool locked, IReadOnlyDictionary<string, string>? more, Action<string> heard, CancellationToken ending)
+    {
+        Process process;
+        try
+        {
+            ProcessStartInfo start = ChildProcesses.DotnetCommand(["restore", path, "--nologo", "-nodeReuse:false", "-v:n"], folder);
+            foreach ((string name, string value) in read.RestoredWith.Concat(more ?? new Dictionary<string, string>()))
+            {
+                start.Environment[name] = value;
+            }
+            if (locked)
+            {
+                start.Environment[CarriedProperties.RestoreLockedMode] = "true";
+            }
+            start.RedirectStandardOutput = true;
+            start.RedirectStandardError = true;
+            process = await ChildProcesses.StartAsync(start).ConfigureAwait(false);
+        }
+        catch (Exception unstarted) when (unstarted is FileNotFoundException || ChildFailures.Of(unstarted))
+        {
+            IdeErrors.Write($"The restore of {path} did not start: {unstarted.Message}");
+            return false;
+        }
+        using (process)
+        {
+            ChildProcesses.HoldFamily(process);
+            using CancellationTokenRegistration stopping = ending.Register(() => ChildProcesses.Kill(process));
+            await ChildProcesses.Hear(process, heard, heard, longest: 2000).ConfigureAwait(false);
+        }
+        return !ending.IsCancellationRequested;
     }
 }

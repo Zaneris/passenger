@@ -300,8 +300,10 @@ public sealed class ProjectSession : IAsyncDisposable
         Vcs.Blamed += (_, document) => Blamed?.Invoke(this, document);
         Models.Changed += (_, changed) => OnEvaluated(changed);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
+        UncheckedPackages = new UncheckedPackages(this);
         RestoreTurns restores = setup.HeadStart?.Restores ?? new();
         restores.OpeningChanged += () => UiThread.Post(() => CSharp?.WaitsForRestore(restores.Opening));
+        restores.UncheckedChanged += () => UiThread.Post(() => UncheckedPackages.LookAgain());
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder, restores)
         {
             Work = setup.Work,
@@ -1391,6 +1393,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The restores of what the projects' packages.config list, as the projects are read and before each build.</summary>
     public PackagesFolderRestores PackagesFolders { get; }
+
+    /// <summary>The look for known vulnerabilities that a restore went without, made up for once a feed that knows of them answers again.</summary>
+    public UncheckedPackages UncheckedPackages { get; }
 
     /// <summary>Done once the folder's single-file AppHosts have been read from its first walk.</summary>
     public Task AspireFilesRead => Folder is null ? Task.CompletedTask : AspireFiles.Read;
@@ -2850,6 +2855,7 @@ public sealed class ProjectSession : IAsyncDisposable
         StaleAnalyzers.LookAgain();
         LookAtPackagesAgain();
         PackagesFolders.LookAgain();
+        UncheckedPackages.LookAgain();
         if (Workspace.Solution is null)
         {
             // With no solution, what the folder builds as is what its projects declare.

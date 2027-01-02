@@ -9,7 +9,6 @@ using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Host;
 using Passenger.Lsp;
-using Passenger.Packages;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -923,7 +922,7 @@ public sealed class ProjectBuilds
         {
             (string? folder, WorkspaceModel? open) = await UiThread.InvokeAsync(() => (builds.folder, builds.workspace())).ConfigureAwait(false);
             return folder is null || open is null ? new RestoreTurn(null, [], null)
-                : await SolutionRestores.TurnAsync(due, () => ProjectHosts.ForAsync(folder), open, open.Build, builds.Cache).ConfigureAwait(false) with { Away = await FeedReach.AnyAwayAsync(open.RestoreRoot, CancellationToken.None).ConfigureAwait(false) };
+                : await builds.Restores.ReachedAsync(await SolutionRestores.TurnAsync(due, () => ProjectHosts.ForAsync(folder), open, open.Build, builds.Cache).ConfigureAwait(false), open.RestoreRoot).ConfigureAwait(false);
         }
     }
 }

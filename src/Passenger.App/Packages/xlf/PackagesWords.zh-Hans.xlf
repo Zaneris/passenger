@@ -617,6 +617,11 @@
         <target state="translated" state-qualifier="leveraged-mt">移除未引用的包</target>
         <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
       </trans-unit>
+      <trans-unit id="VulnerabilitiesUnchecked">
+        <source>The packages were not checked for known vulnerabilities, as {feed} can't be reached; they are checked once it answers again</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法访问 {feed}，因此未检查包中的已知漏洞；它恢复响应后会进行检查</target>
+        <note>A warning in Problems, where packages were restored while the feed that knows which are vulnerable could not be reached (no network, a VPN that is off); {feed} is the feed's name, or several with commas.</note>
+      </trans-unit>
       <trans-unit id="RestoringPackagesConfig">
         <source>Restoring the packages in packages.config…</source>
         <target state="translated" state-qualifier="leveraged-mt">正在还原 packages.config 中的包…</target>

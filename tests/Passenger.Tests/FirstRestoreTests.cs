@@ -263,7 +263,7 @@ public sealed class FirstRestoreTests
     }
 
     [Fact]
-    public async Task A_feed_is_away_where_nothing_takes_a_connection_and_there_where_something_does()
+    public async Task Vulnerable_packages_are_looked_for_while_any_feed_that_may_know_them_takes_a_connection()
     {
         using TcpListener there = new(IPAddress.Loopback, 0);
         there.Start();
@@ -271,16 +271,17 @@ public sealed class FirstRestoreTests
         gone.Start();
         int silent = ((IPEndPoint)there.LocalEndpoint).Port, refusing = ((IPEndPoint)gone.LocalEndpoint).Port;
         gone.Stop();
-        Assert.False(await AwayAsync(silent), "A feed that takes a connection was called away, though it says nothing yet");
-        Assert.True(await AwayAsync(refusing), "A feed that refuses every connection was not found away");
-        Assert.True(await AwayAsync(silent, refusing), "One of two feeds refuses every connection, and none was found away");
+        Assert.Equal(new FeedsReached(Away: false, Unchecked: null), await ReachedAsync(silent));
+        Assert.Equal(new FeedsReached(Away: true, Unchecked: $"at{refusing}"), await ReachedAsync(refusing));
+        // One of two away, as a private feed is with its VPN off: the other still tells of vulnerable packages.
+        Assert.Equal(new FeedsReached(Away: true, Unchecked: null), await ReachedAsync(silent, refusing));
 
-        async Task<bool> AwayAsync(params int[] ports)
+        async Task<FeedsReached> ReachedAsync(params int[] ports)
         {
             string root = PathNames.Canonical(TestFolders.Create("feed-reach-"));
             File.WriteAllText(Path.Combine(root, "nuget.config"), "<configuration>\n  <packageSources>\n    <clear />\n"
                 + string.Concat(ports.Select(port => $"    <add key=\"at{port}\" value=\"http://127.0.0.1:{port}/v3/index.json\" allowInsecureConnections=\"true\" />\n")) + "  </packageSources>\n</configuration>\n");
-            return await FeedReach.AnyAwayAsync(root, TestContext.Current.CancellationToken);
+            return await FeedReach.OfAsync(root, TestContext.Current.CancellationToken);
         }
     }
 
@@ -303,14 +304,78 @@ public sealed class FirstRestoreTests
             Ready(window);
             Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Severity == ProblemSeverity.Error);
             // What NuGet was told is beside the project: with the vulnerabilities to look for too, it asks the feed six times over though every package is there.
-            string told = File.ReadAllText(Path.Combine(folder, "Lib", "obj", "Lib.csproj.nuget.dgspec.json"));
-            Assert.Equal("false", System.Text.Json.Nodes.JsonNode.Parse(told)!["projects"]!.AsObject().Single().Value!["restore"]!["restoreAuditProperties"]?["enableAudit"]?.GetValue<string>());
+            Assert.Equal("false", Audit(folder));
         }
         finally
         {
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void The_look_for_vulnerable_packages_left_out_while_its_feed_is_away_is_said_and_made_up_for_once_it_answers()
+    {
+        using TcpListener taken = new(IPAddress.Loopback, 0);
+        taken.Start();
+        int port = ((IPEndPoint)taken.LocalEndpoint).Port;
+        taken.Stop();
+        (string folder, _) = Written(string.Empty,
+            $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"away\" value=\"http://127.0.0.1:{port}/v3/index.json\" allowInsecureConnections=\"true\" />\n  </packageSources>\n</configuration>\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ready(window);
+            Ui.WaitFor(() => Unchecked(window) == 1, () => $"the look left out to be said: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Assert.Equal("false", Audit(folder));
+        }
+        finally
+        {
+            window.Close();
+        }
+        // Opened again, nothing of it is to be restored, and the feed still away: said all the same.
+        window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ready(window);
+            Ui.WaitFor(() => Unchecked(window) == 1, () => $"the look still left out to be said as the folder opens again: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            using HttpListener answering = new();
+            answering.Prefixes.Add($"http://127.0.0.1:{port}/");
+            answering.Start();
+            Task answers = Waiting.Apart(() => AnswerAsync(answering));
+            window.Session.UncheckedPackages.LookAgain();
+            Ui.WaitFor(() => Unchecked(window) == 0, () => $"the look to be made up for: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            Assert.Equal("true", Audit(folder));
+            answering.Stop();
+            Ui.Await(answers, "the feed to end");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static int Unchecked(MainWindow window) => window.BottomPanel.Problems.ToolsetProblems.Count(p => p.Code == "NU1900");
+        static async Task AnswerAsync(HttpListener feed)
+        {
+            while (true)
+            {
+                HttpListenerContext asked;
+                try
+                {
+                    asked = await feed.GetContextAsync();
+                }
+                catch (Exception ended) when (ended is HttpListenerException or ObjectDisposedException)
+                {
+                    return;
+                }
+                await asked.Response.OutputStream.WriteAsync(System.Text.Encoding.UTF8.GetBytes("{\"version\":\"3.0.0\",\"resources\":[]}"));
+                asked.Response.Close();
+            }
+        }
+    }
+
+    /// <summary>Whether the last restore of Lib looked for vulnerable packages, as NuGet keeps what it was told beside the project.</summary>
+    private static string? Audit(string folder) => System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "Lib", "obj", "Lib.csproj.nuget.dgspec.json")))!["projects"]!
+        .AsObject().Single().Value!["restore"]!["restoreAuditProperties"]?["enableAudit"]?.GetValue<string>();
 
     [AvaloniaFact]
     public void A_folder_closed_while_it_restores_ends_the_restore()

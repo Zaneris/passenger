@@ -68,18 +68,24 @@ public sealed record ServerRestore([property: JsonPropertyName("number")] int Nu
 
 /// <summary>Passenger's answer to it: what stands for the solution in its restore, null for the solution itself; the solution's projects
 /// that its configuration doesn't build, as MSBuild reads it, which that restore passes over; and what restores those of them
-/// due, null where each is restored alone; and whether a feed can't be reached now (<see cref="Unreached"/>).</summary>
+/// due, null where each is restored alone; whether a feed can't be reached now, and whether NuGet's look for known vulnerabilities is
+/// left out as none that it asks can be (<see cref="Unreached"/>).</summary>
 public sealed record RestoreTurn([property: JsonPropertyName("solution")] string? Solution, [property: JsonPropertyName("leftOut")] IReadOnlyList<string> LeftOut,
-    [property: JsonPropertyName("together")] string? Together, [property: JsonPropertyName("away")] bool Away = false)
+    [property: JsonPropertyName("together")] string? Together, [property: JsonPropertyName("away")] bool Away = false, [property: JsonPropertyName("unchecked")] bool Unchecked = false)
 {
     /// <summary>What a restore's environment holds while a feed can't be reached: each request tried once, where NuGet tries six times with a
-    /// second between, and no look for known vulnerabilities, which asks the feeds though every package is there. Passenger's
-    /// restores and the server's take the same, as NuGet restores anew what was restored under other settings.</summary>
-    public static IReadOnlyDictionary<string, string> Unreached { get; } = new Dictionary<string, string>
+    /// second between; and, <paramref name="unaudited"/>, no look for known vulnerabilities, which asks feeds that can't answer though
+    /// every package is there. Passenger's restores and the server's take the same, as NuGet restores anew what was restored
+    /// under other settings.</summary>
+    public static IReadOnlyDictionary<string, string> Unreached(bool unaudited)
     {
-        ["NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT"] = "1",
-        ["NuGetAudit"] = "false",
-    };
+        Dictionary<string, string> holds = new() { ["NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT"] = "1" };
+        if (unaudited)
+        {
+            holds["NuGetAudit"] = "false";
+        }
+        return holds;
+    }
 }
 
 /// <summary>The projects the server is to hold no longer; one it does not hold is nothing to do.</summary>

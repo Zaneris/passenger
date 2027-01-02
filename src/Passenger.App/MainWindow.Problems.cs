@@ -232,7 +232,7 @@ public partial class MainWindow
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true }),
             .. UnsupportedFrameworkProblems(), .. PassedOverProblems(),
-            .. StaleAnalyzerProblems(), .. MissingNativeProblems(), .. PackagesFolderProblems()]);
+            .. StaleAnalyzerProblems(), .. MissingNativeProblems(), .. PackagesFolderProblems(), .. UncheckedPackageProblems()]);
     }
 
     /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone,

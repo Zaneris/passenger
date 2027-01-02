@@ -617,6 +617,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Quitar los paquetes no referenciados</target>
         <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
       </trans-unit>
+      <trans-unit id="VulnerabilitiesUnchecked">
+        <source>The packages were not checked for known vulnerabilities, as {feed} can't be reached; they are checked once it answers again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los paquetes no se han comprobado en busca de vulnerabilidades conocidas, porque no se puede acceder a {feed}; se comprobarán en cuanto vuelva a responder</target>
+        <note>A warning in Problems, where packages were restored while the feed that knows which are vulnerable could not be reached (no network, a VPN that is off); {feed} is the feed's name, or several with commas.</note>
+      </trans-unit>
       <trans-unit id="RestoringPackagesConfig">
         <source>Restoring the packages in packages.config…</source>
         <target state="translated" state-qualifier="leveraged-mt">Restaurando los paquetes de packages.config…</target>

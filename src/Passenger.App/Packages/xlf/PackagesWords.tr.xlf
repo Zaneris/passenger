@@ -617,6 +617,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Başvurulmayan Paketleri Kaldır</target>
         <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
       </trans-unit>
+      <trans-unit id="VulnerabilitiesUnchecked">
+        <source>The packages were not checked for known vulnerabilities, as {feed} can't be reached; they are checked once it answers again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} kaynağına ulaşılamadığı için paketler bilinen güvenlik açıklarına karşı denetlenmedi; kaynak yeniden yanıt verdiğinde denetlenecek</target>
+        <note>A warning in Problems, where packages were restored while the feed that knows which are vulnerable could not be reached (no network, a VPN that is off); {feed} is the feed's name, or several with commas.</note>
+      </trans-unit>
       <trans-unit id="RestoringPackagesConfig">
         <source>Restoring the packages in packages.config…</source>
         <target state="translated" state-qualifier="leveraged-mt">packages.config içindeki paketler geri yükleniyor…</target>

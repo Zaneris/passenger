@@ -187,7 +187,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     /// (<see cref="RestoreTurn.Solution"/>) in the solution's place where there is one.</summary>
     private async ValueTask<ImmutableArray<string>> PathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, HashSet<string> leftOut, RestoreTurn turn, CancellationToken cancellationToken)
     {
-        RestoreEnvironment.Give(Volatile.Read(ref restoredWith), turn.Away);
+        RestoreEnvironment.Give(Volatile.Read(ref restoredWith), turn);
         foreach (string project in projectsThatNeedRestore.Where(unrestored.ContainsKey))
         {
             unrestored[project] = true;

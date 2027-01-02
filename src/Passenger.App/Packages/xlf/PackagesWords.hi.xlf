@@ -617,6 +617,11 @@
         <target state="translated" state-qualifier="leveraged-mt">बिना संदर्भ वाले पैकेज निकालें</target>
         <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
       </trans-unit>
+      <trans-unit id="VulnerabilitiesUnchecked">
+        <source>The packages were not checked for known vulnerabilities, as {feed} can't be reached; they are checked once it answers again</source>
+        <target state="translated" state-qualifier="leveraged-mt">पैकेजों की ज्ञात कमज़ोरियों के लिए जाँच नहीं हुई, क्योंकि {feed} तक पहुँचा नहीं जा सकता; उसके फिर से जवाब देने पर जाँच हो जाएगी</target>
+        <note>A warning in Problems, where packages were restored while the feed that knows which are vulnerable could not be reached (no network, a VPN that is off); {feed} is the feed's name, or several with commas.</note>
+      </trans-unit>
       <trans-unit id="RestoringPackagesConfig">
         <source>Restoring the packages in packages.config…</source>
         <target state="translated" state-qualifier="leveraged-mt">packages.config के पैकेज रीस्टोर हो रहे हैं…</target>

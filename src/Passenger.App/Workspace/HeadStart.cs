@@ -5,7 +5,6 @@ using Passenger.App.CSharp;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Lsp;
-using Passenger.Packages;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -471,7 +470,7 @@ public sealed class HeadStart
             ? (read.Result with { Build = chosen.Result }).RestoredWith : null;
 
         public async Task<RestoreTurn> RestoredByAsync(IReadOnlyList<string> due) => await head.hosting is not { } host ? new RestoreTurn(null, [], null)
-            : await SolutionRestores.TurnAsync(due, () => Task.FromResult(host), await head.Read, await head.Choice, head.cache) with { Away = await FeedReach.AnyAwayAsync((await head.Read).RestoreRoot, head.stop.Token) };
+            : await head.Restores.ReachedAsync(await SolutionRestores.TurnAsync(due, () => Task.FromResult(host), await head.Read, await head.Choice, head.cache), (await head.Read).RestoreRoot);
 
         public async Task<FedProjects?> ProjectsAsync(CancellationToken cancel)
         {
