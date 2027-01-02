@@ -707,10 +707,26 @@ public sealed partial class BuildRunController
                 await CheckBeforeAsync(target, windows, checks, stop);
             };
         }
-        if (session.Builder.StartDotnet(arguments, session.Folder!, Signing(publishing?.Environment), after: after) is { } problem)
+        if (session.Builder.StartDotnet(arguments, session.Folder!, Signing(PublishEnvironment()), after: after) is { } problem)
         {
             FinishBuild(new BuildOutcome(BuildStatus.NotStarted, problem));
         }
+    }
+
+    /// <summary>What the publish under way is given by its environment: its own, and the solution's properties, which its command, one a
+    /// person reads and copies, doesn't name; null for a build that is none.</summary>
+    private Dictionary<string, string>? PublishEnvironment()
+    {
+        if (publishing is not { } publish)
+        {
+            return null;
+        }
+        Dictionary<string, string> given = new(session.Workspace?.SolutionProperties ?? new Dictionary<string, string>());
+        foreach ((string name, string value) in publish.Environment ?? new Dictionary<string, string>())
+        {
+            given[name] = value;
+        }
+        return given;
     }
 
     /// <summary>A check of what a person's build reads, made before its dotnet step, and whether that step must show it built
@@ -742,7 +758,7 @@ public sealed partial class BuildRunController
         List<List<(BuildStep Step, bool MustShow)>> asked = [.. steps.GroupBy(step => step.Step.Framework).Select(group => group.ToList())];
         IReadOnlyList<UpToDate.Check?>[] found = await BackgroundWork.Run(() => Task.WhenAll(asked.Select(group => UpToDate.CheckAsync([.. group.Select(step => step.Step)],
             [.. group.Select(step => BuildOutput.Arguments(step.Step.Project, BuildKind.Build, step.Step.Framework, windows, step.Step.Output, configured.BuildArgumentsFor(step.Step.Project)))],
-            windows, folder, stop, configured.BuiltWith))));
+            windows, folder, stop, configured.GivenAlone))));
         checks.AddRange(found.Zip(asked).SelectMany(each => each.First.Zip(each.Second)).Where(each => each.First is not null)
             .Select(each => new Checked(each.First!, each.Second.MustShow)));
     }
@@ -1475,7 +1491,7 @@ public sealed partial class BuildRunController
             (IReadOnlyList<UpToDate.Check?> found, side) = await BackgroundWork.Run(async () => (
                 await UpToDate.CheckAsync([.. projects.Select(project => new BuildStep(project, framework, output))],
                     [.. projects.Select(project => BuildOutput.Arguments(project, BuildKind.Build, framework, windows, output, within.BuildArgumentsFor(project)))], windows, folder,
-                    stopping, within.BuiltWith),
+                    stopping, within.GivenAlone),
                 projects.Count > 1 ? TogetherBuild.Write(state, folder, projects, within.BuiltTogetherWith(projects)) : null));
             if (stopping.IsCancellationRequested)
             {

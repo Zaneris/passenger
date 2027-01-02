@@ -77,7 +77,7 @@ public static class UpToDate
     }
 
     /// <summary>The global properties a build of one step gives its project: its framework, Windows targeting, and what the
-    /// build configuration chosen gives it (<see cref="WorkspaceModel.BuiltWith"/>).</summary>
+    /// solution and the build configuration chosen give it (<see cref="WorkspaceModel.GivenAlone"/>).</summary>
     private static Dictionary<string, string> PropertiesOf(BuildStep step, bool windowsTargeting, Func<string, IReadOnlyDictionary<string, string>>? configured)
     {
         Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase);

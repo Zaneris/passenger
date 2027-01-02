@@ -64,6 +64,30 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         return HereOf(project) is { Count: > 0 } here ? new Dictionary<string, string>(chosen.Concat(here), StringComparer.OrdinalIgnoreCase) : chosen;
     }
 
+    /// <summary>The global properties MSBuild's own build of the solution gives each of its projects beside its configuration, which a
+    /// project's post-build steps and imports name files by; a filter's are its solution's. None with no solution, where many a
+    /// project asks whether they are empty and sets its own.</summary>
+    public IReadOnlyDictionary<string, string> SolutionProperties => Solution is not { } solution ? new Dictionary<string, string>() : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [MSBuildNames.SolutionDir] = Path.GetDirectoryName(solution.Path)!.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+        [MSBuildNames.SolutionPath] = solution.Path,
+        [MSBuildNames.SolutionName] = solution.Name,
+        [MSBuildNames.SolutionFileName] = Path.GetFileName(solution.Path),
+        [MSBuildNames.SolutionExt] = Path.GetExtension(solution.Path),
+    };
+
+    /// <summary>Every global property a build of a project alone is given, as <see cref="BuildArgumentsFor"/> gives them, for what asks
+    /// what such a build reads: the solution's (<see cref="SolutionProperties"/>), then its own.</summary>
+    public IReadOnlyDictionary<string, string> GivenAlone(string project)
+    {
+        Dictionary<string, string> given = new(SolutionProperties, StringComparer.OrdinalIgnoreCase);
+        foreach ((string name, string value) in BuiltWith(project))
+        {
+            given[name] = value;
+        }
+        return given;
+    }
+
     /// <summary>The global properties a build of a project alone is given for <see cref="Build"/>, as <see cref="BuildArgumentsFor"/>
     /// gives them: its own (<see cref="BuildPropertiesOf"/>), and what the solution maps those it references to where the
     /// build must be told (<see cref="BuildChoice.ToldOf"/>).</summary>
@@ -123,14 +147,22 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     }
 
     /// <summary>What a dotnet build of a target (the solution, a project, a program) is given for <see cref="Build"/>, a
-    /// project's with what the solution maps those it references to, as its projects reference each other; none for the
-    /// configuration MSBuild takes, or the folder itself. dotnet watch's (<paramref name="watched"/>) in its own words.</summary>
-    public IReadOnlyList<string> BuildArgumentsFor(string target, bool watched = false) =>
+    /// project's with what the solution maps those it references to, as its projects reference each other, and with the
+    /// solution's properties; none for the folder itself. dotnet watch's (<paramref name="watched"/>) in its own words.</summary>
+    public IReadOnlyList<string> BuildArgumentsFor(string target, bool watched = false) => [.. ConfigurationArgumentsFor(target, watched), .. OfSolutionFor(target, watched)];
+
+    /// <summary>What <see cref="Build"/> alone gives a target's build, none for the configuration MSBuild takes, or the folder itself:
+    /// for a command a person reads, which has the solution's properties by its environment.</summary>
+    public IReadOnlyList<string> ConfigurationArgumentsFor(string target, bool watched = false) =>
         [
             .. Build is not { } chosen || PathNames.Same(target, Folder) ? []
                 : chosen.ArgumentsFor(target, Solution is { } solution && PathNames.Same(solution.Path, target), PlatformsOf(target), watched, ReferencesOf),
             .. HereOf(target).Select(p => PropertySwitch.Of(p.Key, p.Value, watched)),
         ];
+
+    /// <summary>The solution's properties for a project's build; none for the solution's or the folder's own, which MSBuild gives them to.</summary>
+    private IEnumerable<string> OfSolutionFor(string target, bool watched = false) =>
+        IsSolution(target) || PathNames.Same(target, Folder) ? [] : SolutionProperties.Select(p => PropertySwitch.Of(p.Key, p.Value, watched));
 
     /// <summary>The projects a project references, as last evaluated; none for one not among <see cref="Projects"/>.</summary>
     public IReadOnlyList<string> ReferencesOf(string project) => Projects.FirstOrDefault(p => PathNames.Same(p.Path, project))?.ProjectReferences ?? [];
@@ -139,7 +171,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// else the configuration its build takes given none (<paramref name="builtAs"/>, as its evaluation says), which a
     /// publish given none would take Release in place of.</summary>
     public IReadOnlyList<string> PublishArgumentsFor(string project, string? builtAs) =>
-        BuildArgumentsFor(project) is { Count: > 0 } chosen ? chosen : builtAs is { Length: > 0 } ? ["-c", builtAs] : [];
+        [.. ConfigurationArgumentsFor(project) is { Count: > 0 } chosen ? chosen : builtAs is { Length: > 0 } ? ["-c", builtAs] : [], .. OfSolutionFor(project)];
 
     /// <summary>What it was opened as, which Recent Solutions keeps and reopens: the solution filter, the solution, the
     /// project, else the folder.</summary>

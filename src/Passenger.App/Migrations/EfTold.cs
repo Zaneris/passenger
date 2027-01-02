@@ -24,7 +24,7 @@ internal sealed record EfTold(string Context, string Others, string Built, IRead
         bounded.CancelAfter(Waits.Of(Answering));
         foreach (ProjectModel each in setting.Project == setting.Startup ? [setting.Startup] : new[] { setting.Startup, setting.Project })
         {
-            Dictionary<string, string> properties = new(setting.Workspace?.BuiltWith(each.Path) ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> properties = new(setting.Workspace?.GivenAlone(each.Path) ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
             if (each == setting.Startup && setting.Framework is { } framework)
             {
                 properties[MSBuildNames.TargetFramework] = framework;

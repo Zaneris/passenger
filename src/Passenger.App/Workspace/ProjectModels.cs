@@ -559,19 +559,7 @@ public sealed class ProjectModels
         FileNames.Hash(string.Join('\n', given.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}")), 16);
 
     /// <summary>The global properties a build of the solution gives its projects, which a Directory.Build.props may read.</summary>
-    public static Dictionary<string, string> Properties(WorkspaceModel workspace)
-    {
-        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase);
-        if (workspace.Solution is { } solution)
-        {
-            properties[MSBuildNames.SolutionDir] = Path.GetDirectoryName(solution.Path)! + Path.DirectorySeparatorChar;
-            properties[MSBuildNames.SolutionPath] = solution.Path;
-            properties[MSBuildNames.SolutionName] = solution.Name;
-            properties[MSBuildNames.SolutionFileName] = Path.GetFileName(solution.Path);
-            properties[MSBuildNames.SolutionExt] = Path.GetExtension(solution.Path);
-        }
-        return properties;
-    }
+    public static Dictionary<string, string> Properties(WorkspaceModel workspace) => new(workspace.SolutionProperties, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The global properties one project is evaluated with for what a build of it makes (a launch's program, a test
     /// run's assemblies, a publish): the solution's, the configuration and platform chosen for it

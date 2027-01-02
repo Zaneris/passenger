@@ -107,7 +107,7 @@ public sealed record PublishRequest(string Project, string? Profile, string? Con
     /// <summary>What the publish's dotnet is given beside Passenger's own environment: the engine's CLI first on PATH.</summary>
     public IReadOnlyDictionary<string, string>? Environment { get; init; }
 
-    /// <summary>What an AppHost's dotnet run is given for the build configuration chosen (<see cref="WorkspaceModel.BuildArgumentsFor"/>),
+    /// <summary>What an AppHost's dotnet run is given for the build configuration chosen (<see cref="WorkspaceModel.ConfigurationArgumentsFor"/>),
     /// so its steps run on the build its runs make; none for the one MSBuild takes.</summary>
     public IReadOnlyList<string> Configured { get; init; } = [];
 

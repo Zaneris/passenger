@@ -243,7 +243,7 @@ public sealed partial class BuildRunController
         return await StartPublishAsync(request with
         {
             Kind = PublishKind.AppHost, Folder = PathNames.Canonical(output), Staging = PathNames.Canonical(staging),
-            Configured = session.Workspace?.BuildArgumentsFor(request.Project) ?? [],
+            Configured = session.Workspace?.ConfigurationArgumentsFor(request.Project) ?? [],
         }, work, cancel);
     }
 

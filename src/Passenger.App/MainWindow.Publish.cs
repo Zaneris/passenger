@@ -189,9 +189,9 @@ public partial class MainWindow
         }
         Containers.ContainerEngine engine = session.Containers.Engine;
         // Its steps run as the build configuration chosen gives it, its listing too.
-        IReadOnlyList<string> configured = session.Workspace?.BuildArgumentsFor(project) ?? [];
+        IReadOnlyList<string> configured = session.Workspace?.ConfigurationArgumentsFor(project) ?? [], listed = session.Workspace?.BuildArgumentsFor(project) ?? [];
         Func<CancellationToken, Task<Passenger.App.Aspire.DeployOffer>>? readSteps = Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { IsAspireHost: true } host
-            ? cancel => ReadDeployStepsAsync(host, configured, engine, cancel)
+            ? cancel => ReadDeployStepsAsync(host, listed, engine, cancel)
             : null;
         AppHostPublishDialog dialog = new(project, open, session.Publishing.OutputOf(project), readSteps, configured, session.ProjectShown(project))
         {
