@@ -177,7 +177,7 @@ public sealed class GodotResourcePicker : Border
 
 /// <summary>What Keep will write, shown before it writes: each value's file and line, the line as it reads now struck
 /// through (none for a line added) and as it will read; or, where an engine's editor writes it, its place and the value as
-/// it was and will be, with how the editor writes them. Keep (or Enter) writes them, Cancel or Escape leaves them.</summary>
+/// it was and will be, with how the editor writes them. Keep, or Enter but on Cancel, writes them, Cancel or Escape leaves them.</summary>
 public sealed class GodotKeepPreview : Border
 {
     public GodotKeepPreview(Words title, IReadOnlyList<GodotKept> kept, IReadOnlyList<Words> refused)
@@ -225,7 +225,8 @@ public sealed class GodotKeepPreview : Border
                 e.Handled = true;
                 Done?.Invoke(this, false);
             }
-            else if (e.Key == Key.Enter && kept.Count > 0)
+            // A button's own Enter presses it: Cancel's leaves the values as they are.
+            else if (e.Key == Key.Enter && e.Source is not Button && kept.Count > 0)
             {
                 e.Handled = true;
                 Done?.Invoke(this, true);

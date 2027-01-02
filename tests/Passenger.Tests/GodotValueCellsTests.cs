@@ -119,6 +119,7 @@ public sealed class GodotValueCellsTests
         Flow.Step(nameof(A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed), A_move_pressed_as_the_change_before_it_lands_moves_the_item_as_changed);
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_picker_without_alpha_takes_none_typed), A_picker_without_alpha_takes_none_typed);
+        Flow.Step(nameof(Enter_in_the_preview_of_what_Keep_writes_presses_the_button_with_the_keys_and_keeps_from_elsewhere), Enter_in_the_preview_of_what_Keep_writes_presses_the_button_with_the_keys_and_keeps_from_elsewhere);
     }
 
     /// <summary>A hex with an alpha, or Transparent, typed in the picker of a colour that takes none leaves the colour's alpha as it was;
@@ -134,6 +135,26 @@ public sealed class GodotValueCellsTests
             Ui.Settle();
             Hold(picker.GetVisualDescendants().OfType<TextBox>().Single(), typed);
             Assert.True(picker.Colour.A == kept && picker.Colour.R != 200, $"{typed} typed in a picker {(alpha ? "with" : "without")} alpha over one of {was} gave {picker.Colour}, not an alpha of {kept}");
+            window.Close();
+        }
+    }
+
+    /// <summary>Enter on Cancel writes nothing, on Keep and with the keys on no button keeps, once (#4148).</summary>
+    private void Enter_in_the_preview_of_what_Keep_writes_presses_the_button_with_the_keys_and_keeps_from_elsewhere()
+    {
+        foreach ((string on, bool kept) in ((string, bool)[])[("Cancel", false), ("Keep", true), ("nothing", true)])
+        {
+            GodotKeepPreview preview = new(Words.Verbatim("Keep"), [(Words.Verbatim("main.tscn:3"), "speed = 1", "speed = 2")], [], null) { Focusable = true };
+            List<bool> answered = [];
+            preview.Done += (_, keep) => answered.Add(keep);
+            Window window = new() { Width = 700, Height = 400, Content = preview };
+            window.Show();
+            Ui.Settle();
+            Button cancel = preview.GetVisualDescendants().OfType<Button>().Single(b => b != preview.KeepButton);
+            Avalonia.Input.InputElement takes = on switch { "Cancel" => cancel, "Keep" => preview.KeepButton, _ => preview };
+            Ui.WaitFor(() => takes.Focus() && takes.IsFocused, $"{on} to have the keys");
+            Ui.Press(window, "ENTER");
+            Assert.True(answered.SequenceEqual([kept]), $"Enter with the keys on {on} answered [{string.Join(", ", answered)}], not {kept} once");
             window.Close();
         }
     }
