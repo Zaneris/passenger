@@ -44,6 +44,27 @@ public sealed class GodotErrorFloodTests
             $"200 errors raised after 5,300 allocated {large:N0} bytes on the window's thread, and after 100 {small:N0}: each error costs what every error before it does");
         Ui.Settle();
         Assert.Equal(5500, problems.GodotProblems.Count);
+
+        // With the tab shown, a moment's errors cost what they are: listed after thousands, they cost what they did after a hundred (#4173).
+        ProblemsModel few = new();
+        few.BeginGodot();
+        few.Shown = ProblemsTab.Godot;
+        Raise(few, 0, 100);
+        Ui.Settle();
+        long after100 = Listed(few, 100), after5500 = Listed(problems, 5500);
+        Assert.True(after5500 < after100 * 2 + 65536,
+            $"Listing 100 errors after 5,500 allocated {after5500:N0} bytes on the window's thread, and after 100 {after100:N0}: each moment of a game that errs costs every error before it");
+        // Under their project and file, in the order they came, each group counting its own, as the tab makes them whole.
+        problems.RaiseGodot(new Problem(ProblemSeverity.Error, "of no file", null, null, default, null));
+        problems.RaiseGodot(new Problem(ProblemSeverity.Error, "elsewhere", null, "/game/a.gd", new TextPosition(1, 0), null));
+        problems.RaiseGodot(new Problem(ProblemSeverity.Error, "of no file too", null, null, default, null));
+        Ui.Settle();
+        string[] shown = [.. problems.Rows.Select(Told)];
+        problems.Shown = ProblemsTab.File;
+        problems.Shown = ProblemsTab.Godot;
+        Assert.Equal(problems.Rows.Select(Told), shown);
+
+        static string Told(ProblemRow row) => $"{row.Depth} {row.Label} {row.Detail}";
         Assert.Contains(problems.Rows, r => r.Problem?.Message == "frame 5499 went wrong");
     }
 
@@ -115,6 +136,16 @@ public sealed class GodotErrorFloodTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>The bytes the window's thread allocated to list 100 more errors, once they have waited for one another.</summary>
+    private static long Listed(ProblemsModel problems, int first)
+    {
+        Raise(problems, first, 100);
+        string last = $"frame {first + 99} went wrong";
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Ui.WaitFor(() => problems.Rows[^1].Problem?.Message == last, "the errors to be listed");
+        return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
     /// <summary>Errors raised one after another, as a game raises them each frame, and the bytes the window's thread

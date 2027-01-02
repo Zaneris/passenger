@@ -163,7 +163,6 @@ public sealed class ProblemsModel
     private Words hotReloadSaid = Words.Verbatim(string.Empty);
     private IReadOnlyList<Problem> containers = [];
     private IReadOnlyList<Problem> containerFiles = [];
-    private IReadOnlyList<Problem>? godot;
 
     /// <summary>The places the rule run by name last reports, and what that run came to; null before one.</summary>
     private IReadOnlyList<Problem>? inspection;
@@ -175,6 +174,12 @@ public sealed class ProblemsModel
 
     /// <summary>What the Godot game launched last has raised, those not yet shown among them (<see cref="RaiseGodot"/>).</summary>
     private readonly List<Problem> godotRaised = [];
+
+    /// <summary>How many of them the Godot tab's rows were made with.</summary>
+    private int godotListed;
+
+    /// <summary>Whether a Godot game was launched, whose tab is there from then on.</summary>
+    private bool godotBegan;
     private Debounce? godotShowing;
 
     /// <summary>How long a game's errors wait to be shown together: one that errs every frame would otherwise copy and order
@@ -334,7 +339,7 @@ public sealed class ProblemsModel
         ProblemsTab.Bindings => bindings.Select(b => b.Problem),
         ProblemsTab.HotReload => hotReload ?? [],
         ProblemsTab.Containers => containers.Concat(containerFiles),
-        ProblemsTab.Godot => godot ?? [],
+        ProblemsTab.Godot => godotRaised,
         ProblemsTab.Breakpoints => breakpoints,
         ProblemsTab.Inspection => inspection ?? [],
         ProblemsTab.Upgrade => upgrade,
@@ -413,7 +418,7 @@ public sealed class ProblemsModel
             ProblemsTab.Bindings => (TitleOf(tab), bindings.Count),
             ProblemsTab.HotReload => (TitleOf(tab), hotReload?.Count ?? 0),
             ProblemsTab.Containers => (TitleOf(tab), containers.Count + containerFiles.Count),
-            ProblemsTab.Godot => (TitleOf(tab), godot?.Count ?? 0),
+            ProblemsTab.Godot => (TitleOf(tab), godotRaised.Count),
             ProblemsTab.Breakpoints => (TitleOf(tab), breakpoints.Count),
             ProblemsTab.Inspection => (TitleOf(tab), inspection?.Count ?? 0),
             ProblemsTab.Upgrade => (TitleOf(tab), upgrade.Count),
@@ -433,7 +438,7 @@ public sealed class ProblemsModel
         ProblemsTab.Solution => solution is not null,
         ProblemsTab.HotReload => hotReload is not null,
         ProblemsTab.Containers => containers.Count + containerFiles.Count > 0 || Shown == ProblemsTab.Containers,
-        ProblemsTab.Godot => godot is not null,
+        ProblemsTab.Godot => godotBegan,
         ProblemsTab.Breakpoints => breakpoints.Count > 0 || Shown == ProblemsTab.Breakpoints,
         ProblemsTab.Inspection => inspection is not null,
         ProblemsTab.Upgrade => upgrade.Count > 0 || Shown == ProblemsTab.Upgrade,
@@ -945,11 +950,66 @@ public sealed class ProblemsModel
         Refresh();
     }
 
-    /// <summary>The errors and warnings the Godot game launched last raised, in Godot, its tab there from its launch on: its
-    /// rows made again only where that tab shows, the tabs' counts wherever.</summary>
-    public void ShowGodot(IReadOnlyList<Problem> problems)
+    /// <summary>What the Godot game raised since its tab's rows were made, put in after those of its file where that tab shows, the rest left as
+    /// they are, so a moment of a game that errs every frame costs what it raised (#4173); the tabs' counts wherever.</summary>
+    private void ListGodot()
     {
-        godot = problems;
+        if (Shown == ProblemsTab.Godot)
+        {
+            List<Problem> came = godotRaised.GetRange(godotListed, godotRaised.Count - godotListed);
+            godotListed = godotRaised.Count;
+            foreach (IGrouping<(string Project, string Path), Problem> file in came.Where(Filter.Passes).GroupBy(p => (GroupOf(p), p.Path ?? string.Empty)))
+            {
+                RowsAdded(file.Key.Path, file.Key.Project, [.. file]);
+            }
+            if (rows.Count == 0)
+            {
+                // Nothing the filter lets through: what the tab says in place of rows may have changed.
+                Refresh();
+                return;
+            }
+        }
+        TabsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Problems put after those listed of their file, or, of no file, after their project's own.</summary>
+    private void RowsAdded(string path, string project, Problem[] problems)
+    {
+        (int projectAt, bool listed) = ProjectRow(project);
+        (int fileAt, bool there) = listed && path.Length > 0 ? FileRow(path, projectAt) : (projectAt, false);
+        if (path.Length > 0 && !there)
+        {
+            RowsIn(path, project, problems);
+            return;
+        }
+        if (!listed)
+        {
+            rows.Insert(projectAt, GroupRow(0, GroupWords(project), new ProblemGroup(false, project), 0));
+        }
+        ProblemRow under = rows[fileAt];
+        if (under.IsExpanded)
+        {
+            int end = fileAt + 1;
+            while (end < rows.Count && rows[end].Depth == under.Depth + 1 && rows[end].Group is null)
+            {
+                end++;
+            }
+            rows.InsertRange(end, [.. problems.Select(p => new ProblemRow(under.Depth + 1, Told(p), Words.Verbatim(p.Where), p))]);
+        }
+        if (there)
+        {
+            under.Recounted(under.Count + problems.Length, Count(under.Count + problems.Length));
+        }
+        Recount(projectAt, problems.Length);
+    }
+
+    /// <summary>The Godot game launched last begins: its tab shows, empty, and what it raises comes through <see cref="RaiseGodot"/>.</summary>
+    public void BeginGodot()
+    {
+        godotShowing?.Stop();
+        godotRaised.Clear();
+        godotListed = 0;
+        godotBegan = true;
         if (Shown == ProblemsTab.Godot)
         {
             Refresh();
@@ -960,14 +1020,6 @@ public sealed class ProblemsModel
         }
     }
 
-    /// <summary>The Godot game launched last begins: its tab shows, empty, and what it raises comes through <see cref="RaiseGodot"/>.</summary>
-    public void BeginGodot()
-    {
-        godotShowing?.Stop();
-        godotRaised.Clear();
-        ShowGodot([]);
-    }
-
     /// <summary>An error or warning the Godot game launched last raised, after those before it: shown with those that come
     /// within a moment of it (<see cref="GodotTogether"/>), all at once.</summary>
     public void RaiseGodot(Problem problem)
@@ -975,7 +1027,7 @@ public sealed class ProblemsModel
         godotRaised.Add(problem);
         godotShowing ??= new Debounce(GodotTogether, () =>
         {
-            ShowGodot([.. godotRaised]);
+            ListGodot();
             return Task.CompletedTask;
         });
         if (!godotShowing.IsWaiting)
@@ -1051,7 +1103,7 @@ public sealed class ProblemsModel
     public string InspectionSaid => inspectionSaid.Shown;
 
     /// <summary>The errors and warnings the Godot game launched last raised, in the order it raised them.</summary>
-    public IReadOnlyList<Problem> GodotProblems => godot ?? [];
+    public IReadOnlyList<Problem> GodotProblems => godotRaised;
 
     /// <summary>The container engine's problems, then those it finds in the open files.</summary>
     public IReadOnlyList<Problem> ContainerProblems => [.. containers, .. containerFiles];
@@ -1238,7 +1290,8 @@ public sealed class ProblemsModel
                 EmptyText = ToolWindowWords.EngineWell;
                 break;
             case ProblemsTab.Godot:
-                Grouped(made, (godot ?? []).Where(Filter.Passes));
+                Grouped(made, godotRaised.Where(Filter.Passes));
+                godotListed = godotRaised.Count;
                 EmptyText = ToolWindowWords.GodotRaisedNothing;
                 break;
             case ProblemsTab.Breakpoints:
