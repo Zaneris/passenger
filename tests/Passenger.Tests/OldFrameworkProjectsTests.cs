@@ -796,7 +796,7 @@ public sealed class OldFrameworkProjectsTests
             }
             Ui.WaitFor(() => window.SigningQuestion is not null, "the certificate's password to be asked for", Within(1));
             SigningPasswordDialog question = window.SigningQuestion!;
-            question.Password = "wrong";
+            question.Password = "n0t-the-1";
             Ui.Await(question.AcceptAsync(), "the password tried");
             Assert.True(question.IsVisible && question.Problem.Length > 0, "A wrong password was taken");
             question.Password = password;
@@ -1198,7 +1198,7 @@ public sealed class OldFrameworkProjectsTests
 
             building = Building(old);
             SigningPasswordDialog question = Asked();
-            question.Password = "wrong";
+            question.Password = "n0t-the-1";
             Ui.AwaitPumped(question.AcceptAsync(), "the password tried");
             Assert.True(question.IsVisible && question.Problem.Length > 0, "A wrong password was taken");
             question.Password = password;

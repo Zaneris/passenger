@@ -4035,3 +4035,6 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   2027-01-02 (run 53315638457, 1.0.0-preview.4's, both attempts): a line moved up, its bookmark and breakpoint still said to be where it
   was. **The test's own**: it marked the file by the path it made, which goes through the /var link there, and an open file goes by its
   real one. `test-run.py` gives a run here a folder no link leads to, so it never failed here; it does with TMPDIR at /tmp.
+- `IdeErrorsTests`' `The_gates_IDE_errors_hold_as_one_flow` and `An_error_in_work_the_window_set_going_is_shown_and_logged_as_it_happens`, here
+  on 2027-01-02, wherever they ran after `OldFrameworkProjectsTests` in one process: "The question went ••••••". **The tests' own**: one typed
+  "wrong" as a certificate's password, which every log hides from then on, as it should. A test's password is no word another test reads.
