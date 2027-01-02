@@ -39,3 +39,22 @@ internal static class SpelledNames
         return spelled;
     }
 }
+
+/// <summary>The metadata modules changed by Hot Reload are compiled against, one copy for each update however many modules are evaluated
+/// in: compilations kept hold bare pointers into it.</summary>
+internal sealed class SpelledUpdates
+{
+    private readonly Dictionary<byte[], byte[]> held = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>An updated module's metadata, pinned, as <see cref="SpelledNames"/> spells it, held until <see cref="Clear"/>.</summary>
+    public byte[] Of(byte[] updated)
+    {
+        if (!held.TryGetValue(updated, out byte[]? spelled))
+        {
+            held.Add(updated, spelled = SpelledNames.In(System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(updated, 0), updated.Length) ?? updated);
+        }
+        return spelled;
+    }
+
+    public void Clear() => held.Clear();
+}

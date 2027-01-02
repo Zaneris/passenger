@@ -55,6 +55,23 @@ public sealed class MadeNamesTests
             Assert.Null(SpelledNames.In((nint)at, plain.Length));
         }
 
+        // Every module evaluated in reads one copy of an update's metadata, as what was compiled against it points into that one.
+        SpelledUpdates updates = new();
+        byte[] updated = Pinned(metadata), other = Pinned(metadata);
+        byte[] held = updates.Of(updated);
+        Assert.NotSame(updated, held);
+        Assert.Same(held, updates.Of(updated));
+        Assert.NotSame(held, updates.Of(other));
+        byte[] unspelled = Pinned(plain);
+        Assert.Same(unspelled, updates.Of(unspelled));
+
+        static byte[] Pinned(byte[] of)
+        {
+            byte[] pinned = GC.AllocateUninitializedArray<byte>(of.Length, pinned: true);
+            of.CopyTo(pinned, 0);
+            return pinned;
+        }
+
         static byte[] Metadata(params string[] fields)
         {
             MetadataBuilder made = new();

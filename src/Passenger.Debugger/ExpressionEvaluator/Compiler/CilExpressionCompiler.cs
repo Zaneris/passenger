@@ -128,8 +128,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
     /// <summary>Each module's metadata as <see cref="SpelledNames"/> spells it, empty for one it leaves as it is.</summary>
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ModuleInfo, byte[]> _spelled = [];
 
-    /// <summary>The metadata an updated module was last read from, held while a compilation may read it.</summary>
-    private readonly Dictionary<ModuleInfo, byte[]> _updated = [];
+    private readonly SpelledUpdates _updated = new();
 
     private DelegateMaterializerAssembly? _delegateMaterializer;
     private int _cachedModuleVersion = -1;
@@ -414,8 +413,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             if (moduleInfo.CurrentMetadata is { } updated)
             {
                 // Hot Reload changed the module: its metadata as the updates made it, each update a generation of its own.
-                byte[] held = SpelledNames.In(System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(updated, 0), updated.Length) ?? updated;
-                _updated[moduleInfo] = held;
+                byte[] held = _updated.Of(updated);
                 pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, 0);
                 size = held.Length;
                 generationId = new Guid([.. BitConverter.GetBytes(moduleInfo.MetadataReader.Generations), .. new byte[12]]);
