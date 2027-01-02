@@ -32,13 +32,16 @@ internal static partial class Win32Asked
     /// <summary>What a reason begins with where the answer goes by the faces a machine has: it may be Windows' on one system and not on another.</summary>
     private const string ByFaces = "by this machine's faces";
 
+    /// <summary>What one begins with where the answer is another each time, on Windows too: it may be the one told by chance.</summary>
+    private const string ByChance = "by chance";
+
     /// <summary>An area's differences allowed: the start of each question told otherwise, and whether it is so on every system. A line that is neither one nor a remark fails.</summary>
     private static List<(string Start, bool Always)> Allowed(string area)
     {
         string[][] all = [.. File.ReadLines(Told("Differs.txt")).Where(line => !line.StartsWith('#')).Select(line => line.Split(" | "))];
         string[]? other = Array.Find(all, parts => parts.Length != 3 || Array.Exists(parts, string.IsNullOrWhiteSpace));
         Assert.True(other is null, $"Told/Differs.txt has a line that is no area, question and reason: {string.Join(" | ", other ?? [])}");
-        return [.. all.Where(parts => parts[0] == area).Select(parts => (parts[1], !parts[2].StartsWith(ByFaces, StringComparison.Ordinal)))];
+        return [.. all.Where(parts => parts[0] == area).Select(parts => (parts[1], !parts[2].StartsWith(ByFaces, StringComparison.Ordinal) && !parts[2].StartsWith(ByChance, StringComparison.Ordinal)))];
     }
 
     /// <summary>Asks the questions over the answers, as the designer runs; what the program said.</summary>

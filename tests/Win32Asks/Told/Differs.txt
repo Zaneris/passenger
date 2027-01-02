@@ -1,5 +1,6 @@
 # What Passenger's answers tell otherwise than Windows, each by the area, the start of the question and why. A line that no longer
-# holds fails Win32AnswersTests as a difference missing from here does, but for one whose reason begins with "by this machine's faces".
+# holds fails Win32AnswersTests as a difference missing from here does, but for one whose reason begins with "by this machine's faces"
+# or "by chance".
 windows | show popup | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
 windows | show top | the windows that own or stand under one shown are not asked about their places again: nothing of them changes
 windows | moved shown | a child moved is drawn anew in its place, where Windows copies its pixels there
@@ -240,8 +241,8 @@ mdi-menus | an item by the mouse, told | one Escape ends it here; on Windows it 
 mdi-menus | a press on the icon, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
 mdi-menus | the mouse over an item, then the arrows, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
 mdi-menus | small by its letter | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale
-framed | rows: below the list for a while | how many rows it went in that while is another each time, on Windows too
-framed | whole: below the list for a while | the same
+framed | rows: below the list for a while | by chance: how many rows it went in that while is another each time, on Windows too
+framed | whole: below the list for a while | by chance, as the one before
 views | rows: a frame drawn over the second | this hand draws it in no time: here the rows it came over are chosen as it goes, on Windows once it has rested a moment (area "framed")
 views | rows: the wheel | the rows of that frame are still chosen
 views | rows: its bar's lower arrow | the same
