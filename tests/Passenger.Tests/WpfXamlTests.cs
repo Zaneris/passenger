@@ -68,6 +68,7 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Flow.StepApart("Go to Declaration from WPF XAML opens a control's class, a resource's definition, a bound property and a handler", () => new WpfXamlTests(app), t => t.Go_to_declaration_from_wpf_xaml_opens_a_controls_class_a_resources_definition_a_bound_property_and_a_handler());
         Flow.StepApart("renaming a bound property, a command and a handler in C# renames the WPF XAML using them", () => new WpfXamlTests(app), t => t.Renaming_a_property_bound_under_a_design_time_data_context_a_command_and_a_handler_in_csharp_renames_the_wpf_xaml_using_them());
         Flow.StepApart("a type renamed from its constructor, or from an x:Code block making one, renames the WPF XAML naming it", () => new WpfXamlTests(app), t => t.A_type_renamed_from_its_constructor_or_an_x_code_block_making_one_renames_the_wpf_xaml_naming_it());
+        Flow.StepApart("a type moved to another namespace takes the WPF XAML and the x:Code block naming it along, and the project builds", () => new WpfXamlTests(app), t => t.A_type_moved_to_another_namespace_takes_the_wpf_xaml_and_the_x_code_block_naming_it_along_and_the_project_builds());
         Flow.StepApart("an element's x:Name renames with its code-behind's uses, and Go to Declaration from the code lands on it", () => new WpfXamlTests(app), t => t.An_elements_x_name_renames_with_its_code_behinds_uses_and_go_to_declaration_from_the_code_lands_on_it());
         Flow.StepApart("a user control with no code-behind is a class, its uses unmarked, and Go to Declaration reaches its XAML", () => new WpfXamlTests(app), t => t.A_user_control_with_no_code_behind_is_a_class_its_x_class_and_its_uses_are_not_marked_and_go_to_declaration_reaches_its_xaml());
         Flow.StepApart("an x:Code block's C# completes the window's members, is checked where it is written and leads to its declarations", () => new WpfXamlTests(app), t => t.An_x_code_blocks_csharp_completes_the_windows_members_is_checked_where_it_is_written_and_leads_to_its_declarations());
@@ -499,11 +500,9 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
 
         """;
 
-    /// <summary>Rename at a constructor's name renames its type (#3750), the window's element and x:Code making one with it; and
-    /// Rename where the x:Code makes one names the type, its box holding the type's name, and renames it everywhere.</summary>
-    private void A_type_renamed_from_its_constructor_or_an_x_code_block_making_one_renames_the_wpf_xaml_naming_it()
+    /// <summary>The window with a Person made by an element and by an x:Code block.</summary>
+    private static string WithAPersonMade()
     {
-        string model = Gallery.MainViewModel.Replace("public class Person\n{\n", "public class Person\n{\n    public Person()\n    {\n    }\n\n", StringComparison.Ordinal);
         string made = Gallery.Window.Replace("    <StackPanel Margin=\"12\">\n", """
                 <x:Code><![CDATA[
                     private object Made() => new Gallery.ViewModels.Person();
@@ -513,6 +512,34 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
 
             """, StringComparison.Ordinal);
         Assert.NotEqual(Gallery.Window, made);
+        return made;
+    }
+
+    /// <summary>Person moved out of the view models' namespace, whose prefix the window needs for others: the element takes a prefix of the
+    /// new one, the x:Code block its new full name, and the project builds where WPF does (#4112).</summary>
+    private void A_type_moved_to_another_namespace_takes_the_wpf_xaml_and_the_x_code_block_naming_it_along_and_the_project_builds()
+    {
+        app.Rewrite("MainWindow.xaml", WithAPersonMade());
+        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        RefactoringDialogsTests.Answer(window);
+        XamlTests.MoveToNamespace(window, "public class Per", "Gallery.Models");
+        string view = File.ReadAllText(app.PathOf("MainWindow.xaml"));
+        Assert.True(view.Contains("xmlns:models=\"clr-namespace:Gallery.Models\"", StringComparison.Ordinal) && view.Contains("<models:Person Age=\"1\" />", StringComparison.Ordinal)
+            && view.Contains("new Gallery.Models.Person()", StringComparison.Ordinal) && view.Contains("xmlns:vm=\"clr-namespace:Gallery.ViewModels\"", StringComparison.Ordinal),
+            $"the window making a Person did not follow it to Gallery.Models ({window.Status}):\n{view}");
+        if (OperatingSystem.IsWindows())
+        {
+            CodeBehindRenameTests.Builds(window, app.Folder, "Person moved to Gallery.Models");
+        }
+        window.Close();
+    }
+
+    /// <summary>Rename at a constructor's name renames its type (#3750), the window's element and x:Code making one with it; and
+    /// Rename where the x:Code makes one names the type, its box holding the type's name, and renames it everywhere.</summary>
+    private void A_type_renamed_from_its_constructor_or_an_x_code_block_making_one_renames_the_wpf_xaml_naming_it()
+    {
+        string model = Gallery.MainViewModel.Replace("public class Person\n{\n", "public class Person\n{\n    public Person()\n    {\n    }\n\n", StringComparison.Ordinal);
+        string made = WithAPersonMade();
         app.Rewrite("ViewModels/MainViewModel.cs", model);
         app.Rewrite("MainWindow.xaml", made);
         string view = app.PathOf("MainWindow.xaml");

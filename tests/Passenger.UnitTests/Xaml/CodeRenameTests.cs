@@ -155,6 +155,31 @@ public sealed class CodeRenameTests
         Assert.Equal("the MVVM Toolkit would make no property of '_' for the Title ShopView.axaml uses on line 7", Refused("F:Shop.ShopViewModel._title", "_title", "_"));
     }
 
+    /// <summary>A page's uses of Lamp, moved from Shop to Shop.Light: a prefix Lamp alone needs is declared for the new namespace, one others
+    /// need is left and Lamp takes another, declared after it or there already, and what is no prefix's follows too (#4112).</summary>
+    [Fact]
+    public void A_type_moved_to_another_namespace_is_followed_by_the_xaml_that_names_it() => Cases.Each<(string Root, string Body, string RootAfter, string BodyAfter)>(
+    [
+        ("xmlns:s=\"using:Shop\" x:DataType=\"s:Lamp\"", "<s:Lamp></s:Lamp>", "xmlns:s=\"using:Shop.Light\" x:DataType=\"s:Lamp\"", "<s:Lamp></s:Lamp>"),
+        ("xmlns:s=\"using:Shop\" x:DataType=\"s:Lamp\"", "<s:Shade />", "xmlns:s=\"using:Shop\" xmlns:light=\"using:Shop.Light\" x:DataType=\"light:Lamp\"", "<s:Shade />"),
+        ("xmlns:s=\"using:Shop\" xmlns:l=\"using:Shop.Light\"", "<s:Lamp></s:Lamp>", "xmlns:s=\"using:Shop\" xmlns:l=\"using:Shop.Light\"", "<l:Lamp></l:Lamp>"),
+        ("xmlns:s=\"clr-namespace:Shop;assembly=App\"", "<s:Lamp.Tag />", "xmlns:s=\"clr-namespace:Shop.Light;assembly=App\"", "<s:Lamp.Tag />"),
+        ("xmlns:s=\"using:Shop\" x:Class=\"Shop.Lamp\"", "<s:Shade />", "xmlns:s=\"using:Shop\" x:Class=\"Shop.Light.Lamp\"", "<s:Shade />"),
+        ("xmlns:s=\"using:Shop\"", "<Border Tag=\"{x:Static s:Lamp.Name}\" /><Style Selector=\"s|Lamp > s|Shade\" />", "xmlns:s=\"using:Shop\" xmlns:light=\"using:Shop.Light\"",
+            "<Border Tag=\"{x:Static light:Lamp.Name}\" /><Style Selector=\"light|Lamp > s|Shade\" />"),
+        ("xmlns:s=\"using:Shop\"", "<s:Lamps />", "xmlns:s=\"using:Shop\"", "<s:Lamps />"),
+    ], row =>
+    {
+        static string Page(string root, string body) => $"<UserControl xmlns=\"https://github.com/avaloniaui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" {root}>{body}</UserControl>";
+        XamlFile view = XamlFiles.Read("Page.axaml", Page(row.Root, row.Body), AvaloniaDialect.Instance,
+            ("Lamp.cs", "namespace Shop;\npublic class Lamp { public static string Name => \"\"; public object Tag { get; set; } }\npublic class Shade { }\npublic class Lamps { }\n"));
+        CodeSymbol symbol = Assert.IsType<CodeSymbol>(CodeSymbol.Of("T:Shop.Lamp", null));
+        (IReadOnlyList<TextEdit> edits, IReadOnlyList<TextRange> left) = XamlTypeMoves.Followed(view, XamlNavigation.Uses(view, symbol.NamesIn(view.Types), symbol.Is), [],
+            symbol.NamesIn(view.Types), "Shop", "Shop.Light", null);
+        Assert.Empty(left);
+        Assert.Equal(Page(row.RootAfter, row.BodyAfter), XamlFiles.Applied(view.Text, edits));
+    });
+
     [Fact]
     public void A_use_in_xaml_is_found_and_respelled_as_the_new_name_spells_what_it_named() => Cases.All(
         ("a use is respelled as the new name spells what it named", () => Cases.Each<(string, string, string, string)>(

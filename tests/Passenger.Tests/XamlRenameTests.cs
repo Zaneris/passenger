@@ -121,6 +121,40 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Flow.StepApart("a code action renaming a property, a toolkit's field or a handler renames the XAML naming it, but not where an overload keeps the name", () => new XamlRenameTests(shop), t => t.A_code_action_renaming_a_member_renames_the_xaml_naming_it_but_not_where_an_overload_keeps_the_name());
         Flow.StepApart("an edit trading two types' names or two members' is no rename", () => new XamlRenameTests(shop), t => t.An_edit_trading_two_types_names_or_two_members_is_no_rename());
         Flow.StepApart("a copy's type renamed leaves the XAML naming the original's", () => new XamlRenameTests(shop), t => t.A_copys_type_renamed_leaves_the_xaml_naming_the_originals());
+        Flow.StepApart("a view model and a view's class moved to another namespace take the XAML naming them along, and the project builds", () => new XamlRenameTests(shop), t => t.A_view_model_and_a_views_class_moved_to_another_namespace_take_the_xaml_naming_them_along_and_the_project_builds());
+    }
+
+    /// <summary>A view model moved to another namespace has every view that names it follow, one that names a type left behind too by a
+    /// prefix of its own; a view's class moved takes its x:Class and the element made of it along; Undo takes a move back whole (#4112).</summary>
+    private void A_view_model_and_a_views_class_moved_to_another_namespace_take_the_xaml_naming_them_along_and_the_project_builds()
+    {
+        const string Both = "xmlns:vm=\"using:Shop.ViewModels\"";
+        string people = Card.Replace("Shop.Views.Card", "Shop.Views.PeopleCard", StringComparison.Ordinal)
+            .Replace("<StackPanel>", "<StackPanel>\n        <TextBlock Text=\"{x:Static vm:Person.Title}\" />", StringComparison.Ordinal);
+        shop.Write([("ViewModels/Person.cs", "namespace Shop.ViewModels;\n\npublic static class Person\n{\n    public static string Title => \"Person\";\n}\n"),
+            ("Views/PeopleCard.axaml", people), ("Views/PeopleCard.axaml.cs", CardCode.Replace("Card", "PeopleCard", StringComparison.Ordinal))]);
+        MainWindow window = shop.Open(ViewModelPath);
+        RefactoringDialogsTests.Answer(window);
+
+        XamlTests.MoveToNamespace(window, "class MainView", "Shop.Models");
+        string Read(string file) => File.ReadAllText(shop.PathOf(file));
+        Assert.Equal(Window.Replace(Both, "xmlns:vm=\"using:Shop.Models\"", StringComparison.Ordinal), Read("MainWindow.axaml"));
+        Assert.Equal(Card.Replace(Both, "xmlns:vm=\"using:Shop.Models\"", StringComparison.Ordinal), File.ReadAllText(CardPath));
+        string followed = people.Replace(Both, Both + "\n             xmlns:models=\"using:Shop.Models\"", StringComparison.Ordinal).Replace("vm:MainViewModel", "models:MainViewModel", StringComparison.Ordinal);
+        Assert.Equal(followed, Read("Views/PeopleCard.axaml"));
+
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(CardPath) == Card && Read("Views/PeopleCard.axaml") == people, () => $"Undo to put the views back: {window.Status}\n{File.ReadAllText(CardPath)}");
+        XamlTests.MoveToNamespace(window, "class MainView", "Shop.Models");
+
+        window.OpenFile(shop.PathOf("Views/Card.axaml.cs"));
+        Ui.Settle();
+        XamlTests.MoveToNamespace(window, "class Car", "Shop.Controls");
+        Assert.Contains("x:Class=\"Shop.Controls.Card\"", File.ReadAllText(CardPath), StringComparison.Ordinal);
+        Assert.Contains("xmlns:views=\"using:Shop.Controls\"", Read("MainWindow.axaml"), StringComparison.Ordinal);
+        CodeBehindRenameTests.Builds(window, shop.Folder, "its view model and a view moved to other namespaces");
+        window.Close();
     }
 
     /// <summary>Rename on a binding's property in a view hands over to C#'s: the view model's property, its use in another C#

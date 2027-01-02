@@ -886,18 +886,12 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return ([], null);
         }
-        Dictionary<string, TextSnapshot> held = new(PathNames.Comparer);
-        foreach ((OpenDocument document, ChangeTracker tracker) in asked?.Trackers ?? new Dictionary<OpenDocument, ChangeTracker>())
-        {
-            held[document.Path] = tracker.Snapshot;
-        }
-        Func<string, TextSnapshot?> open = xaml.OpenSnapshots();
-        TextSnapshot? Texts(string path) => held.TryGetValue(path, out TextSnapshot? text) ? text : open(path);
+        Func<string, TextSnapshot?> texts = TextsAt(asked, xaml);
         IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> files;
         Words? problem;
         try
         {
-            (files, problem) = await xaml.RenamesAsync(projects, symbol, name, Texts, patience is null ? null : patience.Say);
+            (files, problem) = await xaml.RenamesAsync(projects, symbol, name, texts, patience is null ? null : patience.Say);
         }
         finally
         {
@@ -908,13 +902,13 @@ internal sealed partial class XamlAssist : LanguageAssist
             return ([], problem);
         }
         (IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> reads, Words? unfollowed) =
-            ExpressionRenames(await xaml.ExpressionUsesAsync(projects, symbol, id, Texts), symbol, named.Name, name);
+            ExpressionRenames(await xaml.ExpressionUsesAsync(projects, symbol, id, texts), symbol, named.Name, name);
         if (unfollowed is not null)
         {
             return ([], unfollowed);
         }
         // An x:Code block's uses and declaration are C#'s own names, renamed as written.
-        IEnumerable<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> blocks = (await xaml.CodeBlockUsesAsync(projects, symbol, id, Texts))
+        IEnumerable<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> blocks = (await xaml.CodeBlockUsesAsync(projects, symbol, id, texts))
             .Select(f => (f.Path, f.Text, (IReadOnlyList<TextEdit>)[.. f.Uses.Select(u => new TextEdit(u.Start, u.Length, name))]));
         return ([.. files.Concat(reads).Concat(blocks).GroupBy(f => f.Path, PathNames.Comparer).Select(file =>
         {
@@ -922,6 +916,53 @@ internal sealed partial class XamlAssist : LanguageAssist
             IEnumerable<TextEdit> edits = file.SelectMany(f => f.Edits).DistinctBy(e => e.Start);
             return (file.Key, (IReadOnlyList<LspTextEdit>)[.. edits.Select(e => new LspTextEdit(lines.RangeOf(new TextRange(e.Start, e.Length)), e.Text))]);
         })], null);
+    }
+
+    /// <summary>Each open file's text as a request found it, else as the editor has it now.</summary>
+    private static Func<string, TextSnapshot?> TextsAt(Asked? asked, XamlService xaml)
+    {
+        Dictionary<string, TextSnapshot> held = new(PathNames.Comparer);
+        foreach ((OpenDocument document, ChangeTracker tracker) in asked?.Trackers ?? new Dictionary<OpenDocument, ChangeTracker>())
+        {
+            held[document.Path] = tracker.Snapshot;
+        }
+        Func<string, TextSnapshot?> open = xaml.OpenSnapshots();
+        return path => held.TryGetValue(path, out TextSnapshot? text) ? text : open(path);
+    }
+
+    /// <summary>A type's move to another namespace, declared in the file at <paramref name="declared"/>, with what the XAML of the projects that
+    /// can use it writes of it (<see cref="XamlService.TypeMovedAsync"/>), and the uses of it they are left with: in an x:Code block or a
+    /// MAUI page's C# expression, one by its bare name (#4112).</summary>
+    internal async Task<Roslyn.Extension.Refactored> WithXamlAsync(Roslyn.Extension.Refactored made, string? declared, Asked asked, Patience? patience)
+    {
+        if (made.Moved is not { } moved || declared is null || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp || CodeSymbol.Of(moved.Id, null) is not { } type)
+        {
+            return made;
+        }
+        IReadOnlyList<string> projects = csharp.ProjectsUsing(declared);
+        Func<string, TextSnapshot?> texts = TextsAt(asked, xaml);
+        List<Roslyn.Extension.FileChange> changes = [.. made.Changes];
+        List<Roslyn.Extension.UseLeft> left = [.. made.Left ?? []];
+        try
+        {
+            Dictionary<string, IReadOnlyList<TextRange>> inCode = (await xaml.ExpressionUsesAsync(projects, type, moved.Id, texts)).Concat(await xaml.CodeBlockUsesAsync(projects, type, moved.Id, texts))
+                .GroupBy(f => f.Path, PathNames.Comparer).ToDictionary(f => f.Key, f => (IReadOnlyList<TextRange>)[.. f.SelectMany(part => part.Uses)], PathNames.Comparer);
+            foreach ((string path, TextSnapshot text, IReadOnlyList<TextEdit> edits, IReadOnlyList<TextRange> uses) in
+                await xaml.TypeMovedAsync(projects, type, moved.From, moved.To, inCode, texts, patience is null ? null : patience.Say))
+            {
+                ServerLines lines = ServerLines.Of(text);
+                if (edits.Count > 0)
+                {
+                    changes.Add(PageAssist.ChangeOf(path, lines, edits));
+                }
+                left.AddRange(uses.Select(use => PageAssist.LeftAt(path, lines, use, moved.Name)));
+            }
+        }
+        finally
+        {
+            patience?.Say(null);
+        }
+        return made with { Changes = changes, Left = left.Count > 0 ? left : null };
     }
 
     /// <summary>The edits MAUI expressions take as a symbol they read, declared as <paramref name="old"/>, is renamed to

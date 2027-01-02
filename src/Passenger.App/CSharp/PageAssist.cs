@@ -370,19 +370,24 @@ internal sealed partial class PageAssist(AssistContext context, CodeCompletion c
             PageMoves.Moved page = language == Languages.Language.RazorView ? PageMoves.OfView(code, uses, moved.From, moved.To, moved.Gone, () => context.Languages.Views.ImportOf(code, moved.To))
                 : PageMoves.OfPage(code, uses, moved.From, moved.To, moved.Gone, () => ImportOf(code, moved.To) is var import && language == Languages.Language.WebHandler ? (import.At, $"using {moved.To};") : import);
             written.Add((path, text, page.Edits));
-            left.AddRange(page.Left.Select(use => new Roslyn.Extension.UseLeft(path, PlaceOf(ServerLines.Of(text).PositionOf(use.Start)), Roslyn.Extension.Wordings.MovedUseLeft(moved.Name))));
+            left.AddRange(page.Left.Select(use => LeftAt(path, ServerLines.Of(text), use, moved.Name)));
         }
         return made with
         {
             Changes = [.. made.Changes, .. written.Where(f => f.Edits.Count > 0).Select(f => ChangeOf(f.Path, ServerLines.Of(f.Text), f.Edits))],
             Left = left.Count > 0 ? left : null,
         };
-
-        static Roslyn.Extension.FileChange ChangeOf(string path, ServerLines lines, IReadOnlyList<TextEdit> edits) =>
-            new(path, false, [.. edits.Select(e => new Roslyn.Extension.Edit(PlaceOf(lines.PositionOf(e.Start)), PlaceOf(lines.PositionOf(e.End)), e.Text))]);
-
-        static Roslyn.Extension.Place PlaceOf(LspPosition at) => new(at.Line, at.Character);
     }
+
+    /// <summary>A file's edits as a refactoring's answer has them.</summary>
+    internal static Roslyn.Extension.FileChange ChangeOf(string path, ServerLines lines, IReadOnlyList<TextEdit> edits) =>
+        new(path, false, [.. edits.Select(e => new Roslyn.Extension.Edit(PlaceOf(lines.PositionOf(e.Start)), PlaceOf(lines.PositionOf(e.End)), e.Text))]);
+
+    private static Roslyn.Extension.Place PlaceOf(LspPosition at) => new(at.Line, at.Character);
+
+    /// <summary>A use of a type moved to another namespace that a file is left with.</summary>
+    internal static Roslyn.Extension.UseLeft LeftAt(string path, ServerLines lines, TextRange use, string type) =>
+        new(path, PlaceOf(lines.PositionOf(use.Start)), Roslyn.Extension.Wordings.MovedUseLeft(type));
 
     /// <summary>Find Usages of what a page names of its code, as it is found from its declaration there.</summary>
     public override async Task<bool> UsagesAsync(int offset, bool inPopup) =>

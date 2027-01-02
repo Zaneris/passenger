@@ -86,6 +86,9 @@ public sealed class CodeSymbol
         return [.. names.Distinct(StringComparer.Ordinal)];
     }
 
+    /// <summary>A type as its project's XAML sees it; null for one it doesn't, and for any other symbol.</summary>
+    public ClrType? In(TypeSystem types) => kind == 'T' ? Owner(types) : null;
+
     /// <summary>Whether a place a XAML name leads to is the symbol, a constructor's its type.</summary>
     public bool Is(XamlTarget target)
     {

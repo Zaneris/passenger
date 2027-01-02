@@ -962,6 +962,22 @@ public sealed class XamlService : IDisposable
         return (files, null);
     }
 
+    /// <summary>What the XAML of the projects given takes as a type of their C# moves to another namespace (<see cref="XamlTypeMoves"/>), its uses
+    /// found as <see cref="RenamesAsync"/> finds them, and those its C# makes, <paramref name="inCode"/>: by file, with the text the edits are in and the
+    /// uses that can't follow.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits, IReadOnlyList<TextRange> Left)>> TypeMovedAsync(IEnumerable<string> projectFiles,
+        CodeSymbol type, string from, string to, IReadOnlyDictionary<string, IReadOnlyList<TextRange>> inCode, Func<string, TextSnapshot?> texts, Action<Words>? reading)
+    {
+        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, type, reading);
+        return read.Count == 0 ? [] : await BackgroundWork.Run(() => Uses(read, type, texts, all: true).Select(found =>
+        {
+            IReadOnlyList<string> names = type.NamesIn(found.File.Types);
+            string? assembly = type.In(found.File.Types) is { IsFromSource: false } built ? built.Origin.AssemblyName : null;
+            (IReadOnlyList<TextEdit> edits, IReadOnlyList<TextRange> left) = XamlTypeMoves.Followed(found.File, found.Uses, inCode.GetValueOrDefault(found.Path) ?? [], names, from, to, assembly);
+            return (found.Path, found.Text, edits, left);
+        }).Where(f => f.edits.Count > 0 || f.left.Count > 0).ToList());
+    }
+
     /// <summary>What the XAML of the window's projects takes once files and folders moved, the moves made: each path it names a file by
     /// written anew where that led to one that moved, or led from a XAML file that did (<see cref="XamlSources"/>), by file at its path now with
     /// the text the edits are in, and the paths that can't be, by theirs. Read off the UI thread, no types among it.</summary>
@@ -1050,9 +1066,10 @@ public sealed class XamlService : IDisposable
     }
 
     /// <summary>Each file of the projects whose text names the symbol, with its uses: one read only in part with them too,
-    /// none found in it, as a use past where reading stopped goes unseen (<see cref="XamlRefactorings.CodeRename"/>).</summary>
+    /// none found in it, as a use past where reading stopped goes unseen (<see cref="XamlRefactorings.CodeRename"/>), and every one
+    /// with <paramref name="all"/>.</summary>
     private static List<(string Path, TextSnapshot Text, XamlFile File, IReadOnlyList<TextRange> Uses)> Uses(IReadOnlyList<XamlProject> read, CodeSymbol symbol,
-        Func<string, TextSnapshot?> open)
+        Func<string, TextSnapshot?> open, bool all = false)
     {
         List<(string, TextSnapshot, XamlFile, IReadOnlyList<TextRange>)> found = [];
         HashSet<string> seen = new(PathNames.Comparer);
@@ -1069,7 +1086,7 @@ public sealed class XamlService : IDisposable
                 if (names.Any(n => written.Contains(n, StringComparison.OrdinalIgnoreCase))
                     && XamlDocument.Read(path, written, project, null) is var file && XamlNavigation.Uses(file, names, symbol.Is) is var named
                     && (symbol.IsConstructor ? XamlNavigation.Creations(file, named) : named) is var uses
-                    && (uses.Count > 0 || file.Tree.Stopped is not null))
+                    && (uses.Count > 0 || file.Tree.Stopped is not null || all))
                 {
                     found.Add((path, text, file, uses));
                 }
