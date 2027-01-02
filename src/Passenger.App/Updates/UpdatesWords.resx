@@ -281,8 +281,12 @@
     <comment>A stage while a file Passenger's release carries is downloaded; {what} names it (Passenger's 32-bit debugger, DuckDB's engine for osx-arm64).</comment>
   </data>
   <data name="DownloadingPercent" xml:space="preserve">
-    <value>Downloading {what}: {percent, number}%</value>
-    <comment>A stage while a file Passenger's release carries is downloaded; {what} names it, {percent} how much has come, in percent.</comment>
+    <value>Downloading {what} ({size}): {percent, number}%</value>
+    <comment>A stage while a file Passenger's release carries is downloaded; {what} names it, {size} is how large it is (33 MB), {percent} how much has come, in percent.</comment>
+  </data>
+  <data name="DownloadingSized" xml:space="preserve">
+    <value>Downloading {what} ({size})</value>
+    <comment>Said once as a file Passenger's release carries begins to come; {what} names it (Passenger's 32-bit debugger), {size} is how large it is (33 MB).</comment>
   </data>
   <data name="Unpacking" xml:space="preserve">
     <value>Unpacking {what}</value>

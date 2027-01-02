@@ -60,5 +60,6 @@ public sealed record DebuggerHosts(string Carried, ReleaseFeed Releases, string 
     /// <summary>A processor's host's folder: <see cref="Here"/>, else downloaded now, <paramref name="say"/> telling its
     /// progress. Throws <see cref="ReleaseAssetException"/> saying why there is none.</summary>
     public async Task<string> FolderAsync(Architecture processor, Action<Words>? say, CancellationToken cancel) =>
-        Here(processor) ?? await ReleaseAssets.FolderAsync(Releases, Asset(processor), Cache, Platform(processor), Program, Named(processor), say, cancel).ConfigureAwait(false);
+        Here(processor) ?? await ReleaseAssets.FolderAsync(Releases, Asset(processor), Cache, Platform(processor), Program, Named(processor), say, cancel,
+            unreached: DebuggingWords.HostFromRelease).ConfigureAwait(false);
 }

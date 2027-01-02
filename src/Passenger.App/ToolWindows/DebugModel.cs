@@ -174,6 +174,9 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
         set => Set(ref hasEnded, value);
     }
 
+    /// <summary>Why its program's start opened no session, as its console said it; null for one that began.</summary>
+    internal Words? NotStarted { get; set; }
+
     /// <summary>Whether its page failed in the browser with its console out of sight since, which its tab marks.</summary>
     public bool HasUnseenFailure
     {

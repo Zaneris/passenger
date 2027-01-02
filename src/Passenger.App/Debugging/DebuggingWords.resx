@@ -1345,6 +1345,10 @@
     <value>Passenger's x64 debugger</value>
     <comment>What the debugger's x64 host is called where it is downloaded for an x64 program on Arm64 Windows.</comment>
   </data>
+  <data name="HostFromRelease" xml:space="preserve">
+    <value>it comes from Passenger's own release on GitHub, once for each version: debug again to try again</value>
+    <comment>Said after why the debugger's 32-bit or x64 host could not be downloaded ("… could not be downloaded (why); it comes from …"): what "it" is, where from, and what to do.</comment>
+  </data>
   <data name="BreakpointsNotJson" xml:space="preserve">
     <value>It is not JSON: {why}</value>
     <comment>Why a file of breakpoints could not be imported, after "… could not be imported:"; {why} is the JSON reader's words.</comment>

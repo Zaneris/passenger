@@ -290,7 +290,6 @@ public sealed class X86ProgramTests
         using UpdatesTests.StandIn github = new();
         string tag = $"v{Product.Version}";
         github.Serve(tag, asset, zip);
-        github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  {asset}\n"));
         string cache = TestFolders.Create("x86-debugger-cache-");
         DebuggerHosts source = new(Path.Combine(cache, "carried-none"), new ReleaseFeed(github.Listing, TimeSpan.FromSeconds(5)), cache);
         string folder = Folder("x86-download-", "<RuntimeIdentifier>win-x86</RuntimeIdentifier>", "<SelfContained>true</SelfContained>");
@@ -301,6 +300,11 @@ public sealed class X86ProgramTests
         try
         {
             window.Debugger.Breakpoints.Toggle(Path.Combine(PathNames.Canonical(folder), "Program.cs"), Started);
+            Words? gone = Ui.Await(window.DebugAsync(), "Debug's refusal without the release's list", TimeSpan.FromMinutes(4));
+            Assert.True(gone?.Shown.Contains(DebuggingWords.HostFromRelease.Shown, StringComparison.Ordinal), $"Debug with no release to download from doesn't say where the debugger comes from and what to do: {gone?.Shown ?? "it debugged"}");
+            Assert.True(Told().Contains(gone!.Shown, StringComparison.Ordinal), $"Why Debug could not start is in the status bar alone, which cuts it short: {Told()}");
+
+            github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  {asset}\n"));
             string? refused = Ui.Await(window.DebugAsync(), "Debug's refusal of a 32-bit debugger whose download did not match", TimeSpan.FromMinutes(4))?.English;
             string mismatched = Refusals.Undebugged("Hello",
                 Refusals.DebuggerHostMissing(Architecture.X86, $"{named} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used")).Shown;
@@ -314,6 +318,8 @@ public sealed class X86ProgramTests
             Task<Words?> held = window.DebugAsync();
             Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.Debug)?.Stage.Shown.StartsWith($"Downloading {named}", StringComparison.Ordinal) == true
                 || held.IsCompleted, "Debug's work to say it is downloading the 32-bit debugger", TimeSpan.FromMinutes(4));
+            Ui.PumpUntil(() => held.IsCompleted || Told().Contains(UpdatesWords.DownloadingSized(what: DebuggerHosts.Named(Architecture.X86), size: Sizes.Words(zip.Length)).Shown, StringComparison.Ordinal),
+                "the Debug console to say what comes and how large it is", TimeSpan.FromMinutes(1));
             Assert.False(held.IsCompleted, $"Debug ended before it downloaded the 32-bit debugger: {(held.IsCompleted ? held.Result : null)}");
             Ui.Run(window, AppActions.Stop, settle: false);
             github.Let();
@@ -339,6 +345,8 @@ public sealed class X86ProgramTests
         {
             window.Close();
         }
+
+        string Told() => window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
     }
 
     private void A_running_32_bit_program_is_listed_for_attach_and_attached_to_stopped_at_a_breakpoint_with_its_locals()

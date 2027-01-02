@@ -134,6 +134,7 @@ public sealed class DebuggerSessionEndTests : DebuggerRig, IClassFixture<Debugge
             string console = window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
             Assert.Contains("Unhandled exception. System.UnauthorizedAccessException", console, StringComparison.Ordinal);
             Assert.Contains("at Program.<Main>", console, StringComparison.Ordinal);
+            Assert.True(console.Contains(window.Status!, StringComparison.Ordinal), $"Why the program could not be debugged is in the status bar alone, which cuts it short: {window.Status}\n{console}");
             string log = Ui.IdeLog();
             log = log[log.IndexOf(ended, StringComparison.Ordinal)..];
             Assert.Contains("UnauthorizedAccessException", log, StringComparison.Ordinal);

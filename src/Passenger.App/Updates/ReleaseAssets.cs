@@ -23,6 +23,9 @@ public static class ReleaseAssets
     /// <summary>Whether words a download said are its progress (a percentage) rather than a stage of its own.</summary>
     public static bool IsProgress(Words said) => said.Key == nameof(UpdatesWords.DownloadingPercent);
 
+    /// <summary>Whether words a download said are what comes and how large it is, said once as it begins to come.</summary>
+    public static bool IsSized(Words said) => said.Key == nameof(UpdatesWords.DownloadingSized);
+
     /// <summary>The folder of a cache's holding a release file of this version: <paramref name="name"/> in its version's.</summary>
     public static string FolderOf(string cache, string name) => Path.Combine(cache, Product.Version, name);
 
@@ -135,8 +138,10 @@ public static class ReleaseAssets
             {
                 throw new ReleaseAssetException(UpdatesWords.AssetNotListed(what, Words.Verbatim(tag), Words.Verbatim(asset)));
             }
+            Words? size = null;
             string got = await Releases.DownloadAsync(new ReleaseFile(asset, new Uri(release, asset), 0), archive,
-                percent => say?.Invoke(UpdatesWords.DownloadingPercent(what, percent)), cancel).ConfigureAwait(false);
+                percent => say?.Invoke(size is null ? UpdatesWords.Downloading(what) : UpdatesWords.DownloadingPercent(what: what, size: size, percent: percent)), cancel,
+                sized: bytes => say?.Invoke(UpdatesWords.DownloadingSized(what: what, size: size = Sizes.Words(bytes)))).ConfigureAwait(false);
             if (got != expected)
             {
                 IdeLog.Write(IdeLog.Debugger, $"{asset} of {tag} has SHA-256 {got}, where {ReleaseSums.Name} says {expected}: refused");

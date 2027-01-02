@@ -1669,6 +1669,11 @@
         <target state="translated" state-qualifier="leveraged-mt">depurador x64 do Passenger</target>
         <note>What the debugger's x64 host is called where it is downloaded for an x64 program on Arm64 Windows.</note>
       </trans-unit>
+      <trans-unit id="HostFromRelease">
+        <source>it comes from Passenger's own release on GitHub, once for each version: debug again to try again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ele vem da própria versão do Passenger no GitHub, uma vez por versão: depure novamente para tentar de novo</target>
+        <note>Said after why the debugger's 32-bit or x64 host could not be downloaded ("… could not be downloaded (why); it comes from …"): what "it" is, where from, and what to do.</note>
+      </trans-unit>
       <trans-unit id="BreakpointsNotJson">
         <source>It is not JSON: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Não é JSON: {why}</target>

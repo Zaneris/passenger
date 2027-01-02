@@ -3559,6 +3559,23 @@ public sealed partial class BuildRunController
         {
             return Refusals.UnityPlayerUndebuggable(plan.Name, unity.Backend);
         }
+        if (await OpenDebuggedAsync(chosen, plan, work, edits, copies) is not { } unopened)
+        {
+            return null;
+        }
+        bool stopped = work.Stopping.IsCancellationRequested;
+        if (!stopped)
+        {
+            parts.Dock.Come(ToolWindowIds.Debug);
+            parts.Views.Debug.ShowTab(console: true);
+        }
+        return session.Debug.NotStarted(plan.Name, unopened, stopped);
+    }
+
+    /// <summary>A built plan's session opened by what debugs its kind of program: on a device, through func, as a package, in a
+    /// browser, or here; null once it is open, else why not.</summary>
+    private async Task<Words?> OpenDebuggedAsync(RunConfiguration chosen, LaunchPlan plan, Working work, BuiltEdits? edits, string? copies)
+    {
         if (plan.Device?.App is { } device)
         {
             return await DebugOnDeviceAsync(plan, device, work, edits);

@@ -338,9 +338,14 @@
         <note>A stage while a file Passenger's release carries is downloaded; {what} names it (Passenger's 32-bit debugger, DuckDB's engine for osx-arm64).</note>
       </trans-unit>
       <trans-unit id="DownloadingPercent">
-        <source>Downloading {what}: {percent, number}%</source>
-        <target state="translated" state-qualifier="leveraged-mt">Скачивание: {what}: {percent, number}%</target>
-        <note>A stage while a file Passenger's release carries is downloaded; {what} names it, {percent} how much has come, in percent.</note>
+        <source>Downloading {what} ({size}): {percent, number}%</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачивание: {what} ({size}): {percent, number}%</target>
+        <note>A stage while a file Passenger's release carries is downloaded; {what} names it, {size} is how large it is (33 MB), {percent} how much has come, in percent.</note>
+      </trans-unit>
+      <trans-unit id="DownloadingSized">
+        <source>Downloading {what} ({size})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скачивание: {what} ({size})</target>
+        <note>Said once as a file Passenger's release carries begins to come; {what} names it (Passenger's 32-bit debugger), {size} is how large it is (33 MB).</note>
       </trans-unit>
       <trans-unit id="Unpacking">
         <source>Unpacking {what}</source>

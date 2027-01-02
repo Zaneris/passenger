@@ -490,6 +490,11 @@ public sealed partial class DebugController : IDisposable
             {
                 work.Say(line);
             }
+            // What comes and how much of it stays to be read where the program's output will stand, its percentage in the status bar alone.
+            if (Updates.ReleaseAssets.IsSized(line) && !disposed && !view.Sessions.Any(t => t.IsLive))
+            {
+                (chosen?.Console ?? view.FirstConsole).Say(line);
+            }
         });
         try
         {
@@ -1327,6 +1332,26 @@ public sealed partial class DebugController : IDisposable
         string? copies = null, Working? work = null)
         => StartInTabAsync(plan, elsewhere, place, app: app, edits: edits, copies: copies, work: work, stop: work?.Stopping ?? default);
 
+    /// <summary>Says whole in a tab's console why a start of <paramref name="name"/> opened no session, as the status bar has no
+    /// room for it, as an error but where the person stopped it; once where its own tab said it already, and nowhere while
+    /// another session of that name is live. Gives the words back.</summary>
+    public Words NotStarted(string name, Words why, bool stopped = false)
+    {
+        UiThread.Check();
+        if (disposed || ending || view.Sessions.Any(t => ReferenceEquals(t.NotStarted, why) || t.Name == name && t.IsLive))
+        {
+            return why;
+        }
+        DebugTab tab = Place(name);
+        tab.HasEnded = true;
+        tab.NotStarted = why;
+        tab.OnStateChanged();
+        tab.Console.Say(why, error: !stopped);
+        tab.Console.Flush();
+        IdeErrors.Observe(ChooseAsync(tab, say: false));
+        return why;
+    }
+
     /// <summary>Starts a plan's program in a tab, one of the <paramref name="copies"/> of a game a configuration (named)
     /// starts where given; a program of another processor once the debugger's host for it is had (<see cref="HostAsync"/>), each stage of
     /// that said by <paramref name="work"/> and ended by <paramref name="stop"/>.</summary>
@@ -1443,7 +1468,7 @@ public sealed partial class DebugController : IDisposable
         try
         {
             (adapterHost, Words? missing) = await HostAsync(!elsewhere && place is null ? DotnetProcesses.ProcessorOf(processId) : null, work, work?.Stopping ?? default);
-            unattached = missing is null ? null : Refusals.Unattached(name, missing);
+            unattached = missing is null ? null : NotStarted(name, Refusals.Unattached(name, missing));
         }
         catch (OperationCanceledException) when (work?.Stopping.IsCancellationRequested == true)
         {
@@ -2095,10 +2120,8 @@ public sealed partial class DebugController : IDisposable
             tab.Lines = null;
             tab.HasEnded = true;
             tab.OnStateChanged();
-            if (stopped)
-            {
-                shown.Say(failed);
-            }
+            shown.Say(failed, error: !stopped);
+            tab.NotStarted = failed;
             shown.Flush();
             if (tab == chosen)
             {
