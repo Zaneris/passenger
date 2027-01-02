@@ -435,7 +435,7 @@ public static partial class JsonText
         /// others are.</summary>
         public string Add(Node holder, string name, JsonNode value)
         {
-            if (holder.Members.Count == 0 && SameLine(text, holder.Start, holder.Close))
+            if (holder.Members.Count == 0 && SameLine(text, holder.Start, holder.Close) && IsBlank(holder.Start + 1, holder.Close))
             {
                 string outer = TextNavigation.IndentOf(text, holder.Start);
                 return Replace(holder.Start + 1, holder.Close, $"{eol}{outer}{unit}{Quoted(name)}: {Laid(value, unit, eol, outer + unit)}{eol}{outer}");
@@ -456,17 +456,59 @@ public static partial class JsonText
             if (holder.Members.Count == 0)
             {
                 return SameLine(text, holder.Start, holder.Close)
-                    ? Replace(holder.Start + 1, holder.Close, $" {member} ")
+                    ? IsBlank(holder.Start + 1, holder.Close) ? Replace(holder.Start + 1, holder.Close, $" {member} ") : Replace(holder.Close, holder.Close, $"{member} ")
                     : Replace(holder.Start + 1, holder.Start + 1, $"{eol}{TextNavigation.IndentOf(text, holder.Start)}{unit}{member}");
             }
             Member last = holder.Members[^1];
-            int after = last.Comma >= 0 ? last.Comma + 1 : last.Value.End;
-            string comma = last.Comma >= 0 ? string.Empty : ",";
-            string trailing = last.Comma >= 0 ? "," : string.Empty;
-            return Lined(holder)
-                ? Replace(after, after, $"{comma}{eol}{TextNavigation.IndentOf(text, last.Start)}{member}{trailing}")
-                : Replace(after, after, $"{comma} {member}{trailing}");
+            return PutAfter(last.Value.End, last.Comma, Lined(holder), TextNavigation.IndentOf(text, last.Start), member);
         }
+
+        /// <summary>An entry's text put after the last, which ends at <paramref name="end"/>, its comma at <paramref name="comma"/>
+        /// (-1 for none), on a line of its own where the others have one: past the comments on the last's line, which are the
+        /// last's, and so on a line of its own after a "//" in any case.</summary>
+        private string PutAfter(int end, int comma, bool lined, string indent, string written)
+        {
+            int after = comma >= 0 ? comma + 1 : end;
+            int told = PastComments(after, out bool toLineEnd);
+            string between = comma >= 0 ? string.Empty : ",";
+            string trailing = comma >= 0 ? "," : string.Empty;
+            return lined || toLineEnd
+                ? Replace(after, told, $"{between}{text[after..told]}{eol}{(lined ? indent : indent + unit)}{written}{trailing}")
+                : Replace(told, told, $"{between} {written}{trailing}");
+        }
+
+        /// <summary>The end of the last comment that starts on a place's line with nothing but white space before it, the place
+        /// itself where none does; <paramref name="toLineEnd"/> where it is a "//", which takes the rest of its line.</summary>
+        private int PastComments(int from, out bool toLineEnd)
+        {
+            toLineEnd = false;
+            int past = from;
+            int at = from;
+            while (at < text.Length)
+            {
+                if (text[at] is ' ' or '\t')
+                {
+                    at++;
+                }
+                else if (string.CompareOrdinal(text, at, "//", 0, 2) == 0)
+                {
+                    toLineEnd = true;
+                    return text.AsSpan(at).IndexOfAny('\r', '\n') is >= 0 and int line ? at + line : text.Length;
+                }
+                else if (string.CompareOrdinal(text, at, "/*", 0, 2) == 0)
+                {
+                    past = at = text.IndexOf("*/", at + 2, StringComparison.Ordinal) + 2;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            return past;
+        }
+
+        /// <summary>Whether a stretch of the text holds white space alone, no comment.</summary>
+        private bool IsBlank(int from, int to) => text.AsSpan(from, to - from).IsWhiteSpace();
 
         /// <summary>An array's item written in its place.</summary>
         public string Rewrite(Node item, JsonNode value) => Replace(item.Start, item.End, value.ToJsonString(Written));
@@ -495,14 +537,11 @@ public static partial class JsonText
             {
                 string outer = TextNavigation.IndentOf(text, array.Start);
                 return SameLine(text, array.Start, array.Close)
-                    ? Replace(array.Start + 1, array.Close, $"{eol}{indent}{written}{eol}{outer}")
+                    ? IsBlank(array.Start + 1, array.Close) ? Replace(array.Start + 1, array.Close, $"{eol}{indent}{written}{eol}{outer}") : Replace(array.Close, array.Close, $"{written} ")
                     : Replace(array.Start + 1, array.Start + 1, $"{eol}{indent}{written}");
             }
             Node last = array.Items[^1];
-            int after = last.Comma >= 0 ? last.Comma + 1 : last.End;
-            string comma = last.Comma >= 0 ? string.Empty : ",";
-            string trailing = last.Comma >= 0 ? "," : string.Empty;
-            return lined ? Replace(after, after, $"{comma}{eol}{indent}{written}{trailing}") : Replace(after, after, $"{comma} {written}{trailing}");
+            return PutAfter(last.End, last.Comma, lined, indent, written);
         }
 
         /// <summary>An array's item taken out as <see cref="Cut"/> takes one.</summary>
@@ -520,18 +559,29 @@ public static partial class JsonText
 
         /// <summary>A member or item (from <paramref name="start"/> to <paramref name="end"/>) taken out with its comma, and where
         /// it has a line of its own, with that line; the last without a comma of its own takes the one before it
-        /// (<paramref name="before"/>); the only one leaves its object or array empty.</summary>
+        /// (<paramref name="before"/>); the only one leaves its object or array empty. Every comment stays, those above it and
+        /// on its line too, as none says which entry it is about.</summary>
         private string Cut(Node holder, int count, int start, int end, int comma, int before)
         {
-            if (count == 1)
+            int past = comma >= 0 ? comma + 1 : end;
+            if (count == 1 && IsBlank(holder.Start + 1, start) && IsBlank(past, holder.Close))
             {
                 return Replace(holder.Start + 1, holder.Close, string.Empty);
             }
-            if (comma < 0)
+            bool takesBefore = comma < 0 && before >= 0;
+            if (takesBefore && IsBlank(before + 1, start) && PastComments(end, out _) == end)
             {
                 return Replace(before, end, string.Empty);
             }
-            end = comma + 1;
+            (start, end) = WithItsLine(start, past);
+            Replace(start, end, string.Empty);
+            return takesBefore ? Replace(before, before + 1, string.Empty) : text;
+        }
+
+        /// <summary>The stretch to take out for an entry: its whole line with the line's break where it is alone there, else the
+        /// entry and the blanks after it.</summary>
+        private (int Start, int End) WithItsLine(int start, int end)
+        {
             int lineStart = TextNavigation.LineStart(text, start);
             if (text.AsSpan(lineStart, start - lineStart).IsWhiteSpace())
             {
@@ -542,17 +592,14 @@ public static partial class JsonText
                 }
                 if (rest == text.Length || text[rest] is '\r' or '\n')
                 {
-                    // Alone on its line: the line goes, its break with it.
-                    start = lineStart;
-                    end = rest < text.Length && text[rest] == '\r' && rest + 1 < text.Length && text[rest + 1] == '\n' ? rest + 2 : Math.Min(rest + 1, text.Length);
-                    return Replace(start, end, string.Empty);
+                    return (lineStart, rest < text.Length && text[rest] == '\r' && rest + 1 < text.Length && text[rest + 1] == '\n' ? rest + 2 : Math.Min(rest + 1, text.Length));
                 }
             }
             while (end < text.Length && text[end] is ' ' or '\t')
             {
                 end++;
             }
-            return Replace(start, end, string.Empty);
+            return (start, end);
         }
 
         private string Replace(int start, int end, string with) => text = string.Concat(text.AsSpan(0, start), with, text.AsSpan(end));

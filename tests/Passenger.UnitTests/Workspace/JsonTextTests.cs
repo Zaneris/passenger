@@ -28,6 +28,7 @@ public class JsonTextTests
         ("Items changed on a path through a value that is no object or to one that is no array say so", Items_changed_on_a_path_through_a_value_that_is_no_object_or_to_one_that_is_no_array_say_so),
         ("A member set to nothing is taken out with its line and comma", A_member_set_to_nothing_is_taken_out_with_its_line_and_comma),
         ("A member a path names is laid out where it stands or added with the objects the path lacks", A_member_a_path_names_is_laid_out_where_it_stands_or_added_with_the_objects_the_path_lacks),
+        ("A last entry added or taken out leaves every comment where it is", A_last_entry_added_or_taken_out_leaves_every_comment_where_it_is),
         ("Values nested past what is read are said not to read and end nothing", Values_nested_past_what_is_read_are_said_not_to_read_and_end_nothing),
         ("Values as deep as are read read whole", Values_as_deep_as_are_read_read_whole));
 
@@ -115,6 +116,35 @@ public class JsonTextTests
         (string? changed, Words? problem) = JsonText.SetMember(row.text, ["servers", "passenger"], row.value is null ? null : JsonNode.Parse(row.value));
         Assert.Equal(row.expected is null, problem is not null);
         Assert.Equal(row.expected, changed);
+    });
+
+    /// <summary>Each text's entries as an object's members and as an array's items ("b" for "b": 2), with either line break:
+    /// "c" added after the last, and "b" taken out.</summary>
+    private void A_last_entry_added_or_taken_out_leaves_every_comment_where_it_is() => Cases.Each<(string Entries, string Added, string Without)>(
+    [
+        ("\n  'a', // why a\n  // old things\n  'b'\n", "\n  'a', // why a\n  // old things\n  'b',\n  'c'\n", "\n  'a' // why a\n  // old things\n"),
+        ("\n  'a',\n  'b' // dev only\n", "\n  'a',\n  'b', // dev only\n  'c'\n", "\n  'a'\n  // dev only\n"),
+        ("\n  'a',\n  'b', // dev only\n", "\n  'a',\n  'b', // dev only\n  'c',\n", "\n  'a',\n  // dev only\n"),
+        ("\n  'a',\n  'b' /* one */ // two\n  // the end\n", "\n  'a',\n  'b', /* one */ // two\n  'c'\n  // the end\n", "\n  'a'\n  /* one */ // two\n  // the end\n"),
+        ("\n  // mine\n  'b'\n", "\n  // mine\n  'b',\n  'c'\n", "\n  // mine\n"),
+        (" 'a', /* of b */ 'b' ", " 'a', /* of b */ 'b', 'c' ", " 'a' /* of b */ "),
+        (" 'a', 'b' /* of b */ ", " 'a', 'b' /* of b */, 'c' ", " 'a' /* of b */ "),
+        (" 'a', 'b' // both\n", " 'a', 'b', // both\n  'c'\n", " 'a' // both\n"),
+        (" /* mine */ ", " /* mine */ 'c' ", " /* mine */ "),
+    ], row =>
+    {
+        foreach (string eol in (string[])["\n", "\r\n"])
+        {
+            string Object(string entries) => "{" + Written(entries, name => $"\"{name}\": \"{name}\"") + "}";
+            string Array(string entries) => "{ \"list\": [" + Written(entries, name => $"\"{name}\"") + "] }";
+            string Written(string entries, Func<char, string> entry) =>
+                System.Text.RegularExpressions.Regex.Replace(entries, "'(.)'", m => entry(m.Groups[1].Value[0])).Replace("\n", eol, StringComparison.Ordinal);
+
+            Assert.Equal(Object(row.Added), JsonText.SetKey(Object(row.Entries), ["c"], JsonValue.Create("c")).Text);
+            Assert.Equal(Object(row.Without), JsonText.SetKey(Object(row.Entries), ["b"], null).Text);
+            Assert.Equal(Array(row.Added), JsonText.AddToArray(Array(row.Entries), ["list"], JsonValue.Create("c")).Text);
+            Assert.Equal(Array(row.Without), JsonText.ChangeItems(Array(row.Entries), ["list"], item => item.GetValue<string>() == "b" ? null : item).Text);
+        }
     });
 
     private static string Nested(string open, string inner, string close, int deep) =>
